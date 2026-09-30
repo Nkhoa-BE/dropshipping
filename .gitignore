@@ -15,3 +15,12 @@ backend/target/
 # OS
 .DS_Store
 Thumbs.db
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Node.js / Frontend
+node_modules/
