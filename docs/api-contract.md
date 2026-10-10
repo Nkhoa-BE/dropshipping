@@ -269,7 +269,48 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 ---
 
-### A.4 Request/Response JSON — Admin
+### A.4 Request/Response JSON — Product
+
+#### `POST /api/products`, `PUT /api/products/{id}`
+
+**Request**
+```json
+{
+  "name": "Túi đeo chéo",
+  "price": 350000,
+  "description": "Túi đeo chéo thời trang"
+}
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `name` | Bắt buộc, tối đa 255 ký tự; bỏ khoảng trắng hai đầu |
+| `price` | Bắt buộc, > 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ |
+| `description` | Không bắt buộc, tối đa 5000 ký tự; chuỗi rỗng lưu `null` |
+| `cost` | Không nhận từ client; gửi kèm sẽ bị bỏ qua. Chỉ gán qua apply-cost (#16) |
+
+PUT thay thế toàn bộ `name`, `price`, `description`.
+
+**Response (#3, #5, #6)**
+```json
+{
+  "id": 15,
+  "name": "Túi đeo chéo",
+  "price": 350000.00,
+  "cost": null,
+  "description": "Túi đeo chéo thời trang",
+  "createdAt": "2026-10-10T09:00:00",
+  "updatedAt": "2026-10-10T09:00:00"
+}
+```
+
+- `cost` là `null` cho đến khi gọi apply-cost.
+- #4 trả mảng các đối tượng trên, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần; chưa phân trang.
+- #7 bị chặn: 409, thông báo chỉ nêu loại dữ liệu thực sự tồn tại, ví dụ `"Sản phẩm đã có chi phí và nội dung, không thể xóa"`.
+
+---
+
+### A.5 Request/Response JSON — Admin
 
 #### `GET /api/admin/users`
 
@@ -504,4 +545,5 @@ Mapping giữ nguyên theo V1.0. Ba endpoint mới và hai endpoint bị xóa c�
 | 1 | Use case cho Admin (UC30+), apply-cost, archive/restore | Nhóm, cập nhật SRS |
 | 2 | AI Service nhận `rules[]` và trả `source` trong `/compliance/check` | Duy |
 | 3 | Công thức tính score, `contentType` | Duy |
+| 5 | Dataset tham chiếu CJ: `similarProducts[]` đổi `productId` → `referenceId` (chuỗi), thêm `name`; chuẩn hóa `sellPrice` (khoảng giá), tỷ giá USD/VND cấu hình có ngày áp dụng; xác minh `listingCount`, `sourceFrom`, `productType` | Duy, thống nhất với Backend |
 | 4 | Cập nhật SRS, Entity List, ERD, NFR và đề cương (1.3, Chương 3) theo tác nhân Admin | Nhóm |
