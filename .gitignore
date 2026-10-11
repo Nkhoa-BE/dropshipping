@@ -24,3 +24,6 @@ __pycache__/
 
 # Node.js / Frontend
 node_modules/
+
+*.npz
+try_*.py
