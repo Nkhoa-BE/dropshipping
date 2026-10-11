@@ -23,7 +23,7 @@ V2.1 bổ sung vai trò Admin theo quyết định của nhóm. Hệ thống có
 | 9 | Compliance | `ComplianceRule` có `ruleType`, giá trị ban đầu `KEYWORD` | Kiến trúc Rule-based mở rộng được; so khớp từ khóa là bản cài đặt đầu tiên |
 | 10 | Account | Mật khẩu chỉ gồm ký tự ASCII in được, không khoảng trắng | BCrypt giới hạn 72 byte; chữ có dấu chiếm tới 3 byte, 64 ký tự có dấu có thể vượt giới hạn |
 | 11 | Lỗi | Thêm `405 METHOD_NOT_ALLOWED` | Tránh trả 500 khi gọi sai phương thức |
-| 12 | Tài liệu | Bổ sung JSON mẫu và quy tắc validation cho Product (A.4) và Supplier (A.5); Admin chuyển sang A.6 | Endpoint và trường dữ liệu không đổi so với bảng mục A |
+| 12 | Tài liệu | Bổ sung JSON mẫu và quy tắc validation cho Product (A.4), Supplier (A.5), Product Source (A.6), Finance (A.7); Admin chuyển sang A.8 | Endpoint và trường dữ liệu không đổi so với bảng mục A |
 
 ## Thay đổi V1.0 → V2.0
 
@@ -356,7 +356,106 @@ Chuỗi rỗng được lưu `null`. PUT thay thế toàn bộ các trường.
 
 ---
 
-### A.6 Request/Response JSON — Admin
+### A.6 Request/Response JSON — Product Source
+
+#### `POST /api/products/{productId}/suppliers`
+
+**Request**
+```json
+{
+  "supplierId": 4,
+  "sourcePrice": 180000
+}
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `supplierId` | Bắt buộc; nhà cung cấp phải thuộc tài khoản đang đăng nhập (không thì 404) |
+| `sourcePrice` | Bắt buộc, > 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ |
+| Cặp sản phẩm – nhà cung cấp | Mỗi cặp chỉ liên kết một lần; trùng → 409 |
+
+#### `PUT /api/product-suppliers/{id}`
+
+**Request**
+```json
+{ "sourcePrice": 175000 }
+```
+
+Chỉ sửa được `sourcePrice`; muốn đổi nhà cung cấp thì xóa liên kết rồi tạo mới. Sửa giá **không** tự cập nhật `Product.cost`.
+
+**Response (#12, #13, #14)**
+```json
+{
+  "id": 7,
+  "productId": 15,
+  "supplier": { "id": 4, "name": "Xưởng trang sức Nghĩa Ô" },
+  "sourcePrice": 180000.00,
+  "createdAt": "2026-10-11T09:00:00",
+  "updatedAt": "2026-10-11T09:00:00"
+}
+```
+
+- #13 trả mảng, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần.
+- #15 xóa liên kết; `Product.cost` đã chụp giữ nguyên.
+
+#### `POST /api/product-suppliers/{id}/apply-cost`
+
+Không có body. Gán `Product.cost = sourcePrice` của liên kết tại thời điểm gọi. Response là Product theo mục A.4.
+
+---
+
+### A.7 Request/Response JSON — Finance
+
+#### `POST /api/products/{id}/costs`, `POST /api/products/{id}/revenues`
+
+**Request**
+```json
+{
+  "amount": 50000,
+  "description": "Quảng cáo Facebook tuần 1",
+  "date": "2026-10-11"
+}
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `amount` | Bắt buộc, > 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ |
+| `description` | Bắt buộc, tối đa 255 ký tự |
+| `date` | Bắt buộc, dạng `yyyy-MM-dd`, không được ở tương lai |
+
+**Response (#27, #28, #30, #31)**
+```json
+{
+  "id": 12,
+  "productId": 15,
+  "amount": 50000.00,
+  "description": "Quảng cáo Facebook tuần 1",
+  "date": "2026-10-11",
+  "createdAt": "2026-10-11T21:30:00"
+}
+```
+
+- #28, #31 trả mảng, sắp xếp `date` giảm dần, cùng ngày thì `id` giảm dần.
+- #29, #32: 204; khoản thuộc tài khoản khác hoặc không tồn tại → 404.
+
+#### `GET /api/products/{id}/effectiveness`
+
+```json
+{
+  "productId": 15,
+  "totalCost": 230000.00,
+  "totalRevenue": 900000.00,
+  "profit": 670000.00
+}
+```
+
+- `totalCost` = tổng `amount` các khoản Cost; `totalRevenue` = tổng `amount` các khoản Revenue; chưa có khoản nào thì bằng 0.
+- `profit` = `totalRevenue` − `totalCost`, có thể âm.
+- `Product.cost` (giá vốn đơn vị) **không** được cộng vào `totalCost`; chi phí nhập hàng thực tế được người dùng ghi thành các khoản Cost.
+
+---
+
+### A.8 Request/Response JSON — Admin
 
 #### `GET /api/admin/users`
 
