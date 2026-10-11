@@ -20,9 +20,10 @@ V2.1 bổ sung vai trò Admin theo quyết định của nhóm. Hệ thống có
 | 6 | Thống kê | Thêm bảng `ai_usage_logs` ghi mọi lần gọi AI Service, kể cả lỗi | `product_analyses` chỉ giữ kết quả mới nhất nên không đếm được lượt dùng |
 | 7 | Lỗi | Thêm `403 FORBIDDEN` và `403 ACCOUNT_LOCKED` | Sai vai trò; tài khoản bị khóa |
 | 8 | Account | Token 30 phút, tự gia hạn qua header `X-New-Token` khi đã dùng quá 15 phút (thay cho 24 giờ) | Đáp ứng NFR "timeout sau 30 phút không hoạt động" |
+| 9 | Compliance | `ComplianceRule` có `ruleType`, giá trị ban đầu `KEYWORD` | Kiến trúc Rule-based mở rộng được; so khớp từ khóa là bản cài đặt đầu tiên |
 | 10 | Account | Mật khẩu chỉ gồm ký tự ASCII in được, không khoảng trắng | BCrypt giới hạn 72 byte; chữ có dấu chiếm tới 3 byte, 64 ký tự có dấu có thể vượt giới hạn |
 | 11 | Lỗi | Thêm `405 METHOD_NOT_ALLOWED` | Tránh trả 500 khi gọi sai phương thức |
-| 9 | Compliance | `ComplianceRule` có `ruleType`, giá trị ban đầu `KEYWORD` | Kiến trúc Rule-based mở rộng được; so khớp từ khóa là bản cài đặt đầu tiên |
+| 12 | Tài liệu | Bổ sung JSON mẫu và quy tắc validation cho Product (A.4) và Supplier (A.5); Admin chuyển sang A.6 | Endpoint và trường dữ liệu không đổi so với bảng mục A |
 
 ## Thay đổi V1.0 → V2.0
 
@@ -310,7 +311,52 @@ PUT thay thế toàn bộ `name`, `price`, `description`.
 
 ---
 
-### A.5 Request/Response JSON — Admin
+### A.5 Request/Response JSON — Supplier
+
+#### `POST /api/suppliers`, `PUT /api/suppliers/{id}`
+
+**Request**
+```json
+{
+  "name": "Xưởng trang sức Nghĩa Ô",
+  "phone": "+86 579 1234 5678",
+  "email": "",
+  "link": "https://detail.1688.com/offer/123.html",
+  "address": ""
+}
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `name` | Bắt buộc, tối đa 255 ký tự; không trùng trong cùng tài khoản (so sánh không phân biệt hoa thường và dấu) → 409 |
+| `phone` | Không bắt buộc; chữ số, `+`, `-`, `()`, khoảng trắng; 8–20 ký tự |
+| `email` | Không bắt buộc; đúng định dạng, tối đa 150 ký tự; lưu chữ thường |
+| `link` | Không bắt buộc; bắt đầu bằng `http://` hoặc `https://`, tối đa 1000 ký tự |
+| `address` | Không bắt buộc, tối đa 500 ký tự |
+| Ràng buộc chung | Có ít nhất 1 trong `phone`, `email`, `link`, `address` (lỗi gắn với trường `contactProvided`) |
+
+Chuỗi rỗng được lưu `null`. PUT thay thế toàn bộ các trường.
+
+**Response (#8, #10)**
+```json
+{
+  "id": 4,
+  "name": "Xưởng trang sức Nghĩa Ô",
+  "phone": "+86 579 1234 5678",
+  "email": null,
+  "link": "https://detail.1688.com/offer/123.html",
+  "address": null,
+  "createdAt": "2026-10-11T09:00:00",
+  "updatedAt": "2026-10-11T09:00:00"
+}
+```
+
+- #9 trả mảng, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần.
+- #11 luôn xóa được: các liên kết ProductSupplier bị xóa theo; `Product.cost` đã chụp giữ nguyên.
+
+---
+
+### A.6 Request/Response JSON — Admin
 
 #### `GET /api/admin/users`
 
