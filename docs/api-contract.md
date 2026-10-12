@@ -25,6 +25,7 @@ V2.1 bổ sung vai trò Admin theo quyết định của nhóm. Hệ thống có
 | 11 | Lỗi | Thêm `405 METHOD_NOT_ALLOWED` | Tránh trả 500 khi gọi sai phương thức |
 | 12 | Tài liệu | Bổ sung JSON mẫu và quy tắc validation cho Product (A.4), Supplier (A.5), Product Source (A.6), Finance (A.7); Admin chuyển sang A.8 | Endpoint và trường dữ liệu không đổi so với bảng mục A |
 | 13 | Finance | Chốt công thức: lợi nhuận = tổng Revenue − tổng Cost; không trừ `Product.cost`; không thêm `quantity` vào Revenue | Tránh tính chi phí hai lần; giữ phạm vi, Revenue ghi nhận theo tổng tiền |
+| 14 | Use Case | Giữ ID UC01–UC29; loại bỏ UC20, UC24; đổi tên UC15; thêm UC30 (chọn giá vốn) và UC31–UC34 (Admin); cập nhật mục D | Đồng bộ với Functional Requirements F01–F33 |
 
 ## Thay đổi V1.0 → V2.0
 
@@ -657,19 +658,20 @@ Constraint: không trả field `legal` (true/false); kết quả chỉ mang tín
 
 ## D. Mapping API — Use Case
 
-Mapping giữ nguyên theo V1.0. Ba endpoint mới và hai endpoint bị xóa cần nhóm đối chiếu lại với danh sách Use Case.
+Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30. UC20 (Cập nhật chi phí) và UC24 (Cập nhật doanh thu) bị loại bỏ ở V2.1 vì khoản tài chính chỉ thêm/xóa. UC15 đổi tên thành "Quản lý trạng thái nội dung".
 
-| NHÓM API | API (STT V2.0) | USE CASE |
+| NHÓM API | API (STT V2.1) | USE CASE |
 |---|---|---|
 | Account | #1–#2 | UC01–UC02 |
 | Product | #3–#7 | UC03–UC06 |
-| Supplier / Product Source | #8–#16 | UC07–UC10 (TBD: use case cho apply-cost) |
+| Supplier / Product Source | #8–#15 | UC07–UC10 |
+| Chọn giá vốn | #16 | UC30 |
 | Product Research | #17–#18 | UC11–UC12 |
-| AI Content | #19–#24 | UC13–UC15 (TBD: use case cho archive, restore) |
+| AI Content | #19–#24 | UC13–UC15 |
 | Compliance | #25–#26 | UC16–UC17 |
-| Finance | #27–#33 | UC18–UC26 (TBD: use case sửa Cost/Revenue không còn) |
+| Finance | #27–#33 | UC18–UC26 (trừ UC20, UC24 – loại bỏ) |
 | Dashboard | #34–#36 | UC27–UC29 |
-| Admin (V2.1) | #37–#43 | UC30 trở đi (TBD: bổ sung vào SRS) |
+| Admin | #37–#43 | UC31–UC34 |
 
 ---
 
@@ -690,8 +692,7 @@ Mapping giữ nguyên theo V1.0. Ba endpoint mới và hai endpoint bị xóa c�
 
 | # | VẤN ĐỀ | CẦN AI CHỐT |
 |--:|---|---|
-| 1 | Use case cho Admin (UC30+), apply-cost, archive/restore | Nhóm, cập nhật SRS |
-| 2 | AI Service nhận `rules[]` và trả `source` trong `/compliance/check` | Duy |
-| 3 | Công thức tính score, `contentType` | Duy |
-| 5 | Dataset tham chiếu CJ: `similarProducts[]` đổi `productId` → `referenceId` (chuỗi), thêm `name`; chuẩn hóa `sellPrice` (khoảng giá), tỷ giá USD/VND cấu hình có ngày áp dụng; xác minh `listingCount`, `sourceFrom`, `productType` | Duy, thống nhất với Backend |
-| 4 | Cập nhật SRS, Entity List, ERD, NFR và đề cương (1.3, Chương 3) theo tác nhân Admin | Nhóm |
+| 1 | AI Service nhận `rules[]` và trả `source` trong `/compliance/check` | Duy |
+| 2 | Công thức tính score, `contentType` | Duy |
+| 3 | Dataset tham chiếu CJ: `similarProducts[]` đổi `productId` → `referenceId` (chuỗi), thêm `name`; chuẩn hóa `sellPrice` (khoảng giá), tỷ giá USD/VND cấu hình có ngày áp dụng; xác minh `listingCount`, `sourceFrom`, `productType` | Duy, thống nhất với Backend |
+| 4 | Cập nhật Use Case Diagram và đề cương (1.3, Chương 3) theo tác nhân Admin; Entity List, ERD, NFR, FR, Use Case list đã cập nhật | Nhóm |
