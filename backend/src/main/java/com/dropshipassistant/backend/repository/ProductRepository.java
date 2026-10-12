@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
-    List<Product> findByUserId(Long userId);
+
+    List<Product> findByUserIdOrderByCreatedAtDescIdDesc(Long userId);
+
     Optional<Product> findByIdAndUserId(Long id, Long userId);
 }

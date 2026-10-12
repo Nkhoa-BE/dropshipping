@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SupplierRepository extends JpaRepository<Supplier, Long> {
-    List<Supplier> findByUserId(Long userId);
+
+    List<Supplier> findByUserIdOrderByCreatedAtDescIdDesc(Long userId);
 
     Optional<Supplier> findByIdAndUserId(Long id, Long userId);
 
