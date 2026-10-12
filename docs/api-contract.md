@@ -24,6 +24,7 @@ V2.1 bổ sung vai trò Admin theo quyết định của nhóm. Hệ thống có
 | 10 | Account | Mật khẩu chỉ gồm ký tự ASCII in được, không khoảng trắng | BCrypt giới hạn 72 byte; chữ có dấu chiếm tới 3 byte, 64 ký tự có dấu có thể vượt giới hạn |
 | 11 | Lỗi | Thêm `405 METHOD_NOT_ALLOWED` | Tránh trả 500 khi gọi sai phương thức |
 | 12 | Tài liệu | Bổ sung JSON mẫu và quy tắc validation cho Product (A.4), Supplier (A.5), Product Source (A.6), Finance (A.7); Admin chuyển sang A.8 | Endpoint và trường dữ liệu không đổi so với bảng mục A |
+| 13 | Finance | Chốt công thức: lợi nhuận = tổng Revenue − tổng Cost; không trừ `Product.cost`; không thêm `quantity` vào Revenue | Tránh tính chi phí hai lần; giữ phạm vi, Revenue ghi nhận theo tổng tiền |
 
 ## Thay đổi V1.0 → V2.0
 
@@ -451,7 +452,9 @@ Không có body. Gán `Product.cost = sourcePrice` của liên kết tại thờ
 
 - `totalCost` = tổng `amount` các khoản Cost; `totalRevenue` = tổng `amount` các khoản Revenue; chưa có khoản nào thì bằng 0.
 - `profit` = `totalRevenue` − `totalCost`, có thể âm.
-- `Product.cost` (giá vốn đơn vị) **không** được cộng vào `totalCost`; chi phí nhập hàng thực tế được người dùng ghi thành các khoản Cost.
+- `Product.cost` (giá vốn đơn vị) **không** được cộng vào `totalCost`; chi phí nhập hàng thực tế được người dùng ghi thành các khoản Cost. Nếu cộng thêm sẽ tính chi phí hai lần.
+- Revenue không có số lượng bán; mỗi khoản Revenue/Cost là một số tiền đã ghi nhận. Lợi nhuận là lợi nhuận theo các khoản đã ghi nhận, đầy đủ đến đâu phụ thuộc người dùng nhập đủ chi phí đến đâu.
+- Biên lợi nhuận (dùng ở Dashboard) = `profit` / `totalRevenue` × 100%, chỉ tính khi `totalRevenue` > 0.
 
 ---
 
