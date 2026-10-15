@@ -26,6 +26,7 @@ V2.1 bổ sung vai trò Admin theo quyết định của nhóm. Hệ thống có
 | 12 | Tài liệu | Bổ sung JSON mẫu và quy tắc validation cho Product (A.4), Supplier (A.5), Product Source (A.6), Finance (A.7); Admin chuyển sang A.8 | Endpoint và trường dữ liệu không đổi so với bảng mục A |
 | 13 | Finance | Chốt công thức: lợi nhuận = tổng Revenue − tổng Cost; không trừ `Product.cost`; không thêm `quantity` vào Revenue | Tránh tính chi phí hai lần; giữ phạm vi, Revenue ghi nhận theo tổng tiền |
 | 14 | Use Case | Giữ ID UC01–UC29; loại bỏ UC20, UC24; đổi tên UC15; thêm UC30 (chọn giá vốn) và UC31–UC34 (Admin); cập nhật mục D | Đồng bộ với Functional Requirements F01–F33 |
+| 15 | Dashboard | Bổ sung query `from`, `to` (mặc định 30 ngày), `sort` cho #35; định nghĩa 3 loại cảnh báo LOSS, NO_REVENUE, LOW_MARGIN (ngưỡng 20%); JSON mẫu ở A.8, Admin chuyển sang A.9 | Chốt phạm vi Dashboard trước khi triển khai |
 
 ## Thay đổi V1.0 → V2.0
 
@@ -87,9 +88,9 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 31 | Finance | GET | `/api/products/{id}/revenues` | — | Danh sách Revenue | User |
 | 32 | Finance | DELETE | `/api/revenues/{id}` | — | 204 | User |
 | 33 | Effectiveness | GET | `/api/products/{id}/effectiveness` | — | totalCost, totalRevenue, profit | User |
-| 34 | Dashboard | GET | `/api/dashboard/overview` | — | Tổng chi phí, doanh thu, lợi nhuận | User |
-| 35 | Dashboard | GET | `/api/dashboard/products` | — | Hiệu quả theo từng sản phẩm | User |
-| 36 | Dashboard | GET | `/api/dashboard/alerts` | — | Danh sách cảnh báo hiệu quả | User |
+| 34 | Dashboard | GET | `/api/dashboard/overview` | — (query: `from`, `to`) | Tổng chi phí, doanh thu, lợi nhuận | User |
+| 35 | Dashboard | GET | `/api/dashboard/products` | — (query: `from`, `to`, `sort`) | Hiệu quả theo từng sản phẩm | User |
+| 36 | Dashboard | GET | `/api/dashboard/alerts` | — (query: `from`, `to`) | Danh sách cảnh báo hiệu quả | User |
 | 37 | Admin | GET | `/api/admin/users` | — (query: `status`, tùy chọn) | Danh sách người dùng | Admin |
 | 38 | Admin | PATCH | `/api/admin/users/{id}/lock` | — | User (status: LOCKED); 400 nếu là Admin | Admin |
 | 39 | Admin | PATCH | `/api/admin/users/{id}/unlock` | — | User (status: ACTIVE) | Admin |
@@ -459,7 +460,84 @@ Không có body. Gán `Product.cost = sourcePrice` của liên kết tại thờ
 
 ---
 
-### A.8 Request/Response JSON — Admin
+### A.8 Request/Response JSON — Dashboard
+
+Cả 3 API nhận query `from`, `to` dạng `yyyy-MM-dd` (không bắt buộc). Mặc định `to` = hôm nay, `from` = `to` − 29 ngày (30 ngày gần nhất). `from` sau `to` → 400. Chi phí và doanh thu được lọc theo `date` của từng khoản.
+
+Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitMargin` = `profit` / `totalRevenue` × 100, làm tròn 2 chữ số, `null` khi `totalRevenue` = 0.
+
+#### `GET /api/dashboard/overview`
+
+```json
+{
+  "from": "2026-09-16",
+  "to": "2026-10-15",
+  "productCount": 5,
+  "totalCost": 1230000.00,
+  "totalRevenue": 3400000.00,
+  "profit": 2170000.00,
+  "profitMargin": 63.82
+}
+```
+
+`productCount` là tổng số sản phẩm hiện có của tài khoản, không phụ thuộc khoảng thời gian.
+
+#### `GET /api/dashboard/products?sort=profit`
+
+```json
+{
+  "from": "2026-09-16",
+  "to": "2026-10-15",
+  "items": [
+    {
+      "productId": 15,
+      "name": "Túi đeo chéo",
+      "totalCost": 230000.00,
+      "totalRevenue": 900000.00,
+      "profit": 670000.00,
+      "profitMargin": 74.44
+    }
+  ]
+}
+```
+
+- Gồm mọi sản phẩm của tài khoản, kể cả sản phẩm chưa có khoản nào trong khoảng thời gian (các giá trị bằng 0, `profitMargin` = `null`).
+- `sort`: `profit` (mặc định, lợi nhuận giảm dần, bằng nhau thì theo tên) hoặc `name` (theo tên A–Z). Giá trị khác → 400.
+
+#### `GET /api/dashboard/alerts`
+
+```json
+{
+  "from": "2026-09-16",
+  "to": "2026-10-15",
+  "items": [
+    {
+      "productId": 18,
+      "productName": "Nhẫn đầu lâu",
+      "type": "LOSS",
+      "message": "Sản phẩm đang lỗ: chi phí lớn hơn doanh thu",
+      "totalCost": 500000.00,
+      "totalRevenue": 300000.00,
+      "profit": -200000.00,
+      "profitMargin": -66.67
+    }
+  ]
+}
+```
+
+| `type` | Điều kiện | Thông báo |
+|---|---|---|
+| `LOSS` | Có doanh thu và lợi nhuận < 0 | Sản phẩm đang lỗ |
+| `NO_REVENUE` | Có chi phí nhưng doanh thu = 0 | Đã phát sinh chi phí nhưng chưa có doanh thu |
+| `LOW_MARGIN` | Có doanh thu, lợi nhuận ≥ 0 và biên lợi nhuận < ngưỡng (mặc định 20%, cấu hình `app.dashboard.low-margin-threshold`) | Biên lợi nhuận thấp |
+
+- Mỗi sản phẩm có tối đa 1 cảnh báo; sản phẩm không có khoản nào không bị cảnh báo.
+- Sắp xếp theo `type` (LOSS → NO_REVENUE → LOW_MARGIN), cùng loại thì lợi nhuận tăng dần.
+- Cảnh báo chỉ mang tính hỗ trợ quyết định.
+
+---
+
+### A.9 Request/Response JSON — Admin
 
 #### `GET /api/admin/users`
 
