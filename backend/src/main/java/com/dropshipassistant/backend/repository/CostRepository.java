@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,4 +20,14 @@ public interface CostRepository extends JpaRepository<Cost, Long> {
 
     @Query("select coalesce(sum(e.amount), 0) from Cost e where e.product.id = :productId")
     BigDecimal sumAmountByProductId(@Param("productId") Long productId);
+
+    @Query("""
+            select e.product.id as productId, sum(e.amount) as total
+            from Cost e
+            where e.product.user.id = :userId and e.date between :from and :to
+            group by e.product.id
+            """)
+    List<ProductAmount> sumByProductInRange(@Param("userId") Long userId,
+                                            @Param("from") LocalDate from,
+                                            @Param("to") LocalDate to);
 }
