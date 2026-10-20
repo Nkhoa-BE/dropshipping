@@ -1,0 +1,25 @@
+sources:
+  SP-DB:
+    title: "Shopee: Quy định về đăng bán sản phẩm"
+    kind: policy
+    updated: "2024-08-14"
+    read_date: null   # bạn điền ngày thực tế mở lại trang
+  TT-TRAFFIC:
+    title: "TikTok Shop: Redirecting Traffic"
+    kind: policy
+    updated: "2026-10-14"
+    read_date: null
+
+rules:
+  - id: CONTACT-INFO
+    wordlist: "contact_info.yaml"
+    platforms:
+      shopee:
+        fields: [description]
+      tiktok:
+        fields: [title, description]
+    basis:
+      - { source: SP-DB, clause: "C.4.d" }
+      - { source: SP-DB, clause: "B.3.g" }
+      - { source: TT-TRAFFIC, clause: "toàn bài" }
+    explanation: "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn."
