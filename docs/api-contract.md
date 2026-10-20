@@ -831,7 +831,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | # | VẤN ĐỀ | CẦN AI CHỐT |
 |--:|---|---|
 | 1 | Định nghĩa `P`, `D`, `C` trong công thức điểm và cách chuẩn hóa min-max cho một sản phẩm đơn lẻ (theo khoảng giá trị của bộ dữ liệu tham chiếu) | Duy |
-| 2 | Thành phần nhu cầu `D` dựa trên `listedNum`, nhưng sản phẩm người dùng nhập không có chỉ số này; cần quy tắc thay thế (ví dụ trung bình `listedNum` của k sản phẩm CJ tương tự nhất). Lưu ý `listedNum` bằng 0 ở phần lớn dữ liệu và chưa xác minh ý nghĩa; cân nhắc trọng số 0,45 | Duy |
+| 2 | Thành phần nhu cầu `D` dựa trên `listedNum`, nhưng sản phẩm người dùng nhập không có chỉ số này; cần quy tắc thay thế (ví dụ trung bình `listedNum` của k sản phẩm CJ tương tự nhất). Lưu ý: `listedNum` không ổn định theo endpoint – dữ liệu dùng tính điểm (`/product/query`) có trung vị 2, 4/49 sản phẩm bằng 0, trong khi dữ liệu danh sách (`/product/list`) có trung vị 0, 29/49 bằng 0, và hai endpoint cho giá trị khác nhau ở 41/49 sản phẩm; `listingCount` (dữ liệu thô) bằng 0 ở 41/66 sản phẩm nên chưa dùng thay thế được. Cân nhắc trọng số 0,45 | Duy |
 | 3 | Tỷ giá USD/VND cố định: giá trị, nguồn, ngày áp dụng | Duy |
 | 4 | Ý nghĩa `listingCount`, `sourceFrom` (0, 1, 18, 19) trong dữ liệu CJ: chưa xác minh, chưa dùng trong tính điểm | Duy |
 | 5 | `contentType` của `/content/generate` | Duy |
