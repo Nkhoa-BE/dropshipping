@@ -1,10 +1,27 @@
-# API Contract V2.1 - AI Dropship Assistant
+# API Contract V2.2 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
 **Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.**
 
 ---
+
+## Thay đổi V2.1 → V2.2
+
+V2.2 chốt Internal API với AI Service (bản thảo của Duy) và các thay đổi Backend đi kèm.
+
+| # | PHẠM VI | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Compliance | `ruleType` thêm `REGEX`; với `REGEX` mỗi phần tử `keywords[]` là một mẫu regex (≤ 200 ký tự, cú pháp chung Java/Python) | Số điện thoại, đường dẫn không biểu diễn được bằng từ khóa |
+| 2 | Compliance | Quy tắc thêm `fields[]` (tùy chọn, null = cả 4 trường), `exceptions[]` (tùy chọn), `legalReference` (chỉ lưu ở Backend) | Giới hạn phạm vi áp dụng, giảm báo nhầm, lưu căn cứ pháp lý tách khỏi thông báo hiển thị |
+| 3 | Compliance | `warningDetails` thêm `itemIndex`, `matched`, `start`, `end` (tùy chọn) | Giao diện tô đúng đoạn bị cảnh báo |
+| 4 | Compliance | Nhãn hiển thị `SAFE` đổi thành "Chưa phát hiện dấu hiệu rủi ro" | Tránh hiểu nhầm là nội dung đã hợp lệ |
+| 5 | Compliance | Khớp theo văn bản chuẩn hóa NFC + chữ thường, không bỏ dấu; phạm vi MVP: Shopee | Thống nhất cách nhập từ khóa có dấu |
+| 6 | Compliance | `ruleCode` cho phép dấu gạch ngang (`^[A-Z0-9_-]{1,50}$`) | Khớp mã quy tắc trong bộ luật của AI Service (ví dụ `CONTACT-INFO-PHONE`) |
+| 7 | Compliance | Bộ quy tắc ban đầu nạp bằng seeder khi khởi động (chỉ khi bảng trống) từ file JSON cùng định dạng request #41 | API Admin làm sau demo giữa kỳ nhưng demo cần có quy tắc |
+| 8 | Product | Thêm `category` (tùy chọn, ≤ 100 ký tự); gửi kèm sang `/research/score` và `/content/generate` | AI tạo nội dung và so khớp tốt hơn khi biết danh mục |
+| 9 | AI Content | `/content/generate` trả thêm `missingInfo[]` (tùy chọn); Backend chỉ trả ở #19, không lưu | Gợi ý thông tin người bán cần bổ sung |
+| 10 | Product Research | `similarProducts[]` dùng `referenceId` (chuỗi, `pid` CJ) và `name` thay cho `productId` | `pid` 19 chữ số vượt giới hạn số nguyên an toàn của JavaScript; tránh nhầm với id sản phẩm của người dùng |
 
 ## Thay đổi V2.0 → V2.1
 
@@ -57,10 +74,10 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 |--:|---|---|---|---|---|---|
 | 1 | Account | POST | `/api/auth/register` | email, password | 201, thông tin người dùng | Không |
 | 2 | Account | POST | `/api/auth/login` | email, password | accessToken, tokenType, expiresIn, user (kèm role) | Không |
-| 3 | Product | POST | `/api/products` | name, price, description (V2: bỏ cost) | 201, Product | User |
+| 3 | Product | POST | `/api/products` | name, price, description, category (V2.2) | 201, Product | User |
 | 4 | Product | GET | `/api/products` | — | Danh sách Product | User |
 | 5 | Product | GET | `/api/products/{id}` | — | Chi tiết Product | User |
-| 6 | Product | PUT | `/api/products/{id}` | name, price, description (V2: bỏ cost) | Product | User |
+| 6 | Product | PUT | `/api/products/{id}` | name, price, description, category (V2.2) | Product | User |
 | 7 | Product | DELETE | `/api/products/{id}` | — | 204; 409 nếu đã có Cost/Revenue/Content | User |
 | 8 | Supplier | POST | `/api/suppliers` | name, phone, email, link, address (V2) | 201, Supplier; 409 nếu trùng tên | User |
 | 9 | Supplier | GET | `/api/suppliers` | — | Danh sách Supplier | User |
@@ -73,7 +90,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 16 | Product Source | POST | `/api/product-suppliers/{id}/apply-cost` (V2) | — | Product (cost = sourcePrice) | User |
 | 17 | Product Research | POST | `/api/products/{id}/analyze` | — | ProductAnalysis (kèm rank) | User |
 | 18 | Product Research | GET | `/api/products/{id}/analysis` | — | ProductAnalysis (kèm rank); 404 nếu chưa phân tích | User |
-| 19 | AI Content | POST | `/api/products/{id}/contents` | contentType (TBD) | 201, Content (status: DRAFT) | User |
+| 19 | AI Content | POST | `/api/products/{id}/contents` | contentType (TBD) | 201, Content (status: DRAFT) kèm missingInfo[] (V2.2) | User |
 | 20 | AI Content | GET | `/api/products/{id}/contents` | — | Danh sách Content | User |
 | 21 | AI Content | PUT | `/api/contents/{id}` | title, description, keywords[], hashtags[] | Content (READY/ARCHIVED tự về DRAFT) | User |
 | 22 | AI Content | POST | `/api/contents/{id}/ready` (V2, thay `/save`) | — | Content (status: READY) | User |
@@ -95,8 +112,8 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 38 | Admin | PATCH | `/api/admin/users/{id}/lock` | — | User (status: LOCKED); 400 nếu là Admin | Admin |
 | 39 | Admin | PATCH | `/api/admin/users/{id}/unlock` | — | User (status: ACTIVE) | Admin |
 | 40 | Admin | GET | `/api/admin/compliance-rules` | — (query: `active`, tùy chọn) | Danh sách ComplianceRule | Admin |
-| 41 | Admin | POST | `/api/admin/compliance-rules` | ruleCode, name, ruleType, keywords[], severity, message | 201, ComplianceRule; 409 nếu trùng ruleCode | Admin |
-| 42 | Admin | PUT | `/api/admin/compliance-rules/{id}` | name, ruleType, keywords[], severity, message, active | ComplianceRule | Admin |
+| 41 | Admin | POST | `/api/admin/compliance-rules` | ruleCode, name, ruleType, keywords[], fields[], exceptions[], severity, message, legalReference | 201, ComplianceRule; 409 nếu trùng ruleCode | Admin |
+| 42 | Admin | PUT | `/api/admin/compliance-rules/{id}` | name, ruleType, keywords[], fields[], exceptions[], severity, message, legalReference, active | ComplianceRule | Admin |
 | 43 | Admin | GET | `/api/admin/stats` | — (query: `from`, `to`, tùy chọn) | Thống kê hệ thống | Admin |
 
 ---
@@ -240,7 +257,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 | STATUS | HIỂN THỊ TRÊN GIAO DIỆN | Ý NGHĨA |
 |---|---|---|
-| SAFE | An toàn | Không phát hiện dấu hiệu rủi ro |
+| SAFE | Chưa phát hiện dấu hiệu rủi ro | Không phát hiện dấu hiệu rủi ro theo bộ quy tắc và LLM; không có nghĩa nội dung đã hợp lệ |
 | WARNING | Cần xem lại | Có dấu hiệu người dùng nên xem lại |
 | ERROR | Cảnh báo mức cao | Có dấu hiệu rủi ro cao |
 
@@ -263,8 +280,13 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 - Admin chỉ thấy thông tin tài khoản (email, vai trò, trạng thái, ngày tạo) và số liệu tổng hợp; **không xem được** sản phẩm, nội dung, chi phí, doanh thu của người dùng.
 - Không khóa được tài khoản Admin.
 - Quy tắc Compliance **không xóa**, chỉ tắt (`active = false`): giữ được audit, và không thể tạo lại một `ruleCode` cũ với ý nghĩa khác làm sai lệch lịch sử kiểm tra.
-- Compliance theo kiến trúc Rule-based System. `ruleType` xác định cách so khớp; phiên bản đầu chỉ có `KEYWORD` (so khớp từ khóa, không phân biệt hoa thường). Mỗi từ khóa tối đa 100 ký tự, mỗi quy tắc tối đa 50 từ khóa.
-- `ruleCode`: chữ in hoa, số và dấu gạch dưới (ví dụ `RULE_001`), không đổi sau khi tạo.
+- Compliance theo kiến trúc Rule-based System. `ruleType` xác định cách so khớp: `KEYWORD` (so khớp cụm từ) hoặc `REGEX` (mỗi phần tử `keywords[]` là một mẫu regex). Khớp trên văn bản chuẩn hóa NFC và chữ thường, **không bỏ dấu**; từ khóa nhập có dấu (ví dụ "chữa khỏi").
+- Giới hạn: tối đa 50 phần tử `keywords[]`; mỗi từ khóa ≤ 100 ký tự, mỗi mẫu regex ≤ 200 ký tự. Khi lưu, Backend chuẩn hóa NFC, bỏ khoảng trắng hai đầu và kiểm tra mẫu regex biên dịch được; sai → 400.
+- `fields[]` (tùy chọn): thuộc `title`, `description`, `keywords`, `hashtags`; `null` = áp dụng cả 4 trường. `exceptions[]` (tùy chọn): cụm từ ngoại lệ, tối đa 50, mỗi cụm ≤ 100 ký tự.
+- `legalReference` (tùy chọn, ≤ 500 ký tự): căn cứ pháp lý hoặc chính sách sàn của quy tắc; chỉ lưu ở Backend, không gửi sang AI Service, không hiển thị cho người dùng.
+- `ruleCode`: chữ in hoa, số, dấu gạch dưới hoặc gạch ngang, `^[A-Z0-9_-]{1,50}$` (ví dụ `CONTACT-INFO-PHONE`), không đổi sau khi tạo.
+- Bộ quy tắc ban đầu do nhóm soạn (có căn cứ pháp lý) được nạp bằng seeder khi ứng dụng khởi động, chỉ khi bảng `compliance_rules` đang trống; file JSON có cùng định dạng request #41.
+- Phạm vi MVP: bộ quy tắc tham chiếu pháp luật Việt Nam được lựa chọn và chính sách đăng bán của Shopee; không có tham số sàn.
 
 #### Nhật ký dùng AI
 
@@ -282,7 +304,8 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 {
   "name": "Túi đeo chéo",
   "price": 350000,
-  "description": "Túi đeo chéo thời trang"
+  "description": "Túi đeo chéo thời trang",
+  "category": "Túi xách"
 }
 ```
 
@@ -291,9 +314,10 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 | `name` | Bắt buộc, tối đa 255 ký tự; bỏ khoảng trắng hai đầu |
 | `price` | Bắt buộc, > 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ |
 | `description` | Không bắt buộc, tối đa 5000 ký tự; chuỗi rỗng lưu `null` |
+| `category` | Không bắt buộc, tối đa 100 ký tự; chuỗi rỗng lưu `null` (V2.2) |
 | `cost` | Không nhận từ client; gửi kèm sẽ bị bỏ qua. Chỉ gán qua apply-cost (#16) |
 
-PUT thay thế toàn bộ `name`, `price`, `description`.
+PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
 
 **Response (#3, #5, #6)**
 ```json
@@ -303,6 +327,7 @@ PUT thay thế toàn bộ `name`, `price`, `description`.
   "price": 350000.00,
   "cost": null,
   "description": "Túi đeo chéo thời trang",
+  "category": "Túi xách",
   "createdAt": "2026-10-10T09:00:00",
   "updatedAt": "2026-10-10T09:00:00"
 }
@@ -562,8 +587,11 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
   "name": "Cam kết công dụng chữa bệnh",
   "ruleType": "KEYWORD",
   "keywords": ["chữa khỏi", "điều trị dứt điểm", "thay thế thuốc"],
+  "fields": null,
+  "exceptions": [],
   "severity": "ERROR",
-  "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh"
+  "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh",
+  "legalReference": "Luật Quảng cáo 2012 – quy định về quảng cáo sản phẩm không phải thuốc"
 }
 ```
 
@@ -575,15 +603,18 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
   "name": "Cam kết công dụng chữa bệnh",
   "ruleType": "KEYWORD",
   "keywords": ["chữa khỏi", "điều trị dứt điểm", "thay thế thuốc"],
+  "fields": null,
+  "exceptions": [],
   "severity": "ERROR",
   "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh",
+  "legalReference": "Luật Quảng cáo 2012 – quy định về quảng cáo sản phẩm không phải thuốc",
   "active": true,
   "createdAt": "2026-10-07T21:30:00",
   "updatedAt": "2026-10-07T21:30:00"
 }
 ```
 
-`severity` thuộc `WARNING`, `ERROR`. `ruleType` hiện chỉ nhận `KEYWORD`.
+`severity` thuộc `WARNING`, `ERROR`. `ruleType` thuộc `KEYWORD`, `REGEX`. Quy tắc validation theo mục A.3 (Admin).
 
 #### `GET /api/admin/stats?from=2026-10-01&to=2026-10-31`
 
@@ -608,9 +639,11 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 
 | STT | MODULE | METHOD | ENDPOINT | REQUEST | RESPONSE | MỤC ĐÍCH |
 |--:|---|---|---|---|---|---|
-| 1 | Product Research | POST | `/research/score` | Product + Source data | competitivenessScore, similarProducts, overallScore (V2: bỏ rank) | Embedding, Similarity, Scoring |
-| 2 | AI Content | POST | `/content/generate` | Product info, contentType | title, description, keywords[], hashtags[] | Sinh nội dung bằng LLM |
-| 3 | Compliance | POST | `/compliance/check` | Nội dung cần kiểm tra + rules[] (V2.1) | status, warningDetails[] | Phát hiện và cảnh báo nguy cơ vi phạm |
+| 1 | Product Research | POST | `/research/score` | Product (kèm category) + Source data | competitivenessScore, similarProducts[], overallScore | Embedding, Similarity, Scoring |
+| 2 | AI Content | POST | `/content/generate` | Product info (kèm category), contentType | title, description, keywords[], hashtags[], missingInfo[] (tùy chọn) | Sinh nội dung bằng LLM |
+| 3 | Compliance | POST | `/compliance/check` | Nội dung + rules[] | status, warningDetails[] | Phát hiện và cảnh báo nguy cơ vi phạm |
+
+Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend trả 502 `AI_SERVICE_ERROR`; không kết nối được hoặc quá thời gian chờ → 503 `AI_SERVICE_UNAVAILABLE` (mục A.2).
 
 ---
 
@@ -618,14 +651,15 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 
 ### C.1 Product Research — `POST /research/score`
 
-**Request** (`cost` có thể là `null` khi sản phẩm chưa chọn nguồn)
+**Request** (`cost` có thể là `null` khi sản phẩm chưa chọn nguồn; `category` có thể là `null`)
 ```json
 {
   "productId": 15,
-  "name": "Tui deo cheo",
+  "name": "Nhẫn bạc đính đá",
+  "category": "Nhẫn",
   "price": 350000,
   "cost": 180000,
-  "description": "Tui deo cheo thoi trang",
+  "description": "Nhẫn bạc thời trang",
   "sources": [
     { "supplierId": 2, "sourcePrice": 170000 },
     { "supplierId": 5, "sourcePrice": 180000 }
@@ -633,22 +667,21 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 }
 ```
 
-**Response** (V2: bỏ `rank`)
+**Response**
 ```json
 {
   "productId": 15,
   "competitivenessScore": 72.5,
   "similarProducts": [
-    { "productId": 21, "similarityScore": 0.87 },
-    { "productId": 8, "similarityScore": 0.81 }
+    { "referenceId": "2609160737371634000", "name": "Personalized Birthstone Ring", "similarityScore": 0.87 }
   ],
   "overallScore": 78.4
 }
 ```
 
-- `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ. Giá trị ngoài khoảng thì Backend trả 502.
-- `similarProducts`: Backend lưu nguyên mảng vào cột JSON; không tìm thấy thì trả `[]`.
-- Công thức tính score: TBD.
+- `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ; ngoài khoảng → Backend trả 502. AI Service **không trả `rank`**; Backend tính theo mục A.3.
+- `similarProducts[]`: `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
+- Công thức khởi tạo: `S = 0,10·P + 0,45·D + 0,45·(1 − C)`, mỗi thành phần chuẩn hóa min-max về 0–1, nhân 100 khi trả ra. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12. Định nghĩa `P`, `D`, `C` và cách chuẩn hóa cho một sản phẩm đơn lẻ: xem mục F.
 
 **Public #17, #18 trả về Frontend**
 ```json
@@ -656,7 +689,7 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
   "productId": 15,
   "competitivenessScore": 72.5,
   "similarProducts": [
-    { "productId": 21, "similarityScore": 0.87 }
+    { "referenceId": "2609160737371634000", "name": "Personalized Birthstone Ring", "similarityScore": 0.87 }
   ],
   "overallScore": 78.4,
   "rank": 3,
@@ -664,31 +697,41 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 }
 ```
 
+**Bộ dữ liệu tham chiếu CJ**
+- Thu thập một lần từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`.
+- Giá CJ tính bằng USD; AI Service quy đổi sang VND bằng một tỷ giá cố định cấu hình ở AI Service, ghi rõ nguồn và ngày áp dụng.
+- Giá của một sản phẩm tham chiếu là trung bình giá các biến thể (không còn dạng khoảng giá).
+- `listedNum` lấy từ endpoint chi tiết `/product/query`, phụ thuộc thời điểm lấy dữ liệu.
+
 ### C.2 AI Content Assistant — `POST /content/generate`
 
 **Request**
 ```json
 {
   "productId": 15,
-  "name": "Tui deo cheo",
-  "description": "Tui deo cheo thoi trang",
+  "name": "Nhẫn bạc đính đá",
+  "category": "Nhẫn",
+  "description": "Nhẫn bạc thời trang",
   "contentType": "full"
 }
 ```
 
-`contentType`: TBD — chưa chốt việc cho phép người dùng lựa chọn loại nội dung cần sinh.
-
 **Response**
 ```json
 {
-  "title": "Tui deo cheo thoi trang",
-  "description": "Noi dung do AI tao...",
-  "keywords": ["tui deo cheo", "tui thoi trang"],
-  "hashtags": ["#tuideocheo", "#thoitrang"]
+  "title": "Nhẫn bạc thời trang",
+  "description": "Nhẫn làm từ bạc. Bộ sản phẩm gồm một chiếc nhẫn.",
+  "keywords": ["nhẫn bạc", "nhẫn thời trang"],
+  "hashtags": ["#nhẫnbạc", "#nhẫnthờitrang"],
+  "missingInfo": ["kích thước", "xuất xứ", "chính sách bảo hành"]
 }
 ```
 
+- `category` (tùy chọn): danh mục do người dùng nhập ở Product; có thể `null`.
+- `hashtags` do AI Service tạo từ `keywords`.
 - Mỗi phần tử của `keywords`, `hashtags` không được chứa dấu phẩy (Backend lưu dạng chuỗi phân cách dấu phẩy).
+- `missingInfo[]` (tùy chọn): thông tin người bán cần tự bổ sung. Backend chỉ trả trong response của #19, không lưu.
+- `contentType`: TBD (mục F).
 
 ### C.3 Compliance Checker — `POST /compliance/check`
 
@@ -696,41 +739,58 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 ```json
 {
   "contentId": 10,
-  "title": "Tieu de san pham",
-  "description": "Noi dung can kiem tra...",
-  "keywords": ["keyword1", "keyword2"],
-  "hashtags": ["#hashtag1"],
+  "title": "Nhẫn bạc, liên hệ zalo",
+  "description": "Gọi hotline 0912 345 678 để được tư vấn.",
+  "keywords": ["nhẫn bạc", "nhẫn thời trang"],
+  "hashtags": ["#nhẫnbạc"],
   "rules": [
     {
-      "ruleCode": "RULE_001",
+      "ruleCode": "CONTACT-INFO-KEYWORD",
       "ruleType": "KEYWORD",
-      "keywords": ["chua khoi", "dieu tri dut diem"],
+      "keywords": ["hotline", "zalo", "facebook"],
       "severity": "ERROR",
-      "message": "Noi dung co dau hieu quang cao cong dung chua benh"
+      "message": "Nội dung không được chứa thông tin liên hệ hay đường dẫn đưa khách ra ngoài sàn.",
+      "fields": ["description"],
+      "exceptions": []
+    },
+    {
+      "ruleCode": "CONTACT-INFO-PHONE",
+      "ruleType": "REGEX",
+      "keywords": ["(?<!\\d)(?:\\+84|0)[\\s.\\-]?\\d(?:[\\s.\\-]?\\d){8}(?!\\d)"],
+      "severity": "ERROR",
+      "message": "Nội dung không được chứa số điện thoại.",
+      "fields": null,
+      "exceptions": []
     }
   ]
 }
 ```
 
+- `rules`: chỉ gồm các quy tắc đang bật; AI Service dùng để so khớp, không tự lưu quy tắc. `legalReference` không gửi sang AI Service.
+- `ruleType` thuộc `KEYWORD`, `REGEX`. Với `REGEX`, mỗi phần tử `keywords[]` là một mẫu regex (≤ 200 ký tự, chỉ dùng cú pháp chung của Java và Python).
+- `fields` (tùy chọn): thuộc `title`, `description`, `keywords`, `hashtags`; `null` hoặc không gửi = cả 4 trường.
+- `exceptions` (tùy chọn): đoạn khớp nằm trong một cụm ngoại lệ thì bỏ qua (ví dụ luật "số 1" có ngoại lệ "size số 1").
+- Khớp theo văn bản chuẩn hóa NFC và chữ thường, **không bỏ dấu**. Phạm vi MVP: Shopee, không có tham số sàn.
+- AI Service phải giới hạn thời gian chạy regex (giới hạn độ dài mẫu và độ dài đầu vào, hoặc dùng thư viện có timeout).
+
 **Response**
 ```json
 {
   "contentId": 10,
-  "status": "WARNING",
+  "status": "ERROR",
   "warningDetails": [
-    { "field": "description", "message": "Noi dung co dau hieu quang cao cong dung chua benh", "ruleCode": "RULE_001", "source": "RULE" },
-    { "field": "title", "message": "Tieu de co the gay hieu nham ve chat luong", "ruleCode": null, "source": "LLM" }
+    { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa thông tin liên hệ hay đường dẫn đưa khách ra ngoài sàn.", "ruleCode": "CONTACT-INFO-KEYWORD", "source": "RULE", "matched": "hotline", "start": 4, "end": 11 },
+    { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa số điện thoại.", "ruleCode": "CONTACT-INFO-PHONE", "source": "RULE", "matched": "0912 345 678", "start": 12, "end": 24 }
   ]
 }
 ```
 
-- `status` thuộc `SAFE`, `WARNING`, `ERROR`. SAFE thì `warningDetails` là `[]`.
-- `field` thuộc `title`, `description`, `keywords`, `hashtags`.
-- `rules` (V2.1): chỉ gồm các quy tắc đang bật. AI Service dùng để so khớp từ khóa, không tự lưu quy tắc.
-- `source` (V2.1): `RULE` khi cảnh báo đến từ quy tắc (kèm `ruleCode`), `LLM` khi do LLM phát hiện (`ruleCode` = `null`).
-- `status` tổng = mức cao nhất trong các cảnh báo: có ERROR → `ERROR`; chỉ có WARNING → `WARNING`; không có cảnh báo → `SAFE`.
-
-Constraint: không trả field `legal` (true/false); kết quả chỉ mang tính hỗ trợ/cảnh báo, không phải kết luận pháp lý.
+- `status` thuộc `SAFE`, `WARNING`, `ERROR`; `status` tổng = mức cao nhất trong các cảnh báo (có ERROR → `ERROR`; chỉ WARNING → `WARNING`; không có → `SAFE`, `warningDetails` = `[]`). Nhãn hiển thị theo mục A.3.
+- `field` thuộc `title`, `description`, `keywords`, `hashtags`. `itemIndex`: chỉ số phần tử trong `keywords[]`/`hashtags[]` (0-based); `null` với `title`, `description`.
+- `source`: `RULE` (kèm `ruleCode`) hoặc `LLM` (`ruleCode` = `null`).
+- `matched`, `start`, `end` (tùy chọn): vị trí tính trên **văn bản gốc Backend gửi** (với `keywords`/`hashtags` là phần tử thứ `itemIndex`), 0-based, `end` không bao gồm, đơn vị là ký tự Unicode (code point). `source = LLM` thì cả ba là `null`.
+- Quy tắc không hợp lệ (regex không biên dịch được, quá giới hạn): AI Service trả `422` kèm `ruleCode` lỗi; Backend coi là 502 `AI_SERVICE_ERROR`, không lưu ComplianceCheck. Backend đã kiểm tra khi lưu quy tắc nên trường hợp này không xảy ra trong vận hành bình thường; không bỏ qua quy tắc lỗi vì có thể dẫn tới kết quả `SAFE` sai.
+- Không trả field `legal` (true/false); kết quả chỉ mang tính hỗ trợ/cảnh báo, không phải kết luận pháp lý.
 
 ---
 
@@ -770,7 +830,10 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 
 | # | VẤN ĐỀ | CẦN AI CHỐT |
 |--:|---|---|
-| 1 | AI Service nhận `rules[]` và trả `source` trong `/compliance/check` | Duy |
-| 2 | Công thức tính score, `contentType` | Duy |
-| 3 | Dataset tham chiếu CJ: `similarProducts[]` đổi `productId` → `referenceId` (chuỗi), thêm `name`; chuẩn hóa `sellPrice` (khoảng giá), tỷ giá USD/VND cấu hình có ngày áp dụng; xác minh `listingCount`, `sourceFrom`, `productType` | Duy, thống nhất với Backend |
-| 4 | Cập nhật Use Case Diagram và đề cương (1.3, Chương 3) theo tác nhân Admin; Entity List, ERD, NFR, FR, Use Case list đã cập nhật | Nhóm |
+| 1 | Định nghĩa `P`, `D`, `C` trong công thức điểm và cách chuẩn hóa min-max cho một sản phẩm đơn lẻ (theo khoảng giá trị của bộ dữ liệu tham chiếu) | Duy |
+| 2 | Thành phần nhu cầu `D` dựa trên `listedNum`, nhưng sản phẩm người dùng nhập không có chỉ số này; cần quy tắc thay thế (ví dụ trung bình `listedNum` của k sản phẩm CJ tương tự nhất). Lưu ý `listedNum` bằng 0 ở phần lớn dữ liệu và chưa xác minh ý nghĩa; cân nhắc trọng số 0,45 | Duy |
+| 3 | Tỷ giá USD/VND cố định: giá trị, nguồn, ngày áp dụng | Duy |
+| 4 | Ý nghĩa `listingCount`, `sourceFrom` (0, 1, 18, 19) trong dữ liệu CJ: chưa xác minh, chưa dùng trong tính điểm | Duy |
+| 5 | `contentType` của `/content/generate` | Duy |
+| 6 | Cập nhật Use Case Diagram và Chương 3 theo tác nhân Admin | Nhóm |
+| 7 | Bổ sung nguồn dữ liệu trong nước / tác nhân Nhà cung cấp: chờ ý kiến GVHD | Nhóm |
