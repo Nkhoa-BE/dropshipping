@@ -1,52 +1,606 @@
-# API Contract V1.0 - AI Dropship Assistant
+# API Contract V2.1 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng: 35 Public API + 3 Internal API = 38 endpoint.**
+**Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.**
+
+---
+
+## Thay đổi V2.0 → V2.1
+
+V2.1 bổ sung vai trò Admin theo quyết định của nhóm. Hệ thống có 2 tác nhân: **User** (người kinh doanh Dropshipping) và **Admin** (quản trị viên). Admin chỉ dùng chức năng quản trị, không dùng chức năng kinh doanh.
+
+| # | PHẠM VI | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Account | User có `role` (`USER`/`ADMIN`) và `status` (`ACTIVE`/`LOCKED`); login trả thêm `role` | Phân quyền RBAC, khóa tài khoản |
+| 2 | Account | Tài khoản bị khóa bị chặn ngay ở mọi request, kể cả khi token còn hạn | Backend kiểm tra trạng thái trong CSDL ở mỗi request |
+| 3 | Admin | Thêm 7 API `/api/admin/**` (#37–#43) | Quản lý người dùng, quy tắc Compliance, thống kê |
+| 4 | Compliance | Quy tắc lưu ở MySQL (bảng `compliance_rules`), Backend gửi kèm trong request `/compliance/check` | AI Service không lưu dữ liệu |
+| 5 | Compliance | `warningDetails` thêm `source` (`RULE`/`LLM`) | Phân biệt cảnh báo từ quy tắc và từ LLM |
+| 6 | Thống kê | Thêm bảng `ai_usage_logs` ghi mọi lần gọi AI Service, kể cả lỗi | `product_analyses` chỉ giữ kết quả mới nhất nên không đếm được lượt dùng |
+| 7 | Lỗi | Thêm `403 FORBIDDEN` và `403 ACCOUNT_LOCKED` | Sai vai trò; tài khoản bị khóa |
+| 8 | Account | Token 30 phút, tự gia hạn qua header `X-New-Token` khi đã dùng quá 15 phút (thay cho 24 giờ) | Đáp ứng NFR "timeout sau 30 phút không hoạt động" |
+| 9 | Compliance | `ComplianceRule` có `ruleType`, giá trị ban đầu `KEYWORD` | Kiến trúc Rule-based mở rộng được; so khớp từ khóa là bản cài đặt đầu tiên |
+| 10 | Account | Mật khẩu chỉ gồm ký tự ASCII in được, không khoảng trắng | BCrypt giới hạn 72 byte; chữ có dấu chiếm tới 3 byte, 64 ký tự có dấu có thể vượt giới hạn |
+| 11 | Lỗi | Thêm `405 METHOD_NOT_ALLOWED` | Tránh trả 500 khi gọi sai phương thức |
+| 12 | Tài liệu | Bổ sung JSON mẫu và quy tắc validation cho Product (A.4), Supplier (A.5), Product Source (A.6), Finance (A.7); Admin chuyển sang A.8 | Endpoint và trường dữ liệu không đổi so với bảng mục A |
+| 13 | Finance | Chốt công thức: lợi nhuận = tổng Revenue − tổng Cost; không trừ `Product.cost`; không thêm `quantity` vào Revenue | Tránh tính chi phí hai lần; giữ phạm vi, Revenue ghi nhận theo tổng tiền |
+| 14 | Use Case | Giữ ID UC01–UC29; loại bỏ UC20, UC24; đổi tên UC15; thêm UC30 (chọn giá vốn) và UC31–UC34 (Admin); cập nhật mục D | Đồng bộ với Functional Requirements F01–F33 |
+| 15 | Dashboard | Bổ sung query `from`, `to` (mặc định 30 ngày), `sort` cho #35; định nghĩa 3 loại cảnh báo LOSS, NO_REVENUE, LOW_MARGIN (ngưỡng 20%); JSON mẫu ở A.8, Admin chuyển sang A.9 | Chốt phạm vi Dashboard trước khi triển khai |
+
+## Thay đổi V1.0 → V2.0
+
+V2.0 đồng bộ hợp đồng với các quyết định đã chốt khi xây dựng tầng dữ liệu (9 entity).
+
+| # | PHẠM VI | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Supplier (#8, #10) | `contactInfo` → `phone`, `email`, `link`, `address`; tên nhà cung cấp không trùng trong cùng tài khoản | Entity Supplier đã tách cột liên hệ |
+| 2 | Finance | Xóa `PUT /api/costs/{id}` và `PUT /api/revenues/{id}` | Bản ghi tài chính chỉ thêm/xóa, không sửa (`@Immutable`) |
+| 3 | Product (#3, #6) | Bỏ `cost` khỏi Request Body | `cost` là giá chụp từ `sourcePrice`, chỉ được gán qua API apply-cost |
+| 4 | Product Source | Thêm `POST /api/product-suppliers/{id}/apply-cost` | Chọn nguồn cung làm giá vốn cho sản phẩm |
+| 5 | AI Content | `POST /api/contents/{id}/save` → `POST /api/contents/{id}/ready` | Enum không có `SAVED`; trạng thái đích là `READY` |
+| 6 | AI Content | Thêm `POST /api/contents/{id}/archive` và `POST /api/contents/{id}/restore` | Hiện thực luồng `→ ARCHIVED` và `ARCHIVED → DRAFT` |
+| 7 | AI Content | `keywords`, `hashtags` là mảng chuỗi trong JSON | Khớp response của AI Service; Backend tự chuyển sang chuỗi khi lưu |
+| 8 | Product Research | Internal `/research/score` bỏ `rank`; Public #17, #18 trả `rank` do Backend tính | Không lưu `rank` trong CSDL, tính khi đọc theo `overallScore` |
+| 9 | Compliance | `warningDetails` là mảng đối tượng, lưu cột `JSON`; `ERROR` = cảnh báo mức cao | Giữ cấu trúc cảnh báo theo từng trường |
+| 10 | Chung | Thêm đặc tả xác thực JWT, định dạng lỗi chung và quy tắc nghiệp vụ | V1.0 chưa quy định |
+
+Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore) = 36. Số thứ tự thay đổi so với V1.0; khi tham chiếu trong báo cáo, dùng số thứ tự của V2.0.
 
 ---
 
 ## A. API Specification – Frontend ↔ Backend
 
-*Quy ước: cột REQUEST CHÍNH thể hiện Request Body (JSON). Tham số trên URL (`{id}`, `{productId}`, `{contentId}`) là Path Parameter, không thuộc Request Body.*
+*Quy ước: cột REQUEST CHÍNH thể hiện Request Body (JSON). Tham số trên URL (`{id}`, `{productId}`) là Path Parameter, không thuộc Request Body. Dòng có ghi (V2) là thay đổi so với V1.0. Cột AUTH: **Không** = công khai; **User** = cần token của tài khoản `ROLE_USER`; **Admin** = cần token của tài khoản `ROLE_ADMIN`.*
 
 | STT | MODULE | METHOD | ENDPOINT | REQUEST CHÍNH (Body) | RESPONSE CHÍNH | AUTH |
 |--:|---|---|---|---|---|---|
-| 1 | Account | POST | `/api/auth/register` | email, password | Thông tin đăng ký | Không |
-| 2 | Account | POST | `/api/auth/login` | email, password | Token, thông tin người dùng | Không |
-| 3 | Product | POST | `/api/products` | name, price, cost, description | Product | Có |
-| 4 | Product | GET | `/api/products` | — | Danh sách Product | Có |
-| 5 | Product | GET | `/api/products/{id}` | — | Chi tiết Product | Có |
-| 6 | Product | PUT | `/api/products/{id}` | name, price, cost, description | Product | Có |
-| 7 | Product | DELETE | `/api/products/{id}` | — | 204 No Content | Có |
-| 8 | Supplier | POST | `/api/suppliers` | name, contactInfo | Supplier | Có |
-| 9 | Supplier | GET | `/api/suppliers` | — | Danh sách Supplier | Có |
-| 10 | Supplier | PUT | `/api/suppliers/{id}` | name, contactInfo | Supplier | Có |
-| 11 | Supplier | DELETE | `/api/suppliers/{id}` | — | 204 No Content | Có |
-| 12 | Product Source | POST | `/api/products/{productId}/suppliers` | supplierId, sourcePrice | ProductSupplier | Có |
-| 13 | Product Source | GET | `/api/products/{productId}/suppliers` | — | Danh sách ProductSupplier | Có |
-| 14 | Product Source | PUT | `/api/product-suppliers/{id}` | sourcePrice | ProductSupplier | Có |
-| 15 | Product Source | DELETE | `/api/product-suppliers/{id}` | — | 204 No Content | Có |
-| 16 | Product Research | POST | `/api/products/{id}/analyze` | — | ProductAnalysis | Có |
-| 17 | Product Research | GET | `/api/products/{id}/analysis` | — | ProductAnalysis | Có |
-| 18 | AI Content | POST | `/api/products/{id}/contents` | contentType (TBD) | Content | Có |
-| 19 | AI Content | GET | `/api/products/{id}/contents` | — | Danh sách Content | Có |
-| 20 | AI Content | PUT | `/api/contents/{id}` | title, description, keywords, hashtags | Content | Có |
-| 21 | AI Content | POST | `/api/contents/{id}/save` | — | Content (status: saved) | Có |
-| 22 | Compliance | POST | `/api/contents/{id}/compliance-check` | — | ComplianceCheck | Có |
-| 23 | Compliance | GET | `/api/contents/{id}/compliance-checks` | — | Danh sách ComplianceCheck | Có |
-| 24 | Finance | POST | `/api/products/{id}/costs` | amount, description, date | Cost | Có |
-| 25 | Finance | GET | `/api/products/{id}/costs` | — | Danh sách Cost | Có |
-| 26 | Finance | PUT | `/api/costs/{id}` | amount, description, date | Cost | Có |
-| 27 | Finance | DELETE | `/api/costs/{id}` | — | 204 No Content | Có |
-| 28 | Finance | POST | `/api/products/{id}/revenues` | amount, description, date | Revenue | Có |
-| 29 | Finance | GET | `/api/products/{id}/revenues` | — | Danh sách Revenue | Có |
-| 30 | Finance | PUT | `/api/revenues/{id}` | amount, description, date | Revenue | Có |
-| 31 | Finance | DELETE | `/api/revenues/{id}` | — | 204 No Content | Có |
-| 32 | Effectiveness | GET | `/api/products/{id}/effectiveness` | — | totalCost, totalRevenue, profit | Có |
-| 33 | Dashboard | GET | `/api/dashboard/overview` | — | Tổng chi phí, doanh thu, lợi nhuận | Có |
-| 34 | Dashboard | GET | `/api/dashboard/products` | — | Hiệu quả theo từng sản phẩm | Có |
-| 35 | Dashboard | GET | `/api/dashboard/alerts` | — | Danh sách cảnh báo hiệu quả | Có |
+| 1 | Account | POST | `/api/auth/register` | email, password | 201, thông tin người dùng | Không |
+| 2 | Account | POST | `/api/auth/login` | email, password | accessToken, tokenType, expiresIn, user (kèm role) | Không |
+| 3 | Product | POST | `/api/products` | name, price, description (V2: bỏ cost) | 201, Product | User |
+| 4 | Product | GET | `/api/products` | — | Danh sách Product | User |
+| 5 | Product | GET | `/api/products/{id}` | — | Chi tiết Product | User |
+| 6 | Product | PUT | `/api/products/{id}` | name, price, description (V2: bỏ cost) | Product | User |
+| 7 | Product | DELETE | `/api/products/{id}` | — | 204; 409 nếu đã có Cost/Revenue/Content | User |
+| 8 | Supplier | POST | `/api/suppliers` | name, phone, email, link, address (V2) | 201, Supplier; 409 nếu trùng tên | User |
+| 9 | Supplier | GET | `/api/suppliers` | — | Danh sách Supplier | User |
+| 10 | Supplier | PUT | `/api/suppliers/{id}` | name, phone, email, link, address (V2) | Supplier; 409 nếu trùng tên | User |
+| 11 | Supplier | DELETE | `/api/suppliers/{id}` | — | 204 (xóa kèm liên kết ProductSupplier) | User |
+| 12 | Product Source | POST | `/api/products/{productId}/suppliers` | supplierId, sourcePrice | 201, ProductSupplier; 409 nếu đã liên kết | User |
+| 13 | Product Source | GET | `/api/products/{productId}/suppliers` | — | Danh sách ProductSupplier | User |
+| 14 | Product Source | PUT | `/api/product-suppliers/{id}` | sourcePrice | ProductSupplier | User |
+| 15 | Product Source | DELETE | `/api/product-suppliers/{id}` | — | 204 | User |
+| 16 | Product Source | POST | `/api/product-suppliers/{id}/apply-cost` (V2) | — | Product (cost = sourcePrice) | User |
+| 17 | Product Research | POST | `/api/products/{id}/analyze` | — | ProductAnalysis (kèm rank) | User |
+| 18 | Product Research | GET | `/api/products/{id}/analysis` | — | ProductAnalysis (kèm rank); 404 nếu chưa phân tích | User |
+| 19 | AI Content | POST | `/api/products/{id}/contents` | contentType (TBD) | 201, Content (status: DRAFT) | User |
+| 20 | AI Content | GET | `/api/products/{id}/contents` | — | Danh sách Content | User |
+| 21 | AI Content | PUT | `/api/contents/{id}` | title, description, keywords[], hashtags[] | Content (READY/ARCHIVED tự về DRAFT) | User |
+| 22 | AI Content | POST | `/api/contents/{id}/ready` (V2, thay `/save`) | — | Content (status: READY) | User |
+| 23 | AI Content | POST | `/api/contents/{id}/archive` (V2) | — | Content (status: ARCHIVED) | User |
+| 24 | AI Content | POST | `/api/contents/{id}/restore` (V2) | — | Content (status: DRAFT) | User |
+| 25 | Compliance | POST | `/api/contents/{id}/compliance-check` | — | 201, ComplianceCheck | User |
+| 26 | Compliance | GET | `/api/contents/{id}/compliance-checks` | — | Danh sách ComplianceCheck (mới nhất trước) | User |
+| 27 | Finance | POST | `/api/products/{id}/costs` | amount, description, date | 201, Cost | User |
+| 28 | Finance | GET | `/api/products/{id}/costs` | — | Danh sách Cost | User |
+| 29 | Finance | DELETE | `/api/costs/{id}` | — | 204 | User |
+| 30 | Finance | POST | `/api/products/{id}/revenues` | amount, description, date | 201, Revenue | User |
+| 31 | Finance | GET | `/api/products/{id}/revenues` | — | Danh sách Revenue | User |
+| 32 | Finance | DELETE | `/api/revenues/{id}` | — | 204 | User |
+| 33 | Effectiveness | GET | `/api/products/{id}/effectiveness` | — | totalCost, totalRevenue, profit | User |
+| 34 | Dashboard | GET | `/api/dashboard/overview` | — (query: `from`, `to`) | Tổng chi phí, doanh thu, lợi nhuận | User |
+| 35 | Dashboard | GET | `/api/dashboard/products` | — (query: `from`, `to`, `sort`) | Hiệu quả theo từng sản phẩm | User |
+| 36 | Dashboard | GET | `/api/dashboard/alerts` | — (query: `from`, `to`) | Danh sách cảnh báo hiệu quả | User |
+| 37 | Admin | GET | `/api/admin/users` | — (query: `status`, tùy chọn) | Danh sách người dùng | Admin |
+| 38 | Admin | PATCH | `/api/admin/users/{id}/lock` | — | User (status: LOCKED); 400 nếu là Admin | Admin |
+| 39 | Admin | PATCH | `/api/admin/users/{id}/unlock` | — | User (status: ACTIVE) | Admin |
+| 40 | Admin | GET | `/api/admin/compliance-rules` | — (query: `active`, tùy chọn) | Danh sách ComplianceRule | Admin |
+| 41 | Admin | POST | `/api/admin/compliance-rules` | ruleCode, name, ruleType, keywords[], severity, message | 201, ComplianceRule; 409 nếu trùng ruleCode | Admin |
+| 42 | Admin | PUT | `/api/admin/compliance-rules/{id}` | name, ruleType, keywords[], severity, message, active | ComplianceRule | Admin |
+| 43 | Admin | GET | `/api/admin/stats` | — (query: `from`, `to`, tùy chọn) | Thống kê hệ thống | Admin |
+
+---
+
+### A.1 Xác thực và Account
+
+Hệ thống dùng JWT không trạng thái (stateless): đăng nhập trả về access token, Frontend gửi kèm token trong mọi API có AUTH = Có.
+
+| MỤC | QUY ĐỊNH |
+|---|---|
+| Header | `Authorization: Bearer <accessToken>` |
+| Thời hạn token | 30 phút (`expiresIn` = 1800 giây) |
+| Tự gia hạn | Request **hợp lệ** (token còn hạn, tài khoản ACTIVE, đúng vai trò) dùng token đã cấp quá 15 phút → response kèm header `X-New-Token` chứa token mới 30 phút. Frontend thay token cũ bằng token này |
+| Token hết hạn | Không gia hạn; trả 401, người dùng đăng nhập lại. Không thao tác quá 30 phút thì phiên kết thúc |
+| CORS | Backend khai báo `Access-Control-Expose-Headers: X-New-Token` để Frontend đọc được header |
+| Refresh token | Không dùng |
+| Thiếu, sai hoặc hết hạn token | 401 UNAUTHORIZED |
+| Email | Đúng định dạng email, tối đa 150 ký tự, không trùng (409 nếu trùng) |
+| Mật khẩu | 8–64 ký tự, có ít nhất 1 chữ cái và 1 chữ số; chỉ gồm ký tự ASCII in được (`!`–`~`), không dấu, không khoảng trắng. Regex: `^(?=.*[A-Za-z])(?=.*\d)[\x21-\x7E]{8,64}$` |
+| Lưu mật khẩu | Chỉ lưu chuỗi BCrypt; không bao giờ trả mật khẩu hay hash trong response |
+| Đăng nhập sai | 401 với cùng một thông báo cho cả trường hợp sai email và sai mật khẩu |
+| Vai trò | `USER` hoặc `ADMIN`. `/api/auth/register` luôn tạo `USER` |
+| Tài khoản Admin | Không đăng ký qua API; tạo sẵn khi ứng dụng khởi động từ biến môi trường `ADMIN_EMAIL`, `ADMIN_PASSWORD` nếu chưa tồn tại |
+| Tài khoản bị khóa | Đăng nhập đúng mật khẩu → 403 `ACCOUNT_LOCKED`. Token còn hạn → mọi request bị chặn 403 `ACCOUNT_LOCKED` |
+| Kiểm tra mỗi request | Backend đọc `role` và `status` từ CSDL theo `sub` (userId) của token, không tin giá trị trong token |
+
+#### A.1.1 `POST /api/auth/register`
+
+**Request**
+```json
+{
+  "email": "khoa@example.com",
+  "password": "MatKhau123"
+}
+```
+
+**Response 201**
+```json
+{
+  "id": 1,
+  "email": "khoa@example.com",
+  "createdAt": "2026-10-07T21:30:00"
+}
+```
+
+#### A.1.2 `POST /api/auth/login`
+
+**Request**
+```json
+{
+  "email": "khoa@example.com",
+  "password": "MatKhau123"
+}
+```
+
+**Response 200**
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "tokenType": "Bearer",
+  "expiresIn": 1800,
+  "user": {
+    "id": 1,
+    "email": "khoa@example.com",
+    "role": "USER"
+  }
+}
+```
+
+---
+
+### A.2 Định dạng lỗi chung
+
+Mọi lỗi của 36 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
+
+```json
+{
+  "status": 400,
+  "error": "VALIDATION_ERROR",
+  "message": "Dữ liệu không hợp lệ",
+  "path": "/api/products",
+  "timestamp": "2026-10-07T21:30:00",
+  "fieldErrors": [
+    { "field": "price", "message": "Giá bán phải lớn hơn 0" }
+  ]
+}
+```
+
+| HTTP | ERROR | KHI NÀO |
+|--:|---|---|
+| 400 | `VALIDATION_ERROR` | Thiếu trường bắt buộc, sai định dạng, giá trị ngoài khoảng cho phép |
+| 400 | `INVALID_STATE` | Chuyển trạng thái Content không hợp lệ |
+| 401 | `UNAUTHORIZED` | Thiếu, sai hoặc hết hạn token; đăng nhập sai email hoặc mật khẩu |
+| 403 | `FORBIDDEN` | Gọi API không đúng vai trò (User gọi `/api/admin/**`, Admin gọi API kinh doanh) |
+| 403 | `ACCOUNT_LOCKED` | Tài khoản đang bị khóa |
+| 405 | `METHOD_NOT_ALLOWED` | Gọi sai phương thức HTTP cho endpoint |
+| 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác** |
+| 409 | `CONFLICT` | Trùng email, trùng tên nhà cung cấp, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan |
+| 502 | `AI_SERVICE_ERROR` | AI Service trả dữ liệu sai hợp đồng hoặc báo lỗi |
+| 503 | `AI_SERVICE_UNAVAILABLE` | Không kết nối được AI Service hoặc quá thời gian chờ |
+| 500 | `INTERNAL_ERROR` | Lỗi không lường trước; không trả stack trace ra ngoài |
+
+Truy cập tài nguyên của tài khoản khác trả 404 thay vì 403, để không tiết lộ việc `id` đó có tồn tại. 403 chỉ dùng cho sai vai trò và tài khoản bị khóa.
+
+---
+
+### A.3 Quy tắc nghiệp vụ
+
+#### Sở hữu dữ liệu
+
+Mọi API có AUTH = Có chỉ thao tác trên dữ liệu của tài khoản đang đăng nhập. Khi gắn nguồn cung (#12), sản phẩm và nhà cung cấp phải cùng thuộc tài khoản đó.
+
+#### Xóa dữ liệu
+
+| HÀNH ĐỘNG | KẾT QUẢ |
+|---|---|
+| Xóa Product có Cost, Revenue hoặc Content | 409, không xóa |
+| Xóa Product không có các dữ liệu trên | 204; ProductSupplier và ProductAnalysis bị xóa theo |
+| Xóa Supplier | 204; các liên kết ProductSupplier bị xóa theo, `Product.cost` đã chụp giữ nguyên |
+| Content | Không có API xóa; người dùng lưu trữ bằng archive |
+
+#### Giá vốn `Product.cost`
+
+- `cost` là giá chụp từ `sourcePrice` tại thời điểm người dùng gọi `apply-cost` (#16); `null` khi chưa chọn nguồn.
+- Sửa `sourcePrice` (#14) **không** tự cập nhật `cost`; muốn cập nhật thì gọi lại `apply-cost`.
+
+#### Trạng thái Content
+
+| TỪ | HÀNH ĐỘNG | SANG | GHI CHÚ |
+|---|---|---|---|
+| (mới) | Sinh nội dung (#19) | DRAFT | Mặc định |
+| DRAFT | Ready (#22) | READY | Được phép kể cả khi lần kiểm tra gần nhất là WARNING hoặc ERROR, hoặc chưa kiểm tra |
+| DRAFT, READY | Archive (#23) | ARCHIVED | |
+| ARCHIVED | Restore (#24) | DRAFT | |
+| READY, ARCHIVED | Sửa (#21) | DRAFT | Nội dung đã đổi nên người dùng phải xác nhận lại |
+| DRAFT | Sửa (#21) | DRAFT | |
+
+Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY hoặc ARCHIVED) trả 400 `INVALID_STATE`. READY nghĩa là người dùng xác nhận nội dung đã hoàn thiện, không phải nội dung đã được phê duyệt về mặt pháp lý.
+
+#### Compliance
+
+| STATUS | HIỂN THỊ TRÊN GIAO DIỆN | Ý NGHĨA |
+|---|---|---|
+| SAFE | An toàn | Không phát hiện dấu hiệu rủi ro |
+| WARNING | Cần xem lại | Có dấu hiệu người dùng nên xem lại |
+| ERROR | Cảnh báo mức cao | Có dấu hiệu rủi ro cao |
+
+- Chỉ lưu ComplianceCheck khi AI Service trả kết quả. AI Service lỗi thì trả 502/503 và không lưu gì.
+- Kết quả chỉ mang tính hỗ trợ và cảnh báo, không phải kết luận pháp lý.
+
+#### Thứ hạng `rank`
+
+- Không lưu trong CSDL. Backend tính khi đọc, trong phạm vi các sản phẩm đã phân tích của tài khoản.
+- `rank = 1 + số sản phẩm có overallScore lớn hơn`; bằng điểm thì cùng hạng (1, 1, 3).
+
+#### Chi phí và doanh thu
+
+- Chỉ thêm và xóa, không sửa. Nhập sai thì xóa rồi nhập lại.
+- `amount` > 0, tối đa 2 chữ số lẻ; đơn vị VND.
+
+#### Admin
+
+- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được 36 API kinh doanh (403). Phân quyền cài đặt theo từng nhóm đường dẫn.
+- Admin chỉ thấy thông tin tài khoản (email, vai trò, trạng thái, ngày tạo) và số liệu tổng hợp; **không xem được** sản phẩm, nội dung, chi phí, doanh thu của người dùng.
+- Không khóa được tài khoản Admin.
+- Quy tắc Compliance **không xóa**, chỉ tắt (`active = false`): giữ được audit, và không thể tạo lại một `ruleCode` cũ với ý nghĩa khác làm sai lệch lịch sử kiểm tra.
+- Compliance theo kiến trúc Rule-based System. `ruleType` xác định cách so khớp; phiên bản đầu chỉ có `KEYWORD` (so khớp từ khóa, không phân biệt hoa thường). Mỗi từ khóa tối đa 100 ký tự, mỗi quy tắc tối đa 50 từ khóa.
+- `ruleCode`: chữ in hoa, số và dấu gạch dưới (ví dụ `RULE_001`), không đổi sau khi tạo.
+
+#### Nhật ký dùng AI
+
+- Mỗi lần Backend gọi một Internal API ghi một dòng `ai_usage_logs`: người dùng, chức năng (`PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`), thành công hay lỗi, mã lỗi, thời gian xử lý.
+- Ghi cả khi AI Service lỗi (502/503). Bản ghi không sửa, không xóa.
+
+---
+
+### A.4 Request/Response JSON — Product
+
+#### `POST /api/products`, `PUT /api/products/{id}`
+
+**Request**
+```json
+{
+  "name": "Túi đeo chéo",
+  "price": 350000,
+  "description": "Túi đeo chéo thời trang"
+}
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `name` | Bắt buộc, tối đa 255 ký tự; bỏ khoảng trắng hai đầu |
+| `price` | Bắt buộc, > 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ |
+| `description` | Không bắt buộc, tối đa 5000 ký tự; chuỗi rỗng lưu `null` |
+| `cost` | Không nhận từ client; gửi kèm sẽ bị bỏ qua. Chỉ gán qua apply-cost (#16) |
+
+PUT thay thế toàn bộ `name`, `price`, `description`.
+
+**Response (#3, #5, #6)**
+```json
+{
+  "id": 15,
+  "name": "Túi đeo chéo",
+  "price": 350000.00,
+  "cost": null,
+  "description": "Túi đeo chéo thời trang",
+  "createdAt": "2026-10-10T09:00:00",
+  "updatedAt": "2026-10-10T09:00:00"
+}
+```
+
+- `cost` là `null` cho đến khi gọi apply-cost.
+- #4 trả mảng các đối tượng trên, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần; chưa phân trang.
+- #7 bị chặn: 409, thông báo chỉ nêu loại dữ liệu thực sự tồn tại, ví dụ `"Sản phẩm đã có chi phí và nội dung, không thể xóa"`.
+
+---
+
+### A.5 Request/Response JSON — Supplier
+
+#### `POST /api/suppliers`, `PUT /api/suppliers/{id}`
+
+**Request**
+```json
+{
+  "name": "Xưởng trang sức Nghĩa Ô",
+  "phone": "+86 579 1234 5678",
+  "email": "",
+  "link": "https://detail.1688.com/offer/123.html",
+  "address": ""
+}
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `name` | Bắt buộc, tối đa 255 ký tự; không trùng trong cùng tài khoản (so sánh không phân biệt hoa thường và dấu) → 409 |
+| `phone` | Không bắt buộc; chữ số, `+`, `-`, `()`, khoảng trắng; 8–20 ký tự |
+| `email` | Không bắt buộc; đúng định dạng, tối đa 150 ký tự; lưu chữ thường |
+| `link` | Không bắt buộc; bắt đầu bằng `http://` hoặc `https://`, tối đa 1000 ký tự |
+| `address` | Không bắt buộc, tối đa 500 ký tự |
+| Ràng buộc chung | Có ít nhất 1 trong `phone`, `email`, `link`, `address` (lỗi gắn với trường `contactProvided`) |
+
+Chuỗi rỗng được lưu `null`. PUT thay thế toàn bộ các trường.
+
+**Response (#8, #10)**
+```json
+{
+  "id": 4,
+  "name": "Xưởng trang sức Nghĩa Ô",
+  "phone": "+86 579 1234 5678",
+  "email": null,
+  "link": "https://detail.1688.com/offer/123.html",
+  "address": null,
+  "createdAt": "2026-10-11T09:00:00",
+  "updatedAt": "2026-10-11T09:00:00"
+}
+```
+
+- #9 trả mảng, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần.
+- #11 luôn xóa được: các liên kết ProductSupplier bị xóa theo; `Product.cost` đã chụp giữ nguyên.
+
+---
+
+### A.6 Request/Response JSON — Product Source
+
+#### `POST /api/products/{productId}/suppliers`
+
+**Request**
+```json
+{
+  "supplierId": 4,
+  "sourcePrice": 180000
+}
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `supplierId` | Bắt buộc; nhà cung cấp phải thuộc tài khoản đang đăng nhập (không thì 404) |
+| `sourcePrice` | Bắt buộc, > 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ |
+| Cặp sản phẩm – nhà cung cấp | Mỗi cặp chỉ liên kết một lần; trùng → 409 |
+
+#### `PUT /api/product-suppliers/{id}`
+
+**Request**
+```json
+{ "sourcePrice": 175000 }
+```
+
+Chỉ sửa được `sourcePrice`; muốn đổi nhà cung cấp thì xóa liên kết rồi tạo mới. Sửa giá **không** tự cập nhật `Product.cost`.
+
+**Response (#12, #13, #14)**
+```json
+{
+  "id": 7,
+  "productId": 15,
+  "supplier": { "id": 4, "name": "Xưởng trang sức Nghĩa Ô" },
+  "sourcePrice": 180000.00,
+  "createdAt": "2026-10-11T09:00:00",
+  "updatedAt": "2026-10-11T09:00:00"
+}
+```
+
+- #13 trả mảng, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần.
+- #15 xóa liên kết; `Product.cost` đã chụp giữ nguyên.
+
+#### `POST /api/product-suppliers/{id}/apply-cost`
+
+Không có body. Gán `Product.cost = sourcePrice` của liên kết tại thời điểm gọi. Response là Product theo mục A.4.
+
+---
+
+### A.7 Request/Response JSON — Finance
+
+#### `POST /api/products/{id}/costs`, `POST /api/products/{id}/revenues`
+
+**Request**
+```json
+{
+  "amount": 50000,
+  "description": "Quảng cáo Facebook tuần 1",
+  "date": "2026-10-11"
+}
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `amount` | Bắt buộc, > 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ |
+| `description` | Bắt buộc, tối đa 255 ký tự |
+| `date` | Bắt buộc, dạng `yyyy-MM-dd`, không được ở tương lai |
+
+**Response (#27, #28, #30, #31)**
+```json
+{
+  "id": 12,
+  "productId": 15,
+  "amount": 50000.00,
+  "description": "Quảng cáo Facebook tuần 1",
+  "date": "2026-10-11",
+  "createdAt": "2026-10-11T21:30:00"
+}
+```
+
+- #28, #31 trả mảng, sắp xếp `date` giảm dần, cùng ngày thì `id` giảm dần.
+- #29, #32: 204; khoản thuộc tài khoản khác hoặc không tồn tại → 404.
+
+#### `GET /api/products/{id}/effectiveness`
+
+```json
+{
+  "productId": 15,
+  "totalCost": 230000.00,
+  "totalRevenue": 900000.00,
+  "profit": 670000.00
+}
+```
+
+- `totalCost` = tổng `amount` các khoản Cost; `totalRevenue` = tổng `amount` các khoản Revenue; chưa có khoản nào thì bằng 0.
+- `profit` = `totalRevenue` − `totalCost`, có thể âm.
+- `Product.cost` (giá vốn đơn vị) **không** được cộng vào `totalCost`; chi phí nhập hàng thực tế được người dùng ghi thành các khoản Cost. Nếu cộng thêm sẽ tính chi phí hai lần.
+- Revenue không có số lượng bán; mỗi khoản Revenue/Cost là một số tiền đã ghi nhận. Lợi nhuận là lợi nhuận theo các khoản đã ghi nhận, đầy đủ đến đâu phụ thuộc người dùng nhập đủ chi phí đến đâu.
+- Biên lợi nhuận (dùng ở Dashboard) = `profit` / `totalRevenue` × 100%, chỉ tính khi `totalRevenue` > 0.
+
+---
+
+### A.8 Request/Response JSON — Dashboard
+
+Cả 3 API nhận query `from`, `to` dạng `yyyy-MM-dd` (không bắt buộc). Mặc định `to` = hôm nay, `from` = `to` − 29 ngày (30 ngày gần nhất). `from` sau `to` → 400. Chi phí và doanh thu được lọc theo `date` của từng khoản.
+
+Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitMargin` = `profit` / `totalRevenue` × 100, làm tròn 2 chữ số, `null` khi `totalRevenue` = 0.
+
+#### `GET /api/dashboard/overview`
+
+```json
+{
+  "from": "2026-09-16",
+  "to": "2026-10-15",
+  "productCount": 5,
+  "totalCost": 1230000.00,
+  "totalRevenue": 3400000.00,
+  "profit": 2170000.00,
+  "profitMargin": 63.82
+}
+```
+
+`productCount` là tổng số sản phẩm hiện có của tài khoản, không phụ thuộc khoảng thời gian.
+
+#### `GET /api/dashboard/products?sort=profit`
+
+```json
+{
+  "from": "2026-09-16",
+  "to": "2026-10-15",
+  "items": [
+    {
+      "productId": 15,
+      "name": "Túi đeo chéo",
+      "totalCost": 230000.00,
+      "totalRevenue": 900000.00,
+      "profit": 670000.00,
+      "profitMargin": 74.44
+    }
+  ]
+}
+```
+
+- Gồm mọi sản phẩm của tài khoản, kể cả sản phẩm chưa có khoản nào trong khoảng thời gian (các giá trị bằng 0, `profitMargin` = `null`).
+- `sort`: `profit` (mặc định, lợi nhuận giảm dần, bằng nhau thì theo tên) hoặc `name` (theo tên A–Z). Giá trị khác → 400.
+
+#### `GET /api/dashboard/alerts`
+
+```json
+{
+  "from": "2026-09-16",
+  "to": "2026-10-15",
+  "items": [
+    {
+      "productId": 18,
+      "productName": "Nhẫn đầu lâu",
+      "type": "LOSS",
+      "message": "Sản phẩm đang lỗ: chi phí lớn hơn doanh thu",
+      "totalCost": 500000.00,
+      "totalRevenue": 300000.00,
+      "profit": -200000.00,
+      "profitMargin": -66.67
+    }
+  ]
+}
+```
+
+| `type` | Điều kiện | Thông báo |
+|---|---|---|
+| `LOSS` | Có doanh thu và lợi nhuận < 0 | Sản phẩm đang lỗ |
+| `NO_REVENUE` | Có chi phí nhưng doanh thu = 0 | Đã phát sinh chi phí nhưng chưa có doanh thu |
+| `LOW_MARGIN` | Có doanh thu, lợi nhuận ≥ 0 và biên lợi nhuận < ngưỡng (mặc định 20%, cấu hình `app.dashboard.low-margin-threshold`) | Biên lợi nhuận thấp |
+
+- Mỗi sản phẩm có tối đa 1 cảnh báo; sản phẩm không có khoản nào không bị cảnh báo.
+- Sắp xếp theo `type` (LOSS → NO_REVENUE → LOW_MARGIN), cùng loại thì lợi nhuận tăng dần.
+- Cảnh báo chỉ mang tính hỗ trợ quyết định.
+
+---
+
+### A.9 Request/Response JSON — Admin
+
+#### `GET /api/admin/users`
+
+```json
+[
+  {
+    "id": 1,
+    "email": "khoa@example.com",
+    "role": "USER",
+    "status": "ACTIVE",
+    "createdAt": "2026-10-07T21:30:00"
+  }
+]
+```
+
+#### `POST /api/admin/compliance-rules`
+
+**Request**
+```json
+{
+  "ruleCode": "RULE_001",
+  "name": "Cam kết công dụng chữa bệnh",
+  "ruleType": "KEYWORD",
+  "keywords": ["chữa khỏi", "điều trị dứt điểm", "thay thế thuốc"],
+  "severity": "ERROR",
+  "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh"
+}
+```
+
+**Response 201**
+```json
+{
+  "id": 1,
+  "ruleCode": "RULE_001",
+  "name": "Cam kết công dụng chữa bệnh",
+  "ruleType": "KEYWORD",
+  "keywords": ["chữa khỏi", "điều trị dứt điểm", "thay thế thuốc"],
+  "severity": "ERROR",
+  "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh",
+  "active": true,
+  "createdAt": "2026-10-07T21:30:00",
+  "updatedAt": "2026-10-07T21:30:00"
+}
+```
+
+`severity` thuộc `WARNING`, `ERROR`. `ruleType` hiện chỉ nhận `KEYWORD`.
+
+#### `GET /api/admin/stats?from=2026-10-01&to=2026-10-31`
+
+```json
+{
+  "from": "2026-10-01",
+  "to": "2026-10-31",
+  "users": { "total": 25, "active": 24, "locked": 1, "newInPeriod": 6 },
+  "aiUsage": [
+    { "feature": "PRODUCT_RESEARCH", "total": 120, "success": 115, "failed": 5 },
+    { "feature": "CONTENT_GENERATION", "total": 80, "success": 78, "failed": 2 },
+    { "feature": "COMPLIANCE_CHECK", "total": 95, "success": 95, "failed": 0 }
+  ]
+}
+```
+
+Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.total`, `active`, `locked` là số hiện tại, không phụ thuộc khoảng thời gian.
 
 ---
 
@@ -54,9 +608,9 @@ Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) v
 
 | STT | MODULE | METHOD | ENDPOINT | REQUEST | RESPONSE | MỤC ĐÍCH |
 |--:|---|---|---|---|---|---|
-| 1 | Product Research | POST | `/research/score` | Product + Source data | competitivenessScore, similarProducts, overallScore, rank | Embedding, Similarity, Ranking/Scoring |
-| 2 | AI Content | POST | `/content/generate` | Product info, contentType | title, description, keywords, hashtags | Sinh nội dung bằng LLM |
-| 3 | Compliance | POST | `/compliance/check` | Nội dung cần kiểm tra | status, warningDetails | Phát hiện và cảnh báo nguy cơ vi phạm |
+| 1 | Product Research | POST | `/research/score` | Product + Source data | competitivenessScore, similarProducts, overallScore (V2: bỏ rank) | Embedding, Similarity, Scoring |
+| 2 | AI Content | POST | `/content/generate` | Product info, contentType | title, description, keywords[], hashtags[] | Sinh nội dung bằng LLM |
+| 3 | Compliance | POST | `/compliance/check` | Nội dung cần kiểm tra + rules[] (V2.1) | status, warningDetails[] | Phát hiện và cảnh báo nguy cơ vi phạm |
 
 ---
 
@@ -64,7 +618,7 @@ Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) v
 
 ### C.1 Product Research — `POST /research/score`
 
-**Request**
+**Request** (`cost` có thể là `null` khi sản phẩm chưa chọn nguồn)
 ```json
 {
   "productId": 15,
@@ -79,7 +633,7 @@ Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) v
 }
 ```
 
-**Response**
+**Response** (V2: bỏ `rank`)
 ```json
 {
   "productId": 15,
@@ -88,12 +642,27 @@ Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) v
     { "productId": 21, "similarityScore": 0.87 },
     { "productId": 8, "similarityScore": 0.81 }
   ],
-  "overallScore": 78.4,
-  "rank": 3
+  "overallScore": 78.4
 }
 ```
 
-Công thức tính score: TBD.
+- `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ. Giá trị ngoài khoảng thì Backend trả 502.
+- `similarProducts`: Backend lưu nguyên mảng vào cột JSON; không tìm thấy thì trả `[]`.
+- Công thức tính score: TBD.
+
+**Public #17, #18 trả về Frontend**
+```json
+{
+  "productId": 15,
+  "competitivenessScore": 72.5,
+  "similarProducts": [
+    { "productId": 21, "similarityScore": 0.87 }
+  ],
+  "overallScore": 78.4,
+  "rank": 3,
+  "analyzedAt": "2026-10-07T21:30:00"
+}
+```
 
 ### C.2 AI Content Assistant — `POST /content/generate`
 
@@ -119,6 +688,8 @@ Công thức tính score: TBD.
 }
 ```
 
+- Mỗi phần tử của `keywords`, `hashtags` không được chứa dấu phẩy (Backend lưu dạng chuỗi phân cách dấu phẩy).
+
 ### C.3 Compliance Checker — `POST /compliance/check`
 
 **Request**
@@ -128,7 +699,16 @@ Công thức tính score: TBD.
   "title": "Tieu de san pham",
   "description": "Noi dung can kiem tra...",
   "keywords": ["keyword1", "keyword2"],
-  "hashtags": ["#hashtag1"]
+  "hashtags": ["#hashtag1"],
+  "rules": [
+    {
+      "ruleCode": "RULE_001",
+      "ruleType": "KEYWORD",
+      "keywords": ["chua khoi", "dieu tri dut diem"],
+      "severity": "ERROR",
+      "message": "Noi dung co dau hieu quang cao cong dung chua benh"
+    }
+  ]
 }
 ```
 
@@ -138,10 +718,17 @@ Công thức tính score: TBD.
   "contentId": 10,
   "status": "WARNING",
   "warningDetails": [
-    { "field": "description", "message": "Noi dung co dau hieu can xem xet", "ruleCode": "RULE_001" }
+    { "field": "description", "message": "Noi dung co dau hieu quang cao cong dung chua benh", "ruleCode": "RULE_001", "source": "RULE" },
+    { "field": "title", "message": "Tieu de co the gay hieu nham ve chat luong", "ruleCode": null, "source": "LLM" }
   ]
 }
 ```
+
+- `status` thuộc `SAFE`, `WARNING`, `ERROR`. SAFE thì `warningDetails` là `[]`.
+- `field` thuộc `title`, `description`, `keywords`, `hashtags`.
+- `rules` (V2.1): chỉ gồm các quy tắc đang bật. AI Service dùng để so khớp từ khóa, không tự lưu quy tắc.
+- `source` (V2.1): `RULE` khi cảnh báo đến từ quy tắc (kèm `ruleCode`), `LLM` khi do LLM phát hiện (`ruleCode` = `null`).
+- `status` tổng = mức cao nhất trong các cảnh báo: có ERROR → `ERROR`; chỉ có WARNING → `WARNING`; không có cảnh báo → `SAFE`.
 
 Constraint: không trả field `legal` (true/false); kết quả chỉ mang tính hỗ trợ/cảnh báo, không phải kết luận pháp lý.
 
@@ -149,23 +736,41 @@ Constraint: không trả field `legal` (true/false); kết quả chỉ mang tín
 
 ## D. Mapping API — Use Case
 
-| Nhóm API | Use Case |
-|---|---|
-| Account | UC01–UC02 |
-| Product | UC03–UC06 |
-| Supplier / Product Source | UC07–UC10 |
-| Product Research | UC11–UC12 |
-| AI Content | UC13–UC15 |
-| Compliance | UC16–UC17 |
-| Finance | UC18–UC26 |
-| Dashboard | UC27–UC29 |
+Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30. UC20 (Cập nhật chi phí) và UC24 (Cập nhật doanh thu) bị loại bỏ ở V2.1 vì khoản tài chính chỉ thêm/xóa. UC15 đổi tên thành "Quản lý trạng thái nội dung".
+
+| NHÓM API | API (STT V2.1) | USE CASE |
+|---|---|---|
+| Account | #1–#2 | UC01–UC02 |
+| Product | #3–#7 | UC03–UC06 |
+| Supplier / Product Source | #8–#15 | UC07–UC10 |
+| Chọn giá vốn | #16 | UC30 |
+| Product Research | #17–#18 | UC11–UC12 |
+| AI Content | #19–#24 | UC13–UC15 |
+| Compliance | #25–#26 | UC16–UC17 |
+| Finance | #27–#33 | UC18–UC26 (trừ UC20, UC24 – loại bỏ) |
+| Dashboard | #34–#36 | UC27–UC29 |
+| Admin | #37–#43 | UC31–UC34 |
 
 ---
 
 ## E. Quy ước chung
 
 - Định dạng dữ liệu: JSON, naming convention: camelCase.
-- Auth = Có: yêu cầu xác thực, giới hạn thao tác trên dữ liệu thuộc tài khoản đang đăng nhập.
-- Path Parameter (`{id}`, `{productId}`, `{contentId}`) → `@PathVariable`; Request Body → `@RequestBody`.
-- Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần).
-- Tổng: 35 Public API + 3 Internal API = 38 endpoint.
+- Thời gian: `LocalDateTime` dạng ISO-8601 `yyyy-MM-ddTHH:mm:ss`; ngày (`date` của Cost, Revenue) dạng `yyyy-MM-dd`.
+- Tiền tệ: VND, số thập phân tối đa 2 chữ số lẻ.
+- Auth = User/Admin: gửi `Authorization: Bearer <accessToken>`; User chỉ thao tác trên dữ liệu của chính mình; Admin chỉ dùng `/api/admin/**`.
+- Path Parameter (`{id}`, `{productId}`) → `@PathVariable`; Request Body → `@RequestBody`.
+- Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
+- Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
+- Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.
+
+---
+
+## F. Vấn đề còn mở
+
+| # | VẤN ĐỀ | CẦN AI CHỐT |
+|--:|---|---|
+| 1 | AI Service nhận `rules[]` và trả `source` trong `/compliance/check` | Duy |
+| 2 | Công thức tính score, `contentType` | Duy |
+| 3 | Dataset tham chiếu CJ: `similarProducts[]` đổi `productId` → `referenceId` (chuỗi), thêm `name`; chuẩn hóa `sellPrice` (khoảng giá), tỷ giá USD/VND cấu hình có ngày áp dụng; xác minh `listingCount`, `sourceFrom`, `productType` | Duy, thống nhất với Backend |
+| 4 | Cập nhật Use Case Diagram và đề cương (1.3, Chương 3) theo tác nhân Admin; Entity List, ERD, NFR, FR, Use Case list đã cập nhật | Nhóm |
