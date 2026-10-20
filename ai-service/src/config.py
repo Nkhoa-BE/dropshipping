@@ -63,10 +63,6 @@ DISTRIBUTION_PERCENTILES = [0, 25, 50, 75, 90, 100]
 # --- Scoring ---
 COMPONENT_PROFIT = "profit_margin"
 COMPONENT_DEMAND = "demand_signal"
-SCORE_WEIGHTS = {
-    COMPONENT_PROFIT: 0.10,
-    COMPONENT_DEMAND: 0.45,
-}
 SCORE_TOP_N = 10
 
 COMPONENT_COMPETITION = "competition_level"
@@ -76,3 +72,50 @@ SCORE_WEIGHTS = {
     COMPONENT_DEMAND: 0.45,
     COMPONENT_COMPETITION: 0.45,
 }
+
+# --- LLM ---
+LLM_API_KEY_ENV = "GEMINI_API_KEY"          # tên biến trong .env
+LLM_API_KEY = os.getenv(LLM_API_KEY_ENV)
+LLM_MODEL = "gemini-3.5-flash-lite"
+
+
+# --- Content Assistant ---
+CONTENT_PLATFORM = "shopee"
+CONTENT_LIMITS = {
+    "shopee":  {"title_max": 120, "description_min": 250, "description_max": 1500},
+    "tiktok":  {"title_max": 255, "description_min": 250, "description_max": 1500},
+}
+CONTENT_KEYWORDS_RANGE = (3, 10)
+CONTENT_HASHTAGS_RANGE = (3, 5)
+CONTENT_PROMPT_PATH = BASE_DIR / "prompts" / "content_system.txt"
+CONTENT_INPUT_FIELDS = [NAME_FIELD, CATEGORY_NAME_FIELD, CLEAN_DESCRIPTION_KEY]
+CONTENT_TEMPERATURE = 0.4
+CONTENT_BANNED_PHRASES = [
+    "hot nhất", "bán chạy nhất", "giảm giá", "freeship", "miễn phí vận chuyển",
+    "nguyên chất", "cao cấp", "chính hãng", "dành cho nữ", "dành cho nam",
+    "đá quý",
+]
+CONTENT_GENDER_TERMS = {
+    "nữ": ["women", "woman", "female", "ladies", "lady", "girl"],
+    "nam": ["men", "man", "male", "boy"],
+}
+CONTENT_UNISEX_TERMS = ["unisex"]
+CONTENT_DIACRITIC_CHARS = "ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ"
+CONTENT_MAX_ATTEMPTS = 3
+CONTENT_REQUEST_DELAY_SECONDS = 5
+CONTENT_SAMPLE_COUNT = 5
+CONTENT_OUTPUT_PATH = BASE_DIR / "data" / "processed" / "content_generated.json"
+CONTENT_FAILURES_PATH = BASE_DIR / "data" / "processed" / "content_failures.json"
+
+# --- Compliance ---
+COMPLIANCE_RULES_PATH = BASE_DIR / "rules" / "compliance_rules.yaml"
+COMPLIANCE_WORDLIST_DIR = BASE_DIR / "rules" / "wordlists"
+COMPLIANCE_LEVELS = ("error", "warning")
+COMPLIANCE_PLATFORMS = ("shopee", "tiktok")
+COMPLIANCE_FIELDS = ("title", "description")
+COMPLIANCE_TERM_KINDS = ("phrase", "regex")
+COMPLIANCE_DEFAULT_KIND = "phrase"
+COMPLIANCE_SOURCE_REQUIRED_KEYS = ("title", "kind", "updated", "read_date")
+COMPLIANCE_RULE_REQUIRED_KEYS = ("id", "wordlist", "platforms", "basis", "explanation")
+COMPLIANCE_BASIS_REQUIRED_KEYS = ("source", "clause")
+COMPLIANCE_ORIGINS = ("source", "extended")
