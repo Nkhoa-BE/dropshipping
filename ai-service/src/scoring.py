@@ -11,6 +11,12 @@ def min_max(values):
     return (arr - arr.min()) / span
 
 
+def profit_score(margins):
+    # Biên lợi nhuận đã nằm trong 0..1 nên dùng thẳng, chỉ cắt giá trị ngoài khoảng.
+    # Không min-max: CJ chỉ có 0.903..0.963 nên min-max sẽ phóng đại chênh lệch 6%.
+    return np.clip(np.array(margins, dtype=float), 0, 1)
+
+
 def raw_profit_margin(product):
     cost = product[config.AVG_COST_KEY]
     suggested = product[config.AVG_SUGGESTED_KEY]
@@ -26,7 +32,7 @@ def raw_competition(vectors):
 
 def component_scores(products, vectors):
     return {
-        config.COMPONENT_PROFIT: min_max([raw_profit_margin(p) for p in products]),
+        config.COMPONENT_PROFIT: profit_score([raw_profit_margin(p) for p in products]),
         config.COMPONENT_DEMAND: min_max([p[config.LISTED_NUM_FIELD] for p in products]),
         config.COMPONENT_COMPETITION: 1 - min_max(raw_competition(vectors)),
     }

@@ -4,18 +4,29 @@ import time
 import requests
 
 from src import config
-from src.text_cleaner import strip_html
-from src.price_processor import average_variant_value
+from src.text_cleaner import strip_html, normalize_separators, strip_trailing_markers
+from src.price_processor import average_variant_value, round_price, usd_to_vnd
 from src.data_loader import load_raw_products, filter_clean_products
 from src.cj_api_client import fetch_product_detail
 
 
 def build_product_record(detail):
     record = {f: detail.get(f) for f in config.KEEP_FIELDS}
-    record[config.CLEAN_DESCRIPTION_KEY] = strip_html(detail.get(config.DESCRIPTION_FIELD) or "")
+    record[config.CATEGORY_NAME_FIELD] = normalize_separators(
+        record[config.CATEGORY_NAME_FIELD] or "",
+        config.CATEGORY_PATH_SEPARATOR, config.CATEGORY_PATH_ALT_SEPARATORS,
+    )
+    record[config.CLEAN_DESCRIPTION_KEY] = strip_trailing_markers(
+        strip_html(detail.get(config.DESCRIPTION_FIELD) or ""),
+        config.DESCRIPTION_TRAILING_MARKERS,
+    )
     variants = detail.get(config.VARIANTS_FIELD) or []
-    record[config.AVG_COST_KEY] = average_variant_value(variants, config.VARIANT_COST_FIELD)
-    record[config.AVG_SUGGESTED_KEY] = average_variant_value(variants, config.VARIANT_SUGGESTED_FIELD)
+    cost = average_variant_value(variants, config.VARIANT_COST_FIELD)
+    suggested = average_variant_value(variants, config.VARIANT_SUGGESTED_FIELD)
+    record[config.AVG_COST_KEY] = round_price(cost, config.PRICE_DECIMALS)
+    record[config.AVG_SUGGESTED_KEY] = round_price(suggested, config.PRICE_DECIMALS)
+    record[config.AVG_COST_VND_KEY] = usd_to_vnd(cost, config.USD_VND_RATE)
+    record[config.AVG_SUGGESTED_VND_KEY] = usd_to_vnd(suggested, config.USD_VND_RATE)
     return record
 
 def run():

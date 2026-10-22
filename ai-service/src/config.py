@@ -34,13 +34,27 @@ VARIANT_COST_FIELD = "variantSellPrice"
 VARIANT_SUGGESTED_FIELD = "variantSugSellPrice"
 
 # --- Tên khóa trong dữ liệu đã xử lý ---
+CREATED_TIME_FIELD = "createrTime"      # tên trường do CJ đặt (viết sai chính tả, giữ nguyên)
 KEEP_FIELDS = [
     PRODUCT_ID_FIELD, NAME_FIELD, CATEGORY_ID_FIELD,
-    CATEGORY_NAME_FIELD, LISTED_NUM_FIELD,
+    CATEGORY_NAME_FIELD, LISTED_NUM_FIELD, CREATED_TIME_FIELD, PRODUCT_TYPE_FIELD,
 ]
 CLEAN_DESCRIPTION_KEY = "description_clean"
+
+# --- Làm sạch dữ liệu CJ ---
+CATEGORY_PATH_SEPARATOR = " > "
+CATEGORY_PATH_ALT_SEPARATORS = [" / "]      # CJ đôi khi trả " / " thay cho " > "
+DESCRIPTION_TRAILING_MARKERS = ["Product Image:"]   # nhãn thừa luôn nằm cuối mô tả
 AVG_COST_KEY = "avg_cost"
 AVG_SUGGESTED_KEY = "avg_suggested_price"
+AVG_COST_VND_KEY = "avg_cost_vnd"
+AVG_SUGGESTED_VND_KEY = "avg_suggested_price_vnd"
+PRICE_DECIMALS = 4                         # làm tròn giá USD, bỏ nhiễu số thực
+
+# --- Tỷ giá USD/VND (giá CJ tính bằng USD, hệ thống dùng VND) ---
+USD_VND_RATE = 26050
+USD_VND_RATE_SOURCE = "Vietcombank, tỷ giá bán ra USD (portal.vietcombank.com.vn)"
+USD_VND_RATE_DATE = "2026-10-22"
 
 # --- Embedding ---
 EMBEDDING_MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
@@ -112,10 +126,21 @@ COMPLIANCE_RULES_PATH = BASE_DIR / "rules" / "compliance_rules.yaml"
 COMPLIANCE_WORDLIST_DIR = BASE_DIR / "rules" / "wordlists"
 COMPLIANCE_LEVELS = ("error", "warning")
 COMPLIANCE_PLATFORMS = ("shopee", "tiktok")
-COMPLIANCE_FIELDS = ("title", "description")
+COMPLIANCE_FIELDS = ("title", "description", "keywords", "hashtags")
+COMPLIANCE_LIST_FIELDS = ("keywords", "hashtags")    # các trường là mảng chuỗi
 COMPLIANCE_TERM_KINDS = ("phrase", "regex")
 COMPLIANCE_DEFAULT_KIND = "phrase"
 COMPLIANCE_SOURCE_REQUIRED_KEYS = ("title", "kind", "updated", "read_date")
 COMPLIANCE_RULE_REQUIRED_KEYS = ("id", "wordlist", "platforms", "basis", "explanation")
 COMPLIANCE_BASIS_REQUIRED_KEYS = ("source", "clause")
 COMPLIANCE_ORIGINS = ("source", "extended")
+
+# --- Compliance: định dạng request/response theo Contract V2.2 ---
+COMPLIANCE_RULE_TYPES = ("KEYWORD", "REGEX")
+COMPLIANCE_SEVERITIES = ("WARNING", "ERROR")          # tăng dần theo mức độ
+COMPLIANCE_RULE_CODE_PATTERN = r"^[A-Z0-9_-]{1,50}$"
+COMPLIANCE_REGEX_MAX_LENGTH = 200
+COMPLIANCE_REGEX_TIMEOUT_SECONDS = 1.0               # giới hạn thời gian chạy của mỗi mẫu regex
+COMPLIANCE_MAX_TEXT_LENGTH = 20000                   # ký tự, cho mỗi trường hoặc mỗi phần tử
+COMPLIANCE_STATUS_SAFE = "SAFE"
+COMPLIANCE_SOURCE_RULE = "RULE"
