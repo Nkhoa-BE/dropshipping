@@ -1,0 +1,17 @@
+# Từ ngữ tuyệt đối hóa. Mức warning vì Shopee không có điều khoản riêng và chưa rõ
+# tin đăng có được coi là quảng cáo theo luật hay không (xem bộ nhớ dự án).
+terms:
+  - { text: "tốt nhất", level: warning, origin: source }
+  - { text: "duy nhất", level: warning, origin: source }
+  - { text: "số 1", level: warning, origin: source }
+  - { text: "số một", level: warning, origin: source }
+  - { text: "hàng đầu", level: warning, origin: source }
+  - { text: "rẻ nhất", level: warning, origin: extended }
+  - { text: "đẹp nhất", level: warning, origin: extended }
+  - { text: "no.1", level: warning, origin: extended }
+
+# Ngoại lệ: đoạn khớp nằm trọn trong các cụm này thì bỏ qua.
+exceptions:
+  - "size số 1"
+  - "thống nhất"
+  - "đồng nhất"

@@ -1,5 +1,5 @@
 import yaml
-import re
+import regex
 
 from src import config
 
@@ -36,24 +36,50 @@ def _check_term(where, index, term):
     kind = term.get("kind", config.COMPLIANCE_DEFAULT_KIND)
     if kind not in config.COMPLIANCE_TERM_KINDS:
         errors.append(f"{label}: 'kind' phải thuộc {config.COMPLIANCE_TERM_KINDS}, đang là {kind!r}")
-    elif kind == "regex" and isinstance(text, str):
+    elif kind == config.COMPLIANCE_KIND_REGEX and isinstance(text, str):
+        if len(text) > config.COMPLIANCE_REGEX_MAX_LENGTH:
+            errors.append(f"{label}: regex dài {len(text)} > {config.COMPLIANCE_REGEX_MAX_LENGTH} ký tự")
         try:
-            re.compile(text)
-        except re.error as e:
+            regex.compile(text)
+        except regex.error as e:
             errors.append(f"{label}: regex không hợp lệ ({e})")
     return errors
 
 
-def _load_wordlist(path):
+def _check_exceptions(where, exceptions):
+    """Ngoại lệ là danh sách cụm từ; đoạn khớp nằm trọn trong một cụm ngoại lệ thì bị bỏ qua."""
+    if not isinstance(exceptions, list):
+        return [f"{where}: 'exceptions' phải là danh sách chuỗi"]
+    errors, seen = [], set()
+    for i, item in enumerate(exceptions):
+        if not isinstance(item, str) or not item.strip():
+            errors.append(f"{where}.exceptions[{i}]: phải là chuỗi không rỗng (nhớ đặt trong nháy)")
+            continue
+        key = item.strip().lower()
+        if key in seen:
+            errors.append(f"{where}.exceptions[{i}]: trùng ngoại lệ {item!r}")
+        seen.add(key)
+    return errors
+
+
+def _load_wordlist_file(path):
+    """Đọc một file wordlist, trả về {"terms": [...], "exceptions": [...]}."""
     if not path.is_file():
         raise ComplianceConfigError(f"không tìm thấy wordlist: {path.name}")
 
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    terms = data.get("terms") if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        raise ComplianceConfigError(f"{path.name}: file phải là mapping có khóa 'terms'")
+    terms = data.get("terms")
     if not isinstance(terms, list) or not terms:
         raise ComplianceConfigError(f"{path.name}: 'terms' phải là danh sách không rỗng")
 
     errors, seen = [], set()
+    for key in data:
+        if key not in config.COMPLIANCE_WORDLIST_KEYS:
+            errors.append(f"{path.name}: khóa lạ {key!r} (chỉ nhận {config.COMPLIANCE_WORDLIST_KEYS})")
+    exceptions = data.get("exceptions", [])
+    errors += _check_exceptions(path.name, exceptions)
     for i, term in enumerate(terms):
         term_errors = _check_term(path.name, i, term)
         errors += term_errors
@@ -65,7 +91,15 @@ def _load_wordlist(path):
         seen.add(key)
     _raise_if_errors(path.name, errors)
 
-    return [{**t, "kind": t.get("kind", config.COMPLIANCE_DEFAULT_KIND)} for t in terms]
+    return {
+        "terms": [{**t, "kind": t.get("kind", config.COMPLIANCE_DEFAULT_KIND)} for t in terms],
+        "exceptions": [x.strip() for x in exceptions],
+    }
+
+
+def _load_wordlist(path):
+    """Chỉ lấy danh sách mẫu (giữ cho các nơi đã dùng hàm này)."""
+    return _load_wordlist_file(path)["terms"]
 
 
 def _check_sources(sources):
@@ -154,9 +188,9 @@ def validate_rules(data):
 
 def load_rules(path=config.COMPLIANCE_RULES_PATH,
                wordlist_dir=config.COMPLIANCE_WORDLIST_DIR):
-    """Trả về dict có 'sources' và 'rules'; mỗi luật được gắn thêm 'terms'."""
+    """Trả về dict có 'sources' và 'rules'; mỗi luật được gắn thêm 'terms' và 'exceptions'."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     _raise_if_errors(path.name, validate_rules(data))
-    rules = [{**rule, "terms": _load_wordlist(wordlist_dir / rule["wordlist"])}
+    rules = [{**rule, **_load_wordlist_file(wordlist_dir / rule["wordlist"])}
              for rule in data["rules"]]
     return {**data, "rules": rules}

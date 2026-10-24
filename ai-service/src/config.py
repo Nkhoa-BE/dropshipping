@@ -128,15 +128,25 @@ COMPLIANCE_LEVELS = ("error", "warning")
 COMPLIANCE_PLATFORMS = ("shopee", "tiktok")
 COMPLIANCE_FIELDS = ("title", "description", "keywords", "hashtags")
 COMPLIANCE_LIST_FIELDS = ("keywords", "hashtags")    # các trường là mảng chuỗi
-COMPLIANCE_TERM_KINDS = ("phrase", "regex")
-COMPLIANCE_DEFAULT_KIND = "phrase"
+COMPLIANCE_KIND_PHRASE = "phrase"
+COMPLIANCE_KIND_REGEX = "regex"
+COMPLIANCE_TERM_KINDS = (COMPLIANCE_KIND_PHRASE, COMPLIANCE_KIND_REGEX)
+COMPLIANCE_DEFAULT_KIND = COMPLIANCE_KIND_PHRASE
+COMPLIANCE_NORMALIZATION_FORM = "NFC"                 # dạng chuẩn hóa Unicode theo Contract V2.2
+COMPLIANCE_DEFAULT_PLATFORM = "shopee"                # MVP chỉ có Shopee
+# Loại mẫu trong code <-> ruleType của Contract: bảng duy nhất, các chiều khác suy ra từ đây
+COMPLIANCE_RULE_TYPE_BY_KIND = {COMPLIANCE_KIND_PHRASE: "KEYWORD", COMPLIANCE_KIND_REGEX: "REGEX"}
+# Mức độ trong YAML <-> severity của Contract
+COMPLIANCE_SEVERITY_BY_LEVEL = {"error": "ERROR", "warning": "WARNING"}
+COMPLIANCE_RULE_CODE_SEPARATOR = "-"                  # ghép mã quy tắc xuất ra: CONTACT-INFO-KEYWORD
+COMPLIANCE_WORDLIST_KEYS = ("terms", "exceptions")   # khóa cho phép ở cấp file wordlist
 COMPLIANCE_SOURCE_REQUIRED_KEYS = ("title", "kind", "updated", "read_date")
 COMPLIANCE_RULE_REQUIRED_KEYS = ("id", "wordlist", "platforms", "basis", "explanation")
 COMPLIANCE_BASIS_REQUIRED_KEYS = ("source", "clause")
 COMPLIANCE_ORIGINS = ("source", "extended")
 
 # --- Compliance: định dạng request/response theo Contract V2.2 ---
-COMPLIANCE_RULE_TYPES = ("KEYWORD", "REGEX")
+COMPLIANCE_RULE_TYPES = tuple(COMPLIANCE_RULE_TYPE_BY_KIND.values())
 COMPLIANCE_SEVERITIES = ("WARNING", "ERROR")          # tăng dần theo mức độ
 COMPLIANCE_RULE_CODE_PATTERN = r"^[A-Z0-9_-]{1,50}$"
 COMPLIANCE_REGEX_MAX_LENGTH = 200

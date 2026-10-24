@@ -9,6 +9,11 @@ sources:
     kind: policy
     updated: "2026-10-14"
     read_date: null
+  ND87:
+    title: "Nghị định 87/2026/NĐ-CP (văn hóa và quảng cáo; thay NĐ 38/2021 từ 15/5/2026)"
+    kind: law
+    updated: "2026-03-27"   # ngày ban hành
+    read_date: null
 
 rules:
   - id: CONTACT-INFO
@@ -23,3 +28,21 @@ rules:
       - { source: SP-DB, clause: "B.3.g" }
       - { source: TT-TRAFFIC, clause: "toàn bài" }
     explanation: "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn."
+
+  - id: AD-SUPERLATIVE
+    wordlist: "ad_superlative.yaml"
+    platforms:
+      shopee:
+        fields: [title, description]
+    basis:
+      - { source: ND87, clause: "Điều 50 khoản 2 điểm a" }
+    explanation: "Từ ngữ mang tính tuyệt đối (tốt nhất, số 1, hàng đầu...) cần có căn cứ chứng minh. Nếu không có, nên bỏ hoặc thay bằng mô tả cụ thể."
+
+  - id: TITLE-PROMO-WORD
+    wordlist: "promo_title.yaml"
+    platforms:
+      shopee:
+        fields: [title]
+    basis:
+      - { source: SP-DB, clause: "C.2.g" }
+    explanation: "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề."
