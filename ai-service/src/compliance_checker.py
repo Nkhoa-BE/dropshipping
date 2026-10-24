@@ -6,7 +6,7 @@ from src import config
 from src.compliance_matcher import find_matches_original, normalize_with_map
 
 _RULE_CODE = re.compile(config.COMPLIANCE_RULE_CODE_PATTERN)
-_KIND_BY_RULE_TYPE = {"KEYWORD": "phrase", "REGEX": "regex"}
+_KIND_BY_RULE_TYPE = {t: k for k, t in config.COMPLIANCE_RULE_TYPE_BY_KIND.items()}
 
 
 class ComplianceInputError(Exception):
@@ -41,10 +41,11 @@ def prepare_rule(raw):
     if rule_type not in config.COMPLIANCE_RULE_TYPES:
         fail(f"ruleType phải thuộc {config.COMPLIANCE_RULE_TYPES}, đang là {rule_type!r}")
 
+    kind = _KIND_BY_RULE_TYPE[rule_type]
     keywords = raw.get("keywords")
     if not _is_text_list(keywords) or not keywords:
         fail("keywords phải là danh sách chuỗi không rỗng")
-    if rule_type == "REGEX":
+    if kind == config.COMPLIANCE_KIND_REGEX:
         for pattern in keywords:
             if len(pattern) > config.COMPLIANCE_REGEX_MAX_LENGTH:
                 fail(f"mẫu regex dài {len(pattern)} > {config.COMPLIANCE_REGEX_MAX_LENGTH} ký tự")
@@ -74,14 +75,13 @@ def prepare_rule(raw):
     elif not _is_text_list(exceptions):
         fail("exceptions phải là null hoặc danh sách chuỗi không rỗng")
 
-    kind = _KIND_BY_RULE_TYPE[rule_type]
     return {
         "ruleCode": code,
         "severity": severity,
         "message": message,
         "fields": tuple(fields),
         "terms": [{"text": k, "kind": kind} for k in keywords],
-        "exceptions": [{"text": x, "kind": "phrase"} for x in exceptions],
+        "exceptions": [{"text": x, "kind": config.COMPLIANCE_KIND_PHRASE} for x in exceptions],
     }
 
 

@@ -3,9 +3,11 @@ import unicodedata
 
 import regex
 
+from src import config
+
 
 def normalize(text):
-    return unicodedata.normalize("NFC", text).lower()
+    return unicodedata.normalize(config.COMPLIANCE_NORMALIZATION_FORM, text).lower()
 
 
 def _phrase_pattern(phrase):
@@ -16,7 +18,7 @@ def _phrase_pattern(phrase):
 
 
 def compile_term(term):
-    if term["kind"] == "regex":
+    if term["kind"] == config.COMPLIANCE_KIND_REGEX:
         return regex.compile(term["text"])
     return _phrase_pattern(normalize(term["text"]))
 
