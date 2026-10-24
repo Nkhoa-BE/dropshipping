@@ -6,3 +6,6 @@ sentence-transformers
 google-genai
 pyyaml
 regex
+fastapi
+uvicorn
+httpx

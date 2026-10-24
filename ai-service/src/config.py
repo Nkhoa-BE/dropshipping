@@ -154,3 +154,11 @@ COMPLIANCE_REGEX_TIMEOUT_SECONDS = 1.0               # giới hạn thời gian 
 COMPLIANCE_MAX_TEXT_LENGTH = 20000                   # ký tự, cho mỗi trường hoặc mỗi phần tử
 COMPLIANCE_STATUS_SAFE = "SAFE"
 COMPLIANCE_SOURCE_RULE = "RULE"
+
+# --- API (FastAPI) ---
+API_TITLE = "AI Dropship Assistant - AI Service"
+API_VERSION = "0.1.0"
+API_COMPLIANCE_PATH = "/compliance/check"
+API_INVALID_INPUT_STATUS = 422                       # Contract V2.2: request hoặc quy tắc không hợp lệ
+API_INVALID_INPUT_ERROR = "INVALID_INPUT"
+API_UNREADABLE_BODY_STATUS = 400                    # FastAPI trả mã này khi body không đọc được (sai UTF-8)
