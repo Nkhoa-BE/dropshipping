@@ -1,10 +1,21 @@
-# API Contract V2.2 - AI Dropship Assistant
+# API Contract V2.3 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
 **Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.**
 
 ---
+
+## Thay đổi V2.2 → V2.3
+
+V2.3 đóng các vấn đề mở F.1, F.2, F.3, F.5 theo quyết định của Duy (AI Service) và đồng bộ căn cứ pháp lý với báo cáo. Không thêm, bớt endpoint.
+
+| # | PHẠM VI | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Product Research | Chốt định nghĩa `P`, `D`, `C` và cách chuẩn hóa cho sản phẩm người dùng (C.1): `P` là biên lợi nhuận thô giới hạn [0, 1], không chuẩn hóa; `D`, `C` chuẩn hóa theo min/max cố định của bộ tham chiếu và cắt về [0, 1] | Đóng F.1, F.2. Sản phẩm người dùng không được ghép vào bộ tham chiếu |
+| 2 | Product Research | Chốt tỷ giá quy đổi USD/VND cho bộ dữ liệu tham chiếu | Đóng F.3 |
+| 3 | AI Content | `contentType` = `generate` (mặc định). `rewrite` chưa triển khai, chuyển thành vấn đề mở F.5 | Đóng phần `generate` của F.5; không thêm endpoint khi chức năng chưa làm |
+| 4 | Admin | Sửa `legalReference` trong ví dụ quy tắc (A.9) theo đúng điều khoản | Đồng bộ với mục 2.3.2 của báo cáo |
 
 ## Thay đổi V2.1 → V2.2
 
@@ -90,7 +101,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 16 | Product Source | POST | `/api/product-suppliers/{id}/apply-cost` (V2) | — | Product (cost = sourcePrice) | User |
 | 17 | Product Research | POST | `/api/products/{id}/analyze` | — | ProductAnalysis (kèm rank) | User |
 | 18 | Product Research | GET | `/api/products/{id}/analysis` | — | ProductAnalysis (kèm rank); 404 nếu chưa phân tích | User |
-| 19 | AI Content | POST | `/api/products/{id}/contents` | contentType (TBD) | 201, Content (status: DRAFT) kèm missingInfo[] (V2.2) | User |
+| 19 | AI Content | POST | `/api/products/{id}/contents` | contentType (V2.3: `generate`) | 201, Content (status: DRAFT) kèm missingInfo[] (V2.2) | User |
 | 20 | AI Content | GET | `/api/products/{id}/contents` | — | Danh sách Content | User |
 | 21 | AI Content | PUT | `/api/contents/{id}` | title, description, keywords[], hashtags[] | Content (READY/ARCHIVED tự về DRAFT) | User |
 | 22 | AI Content | POST | `/api/contents/{id}/ready` (V2, thay `/save`) | — | Content (status: READY) | User |
@@ -591,7 +602,7 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
   "exceptions": [],
   "severity": "ERROR",
   "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh",
-  "legalReference": "Luật Quảng cáo 2012 – quy định về quảng cáo sản phẩm không phải thuốc"
+  "legalReference": "Luật Quảng cáo số 16/2012/QH13, Điều 8 khoản 9"
 }
 ```
 
@@ -607,7 +618,7 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
   "exceptions": [],
   "severity": "ERROR",
   "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh",
-  "legalReference": "Luật Quảng cáo 2012 – quy định về quảng cáo sản phẩm không phải thuốc",
+  "legalReference": "Luật Quảng cáo số 16/2012/QH13, Điều 8 khoản 9",
   "active": true,
   "createdAt": "2026-10-07T21:30:00",
   "updatedAt": "2026-10-07T21:30:00"
@@ -681,7 +692,12 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 
 - `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ; ngoài khoảng → Backend trả 502. AI Service **không trả `rank`**; Backend tính theo mục A.3.
 - `similarProducts[]`: `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
-- Công thức khởi tạo: `S = 0,10·P + 0,45·D + 0,45·(1 − C)`, mỗi thành phần chuẩn hóa min-max về 0–1, nhân 100 khi trả ra. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12. Định nghĩa `P`, `D`, `C` và cách chuẩn hóa cho một sản phẩm đơn lẻ: xem mục F.
+- Công thức khởi tạo (V2.3): `overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100`, làm tròn 2 chữ số lẻ. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12.
+- `P` (biên lợi nhuận): `(price − cost) / price` của chính sản phẩm, giới hạn về [0, 1] (lỗ thì 0). `cost = null` hoặc `price ≤ 0` thì `P = 0`. **Không** chuẩn hóa theo bộ tham chiếu.
+- `D` (tín hiệu mức độ phổ biến): trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định 0..15 của bộ tham chiếu, cắt về [0, 1].
+- `C` (mức độ cạnh tranh): độ tương đồng trung bình với 5 sản phẩm tham chiếu gần nhất, chuẩn hóa min-max theo khoảng cố định 0,384..0,863, cắt về [0, 1].
+- `competitivenessScore = (1 − C) × 100`: càng cao thì càng ít sản phẩm tương tự trong bộ tham chiếu.
+- Sản phẩm người dùng **không** được ghép vào bộ tham chiếu; chấm điểm sản phẩm này không làm thay đổi điểm của sản phẩm khác.
 
 **Public #17, #18 trả về Frontend**
 ```json
@@ -699,7 +715,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 
 **Bộ dữ liệu tham chiếu CJ**
 - Thu thập một lần từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`.
-- Giá CJ tính bằng USD; AI Service quy đổi sang VND bằng một tỷ giá cố định cấu hình ở AI Service, ghi rõ nguồn và ngày áp dụng.
+- Giá CJ tính bằng USD; AI Service quy đổi sang VND bằng tỷ giá cố định 26.050 VND/USD (nguồn: Vietcombank, ngày áp dụng 22/10/2026), cấu hình ở AI Service.
 - Giá của một sản phẩm tham chiếu là trung bình giá các biến thể (không còn dạng khoảng giá).
 - `listedNum` lấy từ endpoint chi tiết `/product/query`, phụ thuộc thời điểm lấy dữ liệu.
 
@@ -712,7 +728,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   "name": "Nhẫn bạc đính đá",
   "category": "Nhẫn",
   "description": "Nhẫn bạc thời trang",
-  "contentType": "full"
+  "contentType": "generate"
 }
 ```
 
@@ -731,7 +747,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 - `hashtags` do AI Service tạo từ `keywords`.
 - Mỗi phần tử của `keywords`, `hashtags` không được chứa dấu phẩy (Backend lưu dạng chuỗi phân cách dấu phẩy).
 - `missingInfo[]` (tùy chọn): thông tin người bán cần tự bổ sung. Backend chỉ trả trong response của #19, không lưu.
-- `contentType`: TBD (mục F).
+- `contentType` (V2.3): `generate` (mặc định), sinh mới tiêu đề, mô tả, từ khóa từ dữ liệu sản phẩm. Giá trị khác → 400. `rewrite` chưa triển khai (mục F.5).
 
 ### C.3 Compliance Checker — `POST /compliance/check`
 
@@ -830,10 +846,10 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 
 | # | VẤN ĐỀ | CẦN AI CHỐT |
 |--:|---|---|
-| 1 | Định nghĩa `P`, `D`, `C` trong công thức điểm và cách chuẩn hóa min-max cho một sản phẩm đơn lẻ (theo khoảng giá trị của bộ dữ liệu tham chiếu) | Duy |
-| 2 | Thành phần nhu cầu `D` dựa trên `listedNum`, nhưng sản phẩm người dùng nhập không có chỉ số này; cần quy tắc thay thế (ví dụ trung bình `listedNum` của k sản phẩm CJ tương tự nhất). Lưu ý: `listedNum` không ổn định theo endpoint – dữ liệu dùng tính điểm (`/product/query`) có trung vị 2, 4/49 sản phẩm bằng 0, trong khi dữ liệu danh sách (`/product/list`) có trung vị 0, 29/49 bằng 0, và hai endpoint cho giá trị khác nhau ở 41/49 sản phẩm; `listingCount` (dữ liệu thô) bằng 0 ở 41/66 sản phẩm nên chưa dùng thay thế được. Cân nhắc trọng số 0,45 | Duy |
-| 3 | Tỷ giá USD/VND cố định: giá trị, nguồn, ngày áp dụng | Duy |
+| 1 | ~~Định nghĩa `P`, `D`, `C` và cách chuẩn hóa cho sản phẩm đơn lẻ~~ | **Đã chốt V2.3** (C.1) |
+| 2 | ~~Quy tắc thay thế `listedNum` cho sản phẩm người dùng~~: dùng trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất. Hạn chế còn lại: `listedNum` không ổn định theo endpoint (khác nhau ở 41/49 sản phẩm giữa `/product/query` và `/product/list`) và theo thời điểm; ghi vào phần hạn chế của báo cáo | **Đã chốt V2.3** (C.1) |
+| 3 | ~~Tỷ giá USD/VND cố định~~ | **Đã chốt V2.3**: 26.050 VND/USD, Vietcombank, 22/10/2026 |
 | 4 | Ý nghĩa `listingCount`, `sourceFrom` (0, 1, 18, 19) trong dữ liệu CJ: chưa xác minh, chưa dùng trong tính điểm | Duy |
-| 5 | `contentType` của `/content/generate` | Duy |
+| 5 | `contentType = rewrite`: người dùng nhập yêu cầu, AI viết lại và trả bản đề xuất; Backend chỉ ghi đè khi người dùng xác nhận (qua #21). Cần chốt endpoint công khai (đề xuất `POST /api/contents/{id}/rewrite`, sẽ làm thay đổi tổng số API) và các trường `currentContent`, `instruction` của request nội bộ | Duy, Khoa |
 | 6 | Cập nhật Use Case Diagram và Chương 3 theo tác nhân Admin | Nhóm |
 | 7 | Bổ sung nguồn dữ liệu trong nước / tác nhân Nhà cung cấp: chờ ý kiến GVHD | Nhóm |
