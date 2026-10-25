@@ -148,6 +148,10 @@ def _check_basis(rule_id, basis, source_names):
         source = item.get("source")
         if source is not None and source not in source_names:
             errors.append(f"{rule_id}.basis[{i}]: nguồn '{source}' không có trong 'sources'")
+        platform = item.get("platform")
+        if platform is not None and platform not in config.COMPLIANCE_PLATFORMS:
+            errors.append(f"{rule_id}.basis[{i}]: sàn '{platform}' không hợp lệ "
+                          f"(chỉ nhận {config.COMPLIANCE_PLATFORMS})")
     return errors
 
 
@@ -188,9 +192,12 @@ def validate_rules(data):
 
 def load_rules(path=config.COMPLIANCE_RULES_PATH,
                wordlist_dir=config.COMPLIANCE_WORDLIST_DIR):
-    """Trả về dict có 'sources' và 'rules'; mỗi luật được gắn thêm 'terms' và 'exceptions'."""
+    """Trả về dict có 'sources' và 'rules'; mỗi luật được gắn thêm 'terms' và 'exceptions',
+    và mỗi căn cứ trong 'basis' được gắn thêm 'title' (tên đầy đủ của nguồn)."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     _raise_if_errors(path.name, validate_rules(data))
-    rules = [{**rule, **_load_wordlist_file(wordlist_dir / rule["wordlist"])}
+    sources = data["sources"]
+    rules = [{**rule, **_load_wordlist_file(wordlist_dir / rule["wordlist"]),
+              "basis": [{**b, "title": sources[b["source"]]["title"]} for b in rule["basis"]]}
              for rule in data["rules"]]
     return {**data, "rules": rules}

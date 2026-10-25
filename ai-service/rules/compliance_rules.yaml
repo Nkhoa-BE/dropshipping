@@ -3,17 +3,22 @@ sources:
     title: "Shopee: Quy định về đăng bán sản phẩm"
     kind: policy
     updated: "2024-08-14"
-    read_date: null   # bạn điền ngày thực tế mở lại trang
+    read_date: "2026-10-25"   # Khoa đối chiếu toàn văn các mục B.3.g, C.2.a, C.2.g, C.4.d
   TT-TRAFFIC:
     title: "TikTok Shop: Redirecting Traffic"
     kind: policy
     updated: "2026-10-14"
     read_date: null
-  ND87:
+  ND87:   # quy định mức phạt; chưa có luật nào dùng, chờ Khoa kiểm tra nguyên văn rồi mới ghi vào basis
     title: "Nghị định 87/2026/NĐ-CP (văn hóa và quảng cáo; thay NĐ 38/2021 từ 15/5/2026)"
     kind: law
     updated: "2026-03-27"   # ngày ban hành
     read_date: null
+  LAW-QC:
+    title: "Luật Quảng cáo số 16/2012/QH13"
+    kind: law
+    updated: "2012-06-21"   # ngày Quốc hội thông qua
+    read_date: "2026-10-25"   # Khoa đối chiếu toàn văn Điều 7, Điều 8 khoản 9, 11
 
 rules:
   - id: CONTACT-INFO
@@ -24,9 +29,9 @@ rules:
       tiktok:
         fields: [title, description]
     basis:
-      - { source: SP-DB, clause: "C.4.d" }
-      - { source: SP-DB, clause: "B.3.g" }
-      - { source: TT-TRAFFIC, clause: "toàn bài" }
+      - { source: SP-DB, clause: "mục C.4.d", platform: shopee }
+      - { source: SP-DB, clause: "mục B.3.g", platform: shopee }
+      - { source: TT-TRAFFIC, clause: "toàn bài", platform: tiktok }
     explanation: "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn."
 
   - id: AD-SUPERLATIVE
@@ -35,7 +40,7 @@ rules:
       shopee:
         fields: [title, description]
     basis:
-      - { source: ND87, clause: "Điều 50 khoản 2 điểm a" }
+      - { source: LAW-QC, clause: "Điều 8 khoản 11" }
     explanation: "Từ ngữ mang tính tuyệt đối (tốt nhất, số 1, hàng đầu...) cần có căn cứ chứng minh. Nếu không có, nên bỏ hoặc thay bằng mô tả cụ thể."
 
   - id: TITLE-PROMO-WORD
@@ -44,5 +49,5 @@ rules:
       shopee:
         fields: [title]
     basis:
-      - { source: SP-DB, clause: "C.2.g" }
+      - { source: SP-DB, clause: "mục C.2.g" }
     explanation: "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề."

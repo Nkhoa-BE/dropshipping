@@ -1,8 +1,19 @@
 from src import config
+from src.compliance_checker import ComplianceInputError, prepare_rule
+from src.compliance_loader import ComplianceConfigError
 
 
-def _legal_reference(rule):
-    return "; ".join(f"{b['source']} {b['clause']}" for b in rule["basis"])
+def _legal_reference(rule, platform):
+    """Câu căn cứ đọc được, ví dụ "Shopee: Quy định về đăng bán sản phẩm, mục C.2.g".
+    Căn cứ có khóa 'platform' chỉ được ghi cho đúng sàn đó."""
+    parts = [f"{b['title']}, {b['clause']}" for b in rule["basis"]
+             if b.get("platform") in (None, platform)]
+    text = config.COMPLIANCE_LEGAL_REFERENCE_SEPARATOR.join(parts)
+    if len(text) > config.COMPLIANCE_LEGAL_REFERENCE_MAX_LENGTH:
+        raise ComplianceConfigError(
+            f"{rule['id']}: legalReference dài {len(text)} > "
+            f"{config.COMPLIANCE_LEGAL_REFERENCE_MAX_LENGTH} ký tự")
+    return text
 
 
 def to_contract_rules(rule, platform=config.COMPLIANCE_DEFAULT_PLATFORM):
@@ -41,6 +52,23 @@ def to_contract_rules(rule, platform=config.COMPLIANCE_DEFAULT_PLATFORM):
             "message": rule["explanation"],
             "fields": list(spec["fields"]),
             "exceptions": list(rule.get("exceptions", [])),
-            "legalReference": _legal_reference(rule),
+            "legalReference": _legal_reference(rule, platform),
         })
     return out
+
+
+def build_seed(data, platform=config.COMPLIANCE_DEFAULT_PLATFORM):
+    """Gom mọi luật đã nạp (load_rules) thành danh sách quy tắc để Backend nạp vào MySQL.
+    Mỗi quy tắc phải qua đúng bộ kiểm tra mà AI Service dùng khi nhận request, và mã
+    quy tắc không được trùng (Backend trả 409 nếu trùng)."""
+    seed = [c for rule in data["rules"] for c in to_contract_rules(rule, platform)]
+    codes = [c["ruleCode"] for c in seed]
+    duplicated = sorted({c for c in codes if codes.count(c) > 1})
+    if duplicated:
+        raise ComplianceConfigError(f"ruleCode bị trùng: {duplicated}")
+    for rule in seed:
+        try:
+            prepare_rule(rule)
+        except ComplianceInputError as e:
+            raise ComplianceConfigError(f"{rule['ruleCode']}: {e}") from e
+    return seed

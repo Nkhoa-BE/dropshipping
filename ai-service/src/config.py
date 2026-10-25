@@ -124,6 +124,8 @@ CONTENT_FAILURES_PATH = BASE_DIR / "data" / "processed" / "content_failures.json
 # --- Compliance ---
 COMPLIANCE_RULES_PATH = BASE_DIR / "rules" / "compliance_rules.yaml"
 COMPLIANCE_WORDLIST_DIR = BASE_DIR / "rules" / "wordlists"
+COMPLIANCE_SEED_PATH = BASE_DIR / "rules" / "seed" / "compliance_rules_seed.json"
+COMPLIANCE_SEED_JSON_INDENT = 2
 COMPLIANCE_LEVELS = ("error", "warning")
 COMPLIANCE_PLATFORMS = ("shopee", "tiktok")
 COMPLIANCE_FIELDS = ("title", "description", "keywords", "hashtags")
@@ -139,6 +141,8 @@ COMPLIANCE_RULE_TYPE_BY_KIND = {COMPLIANCE_KIND_PHRASE: "KEYWORD", COMPLIANCE_KI
 # Mức độ trong YAML <-> severity của Contract
 COMPLIANCE_SEVERITY_BY_LEVEL = {"error": "ERROR", "warning": "WARNING"}
 COMPLIANCE_RULE_CODE_SEPARATOR = "-"                  # ghép mã quy tắc xuất ra: CONTACT-INFO-KEYWORD
+COMPLIANCE_LEGAL_REFERENCE_SEPARATOR = "; "           # nối các căn cứ của một quy tắc
+COMPLIANCE_LEGAL_REFERENCE_MAX_LENGTH = 500           # Contract V2.2: legalReference tối đa 500 ký tự
 COMPLIANCE_WORDLIST_KEYS = ("terms", "exceptions")   # khóa cho phép ở cấp file wordlist
 COMPLIANCE_SOURCE_REQUIRED_KEYS = ("title", "kind", "updated", "read_date")
 COMPLIANCE_RULE_REQUIRED_KEYS = ("id", "wordlist", "platforms", "basis", "explanation")
