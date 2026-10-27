@@ -1,10 +1,22 @@
-# API Contract V2.3 - AI Dropship Assistant
+# API Contract V2.4 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
 **Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.**
 
 ---
+
+## Thay đổi V2.3 → V2.4
+
+V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống nhất giữa Khoa và Duy. Không thêm, bớt endpoint.
+
+| # | PHẠM VI | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Internal API | Mọi request Backend → AI Service gửi header `X-Internal-Api-Key`; khóa lưu trong biến môi trường ở cả hai bên. Thiếu/sai khóa → AI Service trả 401; Backend trả 502 `AI_SERVICE_ERROR` và ghi `error_code = AI_UNAUTHORIZED` | AI Service gọi Gemini bằng khóa của dự án; chặn bên ngoài tiêu hao hạn mức. Mã lỗi riêng giúp phân biệt cấu hình sai khóa với lỗi AI |
+| 2 | Internal API | Thời gian chờ cấu hình riêng theo endpoint: `/content/generate` 60 giây, `/research/score` 15 giây, `/compliance/check` 10 giây | Content gọi Gemini, có thể thử lại tối đa 3 lần; hai endpoint còn lại xử lý nhanh |
+| 3 | Nhật ký dùng AI | Liệt kê giá trị `error_code` trong `ai_usage_logs` | Thống nhất cách ghi lỗi để thống kê và tìm nguyên nhân |
+| 4 | Product Research | Ghi rõ nguồn gốc các hằng số chuẩn hóa (0..15; 0,384..0,863) và yêu cầu tính lại khi bộ tham chiếu thay đổi | Hằng số phụ thuộc dữ liệu CJ hiện tại |
+| 5 | Frontend | Request #19 đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái đang tạo nội dung | Tránh trình duyệt cắt request trước Backend |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -303,6 +315,13 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 - Mỗi lần Backend gọi một Internal API ghi một dòng `ai_usage_logs`: người dùng, chức năng (`PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`), thành công hay lỗi, mã lỗi, thời gian xử lý.
 - Ghi cả khi AI Service lỗi (502/503). Bản ghi không sửa, không xóa.
+- `error_code` (V2.4): `null` khi thành công; khi lỗi nhận một trong các giá trị:
+
+| `error_code` | Khi nào | Backend trả cho người dùng |
+|---|---|---|
+| `AI_UNAUTHORIZED` | AI Service trả 401 (thiếu hoặc sai `X-Internal-Api-Key`) | 502 `AI_SERVICE_ERROR` |
+| `AI_SERVICE_ERROR` | AI Service trả 4xx/5xx khác, hoặc JSON sai hợp đồng | 502 `AI_SERVICE_ERROR` |
+| `AI_SERVICE_UNAVAILABLE` | Không kết nối được hoặc quá thời gian chờ | 503 `AI_SERVICE_UNAVAILABLE` |
 
 ---
 
@@ -654,7 +673,17 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 | 2 | AI Content | POST | `/content/generate` | Product info (kèm category), contentType | title, description, keywords[], hashtags[], missingInfo[] (tùy chọn) | Sinh nội dung bằng LLM |
 | 3 | Compliance | POST | `/compliance/check` | Nội dung + rules[] | status, warningDetails[] | Phát hiện và cảnh báo nguy cơ vi phạm |
 
-Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend trả 502 `AI_SERVICE_ERROR`; không kết nối được hoặc quá thời gian chờ → 503 `AI_SERVICE_UNAVAILABLE` (mục A.2).
+Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend trả 502 `AI_SERVICE_ERROR`; không kết nối được hoặc quá thời gian chờ → 503 `AI_SERVICE_UNAVAILABLE` (mục A.2). Mã ghi vào `ai_usage_logs` theo mục A.3 (Nhật ký dùng AI).
+
+**Kết nối và xác thực (V2.4)**
+
+| MỤC | QUY ĐỊNH |
+|---|---|
+| Địa chỉ | Backend cấu hình `ai-service.base-url` (mặc định `http://localhost:8000`, cổng mặc định của uvicorn) |
+| Header xác thực | `X-Internal-Api-Key: <khóa dùng chung>`; khóa lấy từ biến môi trường ở cả Backend và AI Service, không đưa vào git |
+| Thiếu hoặc sai khóa | AI Service trả 401; Backend trả 502 `AI_SERVICE_ERROR`, ghi `error_code = AI_UNAUTHORIZED` |
+| Thời gian chờ | `/content/generate`: 60 giây; `/research/score`: 15 giây; `/compliance/check`: 10 giây. Cấu hình riêng từng endpoint ở Backend; quá thời gian → 503 |
+| Khởi động AI Service | Nạp model embedding một lần khi khởi động, để request `/research/score` đầu tiên không vượt thời gian chờ |
 
 ---
 
@@ -696,6 +725,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 - `P` (biên lợi nhuận): `(price − cost) / price` của chính sản phẩm, giới hạn về [0, 1] (lỗ thì 0). `cost = null` hoặc `price ≤ 0` thì `P = 0`. **Không** chuẩn hóa theo bộ tham chiếu.
 - `D` (tín hiệu mức độ phổ biến): trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định 0..15 của bộ tham chiếu, cắt về [0, 1].
 - `C` (mức độ cạnh tranh): độ tương đồng trung bình với 5 sản phẩm tham chiếu gần nhất, chuẩn hóa min-max theo khoảng cố định 0,384..0,863, cắt về [0, 1].
+- Hằng số chuẩn hóa (V2.4): khoảng 0..15 của `listedNum` và 0,384..0,863 của độ tương đồng trung bình được tính **một lần** trên bộ tham chiếu CJ hiện tại (min và max của từng đại lượng trên 49 sản phẩm). Khi bộ tham chiếu thay đổi (ví dụ sửa `products_clean.json`), AI Service phải tính lại và thông báo để cập nhật Contract và báo cáo.
 - `competitivenessScore = (1 − C) × 100`: càng cao thì càng ít sản phẩm tương tự trong bộ tham chiếu.
 - Sản phẩm người dùng **không** được ghép vào bộ tham chiếu; chấm điểm sản phẩm này không làm thay đổi điểm của sản phẩm khác.
 
@@ -838,6 +868,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Path Parameter (`{id}`, `{productId}`) → `@PathVariable`; Request Body → `@RequestBody`.
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
+- Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; các API khác dùng mặc định.
 - Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.
 
 ---
