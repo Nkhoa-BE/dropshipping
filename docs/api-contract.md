@@ -17,6 +17,7 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 3 | Nhật ký dùng AI | Liệt kê giá trị `error_code` trong `ai_usage_logs` | Thống nhất cách ghi lỗi để thống kê và tìm nguyên nhân |
 | 4 | Product Research | Ghi rõ nguồn gốc các hằng số chuẩn hóa (0..15; 0,384..0,863) và yêu cầu tính lại khi bộ tham chiếu thay đổi | Hằng số phụ thuộc dữ liệu CJ hiện tại |
 | 5 | Frontend | Request #19 đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái đang tạo nội dung | Tránh trình duyệt cắt request trước Backend |
+| 6 | Compliance | Bổ sung mục A.10: JSON response của #25, #26 | Bảng mục A chỉ ghi chung "ComplianceCheck"; cần cấu trúc cụ thể để Frontend hiển thị cảnh báo |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -662,6 +663,35 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
 ```
 
 Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.total`, `active`, `locked` là số hiện tại, không phụ thuộc khoảng thời gian.
+
+---
+
+### A.10 Request/Response JSON — Compliance
+
+#### `POST /api/contents/{id}/compliance-check`
+
+Không có request body. Backend lấy nội dung hiện tại của Content và các quy tắc đang bật, gọi `POST /compliance/check` (mục C.3) rồi lưu kết quả.
+
+**Response 201**
+```json
+{
+  "id": 3,
+  "contentId": 10,
+  "status": "ERROR",
+  "warningDetails": [
+    { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa số điện thoại.", "ruleCode": "CONTACT-INFO-REGEX", "source": "RULE", "matched": "0912 345 678", "start": 12, "end": 24 }
+  ],
+  "checkedAt": "2026-10-29T22:30:00"
+}
+```
+
+- `warningDetails`: giữ nguyên mảng AI Service trả về (ý nghĩa từng trường xem mục C.3); `SAFE` thì là `[]`.
+- Không trả nhãn hiển thị; Frontend đổi `status` sang nhãn theo bảng Compliance ở mục A.3.
+- Lỗi: Content không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503 và không lưu ComplianceCheck.
+
+#### `GET /api/contents/{id}/compliance-checks`
+
+**Response 200**: mảng các đối tượng cùng cấu trúc như trên, mới nhất trước (`checkedAt` giảm dần, trùng thời điểm thì `id` giảm dần). Chưa kiểm tra lần nào → `[]`.
 
 ---
 
