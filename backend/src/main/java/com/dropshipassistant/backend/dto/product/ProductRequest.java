@@ -20,6 +20,9 @@ public record ProductRequest(
         BigDecimal price,
 
         @Size(max = 5000, message = "Mô tả tối đa 5000 ký tự")
-        String description
+        String description,
+
+        @Size(max = 100, message = "Danh mục tối đa 100 ký tự")
+        String category
 ) {
 }

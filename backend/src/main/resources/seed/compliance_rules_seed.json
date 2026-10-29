@@ -1,0 +1,102 @@
+[
+  {
+    "ruleCode": "CONTACT-INFO-KEYWORD",
+    "name": "CONTACT-INFO (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "hotline",
+      "zalo",
+      "facebook",
+      "inbox",
+      "www.",
+      ".com",
+      "quét mã qr",
+      "link ở bio"
+    ],
+    "severity": "ERROR",
+    "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.",
+    "fields": [
+      "description"
+    ],
+    "exceptions": [],
+    "legalReference": "Shopee: Quy định về đăng bán sản phẩm, mục C.4.d; Shopee: Quy định về đăng bán sản phẩm, mục B.3.g"
+  },
+  {
+    "ruleCode": "CONTACT-INFO-REGEX",
+    "name": "CONTACT-INFO (regex, error)",
+    "ruleType": "REGEX",
+    "keywords": [
+      "https?://",
+      "(?<!\\d)(?:\\+84|0)[\\s.\\-]?\\d(?:[\\s.\\-]?\\d){8}(?!\\d)"
+    ],
+    "severity": "ERROR",
+    "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.",
+    "fields": [
+      "description"
+    ],
+    "exceptions": [],
+    "legalReference": "Shopee: Quy định về đăng bán sản phẩm, mục C.4.d; Shopee: Quy định về đăng bán sản phẩm, mục B.3.g"
+  },
+  {
+    "ruleCode": "AD-SUPERLATIVE-KEYWORD",
+    "name": "AD-SUPERLATIVE (keyword, warning)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "tốt nhất",
+      "duy nhất",
+      "số 1",
+      "số một",
+      "hàng đầu",
+      "rẻ nhất",
+      "đẹp nhất",
+      "no.1"
+    ],
+    "severity": "WARNING",
+    "message": "Từ ngữ mang tính tuyệt đối (tốt nhất, số 1, hàng đầu...) cần có căn cứ chứng minh. Nếu không có, nên bỏ hoặc thay bằng mô tả cụ thể.",
+    "fields": [
+      "title",
+      "description"
+    ],
+    "exceptions": [
+      "size số 1",
+      "thống nhất",
+      "đồng nhất"
+    ],
+    "legalReference": "Luật Quảng cáo số 16/2012/QH13, Điều 8 khoản 11"
+  },
+  {
+    "ruleCode": "TITLE-PROMO-WORD-KEYWORD-ERROR",
+    "name": "TITLE-PROMO-WORD (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "sản phẩm hot",
+      "bán chạy",
+      "giảm giá",
+      "miễn phí vận chuyển"
+    ],
+    "severity": "ERROR",
+    "message": "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.",
+    "fields": [
+      "title"
+    ],
+    "exceptions": [],
+    "legalReference": "Shopee: Quy định về đăng bán sản phẩm, mục C.2.g"
+  },
+  {
+    "ruleCode": "TITLE-PROMO-WORD-KEYWORD-WARNING",
+    "name": "TITLE-PROMO-WORD (keyword, warning)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "freeship",
+      "free ship",
+      "best seller"
+    ],
+    "severity": "WARNING",
+    "message": "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.",
+    "fields": [
+      "title"
+    ],
+    "exceptions": [],
+    "legalReference": "Shopee: Quy định về đăng bán sản phẩm, mục C.2.g"
+  }
+]

@@ -1,0 +1,94 @@
+package com.dropshipassistant.backend.client;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Gọi Internal API của AI Service (Contract V2.4, mục B).
+ * - Gửi header X-Internal-Api-Key ở mọi request.
+ * - Mỗi endpoint có thời gian chờ đọc riêng; thời gian chờ kết nối dùng chung.
+ * - Mọi lỗi được đổi thành AiServiceException (401 → AI_UNAUTHORIZED, lỗi khác → 502, mất kết nối/timeout → 503).
+ * Lớp này chỉ lo vận chuyển; kiểm tra nội dung phản hồi (ví dụ điểm 0–100) do service từng chức năng làm.
+ */
+@Component
+public class AiServiceClient {
+
+    static final String API_KEY_HEADER = "X-Internal-Api-Key";
+
+    private final Map<AiEndpoint, RestClient> clients = new EnumMap<>(AiEndpoint.class);
+
+    public AiServiceClient(RestClient.Builder builder,
+                           @Value("${ai-service.base-url}") String baseUrl,
+                           @Value("${ai-service.api-key}") String apiKey,
+                           @Value("${ai-service.connect-timeout}") Duration connectTimeout,
+                           @Value("${ai-service.timeout.research}") Duration researchTimeout,
+                           @Value("${ai-service.timeout.content}") Duration contentTimeout,
+                           @Value("${ai-service.timeout.compliance}") Duration complianceTimeout) {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalStateException("Chưa cấu hình AI_SERVICE_API_KEY cho ai-service.api-key");
+        }
+        // Ép HTTP/1.1: HttpClient của JDK mặc định thử nâng cấp lên HTTP/2 (h2c), trong khi
+        // uvicorn của AI Service chỉ hỗ trợ HTTP/1.1; nâng cấp thất bại sẽ làm request bị hủy.
+        HttpClient httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(connectTimeout)
+                .build();
+
+        clients.put(AiEndpoint.RESEARCH_SCORE, build(builder, httpClient, baseUrl, apiKey, researchTimeout));
+        clients.put(AiEndpoint.CONTENT_GENERATE, build(builder, httpClient, baseUrl, apiKey, contentTimeout));
+        clients.put(AiEndpoint.COMPLIANCE_CHECK, build(builder, httpClient, baseUrl, apiKey, complianceTimeout));
+    }
+
+    private static RestClient build(RestClient.Builder builder, HttpClient httpClient,
+                                    String baseUrl, String apiKey, Duration readTimeout) {
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(readTimeout);
+        return builder.clone()
+                .baseUrl(baseUrl)
+                .requestFactory(factory)
+                .defaultHeader(API_KEY_HEADER, apiKey)
+                .build();
+    }
+
+    /**
+     * Gửi POST JSON tới endpoint và đọc phản hồi thành kiểu responseType.
+     *
+     * @throws AiServiceException khi AI Service lỗi, sai hợp đồng, không kết nối được hoặc quá thời gian chờ
+     */
+    public <T> T post(AiEndpoint endpoint, Object requestBody, Class<T> responseType) {
+        try {
+            T body = clients.get(endpoint).post()
+                    .uri(endpoint.path())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(requestBody)
+                    .retrieve()
+                    .body(responseType);
+            if (body == null) {
+                throw AiServiceException.error(null);
+            }
+            return body;
+        } catch (RestClientResponseException ex) {
+            if (ex.getStatusCode().value() == 401) {
+                throw AiServiceException.unauthorized(ex);
+            }
+            throw AiServiceException.error(ex);
+        } catch (ResourceAccessException ex) {
+            throw AiServiceException.unavailable(ex);
+        } catch (RestClientException ex) {
+            // Phản hồi không đọc được thành responseType (JSON sai hợp đồng)
+            throw AiServiceException.error(ex);
+        }
+    }
+}

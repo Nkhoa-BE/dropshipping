@@ -11,6 +11,7 @@ public record ProductResponse(
         BigDecimal price,
         BigDecimal cost,
         String description,
+        String category,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -21,6 +22,7 @@ public record ProductResponse(
                 product.getPrice(),
                 product.getCost(),
                 product.getDescription(),
+                product.getCategory(),
                 product.getCreatedAt(),
                 product.getUpdatedAt()
         );

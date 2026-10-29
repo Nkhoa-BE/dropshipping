@@ -1,0 +1,130 @@
+package com.dropshipassistant.backend.client;
+
+import com.github.tomakehurst.wiremock.WireMockServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Kiểm thử AiServiceClient bằng WireMock: máy chủ HTTP thật chạy cục bộ, nên giả lập được
+ * độ trễ (timeout) và mất kết nối — hai trường hợp 503 mà MockRestServiceServer không làm được.
+ */
+class AiServiceClientTest {
+
+    private static final String API_KEY = "test-key";
+
+    private WireMockServer wireMock;
+    private AiServiceClient client;
+
+    record Echo(String status) { }
+
+    @BeforeEach
+    void setUp() {
+        wireMock = new WireMockServer(options().dynamicPort());
+        wireMock.start();
+        client = new AiServiceClient(RestClient.builder(), wireMock.baseUrl(), API_KEY,
+                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1));
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (wireMock.isRunning()) {
+            wireMock.stop();
+        }
+    }
+
+    @Test
+    void success_sendsApiKeyAndReturnsBody() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/check"))
+                .willReturn(aResponse().withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"status\":\"SAFE\"}")));
+
+        Echo result = client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("in"), Echo.class);
+
+        assertThat(result.status()).isEqualTo("SAFE");
+        wireMock.verify(postRequestedFor(urlEqualTo("/compliance/check"))
+                .withHeader(AiServiceClient.API_KEY_HEADER, equalTo(API_KEY))
+                .withRequestBody(equalToJson("{\"status\":\"in\"}")));
+    }
+
+    @Test
+    void status401_mapsToAiUnauthorized_502() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/check")).willReturn(aResponse().withStatus(401)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_UNAUTHORIZED");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(502);
+                });
+    }
+
+    @Test
+    void status500_mapsToAiServiceError_502() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/check")).willReturn(aResponse().withStatus(500)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(502);
+                });
+    }
+
+    @Test
+    void status422_mapsToAiServiceError_502() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/check")).willReturn(aResponse().withStatus(422)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class,
+                        ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR"));
+    }
+
+    @Test
+    void invalidJson_mapsToAiServiceError_502() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/check"))
+                .willReturn(aResponse().withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("không phải JSON")));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class,
+                        ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR"));
+    }
+
+    @Test
+    void slowResponse_overTimeout_mapsToUnavailable_503() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/check"))
+                .willReturn(aResponse().withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"status\":\"SAFE\"}")
+                        .withFixedDelay(2500)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(503);
+                });
+    }
+
+    @Test
+    void serviceDown_mapsToUnavailable_503() {
+        wireMock.stop();
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class,
+                        ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE"));
+    }
+}

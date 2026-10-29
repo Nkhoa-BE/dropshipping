@@ -50,6 +50,18 @@ public class ComplianceRule {
     @Column(name = "keywords", nullable = false, columnDefinition = "JSON")
     private String keywords;
 
+    /** Mảng JSON các trường áp dụng (title, description, keywords, hashtags); null = cả 4 trường. */
+    @Column(name = "fields", columnDefinition = "JSON")
+    private String fields;
+
+    /** Mảng JSON các cụm từ ngoại lệ; null hoặc [] = không có ngoại lệ. */
+    @Column(name = "exceptions", columnDefinition = "JSON")
+    private String exceptions;
+
+    /** Căn cứ pháp lý hoặc chính sách sàn; chỉ lưu ở Backend, không gửi sang AI Service. */
+    @Column(name = "legal_reference", length = 500)
+    private String legalReference;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "severity", nullable = false, length = 20)

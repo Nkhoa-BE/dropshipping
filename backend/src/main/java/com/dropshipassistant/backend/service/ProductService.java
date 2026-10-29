@@ -32,7 +32,8 @@ public class ProductService {
                 .user(userRepository.getReferenceById(userId))
                 .name(request.name().trim())
                 .price(request.price())
-                .description(normalizeDescription(request.description()))
+                .description(normalizeOptional(request.description()))
+                .category(normalizeOptional(request.category()))
                 .build();
         return ProductResponse.from(productRepository.save(product));
     }
@@ -54,7 +55,8 @@ public class ProductService {
         Product product = getOwnedProduct(userId, productId);
         product.setName(request.name().trim());
         product.setPrice(request.price());
-        product.setDescription(normalizeDescription(request.description()));
+        product.setDescription(normalizeOptional(request.description()));
+        product.setCategory(normalizeOptional(request.category()));
         return ProductResponse.from(productRepository.saveAndFlush(product));
     }
 
@@ -84,11 +86,11 @@ public class ProductService {
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy sản phẩm"));
     }
 
-    private String normalizeDescription(String description) {
-        if (description == null || description.isBlank()) {
+    private String normalizeOptional(String value) {
+        if (value == null || value.isBlank()) {
             return null;
         }
-        return description.trim();
+        return value.trim();
     }
 
     private String joinVietnamese(List<String> items) {
