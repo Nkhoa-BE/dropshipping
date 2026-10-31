@@ -1,0 +1,111 @@
+import threading
+
+import numpy as np
+
+from src import config
+from src.data_loader import load_raw_products
+from src.embedder import embed_products, load_embeddings, load_model
+from src.scoring import margin, profit_score, raw_competition, total_scores
+from src.request_fields import read_number, read_text
+from src.similarity import most_similar_to
+
+
+class ResearchInputError(Exception):
+    """Request không hợp lệ (ứng với HTTP 422)."""
+
+
+class ResearchDataError(Exception):
+    """Dữ liệu tham chiếu không dùng được (embedding lệch với danh sách sản phẩm)."""
+
+
+def parse_request(request):
+    """Kiểm tra request của POST /research/score (Contract V2.3) và trả về các giá trị đã làm sạch.
+    category và sources không tham gia tính điểm nên chỉ kiểm kiểu của category."""
+    if not isinstance(request, dict):
+        raise ResearchInputError("body phải là một đối tượng JSON")
+    if request.get("productId") is None:
+        raise ResearchInputError("thiếu productId")
+    if request.get("category") is not None and not isinstance(request["category"], str):
+        raise ResearchInputError("category phải là chuỗi hoặc null")
+    return {
+        "productId": request["productId"],
+        "name": read_text(request, "name", True, ResearchInputError),
+        "description": read_text(request, "description", False, ResearchInputError),
+        "price": read_number(request, "price", True, ResearchInputError),
+        "cost": read_number(request, "cost", False, ResearchInputError),
+    }
+
+
+def _fixed_range(values):
+    return round(float(min(values)), config.RESEARCH_RANGE_DECIMALS), \
+        round(float(max(values)), config.RESEARCH_RANGE_DECIMALS)
+
+
+def _scale(value, low, high):
+    if high == low:
+        return 0.0
+    return float(np.clip((value - low) / (high - low), 0, 1))
+
+
+def _round_score(value):
+    return round(float(np.clip(value, 0, config.RESEARCH_SCORE_SCALE)), config.RESEARCH_SCORE_DECIMALS)
+
+
+class ResearchScorer:
+    """Chấm điểm một sản phẩm người dùng so với bộ sản phẩm tham chiếu CJ.
+    Sản phẩm người dùng không được ghép vào bộ tham chiếu, nên chấm điểm không làm đổi kết quả của lần khác.
+    Khoảng min..max của D (listedNum) và C (độ giống) tính từ chính bộ tham chiếu khi khởi tạo."""
+
+    def __init__(self, model, products, vectors, pids):
+        if pids != [str(p[config.PRODUCT_ID_FIELD]) for p in products]:
+            raise ResearchDataError("embedding lệch với danh sách sản phẩm, cần tạo lại embedding")
+        self._model = model
+        self._products = products
+        self._vectors = vectors
+        self._lock = threading.Lock()
+        self.demand_range = _fixed_range([p[config.LISTED_NUM_FIELD] for p in products])
+        self.competition_range = _fixed_range(raw_competition(vectors))
+
+    @classmethod
+    def load(cls):
+        products = load_raw_products(config.PROCESSED_PRODUCTS_PATH)
+        vectors, pids = load_embeddings(config.EMBEDDINGS_PATH)
+        return cls(load_model(config.EMBEDDING_MODEL_NAME), products, vectors, pids)
+
+    def _embed(self, name, description):
+        item = {config.NAME_FIELD: name, config.CLEAN_DESCRIPTION_KEY: description}
+        with self._lock:
+            return embed_products(
+                self._model, [item], config.EMBED_TEXT_FIELDS,
+                config.EMBED_TEXT_SEPARATOR, config.EMBED_NOISE_PHRASES)[0]
+
+    def score(self, request, exclude_index=None):
+        """exclude_index chỉ dùng để đối chiếu với điểm của bộ tham chiếu (bỏ chính nó khỏi láng giềng)."""
+        item = parse_request(request)
+        neighbors = most_similar_to(
+            self._vectors, self._embed(item["name"], item["description"]),
+            config.RESEARCH_NEIGHBOR_COUNT, exclude_index)
+
+        profit = profit_score([margin(item["price"], item["cost"])])
+        demand = _scale(np.mean([self._products[i][config.LISTED_NUM_FIELD] for i, _ in neighbors]), *self.demand_range)
+        competition = _scale(np.mean([s for _, s in neighbors]), *self.competition_range)
+        overall = total_scores({
+            config.COMPONENT_PROFIT: profit,
+            config.COMPONENT_DEMAND: np.array([demand]),
+            config.COMPONENT_COMPETITION: np.array([1 - competition]),
+        })[0]
+
+        scale = config.RESEARCH_SCORE_SCALE
+        return {
+            "productId": item["productId"],
+            "competitivenessScore": _round_score((1 - competition) * scale),
+            "similarProducts": [
+                {
+                    "referenceId": str(self._products[i][config.PRODUCT_ID_FIELD]),
+                    "name": self._products[i][config.NAME_FIELD],
+                    "similarityScore": round(float(np.clip(s, 0, 1)), config.RESEARCH_SIMILARITY_DECIMALS),
+                }
+                for i, s in neighbors
+            ],
+            "overallScore": _round_score(overall * scale),
+        }

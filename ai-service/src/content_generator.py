@@ -1,12 +1,32 @@
 import re
+
+import httpx
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 from src.content_validator import validate_content
 from src import config
 from src.content_schema import ProductContent
 
-_client = genai.Client(api_key=config.LLM_API_KEY)
+_client = None
+
+
+class LLMUnavailableError(Exception):
+    """Không gọi được Gemini: thiếu khóa, hết hạn mức, lỗi mạng hoặc quá thời gian chờ (ứng với HTTP 503)."""
+
+
+def get_client():
+    # Tạo khi cần dùng để ứng dụng vẫn khởi động được khi chưa có khóa Gemini (Compliance, Research không cần).
+    global _client
+    if _client is None:
+        if not config.LLM_API_KEY:
+            raise LLMUnavailableError(f"thiếu biến môi trường {config.LLM_API_KEY_ENV}")
+        _client = genai.Client(
+            api_key=config.LLM_API_KEY,
+            http_options=types.HttpOptions(timeout=int(config.LLM_TIMEOUT_SECONDS * 1000)),
+        )
+    return _client
+
 
 def load_system_prompt() -> str:
     template = config.CONTENT_PROMPT_PATH.read_text(encoding="utf-8")
@@ -42,17 +62,23 @@ def derive_hashtags(keywords: list[str]) -> list[str]:
     return tags[:ht_max]
 
 
-def generate_content(product: dict, feedback: list[str] | None = None) -> dict:    
-    response = _client.models.generate_content(
-        model=config.LLM_MODEL,
-        contents=build_user_input(product, feedback),
-        config=types.GenerateContentConfig(
-            system_instruction=load_system_prompt(),
-            response_mime_type="application/json",
-            response_schema=ProductContent,
-            temperature=config.CONTENT_TEMPERATURE,
-        ),
-    )
+def generate_content(product: dict, feedback: list[str] | None = None) -> dict:
+    client = get_client()
+    try:
+        response = client.models.generate_content(
+            model=config.LLM_MODEL,
+            contents=build_user_input(product, feedback),
+            config=types.GenerateContentConfig(
+                system_instruction=load_system_prompt(),
+                response_mime_type="application/json",
+                response_schema=ProductContent,
+                temperature=config.CONTENT_TEMPERATURE,
+            ),
+        )
+    except (errors.APIError, httpx.HTTPError) as e:
+        raise LLMUnavailableError(f"{type(e).__name__}: {e}") from e
+    if response.parsed is None:
+        raise ValueError("Gemini không trả JSON đúng cấu trúc yêu cầu")
     content = response.parsed.model_dump()
     content["hashtags"] = derive_hashtags(content["keywords"])
     return content
@@ -70,7 +96,8 @@ def check_gender_claims(content: dict, product: dict) -> list[str]:
     errors = []
     for vi_word, en_terms in config.CONTENT_GENDER_TERMS.items():
         in_content = re.search(rf"\b{vi_word}\b", text)
-        in_source = any(re.search(rf"\b{t}\b", source) for t in en_terms)
+        # Dữ liệu CJ viết tiếng Anh (women, men...), dữ liệu người dùng nhập có thể đã viết "nữ", "nam".
+        in_source = any(re.search(rf"\b{t}\b", source) for t in [vi_word, *en_terms])
         if in_content and not in_source:
             errors.append(
                 f'Có từ "{vi_word}" nhưng dữ liệu không nêu giới tính. Bỏ từ này.'

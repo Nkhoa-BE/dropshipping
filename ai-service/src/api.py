@@ -1,25 +1,80 @@
-from fastapi import Body, FastAPI, Request
+from contextlib import asynccontextmanager
+
+import logging
+
+from fastapi import Body, Depends, FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from src import config
+from src.api_auth import UnauthorizedError, require_api_key
 from src.compliance_checker import ComplianceInputError, check_content
+from src.content_generator import LLMUnavailableError
+from src.content_service import ContentGenerationError, ContentInputError, ContentTypeError, generate
+from src.research_scorer import ResearchInputError, ResearchScorer
 
-app = FastAPI(title=config.API_TITLE, version=config.API_VERSION)
+log = logging.getLogger("uvicorn.error")
+_PROTECTED = [Depends(require_api_key)]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Thiếu khóa thì không khởi động: để trống sẽ biến thành máy chủ không cần xác thực.
+    if not config.API_KEY:
+        raise RuntimeError(f"Thiếu biến môi trường {config.API_KEY_ENV} (khóa dùng chung với Backend)")
+    # Nạp model embedding và bộ tham chiếu một lần; lỗi dữ liệu làm máy chủ không khởi động được.
+    scorer = ResearchScorer.load()
+    log.info("Khoảng cố định của D (listedNum): %s | của C (độ giống): %s", scorer.demand_range, scorer.competition_range)
+    app.state.research_scorer = scorer
+    yield
+
+
+app = FastAPI(title=config.API_TITLE, version=config.API_VERSION, lifespan=lifespan)
+
+
+def _error_response(status, error, message, rule_code=None):
+    return JSONResponse(status_code=status, content={"error": error, "message": message, "ruleCode": rule_code})
 
 
 def _invalid_input(message, rule_code=None):
-    return JSONResponse(
-        status_code=config.API_INVALID_INPUT_STATUS,
-        content={"error": config.API_INVALID_INPUT_ERROR, "message": message, "ruleCode": rule_code},
-    )
+    return _error_response(config.API_INVALID_INPUT_STATUS, config.API_INVALID_INPUT_ERROR, message, rule_code)
+
+
+@app.exception_handler(UnauthorizedError)
+def _on_unauthorized(_request: Request, e: UnauthorizedError):
+    return _error_response(config.API_UNAUTHORIZED_STATUS, config.API_UNAUTHORIZED_ERROR, str(e))
 
 
 @app.exception_handler(ComplianceInputError)
 def _on_compliance_input_error(_request: Request, e: ComplianceInputError):
     return _invalid_input(str(e), e.rule_code)
+
+
+@app.exception_handler(ResearchInputError)
+def _on_research_input_error(_request: Request, e: ResearchInputError):
+    return _invalid_input(str(e))
+
+
+@app.exception_handler(ContentInputError)
+def _on_content_input_error(_request: Request, e: ContentInputError):
+    return _invalid_input(str(e))
+
+
+@app.exception_handler(ContentTypeError)
+def _on_content_type_error(_request: Request, e: ContentTypeError):
+    return _error_response(config.API_UNSUPPORTED_CONTENT_TYPE_STATUS, config.API_UNSUPPORTED_CONTENT_TYPE_ERROR, str(e))
+
+
+@app.exception_handler(ContentGenerationError)
+def _on_content_generation_error(_request: Request, e: ContentGenerationError):
+    return _error_response(config.API_CONTENT_FAILED_STATUS, config.API_CONTENT_FAILED_ERROR, str(e))
+
+
+@app.exception_handler(LLMUnavailableError)
+def _on_llm_unavailable(_request: Request, e: LLMUnavailableError):
+    return _error_response(config.API_LLM_UNAVAILABLE_STATUS, config.API_LLM_UNAVAILABLE_ERROR, str(e))
 
 
 @app.exception_handler(RequestValidationError)
@@ -36,6 +91,16 @@ async def _on_http_exception(request: Request, e: HTTPException):
 
 # Nhận dict thô thay vì mô hình Pydantic: việc kiểm tra từng quy tắc do check_content làm,
 # để lỗi luôn kèm đúng ruleCode như Contract V2.2 yêu cầu.
-@app.post(config.API_COMPLIANCE_PATH)
+@app.post(config.API_COMPLIANCE_PATH, dependencies=_PROTECTED)
 def compliance_check(request: dict = Body(...)):
     return check_content(request)
+
+
+@app.post(config.API_RESEARCH_PATH, dependencies=_PROTECTED)
+def research_score(http_request: Request, payload: dict = Body(...)):
+    return http_request.app.state.research_scorer.score(payload)
+
+
+@app.post(config.API_CONTENT_PATH, dependencies=_PROTECTED)
+def content_generate(payload: dict = Body(...)):
+    return generate(payload)

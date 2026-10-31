@@ -17,10 +17,15 @@ def profit_score(margins):
     return np.clip(np.array(margins, dtype=float), 0, 1)
 
 
+def margin(price, cost):
+    # Giá vốn trống hoặc giá bán <= 0 thì không tính được biên lợi nhuận: coi là 0.
+    if cost is None or price <= 0:
+        return 0.0
+    return (price - cost) / price
+
+
 def raw_profit_margin(product):
-    cost = product[config.AVG_COST_KEY]
-    suggested = product[config.AVG_SUGGESTED_KEY]
-    return (suggested - cost) / suggested
+    return margin(product[config.AVG_SUGGESTED_KEY], product[config.AVG_COST_KEY])
 
 
 def raw_competition(vectors):

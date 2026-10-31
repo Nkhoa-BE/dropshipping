@@ -87,10 +87,25 @@ SCORE_WEIGHTS = {
     COMPONENT_COMPETITION: 0.45,
 }
 
+# --- Chấm điểm sản phẩm người dùng (POST /research/score, Contract V2.3) ---
+RESEARCH_NEIGHBOR_COUNT = COMPETITION_TOP_K          # D và C đều dựa trên 5 sản phẩm tham chiếu giống nhất
+# Khoảng min..max cố định của D và C KHÔNG viết cứng: ResearchScorer tính từ bộ tham chiếu khi khởi động
+# (products_clean.json + embeddings.npz), làm tròn RESEARCH_RANGE_DECIMALS chữ số.
+#   D: min và max của listedNum trong 49 sản phẩm                          -> 0..15
+#   C: với mỗi sản phẩm, trung bình độ giống (cosine) với 5 sản phẩm giống nhất KHÁC nó
+#      (scoring.raw_competition); lấy min và max của 49 giá trị             -> 0,384..0,863
+# Contract V2.3 mục C.1 ghi đúng các giá trị này. Nếu sửa products_clean.json hoặc embeddings.npz thì
+# khoảng có thể đổi: chạy try_api_research.py (ca 6, 7) để thấy, rồi báo Khoa cập nhật Contract và báo cáo.
+RESEARCH_RANGE_DECIMALS = 3
+RESEARCH_SCORE_SCALE = 100
+RESEARCH_SCORE_DECIMALS = 2                         # Contract: tối đa 2 chữ số lẻ
+RESEARCH_SIMILARITY_DECIMALS = 3
+
 # --- LLM ---
 LLM_API_KEY_ENV = "GEMINI_API_KEY"          # tên biến trong .env
 LLM_API_KEY = os.getenv(LLM_API_KEY_ENV)
 LLM_MODEL = "gemini-3.5-flash-lite"
+LLM_TIMEOUT_SECONDS = 15                            # mỗi lần gọi; 3 lần thử tối đa 45 giây, dưới timeout 60 giây của Backend
 
 
 # --- Content Assistant ---
@@ -116,6 +131,8 @@ CONTENT_GENDER_TERMS = {
 CONTENT_UNISEX_TERMS = ["unisex"]
 CONTENT_DIACRITIC_CHARS = "ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ"
 CONTENT_MAX_ATTEMPTS = 3
+CONTENT_TYPES = ("generate",)                       # Contract V2.3: rewrite chưa triển khai (mục F.5)
+CONTENT_TYPE_DEFAULT = "generate"
 CONTENT_REQUEST_DELAY_SECONDS = 5
 CONTENT_SAMPLE_COUNT = 5
 CONTENT_OUTPUT_PATH = BASE_DIR / "data" / "processed" / "content_generated.json"
@@ -163,6 +180,20 @@ COMPLIANCE_SOURCE_RULE = "RULE"
 API_TITLE = "AI Dropship Assistant - AI Service"
 API_VERSION = "0.1.0"
 API_COMPLIANCE_PATH = "/compliance/check"
+API_RESEARCH_PATH = "/research/score"
+API_CONTENT_PATH = "/content/generate"
 API_INVALID_INPUT_STATUS = 422                       # Contract V2.2: request hoặc quy tắc không hợp lệ
 API_INVALID_INPUT_ERROR = "INVALID_INPUT"
 API_UNREADABLE_BODY_STATUS = 400                    # FastAPI trả mã này khi body không đọc được (sai UTF-8)
+API_KEY_ENV = "AI_SERVICE_API_KEY"                   # tên biến trong .env; Backend gửi cùng giá trị này
+API_KEY = os.getenv(API_KEY_ENV)
+API_KEY_HEADER = "X-Internal-Api-Key"
+API_UNAUTHORIZED_STATUS = 401
+API_UNAUTHORIZED_ERROR = "UNAUTHORIZED"
+API_MAX_TEXT_LENGTH = 5000                          # ký tự, cho mỗi trường văn bản trong request (name, description...)
+API_UNSUPPORTED_CONTENT_TYPE_STATUS = 400          # Contract V2.3 C.2: contentType khác generate
+API_UNSUPPORTED_CONTENT_TYPE_ERROR = "UNSUPPORTED_CONTENT_TYPE"
+API_CONTENT_FAILED_STATUS = 502                    # Gemini trả nội dung nhưng sau mọi lần thử vẫn không đạt kiểm tra
+API_CONTENT_FAILED_ERROR = "CONTENT_GENERATION_FAILED"
+API_LLM_UNAVAILABLE_STATUS = 503                   # không gọi được Gemini (hết hạn mức, mạng, quá thời gian chờ)
+API_LLM_UNAVAILABLE_ERROR = "LLM_UNAVAILABLE"

@@ -28,6 +28,10 @@ def validate_content(content: dict):
         if phrase in text:
             errors.append(f"chứa cụm bị cấm: {phrase}")
 
+    for item in content["keywords"] + content["hashtags"]:
+        if "," in item:
+            errors.append(f"từ khóa/hashtag chứa dấu phẩy (Backend lưu phân cách bằng dấu phẩy): {item}")
+
     if title.isupper():
         errors.append("title viết hoa toàn bộ")
     if "&" in desc:
