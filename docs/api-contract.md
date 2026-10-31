@@ -1,10 +1,36 @@
-# API Contract V2.2 - AI Dropship Assistant
+# API Contract V2.4 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
 **Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.**
 
 ---
+
+## Thay đổi V2.3 → V2.4
+
+V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống nhất giữa Khoa và Duy. Không thêm, bớt endpoint.
+
+| # | PHẠM VI | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Internal API | Mọi request Backend → AI Service gửi header `X-Internal-Api-Key`; khóa lưu trong biến môi trường ở cả hai bên. Thiếu/sai khóa → AI Service trả 401; Backend trả 502 `AI_SERVICE_ERROR` và ghi `error_code = AI_UNAUTHORIZED` | AI Service gọi Gemini bằng khóa của dự án; chặn bên ngoài tiêu hao hạn mức. Mã lỗi riêng giúp phân biệt cấu hình sai khóa với lỗi AI |
+| 2 | Internal API | Thời gian chờ cấu hình riêng theo endpoint: `/content/generate` 60 giây, `/research/score` 15 giây, `/compliance/check` 10 giây | Content gọi Gemini, có thể thử lại tối đa 3 lần; hai endpoint còn lại xử lý nhanh |
+| 3 | Nhật ký dùng AI | Liệt kê giá trị `error_code` trong `ai_usage_logs` | Thống nhất cách ghi lỗi để thống kê và tìm nguyên nhân |
+| 4 | Product Research | Ghi rõ nguồn gốc các hằng số chuẩn hóa (0..15; 0,384..0,863) và yêu cầu tính lại khi bộ tham chiếu thay đổi | Hằng số phụ thuộc dữ liệu CJ hiện tại |
+| 5 | Frontend | Request #19 đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái đang tạo nội dung | Tránh trình duyệt cắt request trước Backend |
+| 6 | Compliance | Bổ sung mục A.10: JSON response của #25, #26 | Bảng mục A chỉ ghi chung "ComplianceCheck"; cần cấu trúc cụ thể để Frontend hiển thị cảnh báo |
+| 7 | AI Content | Bổ sung mục A.11: JSON request/response của #19–#24, quy tắc kiểm tra nội dung dùng chung cho #21 và phản hồi `/content/generate`; phản hồi sai quy tắc ghi `error_code = AI_INVALID_RESPONSE` | Contract chưa có giới hạn dữ liệu cho Content; nội dung AI tạo phải sửa và lưu lại được qua #21 |
+| 8 | Nhật ký dùng AI | Thêm `error_code = AI_INVALID_RESPONSE` (AI trả 200 nhưng dữ liệu sai hợp đồng) cho cả 3 Internal API; bảng ở A.3 tách mã trả về và mã ghi log | Phân biệt lỗi dữ liệu trả về với lỗi HTTP để AI Service biết cần sửa ở đâu |
+
+## Thay đổi V2.2 → V2.3
+
+V2.3 đóng các vấn đề mở F.1, F.2, F.3, F.5 theo quyết định của Duy (AI Service) và đồng bộ căn cứ pháp lý với báo cáo. Không thêm, bớt endpoint.
+
+| # | PHẠM VI | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Product Research | Chốt định nghĩa `P`, `D`, `C` và cách chuẩn hóa cho sản phẩm người dùng (C.1): `P` là biên lợi nhuận thô giới hạn [0, 1], không chuẩn hóa; `D`, `C` chuẩn hóa theo min/max cố định của bộ tham chiếu và cắt về [0, 1] | Đóng F.1, F.2. Sản phẩm người dùng không được ghép vào bộ tham chiếu |
+| 2 | Product Research | Chốt tỷ giá quy đổi USD/VND cho bộ dữ liệu tham chiếu | Đóng F.3 |
+| 3 | AI Content | `contentType` = `generate` (mặc định). `rewrite` chưa triển khai, chuyển thành vấn đề mở F.5 | Đóng phần `generate` của F.5; không thêm endpoint khi chức năng chưa làm |
+| 4 | Admin | Sửa `legalReference` trong ví dụ quy tắc (A.9) theo đúng điều khoản | Đồng bộ với mục 2.3.2 của báo cáo |
 
 ## Thay đổi V2.1 → V2.2
 
@@ -90,7 +116,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 16 | Product Source | POST | `/api/product-suppliers/{id}/apply-cost` (V2) | — | Product (cost = sourcePrice) | User |
 | 17 | Product Research | POST | `/api/products/{id}/analyze` | — | ProductAnalysis (kèm rank) | User |
 | 18 | Product Research | GET | `/api/products/{id}/analysis` | — | ProductAnalysis (kèm rank); 404 nếu chưa phân tích | User |
-| 19 | AI Content | POST | `/api/products/{id}/contents` | contentType (TBD) | 201, Content (status: DRAFT) kèm missingInfo[] (V2.2) | User |
+| 19 | AI Content | POST | `/api/products/{id}/contents` | contentType (V2.3: `generate`) | 201, Content (status: DRAFT) kèm missingInfo[] (V2.2) | User |
 | 20 | AI Content | GET | `/api/products/{id}/contents` | — | Danh sách Content | User |
 | 21 | AI Content | PUT | `/api/contents/{id}` | title, description, keywords[], hashtags[] | Content (READY/ARCHIVED tự về DRAFT) | User |
 | 22 | AI Content | POST | `/api/contents/{id}/ready` (V2, thay `/save`) | — | Content (status: READY) | User |
@@ -292,6 +318,18 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 - Mỗi lần Backend gọi một Internal API ghi một dòng `ai_usage_logs`: người dùng, chức năng (`PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`), thành công hay lỗi, mã lỗi, thời gian xử lý.
 - Ghi cả khi AI Service lỗi (502/503). Bản ghi không sửa, không xóa.
+- `error_code` (V2.4, cập nhật dòng 8): `null` khi thành công. Mã trả cho người dùng và mã ghi log là hai cột riêng; mã ghi log chi tiết hơn để tìm nguyên nhân, người dùng chỉ thấy 502 hoặc 503:
+
+| TRƯỜNG HỢP | MÃ TRẢ VỀ (HTTP, `error`) | MÃ GHI LOG (`error_code`) |
+|---|---|---|
+| Thành công | 200/201 | `null` |
+| AI Service trả 401: thiếu hoặc sai `X-Internal-Api-Key` | 502 `AI_SERVICE_ERROR` | `AI_UNAUTHORIZED` |
+| AI Service trả lỗi HTTP khác (4xx/5xx, gồm 422 quy tắc không hợp lệ ở C.3) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
+| AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
+| Không kết nối được hoặc quá thời gian chờ (mục B) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
+| Lỗi không lường trước khi Backend xử lý phản hồi (lỗi lập trình phía Backend) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
+
+- Áp dụng cho cả 3 Internal API. `AI_INVALID_RESPONSE` cho biết lỗi nằm ở dữ liệu AI Service trả về, phân biệt với AI Service báo lỗi HTTP.
 
 ---
 
@@ -591,7 +629,7 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
   "exceptions": [],
   "severity": "ERROR",
   "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh",
-  "legalReference": "Luật Quảng cáo 2012 – quy định về quảng cáo sản phẩm không phải thuốc"
+  "legalReference": "Luật Quảng cáo số 16/2012/QH13, Điều 8 khoản 9"
 }
 ```
 
@@ -607,7 +645,7 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
   "exceptions": [],
   "severity": "ERROR",
   "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh",
-  "legalReference": "Luật Quảng cáo 2012 – quy định về quảng cáo sản phẩm không phải thuốc",
+  "legalReference": "Luật Quảng cáo số 16/2012/QH13, Điều 8 khoản 9",
   "active": true,
   "createdAt": "2026-10-07T21:30:00",
   "updatedAt": "2026-10-07T21:30:00"
@@ -635,6 +673,103 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 
 ---
 
+### A.10 Request/Response JSON — Compliance
+
+#### `POST /api/contents/{id}/compliance-check`
+
+Không có request body. Backend lấy nội dung hiện tại của Content và các quy tắc đang bật, gọi `POST /compliance/check` (mục C.3) rồi lưu kết quả.
+
+**Response 201**
+```json
+{
+  "id": 3,
+  "contentId": 10,
+  "status": "ERROR",
+  "warningDetails": [
+    { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa số điện thoại.", "ruleCode": "CONTACT-INFO-REGEX", "source": "RULE", "matched": "0912 345 678", "start": 12, "end": 24 }
+  ],
+  "checkedAt": "2026-10-29T22:30:00"
+}
+```
+
+- `warningDetails`: giữ nguyên mảng AI Service trả về (ý nghĩa từng trường xem mục C.3); `SAFE` thì là `[]`.
+- Không trả nhãn hiển thị; Frontend đổi `status` sang nhãn theo bảng Compliance ở mục A.3.
+- Lỗi: Content không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503 và không lưu ComplianceCheck.
+
+#### `GET /api/contents/{id}/compliance-checks`
+
+**Response 200**: mảng các đối tượng cùng cấu trúc như trên, mới nhất trước (`checkedAt` giảm dần, trùng thời điểm thì `id` giảm dần). Chưa kiểm tra lần nào → `[]`.
+
+---
+
+### A.11 Request/Response JSON — AI Content
+
+#### Content (response chung của #19–#24)
+```json
+{
+  "id": 10,
+  "productId": 15,
+  "title": "Nhẫn bạc thời trang",
+  "description": "Nhẫn làm từ bạc. Bộ sản phẩm gồm một chiếc nhẫn.",
+  "keywords": ["nhẫn bạc", "nhẫn thời trang"],
+  "hashtags": ["#nhẫnbạc", "#nhẫnthờitrang"],
+  "status": "DRAFT",
+  "createdAt": "2026-11-01T21:30:00",
+  "updatedAt": "2026-11-01T21:30:00"
+}
+```
+
+- `keywords`, `hashtags`: luôn là mảng; chưa có thì `[]`.
+- Không kèm kết quả kiểm tra tuân thủ; Frontend lấy từ #26 để giữ #19–#24 tách khỏi #25–#26.
+
+#### Quy tắc nội dung (dùng chung cho request #21 và phản hồi `/content/generate`)
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `title` | Bắt buộc, không rỗng, tối đa 255 ký tự; bỏ khoảng trắng hai đầu |
+| `description` | Bắt buộc, không rỗng, tối đa 5000 ký tự; bỏ khoảng trắng hai đầu |
+| `keywords`, `hashtags` | Tùy chọn (không gửi = `[]`); tối đa 30 phần tử; mỗi phần tử sau khi bỏ khoảng trắng hai đầu không rỗng, tối đa 100 ký tự, không chứa dấu phẩy. Không bắt buộc hashtag bắt đầu bằng `#`; giữ nguyên dữ liệu đã nhập |
+
+- Request #21 sai quy tắc → 400 `VALIDATION_ERROR`.
+- Phản hồi `/content/generate` sai quy tắc → 502 `AI_SERVICE_ERROR`, không lưu Content, ghi `ai_usage_logs` với `success = false`, `error_code = AI_INVALID_RESPONSE`. Backend không tự cắt ngắn hay sửa dữ liệu AI trả về. Dùng một bộ quy tắc để nội dung AI tạo luôn sửa và lưu lại được qua #21.
+
+#### `POST /api/products/{id}/contents` (#19)
+
+**Request** (body không bắt buộc)
+```json
+{ "contentType": "generate" }
+```
+
+- `contentType`: không gửi = `generate`. Hiện chỉ có `generate`; giá trị khác → 400 `VALIDATION_ERROR`. Danh sách giá trị có thể mở rộng theo C.2 (chờ chốt ở mục F.5) mà không đổi cấu trúc request.
+
+**Response 201**: Content (status `DRAFT`) kèm `missingInfo[]` lấy từ AI Service (không có thì `[]`); `missingInfo` không lưu và chỉ có ở #19.
+
+- Lỗi: Product không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503, không lưu Content.
+
+#### `GET /api/products/{id}/contents` (#20)
+
+**Response 200**: mảng Content, mới nhất trước (`createdAt` giảm dần, trùng thì `id` giảm dần). Product không thuộc người dùng → 404.
+
+#### `PUT /api/contents/{id}` (#21)
+
+**Request**
+```json
+{
+  "title": "Nhẫn bạc thời trang",
+  "description": "Nhẫn làm từ bạc 925.",
+  "keywords": ["nhẫn bạc"],
+  "hashtags": ["#nhẫnbạc"]
+}
+```
+
+**Response 200**: Content. Trạng thái chuyển theo bảng Trạng thái Content ở mục A.3 (READY, ARCHIVED → DRAFT).
+
+#### `POST /api/contents/{id}/ready`, `/archive`, `/restore` (#22–#24)
+
+Không có request body. **Response 200**: Content với trạng thái mới. Chuyển trạng thái không có trong bảng ở mục A.3 → 400 `INVALID_STATE`.
+
+---
+
 ## B. API Specification – Backend ↔ AI Service (Internal)
 
 | STT | MODULE | METHOD | ENDPOINT | REQUEST | RESPONSE | MỤC ĐÍCH |
@@ -643,7 +778,17 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 | 2 | AI Content | POST | `/content/generate` | Product info (kèm category), contentType | title, description, keywords[], hashtags[], missingInfo[] (tùy chọn) | Sinh nội dung bằng LLM |
 | 3 | Compliance | POST | `/compliance/check` | Nội dung + rules[] | status, warningDetails[] | Phát hiện và cảnh báo nguy cơ vi phạm |
 
-Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend trả 502 `AI_SERVICE_ERROR`; không kết nối được hoặc quá thời gian chờ → 503 `AI_SERVICE_UNAVAILABLE` (mục A.2).
+Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend trả 502 `AI_SERVICE_ERROR`; không kết nối được hoặc quá thời gian chờ → 503 `AI_SERVICE_UNAVAILABLE` (mục A.2). Mã ghi vào `ai_usage_logs` theo mục A.3 (Nhật ký dùng AI).
+
+**Kết nối và xác thực (V2.4)**
+
+| MỤC | QUY ĐỊNH |
+|---|---|
+| Địa chỉ | Backend cấu hình `ai-service.base-url` (mặc định `http://localhost:8000`, cổng mặc định của uvicorn) |
+| Header xác thực | `X-Internal-Api-Key: <khóa dùng chung>`; khóa lấy từ biến môi trường ở cả Backend và AI Service, không đưa vào git |
+| Thiếu hoặc sai khóa | AI Service trả 401; Backend trả 502 `AI_SERVICE_ERROR`, ghi `error_code = AI_UNAUTHORIZED` |
+| Thời gian chờ | `/content/generate`: 60 giây; `/research/score`: 15 giây; `/compliance/check`: 10 giây. Cấu hình riêng từng endpoint ở Backend; quá thời gian → 503 |
+| Khởi động AI Service | Nạp model embedding một lần khi khởi động, để request `/research/score` đầu tiên không vượt thời gian chờ |
 
 ---
 
@@ -681,7 +826,13 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 
 - `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ; ngoài khoảng → Backend trả 502. AI Service **không trả `rank`**; Backend tính theo mục A.3.
 - `similarProducts[]`: `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
-- Công thức khởi tạo: `S = 0,10·P + 0,45·D + 0,45·(1 − C)`, mỗi thành phần chuẩn hóa min-max về 0–1, nhân 100 khi trả ra. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12. Định nghĩa `P`, `D`, `C` và cách chuẩn hóa cho một sản phẩm đơn lẻ: xem mục F.
+- Công thức khởi tạo (V2.3): `overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100`, làm tròn 2 chữ số lẻ. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12.
+- `P` (biên lợi nhuận): `(price − cost) / price` của chính sản phẩm, giới hạn về [0, 1] (lỗ thì 0). `cost = null` hoặc `price ≤ 0` thì `P = 0`. **Không** chuẩn hóa theo bộ tham chiếu.
+- `D` (tín hiệu mức độ phổ biến): trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định 0..15 của bộ tham chiếu, cắt về [0, 1].
+- `C` (mức độ cạnh tranh): độ tương đồng trung bình với 5 sản phẩm tham chiếu gần nhất, chuẩn hóa min-max theo khoảng cố định 0,384..0,863, cắt về [0, 1].
+- Hằng số chuẩn hóa (V2.4): khoảng 0..15 của `listedNum` và 0,384..0,863 của độ tương đồng trung bình được tính **một lần** trên bộ tham chiếu CJ hiện tại (min và max của từng đại lượng trên 49 sản phẩm). Khi bộ tham chiếu thay đổi (ví dụ sửa `products_clean.json`), AI Service phải tính lại và thông báo để cập nhật Contract và báo cáo.
+- `competitivenessScore = (1 − C) × 100`: càng cao thì càng ít sản phẩm tương tự trong bộ tham chiếu.
+- Sản phẩm người dùng **không** được ghép vào bộ tham chiếu; chấm điểm sản phẩm này không làm thay đổi điểm của sản phẩm khác.
 
 **Public #17, #18 trả về Frontend**
 ```json
@@ -699,7 +850,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 
 **Bộ dữ liệu tham chiếu CJ**
 - Thu thập một lần từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`.
-- Giá CJ tính bằng USD; AI Service quy đổi sang VND bằng một tỷ giá cố định cấu hình ở AI Service, ghi rõ nguồn và ngày áp dụng.
+- Giá CJ tính bằng USD; AI Service quy đổi sang VND bằng tỷ giá cố định 26.050 VND/USD (nguồn: Vietcombank, ngày áp dụng 22/10/2026), cấu hình ở AI Service.
 - Giá của một sản phẩm tham chiếu là trung bình giá các biến thể (không còn dạng khoảng giá).
 - `listedNum` lấy từ endpoint chi tiết `/product/query`, phụ thuộc thời điểm lấy dữ liệu.
 
@@ -712,7 +863,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   "name": "Nhẫn bạc đính đá",
   "category": "Nhẫn",
   "description": "Nhẫn bạc thời trang",
-  "contentType": "full"
+  "contentType": "generate"
 }
 ```
 
@@ -731,7 +882,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 - `hashtags` do AI Service tạo từ `keywords`.
 - Mỗi phần tử của `keywords`, `hashtags` không được chứa dấu phẩy (Backend lưu dạng chuỗi phân cách dấu phẩy).
 - `missingInfo[]` (tùy chọn): thông tin người bán cần tự bổ sung. Backend chỉ trả trong response của #19, không lưu.
-- `contentType`: TBD (mục F).
+- `contentType` (V2.3): `generate` (mặc định), sinh mới tiêu đề, mô tả, từ khóa từ dữ liệu sản phẩm. Giá trị khác → 400. `rewrite` chưa triển khai (mục F.5).
 
 ### C.3 Compliance Checker — `POST /compliance/check`
 
@@ -822,6 +973,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Path Parameter (`{id}`, `{productId}`) → `@PathVariable`; Request Body → `@RequestBody`.
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
+- Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; các API khác dùng mặc định.
 - Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.
 
 ---
@@ -830,10 +982,10 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 
 | # | VẤN ĐỀ | CẦN AI CHỐT |
 |--:|---|---|
-| 1 | Định nghĩa `P`, `D`, `C` trong công thức điểm và cách chuẩn hóa min-max cho một sản phẩm đơn lẻ (theo khoảng giá trị của bộ dữ liệu tham chiếu) | Duy |
-| 2 | Thành phần nhu cầu `D` dựa trên `listedNum`, nhưng sản phẩm người dùng nhập không có chỉ số này; cần quy tắc thay thế (ví dụ trung bình `listedNum` của k sản phẩm CJ tương tự nhất). Lưu ý `listedNum` bằng 0 ở phần lớn dữ liệu và chưa xác minh ý nghĩa; cân nhắc trọng số 0,45 | Duy |
-| 3 | Tỷ giá USD/VND cố định: giá trị, nguồn, ngày áp dụng | Duy |
+| 1 | ~~Định nghĩa `P`, `D`, `C` và cách chuẩn hóa cho sản phẩm đơn lẻ~~ | **Đã chốt V2.3** (C.1) |
+| 2 | ~~Quy tắc thay thế `listedNum` cho sản phẩm người dùng~~: dùng trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất. Hạn chế còn lại: `listedNum` không ổn định theo endpoint (khác nhau ở 41/49 sản phẩm giữa `/product/query` và `/product/list`) và theo thời điểm; ghi vào phần hạn chế của báo cáo | **Đã chốt V2.3** (C.1) |
+| 3 | ~~Tỷ giá USD/VND cố định~~ | **Đã chốt V2.3**: 26.050 VND/USD, Vietcombank, 22/10/2026 |
 | 4 | Ý nghĩa `listingCount`, `sourceFrom` (0, 1, 18, 19) trong dữ liệu CJ: chưa xác minh, chưa dùng trong tính điểm | Duy |
-| 5 | `contentType` của `/content/generate` | Duy |
+| 5 | `contentType = rewrite`: người dùng nhập yêu cầu, AI viết lại và trả bản đề xuất; Backend chỉ ghi đè khi người dùng xác nhận (qua #21). Cần chốt endpoint công khai (đề xuất `POST /api/contents/{id}/rewrite`, sẽ làm thay đổi tổng số API) và các trường `currentContent`, `instruction` của request nội bộ | Duy, Khoa |
 | 6 | Cập nhật Use Case Diagram và Chương 3 theo tác nhân Admin | Nhóm |
 | 7 | Bổ sung nguồn dữ liệu trong nước / tác nhân Nhà cung cấp: chờ ý kiến GVHD | Nhóm |
