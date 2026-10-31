@@ -19,6 +19,7 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 5 | Frontend | Request #19 đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái đang tạo nội dung | Tránh trình duyệt cắt request trước Backend |
 | 6 | Compliance | Bổ sung mục A.10: JSON response của #25, #26 | Bảng mục A chỉ ghi chung "ComplianceCheck"; cần cấu trúc cụ thể để Frontend hiển thị cảnh báo |
 | 7 | AI Content | Bổ sung mục A.11: JSON request/response của #19–#24, quy tắc kiểm tra nội dung dùng chung cho #21 và phản hồi `/content/generate`; phản hồi sai quy tắc ghi `error_code = AI_INVALID_RESPONSE` | Contract chưa có giới hạn dữ liệu cho Content; nội dung AI tạo phải sửa và lưu lại được qua #21 |
+| 8 | Nhật ký dùng AI | Thêm `error_code = AI_INVALID_RESPONSE` (AI trả 200 nhưng dữ liệu sai hợp đồng) cho cả 3 Internal API; bảng ở A.3 tách mã trả về và mã ghi log | Phân biệt lỗi dữ liệu trả về với lỗi HTTP để AI Service biết cần sửa ở đâu |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -317,13 +318,18 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 - Mỗi lần Backend gọi một Internal API ghi một dòng `ai_usage_logs`: người dùng, chức năng (`PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`), thành công hay lỗi, mã lỗi, thời gian xử lý.
 - Ghi cả khi AI Service lỗi (502/503). Bản ghi không sửa, không xóa.
-- `error_code` (V2.4): `null` khi thành công; khi lỗi nhận một trong các giá trị:
+- `error_code` (V2.4, cập nhật dòng 8): `null` khi thành công. Mã trả cho người dùng và mã ghi log là hai cột riêng; mã ghi log chi tiết hơn để tìm nguyên nhân, người dùng chỉ thấy 502 hoặc 503:
 
-| `error_code` | Khi nào | Backend trả cho người dùng |
+| TRƯỜNG HỢP | MÃ TRẢ VỀ (HTTP, `error`) | MÃ GHI LOG (`error_code`) |
 |---|---|---|
-| `AI_UNAUTHORIZED` | AI Service trả 401 (thiếu hoặc sai `X-Internal-Api-Key`) | 502 `AI_SERVICE_ERROR` |
-| `AI_SERVICE_ERROR` | AI Service trả 4xx/5xx khác, hoặc JSON sai hợp đồng | 502 `AI_SERVICE_ERROR` |
-| `AI_SERVICE_UNAVAILABLE` | Không kết nối được hoặc quá thời gian chờ | 503 `AI_SERVICE_UNAVAILABLE` |
+| Thành công | 200/201 | `null` |
+| AI Service trả 401: thiếu hoặc sai `X-Internal-Api-Key` | 502 `AI_SERVICE_ERROR` | `AI_UNAUTHORIZED` |
+| AI Service trả lỗi HTTP khác (4xx/5xx, gồm 422 quy tắc không hợp lệ ở C.3) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
+| AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
+| Không kết nối được hoặc quá thời gian chờ (mục B) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
+| Lỗi không lường trước khi Backend xử lý phản hồi (lỗi lập trình phía Backend) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
+
+- Áp dụng cho cả 3 Internal API. `AI_INVALID_RESPONSE` cho biết lỗi nằm ở dữ liệu AI Service trả về, phân biệt với AI Service báo lỗi HTTP.
 
 ---
 
