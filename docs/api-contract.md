@@ -18,6 +18,7 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 4 | Product Research | Ghi rõ nguồn gốc các hằng số chuẩn hóa (0..15; 0,384..0,863) và yêu cầu tính lại khi bộ tham chiếu thay đổi | Hằng số phụ thuộc dữ liệu CJ hiện tại |
 | 5 | Frontend | Request #19 đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái đang tạo nội dung | Tránh trình duyệt cắt request trước Backend |
 | 6 | Compliance | Bổ sung mục A.10: JSON response của #25, #26 | Bảng mục A chỉ ghi chung "ComplianceCheck"; cần cấu trúc cụ thể để Frontend hiển thị cảnh báo |
+| 7 | AI Content | Bổ sung mục A.11: JSON request/response của #19–#24, quy tắc kiểm tra nội dung dùng chung cho #21 và phản hồi `/content/generate`; phản hồi sai quy tắc ghi `error_code = AI_INVALID_RESPONSE` | Contract chưa có giới hạn dữ liệu cho Content; nội dung AI tạo phải sửa và lưu lại được qua #21 |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -692,6 +693,74 @@ Không có request body. Backend lấy nội dung hiện tại của Content và
 #### `GET /api/contents/{id}/compliance-checks`
 
 **Response 200**: mảng các đối tượng cùng cấu trúc như trên, mới nhất trước (`checkedAt` giảm dần, trùng thời điểm thì `id` giảm dần). Chưa kiểm tra lần nào → `[]`.
+
+---
+
+### A.11 Request/Response JSON — AI Content
+
+#### Content (response chung của #19–#24)
+```json
+{
+  "id": 10,
+  "productId": 15,
+  "title": "Nhẫn bạc thời trang",
+  "description": "Nhẫn làm từ bạc. Bộ sản phẩm gồm một chiếc nhẫn.",
+  "keywords": ["nhẫn bạc", "nhẫn thời trang"],
+  "hashtags": ["#nhẫnbạc", "#nhẫnthờitrang"],
+  "status": "DRAFT",
+  "createdAt": "2026-11-01T21:30:00",
+  "updatedAt": "2026-11-01T21:30:00"
+}
+```
+
+- `keywords`, `hashtags`: luôn là mảng; chưa có thì `[]`.
+- Không kèm kết quả kiểm tra tuân thủ; Frontend lấy từ #26 để giữ #19–#24 tách khỏi #25–#26.
+
+#### Quy tắc nội dung (dùng chung cho request #21 và phản hồi `/content/generate`)
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `title` | Bắt buộc, không rỗng, tối đa 255 ký tự; bỏ khoảng trắng hai đầu |
+| `description` | Bắt buộc, không rỗng, tối đa 5000 ký tự; bỏ khoảng trắng hai đầu |
+| `keywords`, `hashtags` | Tùy chọn (không gửi = `[]`); tối đa 30 phần tử; mỗi phần tử sau khi bỏ khoảng trắng hai đầu không rỗng, tối đa 100 ký tự, không chứa dấu phẩy. Không bắt buộc hashtag bắt đầu bằng `#`; giữ nguyên dữ liệu đã nhập |
+
+- Request #21 sai quy tắc → 400 `VALIDATION_ERROR`.
+- Phản hồi `/content/generate` sai quy tắc → 502 `AI_SERVICE_ERROR`, không lưu Content, ghi `ai_usage_logs` với `success = false`, `error_code = AI_INVALID_RESPONSE`. Backend không tự cắt ngắn hay sửa dữ liệu AI trả về. Dùng một bộ quy tắc để nội dung AI tạo luôn sửa và lưu lại được qua #21.
+
+#### `POST /api/products/{id}/contents` (#19)
+
+**Request** (body không bắt buộc)
+```json
+{ "contentType": "generate" }
+```
+
+- `contentType`: không gửi = `generate`. Hiện chỉ có `generate`; giá trị khác → 400 `VALIDATION_ERROR`. Danh sách giá trị có thể mở rộng theo C.2 (chờ chốt ở mục F.5) mà không đổi cấu trúc request.
+
+**Response 201**: Content (status `DRAFT`) kèm `missingInfo[]` lấy từ AI Service (không có thì `[]`); `missingInfo` không lưu và chỉ có ở #19.
+
+- Lỗi: Product không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503, không lưu Content.
+
+#### `GET /api/products/{id}/contents` (#20)
+
+**Response 200**: mảng Content, mới nhất trước (`createdAt` giảm dần, trùng thì `id` giảm dần). Product không thuộc người dùng → 404.
+
+#### `PUT /api/contents/{id}` (#21)
+
+**Request**
+```json
+{
+  "title": "Nhẫn bạc thời trang",
+  "description": "Nhẫn làm từ bạc 925.",
+  "keywords": ["nhẫn bạc"],
+  "hashtags": ["#nhẫnbạc"]
+}
+```
+
+**Response 200**: Content. Trạng thái chuyển theo bảng Trạng thái Content ở mục A.3 (READY, ARCHIVED → DRAFT).
+
+#### `POST /api/contents/{id}/ready`, `/archive`, `/restore` (#22–#24)
+
+Không có request body. **Response 200**: Content với trạng thái mới. Chuyển trạng thái không có trong bảng ở mục A.3 → 400 `INVALID_STATE`.
 
 ---
 
