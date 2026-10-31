@@ -80,6 +80,10 @@ def generate_content(product: dict, feedback: list[str] | None = None) -> dict:
     if response.parsed is None:
         raise ValueError("Gemini không trả JSON đúng cấu trúc yêu cầu")
     content = response.parsed.model_dump()
+    # Backend không tự sửa dữ liệu AI trả về (Contract V2.4, A.11), nên bỏ khoảng trắng hai đầu ở đây.
+    content["title"] = content["title"].strip()
+    content["description"] = content["description"].strip()
+    content["keywords"] = [k.strip() for k in content["keywords"]]
     content["hashtags"] = derive_hashtags(content["keywords"])
     return content
 

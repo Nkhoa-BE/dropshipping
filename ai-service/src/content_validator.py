@@ -19,9 +19,25 @@ def validate_content(content: dict):
     if len(desc) < limits["description_min"]:
         warnings.append(f"description ngắn {len(desc)} < {limits['description_min']}")
 
-    for name in ("title", "description"):
-        if not any(c in config.CONTENT_DIACRITIC_CHARS for c in content[name].lower()):
+    for name, limit in (("title", config.CONTENT_CONTRACT_TITLE_MAX), ("description", config.CONTENT_CONTRACT_DESCRIPTION_MAX)):
+        if not content[name].strip():
+            errors.append(f"{name} rỗng")
+        elif len(content[name]) > limit:
+            errors.append(f"{name} dài {len(content[name])} > {limit} (giới hạn của Backend)")
+        elif not any(c in config.CONTENT_DIACRITIC_CHARS for c in content[name].lower()):
             errors.append(f"{name} không có dấu tiếng Việt")
+
+    for name in ("keywords", "hashtags"):
+        items = content[name]
+        if len(items) > config.CONTENT_CONTRACT_LIST_MAX:
+            errors.append(f"{name} có {len(items)} phần tử > {config.CONTENT_CONTRACT_LIST_MAX} (giới hạn của Backend)")
+        for item in items:
+            if not item.strip():
+                errors.append(f"{name} có phần tử rỗng")
+            elif len(item) > config.CONTENT_CONTRACT_ITEM_MAX:
+                errors.append(f"{name} có phần tử dài {len(item)} > {config.CONTENT_CONTRACT_ITEM_MAX} ký tự: {item[:30]}...")
+            elif item != item.strip():
+                errors.append(f"{name} có phần tử thừa khoảng trắng hai đầu: {item!r}")
 
     text = " ".join([title, desc] + content["keywords"]).lower()
     for phrase in config.CONTENT_BANNED_PHRASES:

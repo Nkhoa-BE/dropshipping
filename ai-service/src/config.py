@@ -130,6 +130,11 @@ CONTENT_GENDER_TERMS = {
 }
 CONTENT_UNISEX_TERMS = ["unisex"]
 CONTENT_DIACRITIC_CHARS = "ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ"
+# Quy tắc Backend áp cho nội dung AI trả về (Contract V2.4, mục A.11). Sai thì Backend trả 502, không lưu và không tự sửa.
+CONTENT_CONTRACT_TITLE_MAX = 255
+CONTENT_CONTRACT_DESCRIPTION_MAX = 5000
+CONTENT_CONTRACT_LIST_MAX = 30                      # số phần tử tối đa của keywords và của hashtags
+CONTENT_CONTRACT_ITEM_MAX = 100                     # số ký tự tối đa của mỗi keyword, hashtag
 CONTENT_MAX_ATTEMPTS = 3
 CONTENT_TYPES = ("generate",)                       # Contract V2.3: rewrite chưa triển khai (mục F.5)
 CONTENT_TYPE_DEFAULT = "generate"
