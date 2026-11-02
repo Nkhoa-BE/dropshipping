@@ -20,6 +20,7 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 6 | Compliance | Bổ sung mục A.10: JSON response của #25, #26 | Bảng mục A chỉ ghi chung "ComplianceCheck"; cần cấu trúc cụ thể để Frontend hiển thị cảnh báo |
 | 7 | AI Content | Bổ sung mục A.11: JSON request/response của #19–#24, quy tắc kiểm tra nội dung dùng chung cho #21 và phản hồi `/content/generate`; phản hồi sai quy tắc ghi `error_code = AI_INVALID_RESPONSE` | Contract chưa có giới hạn dữ liệu cho Content; nội dung AI tạo phải sửa và lưu lại được qua #21 |
 | 8 | Nhật ký dùng AI | Thêm `error_code = AI_INVALID_RESPONSE` (AI trả 200 nhưng dữ liệu sai hợp đồng) cho cả 3 Internal API; bảng ở A.3 tách mã trả về và mã ghi log | Phân biệt lỗi dữ liệu trả về với lỗi HTTP để AI Service biết cần sửa ở đâu |
+| 9 | Product Research | C.1 bổ sung quy tắc kiểm tra phản hồi, làm tròn điểm `HALF_UP` 2 chữ số khi lưu, UPSERT nguyên tử; #17 luôn trả 200 | Sai số số thực của Python không phải lỗi hợp đồng; tránh lỗi trùng khóa khi phân tích đồng thời |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -847,6 +848,17 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   "analyzedAt": "2026-10-07T21:30:00"
 }
 ```
+
+**Backend xử lý phản hồi `/research/score` và #17, #18 (V2.4, dòng 9)**
+
+| NỘI DUNG | QUY TẮC |
+|---|---|
+| Sai hợp đồng → 502, log `AI_INVALID_RESPONSE`, không lưu | `productId` khác sản phẩm gửi đi; `competitivenessScore` hoặc `overallScore` thiếu, `null` hoặc ngoài 0–100; `similarProducts` là `null` hoặc quá 10 phần tử; phần tử có `referenceId` hoặc `name` rỗng, `similarityScore` thiếu hoặc ngoài 0–1, hoặc `referenceId` trùng trong cùng mảng |
+| Làm tròn điểm | Điểm có hơn 2 chữ số lẻ (ví dụ `46.199999999999996` do sai số số thực) **không** bị coi là sai hợp đồng. Backend kiểm tra khoảng 0–100 trên giá trị gốc, rồi làm tròn `HALF_UP` về 2 chữ số khi lưu cho khớp cột `decimal(5,2)`. `similarProducts` lưu nguyên |
+| `sources[]` | Lấy từ các nguồn hàng (Product Source) của sản phẩm; chưa có nguồn → `[]` |
+| Lưu kết quả | Mỗi sản phẩm chỉ giữ kết quả mới nhất. Lưu bằng một câu `INSERT … ON DUPLICATE KEY UPDATE` theo khóa duy nhất `product_id`, nên hai lượt phân tích cùng lúc không lỗi trùng khóa; lượt ghi sau thắng. `analyzedAt` là thời điểm Backend lưu. Gọi AI nằm ngoài transaction; chỉ mở transaction khi lưu |
+| #17 | Luôn trả **200** (kể cả lần phân tích đầu tiên) vì thao tác là UPSERT. Product không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503, giữ nguyên kết quả cũ (nếu có) |
+| #18 | 200; chưa phân tích → 404. `rank` tính khi đọc theo mục A.3 |
 
 **Bộ dữ liệu tham chiếu CJ**
 - Thu thập một lần từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`.
