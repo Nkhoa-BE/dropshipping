@@ -21,6 +21,7 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 7 | AI Content | Bổ sung mục A.11: JSON request/response của #19–#24, quy tắc kiểm tra nội dung dùng chung cho #21 và phản hồi `/content/generate`; phản hồi sai quy tắc ghi `error_code = AI_INVALID_RESPONSE` | Contract chưa có giới hạn dữ liệu cho Content; nội dung AI tạo phải sửa và lưu lại được qua #21 |
 | 8 | Nhật ký dùng AI | Thêm `error_code = AI_INVALID_RESPONSE` (AI trả 200 nhưng dữ liệu sai hợp đồng) cho cả 3 Internal API; bảng ở A.3 tách mã trả về và mã ghi log | Phân biệt lỗi dữ liệu trả về với lỗi HTTP để AI Service biết cần sửa ở đâu |
 | 9 | Product Research | C.1 bổ sung quy tắc kiểm tra phản hồi, làm tròn điểm `HALF_UP` 2 chữ số khi lưu, UPSERT nguyên tử; #17 luôn trả 200 | Sai số số thực của Python không phải lỗi hợp đồng; tránh lỗi trùng khóa khi phân tích đồng thời |
+| 10 | Admin | A.9 bổ sung #37 (gồm cả Admin, lọc `status`, thứ tự sắp xếp), #38–#39 (lặp lại trả 200, khóa Admin → 400 `INVALID_STATE`, 404) và hiệu lực khóa ngay từ request kế tiếp | Contract chỉ ghi "400 nếu là Admin", chưa có các trường hợp biên |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -616,6 +617,20 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
   }
 ]
 ```
+
+- #37: gồm cả tài khoản Admin (phân biệt bằng `role`). Query `status` (tùy chọn): `ACTIVE`, `LOCKED`; giá trị khác → 400. Sắp xếp mới nhất trước (`createdAt` giảm dần, trùng thì `id` giảm dần).
+
+#### `PATCH /api/admin/users/{id}/lock`, `PATCH /api/admin/users/{id}/unlock` (#38, #39)
+
+Không có request body. **Response 200**: cùng cấu trúc một phần tử của #37, với `status` mới.
+
+| TRƯỜNG HỢP | KẾT QUẢ |
+|---|---|
+| Khóa tài khoản đang `LOCKED`, mở khóa tài khoản đang `ACTIVE` | 200, giữ nguyên trạng thái. PATCH đặt trạng thái về một giá trị đích nên gọi lặp lại cho cùng kết quả (idempotent); khác Content, nơi mỗi hành động là một bước chuyển có điều kiện |
+| Khóa tài khoản có `role = ADMIN` (kể cả Admin tự khóa mình) | 400 `INVALID_STATE` "Không thể khóa tài khoản Admin". Không dùng 403 vì người gọi có quyền, chỉ tài khoản đích không hợp lệ; nhờ vậy hệ thống không bao giờ mất hết tài khoản Admin |
+| Người dùng không tồn tại | 404 "Không tìm thấy người dùng" |
+
+- **Hiệu lực khi khóa:** có hiệu lực ngay từ request kế tiếp, kể cả khi token của người dùng còn hạn: mọi request trả 403 `ACCOUNT_LOCKED`; đăng nhập lại cũng trả 403 `ACCOUNT_LOCKED`. Backend đọc `role` và `status` từ CSDL ở mỗi request thay vì tin vào token. Mở khóa thì token còn hạn dùng lại được ngay.
 
 #### `POST /api/admin/compliance-rules`
 
