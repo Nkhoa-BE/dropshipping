@@ -17,6 +17,10 @@ REQUEST_DELAY_SECONDS = 1
 # --- Đường dẫn dữ liệu ---
 RAW_PRODUCTS_PATH = BASE_DIR / "data" / "raw" / "products.json"
 PROCESSED_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_clean.json"
+# Dữ liệu ảo do tự tạo (source = "SYNTHETIC"), cho các ngành ngoài phụ kiện; không phải dữ liệu thị trường thật.
+SYNTHETIC_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_synthetic.json"
+# Bộ sản phẩm tham chiếu của Research = nối các file này theo thứ tự (CJ trước, dữ liệu ảo sau).
+REFERENCE_PRODUCT_PATHS = [PROCESSED_PRODUCTS_PATH, SYNTHETIC_PRODUCTS_PATH]
 EMBEDDINGS_PATH = BASE_DIR / "data" / "processed" / "embeddings.npz"
 JSON_INDENT = 2
 
@@ -90,11 +94,12 @@ SCORE_WEIGHTS = {
 # --- Chấm điểm sản phẩm người dùng (POST /research/score, Contract V2.3) ---
 RESEARCH_NEIGHBOR_COUNT = COMPETITION_TOP_K          # D và C đều dựa trên 5 sản phẩm tham chiếu giống nhất
 # Khoảng min..max cố định của D và C KHÔNG viết cứng: ResearchScorer tính từ bộ tham chiếu khi khởi động
-# (products_clean.json + embeddings.npz), làm tròn RESEARCH_RANGE_DECIMALS chữ số.
-#   D: min và max của listedNum trong 49 sản phẩm                          -> 0..15
+# (REFERENCE_PRODUCT_PATHS + embeddings.npz), làm tròn RESEARCH_RANGE_DECIMALS chữ số.
+#   D: min và max của listedNum trong 99 sản phẩm (49 CJ + 50 dữ liệu ảo)   -> 0..15
 #   C: với mỗi sản phẩm, trung bình độ giống (cosine) với 5 sản phẩm giống nhất KHÁC nó
-#      (scoring.raw_competition); lấy min và max của 49 giá trị             -> 0,384..0,863
-# Contract V2.3 mục C.1 ghi đúng các giá trị này. Nếu sửa products_clean.json hoặc embeddings.npz thì
+#      (scoring.raw_competition); lấy min và max của 99 giá trị             -> 0,411..0,863
+# Contract V2.3 mục C.1 ghi 0,384 (khi chỉ có 49 sản phẩm CJ); sau khi thêm dữ liệu ảo cần báo Khoa cập nhật.
+# Sau khi sửa file sản phẩm phải chạy lại: python -m src.build_embeddings. Nếu sửa products_clean.json hoặc embeddings.npz thì
 # khoảng có thể đổi: chạy try_api_research.py (ca 6, 7) để thấy, rồi báo Khoa cập nhật Contract và báo cáo.
 RESEARCH_RANGE_DECIMALS = 3
 RESEARCH_SCORE_SCALE = 100

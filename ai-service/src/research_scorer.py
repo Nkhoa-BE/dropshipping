@@ -3,7 +3,7 @@ import threading
 import numpy as np
 
 from src import config
-from src.data_loader import load_raw_products
+from src.data_loader import load_reference_products
 from src.embedder import embed_products, load_embeddings, load_model
 from src.scoring import margin, profit_score, raw_competition, total_scores
 from src.request_fields import read_number, read_text
@@ -52,7 +52,7 @@ def _round_score(value):
 
 
 class ResearchScorer:
-    """Chấm điểm một sản phẩm người dùng so với bộ sản phẩm tham chiếu CJ.
+    """Chấm điểm một sản phẩm người dùng so với bộ sản phẩm tham chiếu (CJ và dữ liệu ảo, config.REFERENCE_PRODUCT_PATHS).
     Sản phẩm người dùng không được ghép vào bộ tham chiếu, nên chấm điểm không làm đổi kết quả của lần khác.
     Khoảng min..max của D (listedNum) và C (độ giống) tính từ chính bộ tham chiếu khi khởi tạo."""
 
@@ -68,7 +68,7 @@ class ResearchScorer:
 
     @classmethod
     def load(cls):
-        products = load_raw_products(config.PROCESSED_PRODUCTS_PATH)
+        products = load_reference_products(config.REFERENCE_PRODUCT_PATHS)
         vectors, pids = load_embeddings(config.EMBEDDINGS_PATH)
         return cls(load_model(config.EMBEDDING_MODEL_NAME), products, vectors, pids)
 
