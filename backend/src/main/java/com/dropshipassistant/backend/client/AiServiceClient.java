@@ -76,7 +76,7 @@ public class AiServiceClient {
                     .retrieve()
                     .body(responseType);
             if (body == null) {
-                throw AiServiceException.error(null);
+                throw AiServiceException.invalidResponse(null);
             }
             return body;
         } catch (RestClientResponseException ex) {
@@ -87,8 +87,8 @@ public class AiServiceClient {
         } catch (ResourceAccessException ex) {
             throw AiServiceException.unavailable(ex);
         } catch (RestClientException ex) {
-            // Phản hồi không đọc được thành responseType (JSON sai hợp đồng)
-            throw AiServiceException.error(ex);
+            // Phản hồi 200 nhưng không đọc được thành responseType (JSON sai hợp đồng)
+            throw AiServiceException.invalidResponse(ex);
         }
     }
 }

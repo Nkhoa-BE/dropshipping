@@ -1,0 +1,19 @@
+{
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "url": "/content/generate",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"title\": \"Nhẫn bạc 925 thời trang nữ\", \"description\": \"Nhẫn làm từ bạc 925, thiết kế tối giản. Bộ sản phẩm gồm một chiếc nhẫn.\", \"keywords\": [\"nhẫn bạc\", \"nhẫn nữ\", \"trang sức bạc\"], \"hashtags\": [\"#nhẫnbạc\", \"#trangsức\"], \"missingInfo\": [\"kích thước\", \"chính sách bảo hành\"]}"
+  }
+}

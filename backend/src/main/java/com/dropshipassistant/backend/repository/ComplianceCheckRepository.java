@@ -10,6 +10,9 @@ public interface ComplianceCheckRepository extends JpaRepository<ComplianceCheck
 
     List<ComplianceCheck> findByContentIdOrderByCheckedAtDesc(Long contentId);
 
+    /** API #26: mới nhất trước; trùng checkedAt thì id lớn hơn (tạo sau) đứng trước (Contract A.10). */
+    List<ComplianceCheck> findByContentIdOrderByCheckedAtDescIdDesc(Long contentId);
+
     Optional<ComplianceCheck> findFirstByContentIdOrderByCheckedAtDesc(Long contentId);
 
     Optional<ComplianceCheck> findByIdAndContentProductUserId(Long id, Long userId);

@@ -82,15 +82,15 @@ class AiGatewayTest {
     }
 
     @Test
-    void validatorRejects_logsAiServiceError_502() {
+    void validatorRejects_logsAiInvalidResponse_502() {
         when(client.post(any(), any(), any())).thenReturn("điểm ngoài khoảng");
 
         assertThatThrownBy(() -> gateway.call(USER_ID, AiEndpoint.RESEARCH_SCORE, "b", String.class,
-                r -> { throw AiServiceException.error(null); }))
+                r -> { throw AiServiceException.invalidResponse(null); }))
                 .isInstanceOfSatisfying(AiServiceException.class,
                         ex -> assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(502));
         verify(logger, times(1)).record(eq(USER_ID), eq(AiFeature.PRODUCT_RESEARCH), eq(false),
-                eq("AI_SERVICE_ERROR"), anyInt());
+                eq("AI_INVALID_RESPONSE"), anyInt());
     }
 
     @Test

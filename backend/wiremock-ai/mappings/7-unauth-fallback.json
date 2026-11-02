@@ -1,0 +1,5 @@
+{
+  "priority": 10,
+  "request": { "method": "POST", "url": "/compliance/check" },
+  "response": { "status": 401, "headers": { "Content-Type": "application/json" }, "body": "{\"detail\": \"Invalid API key\"}" }
+}

@@ -93,15 +93,17 @@ class AiServiceClientTest {
     }
 
     @Test
-    void invalidJson_mapsToAiServiceError_502() {
+    void invalidJson_mapsToAiInvalidResponse_502() {
         wireMock.stubFor(post(urlEqualTo("/compliance/check"))
                 .willReturn(aResponse().withStatus(200)
                         .withHeader("Content-Type", "application/json")
                         .withBody("không phải JSON")));
 
         assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
-                .isInstanceOfSatisfying(AiServiceException.class,
-                        ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR"));
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_INVALID_RESPONSE");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(502);
+                });
     }
 
     @Test

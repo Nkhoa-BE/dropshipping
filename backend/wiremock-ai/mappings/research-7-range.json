@@ -1,0 +1,27 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/research/score",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.name",
+          "contains": "[RANGE]"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"productId\": {{jsonPath request.body '$.productId'}}, \"competitivenessScore\": 50, \"similarProducts\": [{\"referenceId\": \"2609160737371634000\", \"name\": \"Personalized Birthstone Ring\", \"similarityScore\": 0.87}, {\"referenceId\": \"1588227539125350400\", \"name\": \"Silver Zircon Ring\", \"similarityScore\": 0.81}], \"overallScore\": 100.5}"
+  }
+}

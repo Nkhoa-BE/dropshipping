@@ -29,8 +29,9 @@ public class AiGateway {
 
     /**
      * Gọi AI Service rồi chạy responseValidator trên phản hồi.
-     * responseValidator ném AiServiceException.error(...) khi phản hồi sai hợp đồng (ví dụ điểm ngoài 0–100);
-     * khi đó lượt gọi được ghi là lỗi AI_SERVICE_ERROR và người dùng nhận 502.
+     * responseValidator ném AiServiceException.invalidResponse(...) khi phản hồi sai hợp đồng;
+     * khi đó lượt gọi được ghi error_code = AI_INVALID_RESPONSE và người dùng nhận 502.
+     * Lỗi không lường trước (lỗi lập trình phía Backend) ghi AI_SERVICE_ERROR để không đổ nhầm cho AI Service.
      */
     public <T> T call(Long userId, AiEndpoint endpoint, Object requestBody, Class<T> responseType,
                       Consumer<T> responseValidator) {

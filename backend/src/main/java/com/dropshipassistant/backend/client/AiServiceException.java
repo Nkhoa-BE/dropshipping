@@ -11,7 +11,7 @@ import lombok.Getter;
 @Getter
 public class AiServiceException extends BusinessException {
 
-    /** AI_UNAUTHORIZED, AI_SERVICE_ERROR hoặc AI_SERVICE_UNAVAILABLE. */
+    /** AI_UNAUTHORIZED, AI_SERVICE_ERROR, AI_INVALID_RESPONSE hoặc AI_SERVICE_UNAVAILABLE. */
     private final String logCode;
 
     private AiServiceException(ErrorCode errorCode, String logCode, String message, Throwable cause) {
@@ -28,9 +28,19 @@ public class AiServiceException extends BusinessException {
                 "Dịch vụ AI đang gặp sự cố, vui lòng thử lại sau", cause);
     }
 
-    /** AI Service trả lỗi khác hoặc dữ liệu sai hợp đồng. Người dùng nhận 502. */
+    /** AI Service trả lỗi HTTP khác 401 (4xx/5xx), hoặc lỗi không lường trước. Người dùng nhận 502. */
     public static AiServiceException error(Throwable cause) {
         return new AiServiceException(ErrorCode.AI_SERVICE_ERROR, "AI_SERVICE_ERROR",
+                "Dịch vụ AI đang gặp sự cố, vui lòng thử lại sau", cause);
+    }
+
+    /**
+     * AI Service trả 200 nhưng dữ liệu sai hợp đồng: rỗng, JSON không đọc được, hoặc không qua bước kiểm tra
+     * (ví dụ điểm ngoài 0–100, nội dung sai quy tắc A.11). Người dùng vẫn nhận 502 AI_SERVICE_ERROR;
+     * mã riêng chỉ ghi vào ai_usage_logs để phân biệt với AI báo lỗi HTTP.
+     */
+    public static AiServiceException invalidResponse(Throwable cause) {
+        return new AiServiceException(ErrorCode.AI_SERVICE_ERROR, "AI_INVALID_RESPONSE",
                 "Dịch vụ AI đang gặp sự cố, vui lòng thử lại sau", cause);
     }
 
