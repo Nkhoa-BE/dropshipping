@@ -22,6 +22,7 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 8 | Nhật ký dùng AI | Thêm `error_code = AI_INVALID_RESPONSE` (AI trả 200 nhưng dữ liệu sai hợp đồng) cho cả 3 Internal API; bảng ở A.3 tách mã trả về và mã ghi log | Phân biệt lỗi dữ liệu trả về với lỗi HTTP để AI Service biết cần sửa ở đâu |
 | 9 | Product Research | C.1 bổ sung quy tắc kiểm tra phản hồi, làm tròn điểm `HALF_UP` 2 chữ số khi lưu, UPSERT nguyên tử; #17 luôn trả 200 | Sai số số thực của Python không phải lỗi hợp đồng; tránh lỗi trùng khóa khi phân tích đồng thời |
 | 10 | Admin | A.9 bổ sung #37 (gồm cả Admin, lọc `status`, thứ tự sắp xếp), #38–#39 (lặp lại trả 200, khóa Admin → 400 `INVALID_STATE`, 404) và hiệu lực khóa ngay từ request kế tiếp | Contract chỉ ghi "400 nếu là Admin", chưa có các trường hợp biên |
+| 11 | Admin | A.9 bổ sung #40–#42: `exceptions` rỗng lưu `null` và trả `[]`, `fields: []` → 400, `active` bắt buộc ở #42, đổi `ruleCode` → 400, thứ tự sắp xếp, 404/409 | Dữ liệu quy tắc nhất quán giữa API, seeder và CSDL |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -669,6 +670,19 @@ Không có request body. **Response 200**: cùng cấu trúc một phần tử c
 ```
 
 `severity` thuộc `WARNING`, `ERROR`. `ruleType` thuộc `KEYWORD`, `REGEX`. Quy tắc validation theo mục A.3 (Admin).
+
+**Bổ sung #40–#42 (V2.4, dòng 11)**
+
+| NỘI DUNG | QUY TẮC |
+|---|---|
+| Response quy tắc (#40–#42) | Cấu trúc như Response 201 ở trên, có cả `legalReference`. `exceptions` luôn là mảng (`[]` khi không có); `fields` giữ `null` khi áp dụng cả 4 trường |
+| Lưu `exceptions` | Rỗng hoặc không gửi → luôn lưu `null` (áp cho #41, #42 và seeder), để hai quy tắc giống nhau không bị lưu khác nhau (`null` và `[]`) |
+| `fields` | `null` hoặc không gửi = cả 4 trường; `[]` → 400 (một quy tắc không áp dụng cho trường nào là vô nghĩa) |
+| #40 | Query `active` (tùy chọn): `true`, `false`; giá trị khác → 400. Sắp xếp mới nhất trước (`createdAt` giảm dần, trùng thì `id` giảm dần) |
+| #41 | 201. Trùng `ruleCode` → 409 (kể cả hai request tạo cùng lúc, nhờ khóa duy nhất trong CSDL) |
+| #42 | PUT thay thế toàn bộ: các trường như #41 (trừ `ruleCode`) cùng `active` **bắt buộc** (thiếu → 400). `ruleCode` tùy chọn: gửi khác mã hiện tại → 400 "ruleCode không được thay đổi"; trùng mã hiện tại thì cho qua (để Frontend gửi lại nguyên response). Không tồn tại → 404 "Không tìm thấy quy tắc" |
+| Tắt quy tắc | `active = false` chỉ ảnh hưởng các lần kiểm tra sau. Lịch sử kiểm tra cũ vẫn đọc được vì `warningDetails` đã lưu `ruleCode` tại thời điểm kiểm tra |
+
 
 #### `GET /api/admin/stats?from=2026-10-01&to=2026-10-31`
 
