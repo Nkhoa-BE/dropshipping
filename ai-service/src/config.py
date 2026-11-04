@@ -105,12 +105,21 @@ RESEARCH_RANGE_DECIMALS = 3
 RESEARCH_SCORE_SCALE = 100
 RESEARCH_SCORE_DECIMALS = 2                         # Contract: tối đa 2 chữ số lẻ
 RESEARCH_SIMILARITY_DECIMALS = 3
+# Bảng loại sản phẩm Việt-Anh: dữ liệu CJ viết tiếng Anh nên câu hỏi tiếng Việt khớp kém (đo 03/11/2026: 9/30 vị trí đúng loại,
+# thêm một từ loại tiếng Anh thì 20/30). Từ tiếng Anh chỉ được nối vào phía câu hỏi, không đổi embedding của bộ tham chiếu.
+QUERY_GLOSSARY_PATH = BASE_DIR / "data" / "glossary" / "product_types_vi_en.json"
 
 # --- LLM ---
 LLM_API_KEY_ENV = "GEMINI_API_KEY"          # tên biến trong .env
 LLM_API_KEY = os.getenv(LLM_API_KEY_ENV)
-LLM_MODEL = "gemini-3.5-flash-lite"
-LLM_TIMEOUT_SECONDS = 15                            # mỗi lần gọi; 3 lần thử tối đa 45 giây, dưới timeout 60 giây của Backend
+LLM_MODEL_ENV = "GEMINI_MODEL"                      # tên biến trong .env để đổi model mà không sửa code (mỗi khóa Gemini truy cập được các model khác nhau)
+LLM_MODEL_DEFAULT = "gemini-3.5-flash-lite"
+LLM_MODEL = os.getenv(LLM_MODEL_ENV) or LLM_MODEL_DEFAULT
+LLM_TIMEOUT_SECONDS = 20                            # mỗi lần gọi Gemini; tổng các lần gọi của một request bị giới hạn bởi CONTENT_TOTAL_BUDGET_SECONDS
+LLM_TRANSIENT_STATUS_CODES = (500, 503, 504)        # Gemini lỗi tạm thời, quá tải hoặc quá thời hạn: đáng gọi lại (429 thì không, phải chờ cả phút)
+LLM_MAX_CALLS_PER_ATTEMPT = 2                       # một lần gọi và một lần gọi lại khi gặp lỗi tạm thời
+LLM_RETRY_WAIT_SECONDS = 1.5
+LLM_MIN_CALL_SECONDS = 8                            # còn ít hơn từng này trong ngân sách thì không bắt đầu lần gọi mới
 
 
 # --- Content Assistant ---
@@ -134,6 +143,25 @@ CONTENT_GENDER_TERMS = {
     "nam": ["men", "man", "male", "boy"],
 }
 CONTENT_UNISEX_TERMS = ["unisex"]
+# Tính từ và lợi ích AI hay tự thêm. Chỉ được dùng khi dữ liệu nguồn có đúng từ đó (tiếng Việt)
+# hoặc một từ tương ứng trong danh sách (tiếng Anh, vì dữ liệu CJ viết tiếng Anh).
+CONTENT_UNSUPPORTED_TERMS = {
+    "mềm mại": ["soft"],
+    "thoáng khí": ["breathable"],
+    "năng động": ["dynamic", "active", "energetic", "sporty"],
+    "tiện lợi": ["convenient", "handy"],
+    "thuận tiện": ["convenient"],
+    "linh hoạt": ["flexible"],
+    "mang lại": [],
+    "tinh tế": ["delicate", "exquisite", "refined"],
+    "sang trọng": ["luxury", "luxurious", "elegant"],
+    "thanh lịch": ["elegant"],
+    "thoải mái": ["comfortable", "comfy"],
+    "tiện ích": ["utility", "useful"],
+    "tiện dụng": ["handy", "practical"],
+}
+# "màu" đi liền mã kiểu viết hoa (màu YL, màu E316): mã không phải tên màu. Mẫu hẹp để không chặn nhầm USB, LED.
+CONTENT_COLOR_CODE_PATTERN = r"\bmàu\s+[A-Z]{1,4}\d*\b"
 CONTENT_DIACRITIC_CHARS = "ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ"
 # Quy tắc Backend áp cho nội dung AI trả về (Contract V2.4, mục A.11). Sai thì Backend trả 502, không lưu và không tự sửa.
 CONTENT_CONTRACT_TITLE_MAX = 255
@@ -141,6 +169,7 @@ CONTENT_CONTRACT_DESCRIPTION_MAX = 5000
 CONTENT_CONTRACT_LIST_MAX = 30                      # số phần tử tối đa của keywords và của hashtags
 CONTENT_CONTRACT_ITEM_MAX = 100                     # số ký tự tối đa của mỗi keyword, hashtag
 CONTENT_MAX_ATTEMPTS = 3
+CONTENT_TOTAL_BUDGET_SECONDS = 50                   # mọi lần gọi Gemini của một request cộng lại; Backend chờ tối đa 60 giây (Contract A.3)
 CONTENT_TYPES = ("generate",)                       # Contract V2.3: rewrite chưa triển khai (mục F.5)
 CONTENT_TYPE_DEFAULT = "generate"
 CONTENT_REQUEST_DELAY_SECONDS = 5

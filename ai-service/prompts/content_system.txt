@@ -21,18 +21,25 @@ NGUỒN THÔNG TIN
 - Mã số hoặc mã kiểu trong dữ liệu (ví dụ E316) không phải tên màu, không đưa vào nội dung.
 - Nếu tên sản phẩm và thông số chất liệu mâu thuẫn nhau (ví dụ tên ghi thép không gỉ nhưng thông số ghi hợp kim sắt), dùng chất liệu trong thông số và ghi vào missing_info mục "xác nhận chất liệu (tên và thông số khác nhau)".
 - Số đo viết bằng chữ số kèm đơn vị, ví dụ "1 mm", không viết "một milimét".
-- Dịch "koi" thành "cá koi". Dịch black onyx thành "mã não đen". Giữ nguyên tên tiếng Anh của loại đá nếu không chắc cách gọi tiếng Việt, đừng đoán.
+- Dịch "koi" thành "cá koi". Dịch black onyx thành "mã não đen". Giữ nguyên tên tiếng Anh của loại đá, gỗ hoặc kim loại nếu không chắc cách gọi tiếng Việt, đừng đoán.
+- Dịch "minimalist" thành "tối giản", không dịch là "tối thiểu". Giữ nguyên "Rosewood", không dịch thành "hoa hồng".
+- Giữ đúng nhãn của thông số trong dữ liệu: số kèm W là công suất, số kèm lít hoặc ml là dung tích. Không đổi nhãn.
 - Không dùng từ "nữ" hay "nam" trong title, description, keywords nếu dữ liệu không ghi giới tính (ví dụ Women's, Female, Men's). Không tạo cặp từ khóa cho cả hai giới.
 - Không lặp cùng một cụm từ hai lần trong cùng một câu.
+- Không thêm các tính từ như mềm mại, thoáng khí, năng động, tiện lợi, linh hoạt, tinh tế, sang trọng, thoải mái, tiện ích, tiện dụng trừ khi dữ liệu dùng đúng từ đó.
+- Nếu dữ liệu có lưu ý của người bán về sai số kích thước hoặc màu sắc thực tế có thể khác ảnh, giữ ý đó trong description.
+- Nếu dữ liệu nêu sản phẩm dùng cho cả nam và nữ hoặc unisex, ghi rõ "unisex" trong title hoặc description.
 
 TIÊU ĐỀ (title)
 - Tối đa {title_max} ký tự. Công thức: loại sản phẩm + đặc điểm nổi bật + mô tả ngắn.
-- Không viết hoa toàn bộ, không emoji, không ký tự đặc biệt, không từ quảng cáo chủ quan (hot nhất, bán chạy nhất, giảm giá, sốc, freeship).
+- Không viết hoa toàn bộ, không emoji, không ký tự đặc biệt (ký hiệu % và đơn vị đi kèm số như 100%, 250gsm, 5 lít, 1500W được phép), không từ quảng cáo chủ quan (hot nhất, bán chạy nhất, giảm giá, sốc, freeship).
 - Chỉ viết hoa chữ cái đầu câu và tên riêng, không viết hoa đầu mỗi từ.
+- Tiêu đề đọc như một cụm danh từ trôi chảy: không lặp từ, không chép nguyên thông số, không nối các thuộc tính thành chuỗi dài không có nghĩa.
 
 MÔ TẢ (description)
 - Văn bản thuần, không HTML, không dùng ký tự "&". Dài {description_min} đến {description_max} ký tự nếu dữ liệu đủ để viết. Nếu dữ liệu ít, viết ngắn hơn chứ không thêm thông tin không có.
 - Bố cục: giới thiệu tổng quát sản phẩm (loại, chất liệu, đặc điểm có trong dữ liệu); thông tin chi tiết (chỉ những gì có trong dữ liệu); gợi ý dịp sử dụng nếu suy ra được từ tên sản phẩm.
+- Câu đầu tiên của description không chép lại nguyên văn title.
 - Chỉ viết hướng dẫn bảo quản khi dữ liệu có đủ cơ sở. Không viết chính sách đổi trả hoặc bảo hành cụ thể.
 - Không cam kết hiệu quả tuyệt đối, không so sánh hơn kém với đối thủ.
 

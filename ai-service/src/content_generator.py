@@ -1,9 +1,11 @@
 import re
+import time
 
 import httpx
 from google import genai
 from google.genai import errors, types
 
+from src.content_compliance_check import check_against_rules
 from src.content_validator import validate_content
 from src import config
 from src.content_schema import ProductContent
@@ -62,21 +64,45 @@ def derive_hashtags(keywords: list[str]) -> list[str]:
     return tags[:ht_max]
 
 
-def generate_content(product: dict, feedback: list[str] | None = None) -> dict:
+def is_transient(error: Exception) -> bool:
+    """Gemini quá tải hoặc quá thời hạn (503, 504, hết thời gian chờ phía ta): gọi lại có thể thành công.
+    Hết hạn mức (429), thiếu khóa, mất kết nối thì gọi lại ngay không giúp được gì."""
+    if isinstance(error, errors.ServerError):
+        return error.code in config.LLM_TRANSIENT_STATUS_CODES
+    return isinstance(error, httpx.TimeoutException)
+
+
+def call_gemini(client, contents: str, deadline: float):
+    """Gọi Gemini, gọi lại khi gặp lỗi tạm thời. Thời hạn mỗi lần gọi không vượt phần ngân sách còn lại đến deadline
+    (time.monotonic), để cả request nằm dưới thời gian chờ của Backend."""
+    for call in range(1, config.LLM_MAX_CALLS_PER_ATTEMPT + 1):
+        remaining = deadline - time.monotonic()
+        if remaining < config.LLM_MIN_CALL_SECONDS:
+            raise LLMUnavailableError(f"hết ngân sách thời gian {config.CONTENT_TOTAL_BUDGET_SECONDS} giây")
+        timeout_ms = int(min(config.LLM_TIMEOUT_SECONDS, remaining) * 1000)
+        try:
+            return client.models.generate_content(
+                model=config.LLM_MODEL,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=load_system_prompt(),
+                    response_mime_type="application/json",
+                    response_schema=ProductContent,
+                    temperature=config.CONTENT_TEMPERATURE,
+                    http_options=types.HttpOptions(timeout=timeout_ms),
+                ),
+            )
+        except (errors.APIError, httpx.HTTPError) as e:
+            if call == config.LLM_MAX_CALLS_PER_ATTEMPT or not is_transient(e):
+                raise LLMUnavailableError(f"{type(e).__name__}: {e}") from e
+            time.sleep(config.LLM_RETRY_WAIT_SECONDS)
+
+
+def generate_content(product: dict, feedback: list[str] | None = None, deadline: float | None = None) -> dict:
     client = get_client()
-    try:
-        response = client.models.generate_content(
-            model=config.LLM_MODEL,
-            contents=build_user_input(product, feedback),
-            config=types.GenerateContentConfig(
-                system_instruction=load_system_prompt(),
-                response_mime_type="application/json",
-                response_schema=ProductContent,
-                temperature=config.CONTENT_TEMPERATURE,
-            ),
-        )
-    except (errors.APIError, httpx.HTTPError) as e:
-        raise LLMUnavailableError(f"{type(e).__name__}: {e}") from e
+    if deadline is None:
+        deadline = time.monotonic() + config.CONTENT_TOTAL_BUDGET_SECONDS
+    response = call_gemini(client, build_user_input(product, feedback), deadline)
     if response.parsed is None:
         raise ValueError("Gemini không trả JSON đúng cấu trúc yêu cầu")
     content = response.parsed.model_dump()
@@ -88,10 +114,12 @@ def generate_content(product: dict, feedback: list[str] | None = None) -> dict:
     return content
 
 
+def source_text(product: dict) -> str:
+    return " ".join(str(product.get(f, "")) for f in config.CONTENT_INPUT_FIELDS).lower()
+
+
 def check_gender_claims(content: dict, product: dict) -> list[str]:
-    source = " ".join(
-        str(product.get(f, "")) for f in config.CONTENT_INPUT_FIELDS
-    ).lower()
+    source = source_text(product)
     if any(t in source for t in config.CONTENT_UNISEX_TERMS):
         return []
     text = " ".join(
@@ -109,17 +137,47 @@ def check_gender_claims(content: dict, product: dict) -> list[str]:
     return errors
 
 
+def check_unsupported_terms(content: dict, product: dict) -> list[str]:
+    source = source_text(product)
+    text = " ".join([content["title"], content["description"], *content["keywords"]]).lower()
+    errors = []
+    for vi_word, en_terms in config.CONTENT_UNSUPPORTED_TERMS.items():
+        in_content = re.search(rf"\b{vi_word}\b", text)
+        in_source = any(re.search(rf"\b{t}\b", source) for t in [vi_word, *en_terms])
+        if in_content and not in_source:
+            errors.append(
+                f'Có từ "{vi_word}" nhưng dữ liệu không nêu. Bỏ từ này, chỉ viết thông tin có trong dữ liệu.'
+            )
+    return errors
+
+
+def check_color_codes(content: dict) -> list[str]:
+    text = " ".join([content["title"], content["description"], *content["keywords"]])
+    codes = sorted(set(re.findall(config.CONTENT_COLOR_CODE_PATTERN, text)))
+    return [f'"{c}" là mã kiểu, không phải tên màu. Bỏ mã này.' for c in codes]
+
+
 def generate_validated(product: dict) -> dict:
     feedback = None
+    deadline = time.monotonic() + config.CONTENT_TOTAL_BUDGET_SECONDS   # chung cho mọi lần thử của request này
     for attempt in range(1, config.CONTENT_MAX_ATTEMPTS + 1):
         try:
-            content = generate_content(product, feedback)
+            content = generate_content(product, feedback, deadline)
         except ValueError as e:
             feedback = [str(e)]
             last = {"content": None, "errors": feedback, "warnings": []}
             continue
         errors, warnings = validate_content(content)
         errors += check_gender_claims(content, product)
+        errors += check_color_codes(content)
+        rule_hard, rule_soft = check_against_rules(content)
+        errors += rule_hard
+        # Lỗi mềm (tính từ không có nguồn, luật Compliance mức WARNING): thử lại kèm góp ý, nhưng ở lần cuối thì
+        # chấp nhận và ghi cảnh báo thay vì trả 502.
+        soft = check_unsupported_terms(content, product) + rule_soft
+        if soft and not errors and attempt == config.CONTENT_MAX_ATTEMPTS:
+            warnings, soft = warnings + soft, []
+        errors += soft
         last = {"content": content, "errors": errors, "warnings": warnings}
         if not errors:
             break

@@ -7,6 +7,7 @@ from src.data_loader import load_reference_products
 from src.embedder import embed_products, load_embeddings, load_model
 from src.scoring import margin, profit_score, raw_competition, total_scores
 from src.request_fields import read_number, read_text
+from src.query_glossary import english_hints, load_glossary
 from src.similarity import most_similar_to
 
 
@@ -56,9 +57,10 @@ class ResearchScorer:
     Sản phẩm người dùng không được ghép vào bộ tham chiếu, nên chấm điểm không làm đổi kết quả của lần khác.
     Khoảng min..max của D (listedNum) và C (độ giống) tính từ chính bộ tham chiếu khi khởi tạo."""
 
-    def __init__(self, model, products, vectors, pids):
+    def __init__(self, model, products, vectors, pids, glossary=None):
         if pids != [str(p[config.PRODUCT_ID_FIELD]) for p in products]:
             raise ResearchDataError("embedding lệch với danh sách sản phẩm, cần tạo lại embedding")
+        self._glossary = glossary or {}
         self._model = model
         self._products = products
         self._vectors = vectors
@@ -70,9 +72,11 @@ class ResearchScorer:
     def load(cls):
         products = load_reference_products(config.REFERENCE_PRODUCT_PATHS)
         vectors, pids = load_embeddings(config.EMBEDDINGS_PATH)
-        return cls(load_model(config.EMBEDDING_MODEL_NAME), products, vectors, pids)
+        return cls(load_model(config.EMBEDDING_MODEL_NAME), products, vectors, pids, load_glossary(config.QUERY_GLOSSARY_PATH))
 
     def _embed(self, name, description):
+        hints = ". ".join(english_hints(name, self._glossary))
+        description = ". ".join(part for part in (description, hints) if part)
         item = {config.NAME_FIELD: name, config.CLEAN_DESCRIPTION_KEY: description}
         with self._lock:
             return embed_products(
