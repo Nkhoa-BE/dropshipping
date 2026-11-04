@@ -1,7 +1,9 @@
 package com.dropshipassistant.backend.service;
 
 import com.dropshipassistant.backend.dto.compliance.ComplianceRuleRequest;
+import com.dropshipassistant.backend.dto.compliance.ComplianceRuleUpdateRequest;
 import com.dropshipassistant.backend.entity.ComplianceRule;
+import com.dropshipassistant.backend.entity.enums.RuleSeverity;
 import com.dropshipassistant.backend.entity.enums.RuleType;
 import com.dropshipassistant.backend.exception.BusinessException;
 import com.dropshipassistant.backend.exception.ErrorCode;
@@ -18,8 +20,9 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 /**
- * Kiểm tra và chuẩn hóa một quy tắc tuân thủ theo Contract A.3 (Admin), rồi tạo entity.
- * Mọi lỗi ném BusinessException(VALIDATION_ERROR) để API #41/#42 sau này trả 400.
+ * Kiểm tra và chuẩn hóa một quy tắc tuân thủ theo Contract A.3, A.9 (Admin), rồi tạo hoặc cập nhật entity.
+ * Seeder, #41 (toNewEntity) và #42 (applyUpdate) đi qua CÙNG một hàm normalize, nên dữ liệu lưu nhất quán.
+ * Mọi lỗi ném BusinessException(VALIDATION_ERROR) → 400.
  */
 @Component
 @RequiredArgsConstructor
@@ -43,35 +46,67 @@ public class ComplianceRuleValidator {
         if (ruleCode == null || !RULE_CODE.matcher(ruleCode).matches()) {
             throw invalid("ruleCode phải gồm chữ in hoa, số, dấu gạch dưới hoặc gạch ngang, tối đa 50 ký tự");
         }
+        Normalized n = normalize(request.name(), request.ruleType(), request.keywords(), request.fields(),
+                request.exceptions(), request.severity(), request.message(), request.legalReference());
 
-        String name = requireText(request.name(), "name", MAX_NAME);
-        String message = requireText(request.message(), "message", MAX_MESSAGE);
+        ComplianceRule rule = ComplianceRule.builder().ruleCode(ruleCode).active(true).build();
+        n.applyTo(rule);
+        return rule;
+    }
 
-        if (request.ruleType() == null) {
+    /**
+     * #42: PUT thay thế toàn bộ. ruleCode tùy chọn nhưng nếu gửi thì phải trùng mã hiện tại;
+     * active bắt buộc. Kiểm tra hết rồi mới ghi vào entity, để lỗi không để lại entity sửa dở.
+     */
+    public void applyUpdate(ComplianceRule rule, ComplianceRuleUpdateRequest request) {
+        if (request.ruleCode() != null && !request.ruleCode().trim().equals(rule.getRuleCode())) {
+            throw invalid("ruleCode không được thay đổi");
+        }
+        if (request.active() == null) {
+            throw invalid("active không được để trống");
+        }
+        Normalized n = normalize(request.name(), request.ruleType(), request.keywords(), request.fields(),
+                request.exceptions(), request.severity(), request.message(), request.legalReference());
+        n.applyTo(rule);
+        rule.setActive(request.active());
+    }
+
+    private Normalized normalize(String rawName, RuleType ruleType, List<String> rawKeywords, List<String> rawFields,
+                                 List<String> rawExceptions, RuleSeverity severity, String rawMessage,
+                                 String rawLegalReference) {
+        String name = requireText(rawName, "name", MAX_NAME);
+        String message = requireText(rawMessage, "message", MAX_MESSAGE);
+        if (ruleType == null) {
             throw invalid("ruleType chỉ nhận KEYWORD hoặc REGEX");
         }
-        if (request.severity() == null) {
+        if (severity == null) {
             throw invalid("severity chỉ nhận WARNING hoặc ERROR");
         }
+        List<String> keywords = normalizeKeywords(rawKeywords, ruleType);
+        List<String> fields = normalizeFields(rawFields);
+        List<String> exceptions = normalizeExceptions(rawExceptions);
+        String legalReference = optionalText(rawLegalReference, "legalReference", MAX_LEGAL_REFERENCE);
 
-        List<String> keywords = normalizeKeywords(request.keywords(), request.ruleType());
-        List<String> fields = normalizeFields(request.fields());
-        List<String> exceptions = normalizeExceptions(request.exceptions());
+        return new Normalized(name, ruleType,
+                jsonMapper.writeValueAsString(keywords),
+                fields == null ? null : jsonMapper.writeValueAsString(fields),
+                exceptions == null ? null : jsonMapper.writeValueAsString(exceptions),
+                severity, message, legalReference);
+    }
 
-        String legalReference = optionalText(request.legalReference(), "legalReference", MAX_LEGAL_REFERENCE);
-
-        return ComplianceRule.builder()
-                .ruleCode(ruleCode)
-                .name(name)
-                .ruleType(request.ruleType())
-                .keywords(jsonMapper.writeValueAsString(keywords))
-                .fields(fields == null ? null : jsonMapper.writeValueAsString(fields))
-                .exceptions(exceptions == null ? null : jsonMapper.writeValueAsString(exceptions))
-                .severity(request.severity())
-                .message(message)
-                .legalReference(legalReference)
-                .active(true)
-                .build();
+    /** Giá trị đã kiểm tra và chuẩn hóa, sẵn sàng ghi vào entity (danh sách đã ở dạng JSON). */
+    private record Normalized(String name, RuleType ruleType, String keywordsJson, String fieldsJson,
+                              String exceptionsJson, RuleSeverity severity, String message, String legalReference) {
+        void applyTo(ComplianceRule rule) {
+            rule.setName(name);
+            rule.setRuleType(ruleType);
+            rule.setKeywords(keywordsJson);
+            rule.setFields(fieldsJson);
+            rule.setExceptions(exceptionsJson);
+            rule.setSeverity(severity);
+            rule.setMessage(message);
+            rule.setLegalReference(legalReference);
+        }
     }
 
     private List<String> normalizeKeywords(List<String> raw, RuleType ruleType) {
@@ -126,8 +161,9 @@ public class ComplianceRuleValidator {
         return result;
     }
 
+    /** Rỗng hoặc không gửi → null (Contract A.9 dòng 11): một quy tắc không có ngoại lệ chỉ có một cách lưu. */
     private List<String> normalizeExceptions(List<String> raw) {
-        if (raw == null) {
+        if (raw == null || raw.isEmpty()) {
             return null;
         }
         if (raw.size() > MAX_ITEMS) {

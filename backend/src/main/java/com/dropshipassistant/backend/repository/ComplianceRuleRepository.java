@@ -12,4 +12,10 @@ public interface ComplianceRuleRepository extends JpaRepository<ComplianceRule, 
     List<ComplianceRule> findByActive(Boolean active);
 
     boolean existsByRuleCode(String ruleCode);
+
+    /** #40 không lọc: mới nhất trước, trùng createdAt thì id giảm dần. */
+    List<ComplianceRule> findAllByOrderByCreatedAtDescIdDesc();
+
+    /** #40 có query active. */
+    List<ComplianceRule> findByActiveOrderByCreatedAtDescIdDesc(Boolean active);
 }
