@@ -21,6 +21,9 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 7 | AI Content | Bổ sung mục A.11: JSON request/response của #19–#24, quy tắc kiểm tra nội dung dùng chung cho #21 và phản hồi `/content/generate`; phản hồi sai quy tắc ghi `error_code = AI_INVALID_RESPONSE` | Contract chưa có giới hạn dữ liệu cho Content; nội dung AI tạo phải sửa và lưu lại được qua #21 |
 | 8 | Nhật ký dùng AI | Thêm `error_code = AI_INVALID_RESPONSE` (AI trả 200 nhưng dữ liệu sai hợp đồng) cho cả 3 Internal API; bảng ở A.3 tách mã trả về và mã ghi log | Phân biệt lỗi dữ liệu trả về với lỗi HTTP để AI Service biết cần sửa ở đâu |
 | 9 | Product Research | C.1 bổ sung quy tắc kiểm tra phản hồi, làm tròn điểm `HALF_UP` 2 chữ số khi lưu, UPSERT nguyên tử; #17 luôn trả 200 | Sai số số thực của Python không phải lỗi hợp đồng; tránh lỗi trùng khóa khi phân tích đồng thời |
+| 10 | Admin | A.9 bổ sung #37 (gồm cả Admin, lọc `status`, thứ tự sắp xếp), #38–#39 (lặp lại trả 200, khóa Admin → 400 `INVALID_STATE`, 404) và hiệu lực khóa ngay từ request kế tiếp | Contract chỉ ghi "400 nếu là Admin", chưa có các trường hợp biên |
+| 11 | Admin | A.9 bổ sung #40–#42: `exceptions` rỗng lưu `null` và trả `[]`, `fields: []` → 400, `active` bắt buộc ở #42, đổi `ruleCode` → 400, thứ tự sắp xếp, 404/409 | Dữ liệu quy tắc nhất quán giữa API, seeder và CSDL |
+| 12 | Admin | #43 bổ sung `successRate`, `avgDurationMs` (0 lượt gọi → `null`), quy tắc khoảng ngày `from`/`to` (độc lập, trọn ngày, giờ Asia/Ho_Chi_Minh), phạm vi lọc, `users.total` gồm Admin, `aiUsage` luôn đủ 3 chức năng | Contract chỉ có ví dụ, chưa có các trường hợp biên; tỷ lệ thành công và thời gian phản hồi giúp Admin theo dõi chất lượng AI Service |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -617,6 +620,20 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
 ]
 ```
 
+- #37: gồm cả tài khoản Admin (phân biệt bằng `role`). Query `status` (tùy chọn): `ACTIVE`, `LOCKED`; giá trị khác → 400. Sắp xếp mới nhất trước (`createdAt` giảm dần, trùng thì `id` giảm dần).
+
+#### `PATCH /api/admin/users/{id}/lock`, `PATCH /api/admin/users/{id}/unlock` (#38, #39)
+
+Không có request body. **Response 200**: cùng cấu trúc một phần tử của #37, với `status` mới.
+
+| TRƯỜNG HỢP | KẾT QUẢ |
+|---|---|
+| Khóa tài khoản đang `LOCKED`, mở khóa tài khoản đang `ACTIVE` | 200, giữ nguyên trạng thái. PATCH đặt trạng thái về một giá trị đích nên gọi lặp lại cho cùng kết quả (idempotent); khác Content, nơi mỗi hành động là một bước chuyển có điều kiện |
+| Khóa tài khoản có `role = ADMIN` (kể cả Admin tự khóa mình) | 400 `INVALID_STATE` "Không thể khóa tài khoản Admin". Không dùng 403 vì người gọi có quyền, chỉ tài khoản đích không hợp lệ; nhờ vậy hệ thống không bao giờ mất hết tài khoản Admin |
+| Người dùng không tồn tại | 404 "Không tìm thấy người dùng" |
+
+- **Hiệu lực khi khóa:** có hiệu lực ngay từ request kế tiếp, kể cả khi token của người dùng còn hạn: mọi request trả 403 `ACCOUNT_LOCKED`; đăng nhập lại cũng trả 403 `ACCOUNT_LOCKED`. Backend đọc `role` và `status` từ CSDL ở mỗi request thay vì tin vào token. Mở khóa thì token còn hạn dùng lại được ngay.
+
 #### `POST /api/admin/compliance-rules`
 
 **Request**
@@ -655,6 +672,19 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
 
 `severity` thuộc `WARNING`, `ERROR`. `ruleType` thuộc `KEYWORD`, `REGEX`. Quy tắc validation theo mục A.3 (Admin).
 
+**Bổ sung #40–#42 (V2.4, dòng 11)**
+
+| NỘI DUNG | QUY TẮC |
+|---|---|
+| Response quy tắc (#40–#42) | Cấu trúc như Response 201 ở trên, có cả `legalReference`. `exceptions` luôn là mảng (`[]` khi không có); `fields` giữ `null` khi áp dụng cả 4 trường |
+| Lưu `exceptions` | Rỗng hoặc không gửi → luôn lưu `null` (áp cho #41, #42 và seeder), để hai quy tắc giống nhau không bị lưu khác nhau (`null` và `[]`) |
+| `fields` | `null` hoặc không gửi = cả 4 trường; `[]` → 400 (một quy tắc không áp dụng cho trường nào là vô nghĩa) |
+| #40 | Query `active` (tùy chọn): `true`, `false`; giá trị khác → 400. Sắp xếp mới nhất trước (`createdAt` giảm dần, trùng thì `id` giảm dần) |
+| #41 | 201. Trùng `ruleCode` → 409 (kể cả hai request tạo cùng lúc, nhờ khóa duy nhất trong CSDL) |
+| #42 | PUT thay thế toàn bộ: các trường như #41 (trừ `ruleCode`) cùng `active` **bắt buộc** (thiếu → 400). `ruleCode` tùy chọn: gửi khác mã hiện tại → 400 "ruleCode không được thay đổi"; trùng mã hiện tại thì cho qua (để Frontend gửi lại nguyên response). Không tồn tại → 404 "Không tìm thấy quy tắc" |
+| Tắt quy tắc | `active = false` chỉ ảnh hưởng các lần kiểm tra sau. Lịch sử kiểm tra cũ vẫn đọc được vì `warningDetails` đã lưu `ruleCode` tại thời điểm kiểm tra |
+
+
 #### `GET /api/admin/stats?from=2026-10-01&to=2026-10-31`
 
 ```json
@@ -663,14 +693,25 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
   "to": "2026-10-31",
   "users": { "total": 25, "active": 24, "locked": 1, "newInPeriod": 6 },
   "aiUsage": [
-    { "feature": "PRODUCT_RESEARCH", "total": 120, "success": 115, "failed": 5 },
-    { "feature": "CONTENT_GENERATION", "total": 80, "success": 78, "failed": 2 },
-    { "feature": "COMPLIANCE_CHECK", "total": 95, "success": 95, "failed": 0 }
+    { "feature": "PRODUCT_RESEARCH", "total": 120, "success": 115, "failed": 5, "successRate": 95.83, "avgDurationMs": 1840 },
+    { "feature": "CONTENT_GENERATION", "total": 80, "success": 78, "failed": 2, "successRate": 97.50, "avgDurationMs": 12650 },
+    { "feature": "COMPLIANCE_CHECK", "total": 0, "success": 0, "failed": 0, "successRate": null, "avgDurationMs": null }
   ]
 }
 ```
 
 Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.total`, `active`, `locked` là số hiện tại, không phụ thuộc khoảng thời gian.
+
+**Bổ sung #43 (V2.4, dòng 12)**
+
+| NỘI DUNG | QUY TẮC |
+|---|---|
+| Khoảng ngày | `from`, `to` (định dạng `yyyy-MM-dd`) đều tùy chọn và độc lập: chỉ `from` → từ `from` đến hiện tại; chỉ `to` → từ đầu đến hết ngày `to`; không truyền cả hai → toàn bộ thời gian (**không** mặc định 30 ngày như Dashboard, vì Admin cần thấy tổng quan). Tham số không truyền trả `null` trong response |
+| Phạm vi lọc | `from`/`to` lọc `aiUsage` và `users.newInPeriod` (theo ngày tạo tài khoản). `users.total`, `active`, `locked` luôn là số hiện tại vì trạng thái khóa không lưu lịch sử |
+| Mốc thời gian | `to` tính trọn ngày: lọc `created_at < (to + 1 ngày) 00:00`, `created_at >= from 00:00`. Ngày tính theo giờ Asia/Ho_Chi_Minh (thời điểm lưu theo giờ địa phương của Backend) |
+| `users.total` | Gồm cả tài khoản Admin, khớp với danh sách #37 |
+| `aiUsage` | Luôn đủ 3 chức năng theo thứ tự cố định `PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`; chức năng chưa có lượt gọi trả `0`. `successRate` = `success / total × 100`, làm tròn `HALF_UP` 2 chữ số; `avgDurationMs` = trung bình `duration_ms`, làm tròn về số nguyên. Chức năng 0 lượt gọi → cả hai trả `null` (không trả `0`, vì `0` bị hiểu là "thành công 0%"), cùng cách với biên lợi nhuận khi doanh thu bằng 0 |
+| Lỗi | `from` sau `to` → 400 `VALIDATION_ERROR`; ngày sai định dạng → 400 |
 
 ---
 
