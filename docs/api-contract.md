@@ -23,6 +23,7 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 9 | Product Research | C.1 bổ sung quy tắc kiểm tra phản hồi, làm tròn điểm `HALF_UP` 2 chữ số khi lưu, UPSERT nguyên tử; #17 luôn trả 200 | Sai số số thực của Python không phải lỗi hợp đồng; tránh lỗi trùng khóa khi phân tích đồng thời |
 | 10 | Admin | A.9 bổ sung #37 (gồm cả Admin, lọc `status`, thứ tự sắp xếp), #38–#39 (lặp lại trả 200, khóa Admin → 400 `INVALID_STATE`, 404) và hiệu lực khóa ngay từ request kế tiếp | Contract chỉ ghi "400 nếu là Admin", chưa có các trường hợp biên |
 | 11 | Admin | A.9 bổ sung #40–#42: `exceptions` rỗng lưu `null` và trả `[]`, `fields: []` → 400, `active` bắt buộc ở #42, đổi `ruleCode` → 400, thứ tự sắp xếp, 404/409 | Dữ liệu quy tắc nhất quán giữa API, seeder và CSDL |
+| 12 | Admin | #43 bổ sung `successRate`, `avgDurationMs` (0 lượt gọi → `null`), quy tắc khoảng ngày `from`/`to` (độc lập, trọn ngày, giờ Asia/Ho_Chi_Minh), phạm vi lọc, `users.total` gồm Admin, `aiUsage` luôn đủ 3 chức năng | Contract chỉ có ví dụ, chưa có các trường hợp biên; tỷ lệ thành công và thời gian phản hồi giúp Admin theo dõi chất lượng AI Service |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -692,14 +693,25 @@ Không có request body. **Response 200**: cùng cấu trúc một phần tử c
   "to": "2026-10-31",
   "users": { "total": 25, "active": 24, "locked": 1, "newInPeriod": 6 },
   "aiUsage": [
-    { "feature": "PRODUCT_RESEARCH", "total": 120, "success": 115, "failed": 5 },
-    { "feature": "CONTENT_GENERATION", "total": 80, "success": 78, "failed": 2 },
-    { "feature": "COMPLIANCE_CHECK", "total": 95, "success": 95, "failed": 0 }
+    { "feature": "PRODUCT_RESEARCH", "total": 120, "success": 115, "failed": 5, "successRate": 95.83, "avgDurationMs": 1840 },
+    { "feature": "CONTENT_GENERATION", "total": 80, "success": 78, "failed": 2, "successRate": 97.50, "avgDurationMs": 12650 },
+    { "feature": "COMPLIANCE_CHECK", "total": 0, "success": 0, "failed": 0, "successRate": null, "avgDurationMs": null }
   ]
 }
 ```
 
 Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.total`, `active`, `locked` là số hiện tại, không phụ thuộc khoảng thời gian.
+
+**Bổ sung #43 (V2.4, dòng 12)**
+
+| NỘI DUNG | QUY TẮC |
+|---|---|
+| Khoảng ngày | `from`, `to` (định dạng `yyyy-MM-dd`) đều tùy chọn và độc lập: chỉ `from` → từ `from` đến hiện tại; chỉ `to` → từ đầu đến hết ngày `to`; không truyền cả hai → toàn bộ thời gian (**không** mặc định 30 ngày như Dashboard, vì Admin cần thấy tổng quan). Tham số không truyền trả `null` trong response |
+| Phạm vi lọc | `from`/`to` lọc `aiUsage` và `users.newInPeriod` (theo ngày tạo tài khoản). `users.total`, `active`, `locked` luôn là số hiện tại vì trạng thái khóa không lưu lịch sử |
+| Mốc thời gian | `to` tính trọn ngày: lọc `created_at < (to + 1 ngày) 00:00`, `created_at >= from 00:00`. Ngày tính theo giờ Asia/Ho_Chi_Minh (thời điểm lưu theo giờ địa phương của Backend) |
+| `users.total` | Gồm cả tài khoản Admin, khớp với danh sách #37 |
+| `aiUsage` | Luôn đủ 3 chức năng theo thứ tự cố định `PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`; chức năng chưa có lượt gọi trả `0`. `successRate` = `success / total × 100`, làm tròn `HALF_UP` 2 chữ số; `avgDurationMs` = trung bình `duration_ms`, làm tròn về số nguyên. Chức năng 0 lượt gọi → cả hai trả `null` (không trả `0`, vì `0` bị hiểu là "thành công 0%"), cùng cách với biên lợi nhuận khi doanh thu bằng 0 |
+| Lỗi | `from` sau `to` → 400 `VALIDATION_ERROR`; ngày sai định dạng → 400 |
 
 ---
 
