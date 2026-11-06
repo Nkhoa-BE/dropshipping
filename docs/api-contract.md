@@ -25,7 +25,7 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 11 | Admin | A.9 bổ sung #40–#42: `exceptions` rỗng lưu `null` và trả `[]`, `fields: []` → 400, `active` bắt buộc ở #42, đổi `ruleCode` → 400, thứ tự sắp xếp, 404/409 | Dữ liệu quy tắc nhất quán giữa API, seeder và CSDL |
 | 12 | Admin | #43 bổ sung `successRate`, `avgDurationMs` (0 lượt gọi → `null`), quy tắc khoảng ngày `from`/`to` (độc lập, trọn ngày, giờ Asia/Ho_Chi_Minh), phạm vi lọc, `users.total` gồm Admin, `aiUsage` luôn đủ 3 chức năng | Contract chỉ có ví dụ, chưa có các trường hợp biên; tỷ lệ thành công và thời gian phản hồi giúp Admin theo dõi chất lượng AI Service |
 | 13 | Product Research, Nhật ký dùng AI | C.1: bộ tham chiếu 99 sản phẩm (49 CJ + 50 bổ sung, 10 nhóm hàng), khoảng chuẩn hóa C đổi 0,384..0,863 → 0,411..0,863. A.3: AI Service trả 503 (nhà cung cấp mô hình không phản hồi) → Backend trả 503 `AI_SERVICE_UNAVAILABLE`, log cùng mã | Mở rộng bộ tham chiếu ngoài nhóm trang sức; Gemini không phản hồi là lỗi tạm thời, người dùng có thể thử lại |
-| 14 | Product, Supplier, Compliance | #4, #5 thêm `overallScore`, `rank`, `sourceCount`, `latestContentStatus`; #9 thêm `productCount`; `warningDetails[].severity` do Backend gắn cho cảnh báo RULE lúc kiểm tra | Giao diện danh sách và chi tiết cần dữ liệu tóm tắt mà không phải gọi từng API; lịch sử kiểm tra giữ đúng mức độ tại thời điểm đó |
+| 14 | Product, Supplier, Compliance | #4, #5 thêm `overallScore`, `rank`, `analyzedCount`, `sourceCount`, `latestContentStatus`; #9 thêm `productCount`; `warningDetails[].severity` do Backend gắn cho cảnh báo RULE lúc kiểm tra | Giao diện danh sách và chi tiết cần dữ liệu tóm tắt mà không phải gọi từng API; lịch sử kiểm tra giữ đúng mức độ tại thời điểm đó |
 | 15 | Compliance | `warningDetails[].severity` của cảnh báo LLM = `WARNING` (Backend gắn); cảnh báo LLM được có `matched`/`start`/`end` khi AI Service tìm thấy nguyên văn câu trích, không thấy thì bỏ cảnh báo | Giao diện tô màu được đoạn văn bị cảnh báo; chặn LLM bịa đoạn văn không có thật |
 
 ## Thay đổi V2.2 → V2.3
@@ -382,12 +382,13 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
 
 - `cost` là `null` cho đến khi gọi apply-cost.
 - #4 trả mảng các đối tượng trên, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần; chưa phân trang.
-- **#4 và #5 (V2.4, dòng 14)** trả thêm 4 trường tóm tắt cho giao diện danh sách và đầu trang chi tiết; #3, #6 và #16 giữ nguyên cấu trúc trên:
+- **#4 và #5 (V2.4, dòng 14)** trả thêm 5 trường tóm tắt cho giao diện danh sách và đầu trang chi tiết; #3, #6 và #16 giữ nguyên cấu trúc trên:
 
 | TRƯỜNG | Ý NGHĨA |
 |---|---|
 | `overallScore` | Điểm tổng của lần phân tích mới nhất (#17); `null` khi chưa phân tích |
-| `rank` | Thứ hạng theo mục A.3; `null` khi chưa phân tích. Mẫu số "Hạng 1/4" do Frontend đếm các sản phẩm có `rank` khác `null` trong #4 |
+| `rank` | Thứ hạng theo mục A.3; `null` khi chưa phân tích |
+| `analyzedCount` | Số sản phẩm đã phân tích của tài khoản, là mẫu số của "Hạng 1/4"; `null` khi sản phẩm này chưa phân tích. Frontend không phải tải #4 chỉ để đếm |
 | `sourceCount` | Số nguồn hàng đang gắn (#13); `0` khi chưa có |
 | `latestContentStatus` | Trạng thái của nội dung **mới nhất** (`createdAt` giảm dần, trùng thì `id` giảm dần): `DRAFT`, `READY`, `ARCHIVED`; `null` khi chưa có nội dung |
 
