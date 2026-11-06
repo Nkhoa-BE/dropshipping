@@ -84,6 +84,20 @@ class AiServiceClientTest {
     }
 
     @Test
+    void status503_mapsToUnavailable_503() {
+        // AI Service trả 503 khi Gemini không phản hồi (Contract A.3, V2.4 dòng 13)
+        wireMock.stubFor(post(urlEqualTo("/content/generate")).willReturn(aResponse().withStatus(503)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\": \"LLM_UNAVAILABLE\", \"message\": \"Gemini không phản hồi\"}")));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.CONTENT_GENERATE, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(503);
+                });
+    }
+
+    @Test
     void status422_mapsToAiServiceError_502() {
         wireMock.stubFor(post(urlEqualTo("/compliance/check")).willReturn(aResponse().withStatus(422)));
 

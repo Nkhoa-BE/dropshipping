@@ -1,0 +1,27 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/content/generate",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.name",
+          "contains": "[AI503]"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 503,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"error\": \"LLM_UNAVAILABLE\", \"message\": \"Gemini không phản hồi\"}"
+  }
+}

@@ -83,6 +83,11 @@ public class AiServiceClient {
             if (ex.getStatusCode().value() == 401) {
                 throw AiServiceException.unauthorized(ex);
             }
+            if (ex.getStatusCode().value() == 503) {
+                // AI Service báo nhà cung cấp mô hình (Gemini) không phản hồi: lỗi tạm thời, cùng nhóm với
+                // không kết nối được, nên trả 503 để người dùng biết có thể thử lại (Contract A.3, V2.4 dòng 13)
+                throw AiServiceException.unavailable(ex);
+            }
             throw AiServiceException.error(ex);
         } catch (ResourceAccessException ex) {
             throw AiServiceException.unavailable(ex);

@@ -44,7 +44,7 @@ public class AiServiceException extends BusinessException {
                 "Dịch vụ AI đang gặp sự cố, vui lòng thử lại sau", cause);
     }
 
-    /** Không kết nối được hoặc quá thời gian chờ. Người dùng nhận 503. */
+    /** Không kết nối được, quá thời gian chờ, hoặc AI Service trả 503 (Gemini không phản hồi). Người dùng nhận 503. */
     public static AiServiceException unavailable(Throwable cause) {
         return new AiServiceException(ErrorCode.AI_SERVICE_UNAVAILABLE, "AI_SERVICE_UNAVAILABLE",
                 "Không kết nối được dịch vụ AI, vui lòng thử lại sau", cause);
