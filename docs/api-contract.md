@@ -24,6 +24,9 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 10 | Admin | A.9 bổ sung #37 (gồm cả Admin, lọc `status`, thứ tự sắp xếp), #38–#39 (lặp lại trả 200, khóa Admin → 400 `INVALID_STATE`, 404) và hiệu lực khóa ngay từ request kế tiếp | Contract chỉ ghi "400 nếu là Admin", chưa có các trường hợp biên |
 | 11 | Admin | A.9 bổ sung #40–#42: `exceptions` rỗng lưu `null` và trả `[]`, `fields: []` → 400, `active` bắt buộc ở #42, đổi `ruleCode` → 400, thứ tự sắp xếp, 404/409 | Dữ liệu quy tắc nhất quán giữa API, seeder và CSDL |
 | 12 | Admin | #43 bổ sung `successRate`, `avgDurationMs` (0 lượt gọi → `null`), quy tắc khoảng ngày `from`/`to` (độc lập, trọn ngày, giờ Asia/Ho_Chi_Minh), phạm vi lọc, `users.total` gồm Admin, `aiUsage` luôn đủ 3 chức năng | Contract chỉ có ví dụ, chưa có các trường hợp biên; tỷ lệ thành công và thời gian phản hồi giúp Admin theo dõi chất lượng AI Service |
+| 13 | Product Research, Nhật ký dùng AI | C.1: bộ tham chiếu 99 sản phẩm (49 CJ + 50 bổ sung, 10 nhóm hàng), khoảng chuẩn hóa C đổi 0,384..0,863 → 0,411..0,863. A.3: AI Service trả 503 (nhà cung cấp mô hình không phản hồi) → Backend trả 503 `AI_SERVICE_UNAVAILABLE`, log cùng mã | Mở rộng bộ tham chiếu ngoài nhóm trang sức; Gemini không phản hồi là lỗi tạm thời, người dùng có thể thử lại |
+| 14 | Product, Supplier, Compliance | #4, #5 thêm `overallScore`, `rank`, `sourceCount`, `latestContentStatus`; #9 thêm `productCount`; `warningDetails[].severity` do Backend gắn cho cảnh báo RULE lúc kiểm tra | Giao diện danh sách và chi tiết cần dữ liệu tóm tắt mà không phải gọi từng API; lịch sử kiểm tra giữ đúng mức độ tại thời điểm đó |
+| 15 | Compliance | `warningDetails[].severity` của cảnh báo LLM = `WARNING` (Backend gắn); cảnh báo LLM được có `matched`/`start`/`end` khi AI Service tìm thấy nguyên văn câu trích, không thấy thì bỏ cảnh báo | Giao diện tô màu được đoạn văn bị cảnh báo; chặn LLM bịa đoạn văn không có thật |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -328,11 +331,13 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 |---|---|---|
 | Thành công | 200/201 | `null` |
 | AI Service trả 401: thiếu hoặc sai `X-Internal-Api-Key` | 502 `AI_SERVICE_ERROR` | `AI_UNAUTHORIZED` |
-| AI Service trả lỗi HTTP khác (4xx/5xx, gồm 422 quy tắc không hợp lệ ở C.3) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
+| AI Service trả 503: nhà cung cấp mô hình (Gemini) không phản hồi (V2.4 dòng 13) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
+| AI Service trả lỗi HTTP khác (4xx/5xx trừ 401, 503; gồm 422 quy tắc không hợp lệ ở C.3) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
 | AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
 | Không kết nối được hoặc quá thời gian chờ (mục B) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
 | Lỗi không lường trước khi Backend xử lý phản hồi (lỗi lập trình phía Backend) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
 
+- AI Service chỉ trả 503 khi nhà cung cấp mô hình không phản hồi; lỗi khác của AI Service không dùng 503.
 - Áp dụng cho cả 3 Internal API. `AI_INVALID_RESPONSE` cho biết lỗi nằm ở dữ liệu AI Service trả về, phân biệt với AI Service báo lỗi HTTP.
 
 ---
@@ -377,6 +382,16 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
 
 - `cost` là `null` cho đến khi gọi apply-cost.
 - #4 trả mảng các đối tượng trên, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần; chưa phân trang.
+- **#4 và #5 (V2.4, dòng 14)** trả thêm 4 trường tóm tắt cho giao diện danh sách và đầu trang chi tiết; #3, #6 và #16 giữ nguyên cấu trúc trên:
+
+| TRƯỜNG | Ý NGHĨA |
+|---|---|
+| `overallScore` | Điểm tổng của lần phân tích mới nhất (#17); `null` khi chưa phân tích |
+| `rank` | Thứ hạng theo mục A.3; `null` khi chưa phân tích. Mẫu số "Hạng 1/4" do Frontend đếm các sản phẩm có `rank` khác `null` trong #4 |
+| `sourceCount` | Số nguồn hàng đang gắn (#13); `0` khi chưa có |
+| `latestContentStatus` | Trạng thái của nội dung **mới nhất** (`createdAt` giảm dần, trùng thì `id` giảm dần): `DRAFT`, `READY`, `ARCHIVED`; `null` khi chưa có nội dung |
+
+#4 tính các trường này bằng truy vấn gộp theo tài khoản (không gọi từng sản phẩm).
 - #7 bị chặn: 409, thông báo chỉ nêu loại dữ liệu thực sự tồn tại, ví dụ `"Sản phẩm đã có chi phí và nội dung, không thể xóa"`.
 
 ---
@@ -406,6 +421,8 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
 | Ràng buộc chung | Có ít nhất 1 trong `phone`, `email`, `link`, `address` (lỗi gắn với trường `contactProvided`) |
 
 Chuỗi rỗng được lưu `null`. PUT thay thế toàn bộ các trường.
+
+- **#9 (V2.4, dòng 14)** trả thêm `productCount`: số sản phẩm đang gắn nhà cung cấp này qua Product Source; `0` khi chưa gắn. #8, #10 giữ nguyên.
 
 **Response (#8, #10)**
 ```json
@@ -867,12 +884,12 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 ```
 
 - `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ; ngoài khoảng → Backend trả 502. AI Service **không trả `rank`**; Backend tính theo mục A.3.
-- `similarProducts[]`: `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
+- `similarProducts[]` (AI Service hiện trả tối đa 3 phần tử; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
 - Công thức khởi tạo (V2.3): `overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100`, làm tròn 2 chữ số lẻ. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12.
 - `P` (biên lợi nhuận): `(price − cost) / price` của chính sản phẩm, giới hạn về [0, 1] (lỗ thì 0). `cost = null` hoặc `price ≤ 0` thì `P = 0`. **Không** chuẩn hóa theo bộ tham chiếu.
 - `D` (tín hiệu mức độ phổ biến): trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định 0..15 của bộ tham chiếu, cắt về [0, 1].
-- `C` (mức độ cạnh tranh): độ tương đồng trung bình với 5 sản phẩm tham chiếu gần nhất, chuẩn hóa min-max theo khoảng cố định 0,384..0,863, cắt về [0, 1].
-- Hằng số chuẩn hóa (V2.4): khoảng 0..15 của `listedNum` và 0,384..0,863 của độ tương đồng trung bình được tính **một lần** trên bộ tham chiếu CJ hiện tại (min và max của từng đại lượng trên 49 sản phẩm). Khi bộ tham chiếu thay đổi (ví dụ sửa `products_clean.json`), AI Service phải tính lại và thông báo để cập nhật Contract và báo cáo.
+- `C` (mức độ cạnh tranh): độ tương đồng trung bình với 5 sản phẩm tham chiếu gần nhất, chuẩn hóa min-max theo khoảng cố định 0,411..0,863 (V2.4 dòng 13), cắt về [0, 1].
+- Hằng số chuẩn hóa (V2.4, cập nhật dòng 13): khoảng 0..15 của `listedNum` và 0,411..0,863 của độ tương đồng trung bình là min và max của từng đại lượng trên **99 sản phẩm** của bộ tham chiếu; AI Service tính khi khởi động, không viết cứng. Khi bộ tham chiếu thay đổi (ví dụ sửa `products_clean.json`), AI Service phải tính lại và thông báo để cập nhật Contract và báo cáo.
 - `competitivenessScore = (1 − C) × 100`: càng cao thì càng ít sản phẩm tương tự trong bộ tham chiếu.
 - Sản phẩm người dùng **không** được ghép vào bộ tham chiếu; chấm điểm sản phẩm này không làm thay đổi điểm của sản phẩm khác.
 
@@ -901,9 +918,10 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 | #17 | Luôn trả **200** (kể cả lần phân tích đầu tiên) vì thao tác là UPSERT. Product không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503, giữ nguyên kết quả cũ (nếu có) |
 | #18 | 200; chưa phân tích → 404. `rank` tính khi đọc theo mục A.3 |
 
-**Bộ dữ liệu tham chiếu CJ**
-- Thu thập một lần từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`.
-- Giá CJ tính bằng USD; AI Service quy đổi sang VND bằng tỷ giá cố định 26.050 VND/USD (nguồn: Vietcombank, ngày áp dụng 22/10/2026), cấu hình ở AI Service.
+**Bộ dữ liệu tham chiếu (V2.4, dòng 13): 99 sản phẩm**
+- 49 sản phẩm từ CJ Dropshipping (nhóm Jewelry & Watches) và 50 sản phẩm bổ sung (10 nhóm hàng, mỗi nhóm 5 sản phẩm: đồ gia dụng nhà bếp, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng, đồ gia đình). Cấu trúc `similarProducts[]` không đổi.
+- Phần CJ: thu thập một lần từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`.
+- Giá CJ tính bằng USD (phần CJ); AI Service quy đổi sang VND bằng tỷ giá cố định 26.050 VND/USD (nguồn: Vietcombank, ngày áp dụng 22/10/2026), cấu hình ở AI Service.
 - Giá của một sản phẩm tham chiếu là trung bình giá các biến thể (không còn dạng khoảng giá).
 - `listedNum` lấy từ endpoint chi tiết `/product/query`, phụ thuộc thời điểm lấy dữ liệu.
 
@@ -992,7 +1010,8 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 - `status` thuộc `SAFE`, `WARNING`, `ERROR`; `status` tổng = mức cao nhất trong các cảnh báo (có ERROR → `ERROR`; chỉ WARNING → `WARNING`; không có → `SAFE`, `warningDetails` = `[]`). Nhãn hiển thị theo mục A.3.
 - `field` thuộc `title`, `description`, `keywords`, `hashtags`. `itemIndex`: chỉ số phần tử trong `keywords[]`/`hashtags[]` (0-based); `null` với `title`, `description`.
 - `source`: `RULE` (kèm `ruleCode`) hoặc `LLM` (`ruleCode` = `null`).
-- `matched`, `start`, `end` (tùy chọn): vị trí tính trên **văn bản gốc Backend gửi** (với `keywords`/`hashtags` là phần tử thứ `itemIndex`), 0-based, `end` không bao gồm, đơn vị là ký tự Unicode (code point). `source = LLM` thì cả ba là `null`.
+- `severity` (V2.4, dòng 14; AI Service **không** gửi): Backend gắn cho cảnh báo `RULE` theo `severity` của quy tắc có `ruleCode` đó **tại thời điểm kiểm tra** (#25), lưu luôn trong `warningDetails`; không tra lại khi đọc lịch sử, nên Admin sửa mức độ quy tắc sau đó không làm đổi lịch sử. Cảnh báo `LLM`: Backend gắn `severity` = `WARNING` (LLM không quyết định mức độ; cảnh báo LLM không bao giờ làm `status` thành `ERROR`). `status` tổng giữ nguyên do AI Service trả.
+- `matched`, `start`, `end` (tùy chọn): vị trí tính trên **văn bản gốc Backend gửi** (với `keywords`/`hashtags` là phần tử thứ `itemIndex`), 0-based, `end` không bao gồm, đơn vị là ký tự Unicode (code point). `source = LLM` (V2.4, dòng 15): LLM trả câu trích nguyên văn; **AI Service** tìm câu đó trong văn bản gốc rồi tự tính `start`/`end` và điền `matched` (LLM không tự đếm vị trí). Không tìm thấy nguyên văn thì bỏ cảnh báo đó. Ba trường cùng có giá trị hoặc cùng `null`; khi phần LLM chưa triển khai, cả ba là `null`.
 - Quy tắc không hợp lệ (regex không biên dịch được, quá giới hạn): AI Service trả `422` kèm `ruleCode` lỗi; Backend coi là 502 `AI_SERVICE_ERROR`, không lưu ComplianceCheck. Backend đã kiểm tra khi lưu quy tắc nên trường hợp này không xảy ra trong vận hành bình thường; không bỏ qua quy tắc lỗi vì có thể dẫn tới kết quả `SAFE` sai.
 - Không trả field `legal` (true/false); kết quả chỉ mang tính hỗ trợ/cảnh báo, không phải kết luận pháp lý.
 
