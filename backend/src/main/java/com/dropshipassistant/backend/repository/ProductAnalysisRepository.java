@@ -47,4 +47,7 @@ public interface ProductAnalysisRepository extends JpaRepository<ProductAnalysis
 
     /** rank = 1 + số sản phẩm đã phân tích của cùng tài khoản có overallScore lớn hơn (A.3). */
     long countByProductUserIdAndOverallScoreGreaterThan(Long userId, BigDecimal overallScore);
+
+    /** #5: số sản phẩm đã phân tích của tài khoản (mẫu số của "Hạng x/y"). */
+    long countByProductUserId(Long userId);
 }

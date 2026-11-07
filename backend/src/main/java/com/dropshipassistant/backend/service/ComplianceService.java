@@ -10,6 +10,7 @@ import com.dropshipassistant.backend.entity.ComplianceCheck;
 import com.dropshipassistant.backend.entity.ComplianceRule;
 import com.dropshipassistant.backend.entity.Content;
 import com.dropshipassistant.backend.entity.enums.ComplianceStatus;
+import com.dropshipassistant.backend.entity.enums.RuleSeverity;
 import com.dropshipassistant.backend.exception.BusinessException;
 import com.dropshipassistant.backend.repository.ComplianceCheckRepository;
 import com.dropshipassistant.backend.repository.ComplianceRuleRepository;
@@ -23,8 +24,10 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * API #25 (kiểm tra tuân thủ) và #26 (lịch sử kiểm tra) — Contract A.10, C.3.
@@ -52,21 +55,28 @@ public class ComplianceService {
     public ComplianceCheckResponse check(Long userId, Long contentId) {
         Content content = getOwnedContent(userId, contentId);
 
+        List<AiComplianceRequest.Rule> rules =
+                complianceRuleRepository.findByActiveTrue().stream().map(this::toAiRule).toList();
+        // Mức của từng quy tắc lấy từ CHÍNH danh sách gửi đi: đúng "tại thời điểm kiểm tra",
+        // kể cả khi Admin sửa quy tắc trong lúc đang chờ AI trả lời
+        Map<String, RuleSeverity> severityByCode = rules.stream()
+                .collect(Collectors.toMap(AiComplianceRequest.Rule::ruleCode, AiComplianceRequest.Rule::severity));
+
         AiComplianceRequest request = new AiComplianceRequest(
                 content.getId(),
                 content.getTitle(),
                 content.getDescription(),
                 ContentTextList.split(content.getKeywords()),
                 ContentTextList.split(content.getHashtags()),
-                complianceRuleRepository.findByActiveTrue().stream().map(this::toAiRule).toList());
+                rules);
 
         AiComplianceResponse response = aiGateway.call(userId, AiEndpoint.COMPLIANCE_CHECK, request,
-                AiComplianceResponse.class, r -> validateResponse(content.getId(), r));
+                AiComplianceResponse.class, r -> validateResponse(content.getId(), severityByCode.keySet(), r));
 
         ComplianceCheck saved = complianceCheckRepository.save(ComplianceCheck.builder()
                 .content(content)
                 .status(response.status())
-                .warningDetails(jsonMapper.writeValueAsString(response.warningDetails()))
+                .warningDetails(jsonMapper.writeValueAsString(withSeverity(response.warningDetails(), severityByCode)))
                 .build());
         return ComplianceCheckResponse.from(saved);
     }
@@ -97,10 +107,22 @@ public class ComplianceService {
     }
 
     /**
+     * Gắn severity cho từng cảnh báo (Contract C.3, V2.4 dòng 14–15): RULE lấy mức của quy tắc đã gửi đi,
+     * LLM cố định WARNING (LLM không quyết định mức). Giá trị AI Service tự gửi (nếu có) bị ghi đè.
+     */
+    static List<WarningDetail> withSeverity(List<WarningDetail> details, Map<String, RuleSeverity> severityByCode) {
+        return details.stream()
+                .map(d -> d.withSeverity("RULE".equals(d.source())
+                        ? severityByCode.get(d.ruleCode())
+                        : RuleSeverity.WARNING))
+                .toList();
+    }
+
+    /**
      * Kiểm tra phản hồi đúng Contract C.3 trước khi lưu. Sai → 502, log AI_INVALID_RESPONSE, không lưu.
      * Không kiểm tra status khớp mức cao nhất vì warningDetails không có severity (LLM tự xếp mức).
      */
-    static void validateResponse(Long contentId, AiComplianceResponse r) {
+    static void validateResponse(Long contentId, Set<String> sentRuleCodes, AiComplianceResponse r) {
         if (!Objects.equals(r.contentId(), contentId)) {
             throw invalid("contentId không khớp: gửi " + contentId + ", nhận " + r.contentId());
         }
@@ -111,11 +133,11 @@ public class ComplianceService {
             throw invalid("status " + r.status() + " không khớp số cảnh báo " + r.warningDetails().size());
         }
         for (WarningDetail d : r.warningDetails()) {
-            validateDetail(d);
+            validateDetail(d, sentRuleCodes);
         }
     }
 
-    private static void validateDetail(WarningDetail d) {
+    private static void validateDetail(WarningDetail d, Set<String> sentRuleCodes) {
         if (d == null || !FIELDS.contains(d.field())) {
             throw invalid("field không hợp lệ: " + (d == null ? null : d.field()));
         }
@@ -126,16 +148,27 @@ public class ComplianceService {
         if (listField ? (d.itemIndex() == null || d.itemIndex() < 0) : d.itemIndex() != null) {
             throw invalid("itemIndex không hợp lệ với field " + d.field() + ": " + d.itemIndex());
         }
+        if ((d.start() == null) != (d.end() == null)
+                || (d.start() != null && (d.start() < 0 || d.end() < d.start()))) {
+            throw invalid("start/end không hợp lệ: " + d.start() + ".." + d.end());
+        }
         if ("RULE".equals(d.source())) {
             if (d.ruleCode() == null || d.ruleCode().isBlank()) {
                 throw invalid("Cảnh báo RULE thiếu ruleCode");
             }
-            if (d.start() != null && (d.end() == null || d.start() < 0 || d.end() < d.start())) {
-                throw invalid("start/end không hợp lệ: " + d.start() + ".." + d.end());
+            // Không có trong danh sách gửi đi thì không biết mức độ, và AI đã trả sai hợp đồng
+            if (!sentRuleCodes.contains(d.ruleCode())) {
+                throw invalid("ruleCode không có trong các quy tắc đã gửi: " + d.ruleCode());
             }
         } else if ("LLM".equals(d.source())) {
-            if (d.ruleCode() != null || d.matched() != null || d.start() != null || d.end() != null) {
-                throw invalid("Cảnh báo LLM phải có ruleCode, matched, start, end = null");
+            if (d.ruleCode() != null) {
+                throw invalid("Cảnh báo LLM phải có ruleCode = null");
+            }
+            // V2.4 dòng 15: vị trí chỉ có khi AI Service tìm thấy nguyên văn câu trích, nên ba trường cùng có hoặc cùng null
+            boolean anyPos = d.matched() != null || d.start() != null;
+            boolean allPos = d.matched() != null && d.start() != null;
+            if (anyPos && !allPos) {
+                throw invalid("Cảnh báo LLM phải có đủ matched, start, end hoặc cả ba = null");
             }
         } else {
             throw invalid("source không hợp lệ: " + d.source());

@@ -2,8 +2,10 @@ package com.dropshipassistant.backend.controller;
 
 import com.dropshipassistant.backend.dto.product.ProductRequest;
 import com.dropshipassistant.backend.dto.product.ProductResponse;
+import com.dropshipassistant.backend.dto.product.ProductSummaryResponse;
 import com.dropshipassistant.backend.security.CurrentUser;
 import com.dropshipassistant.backend.service.ProductService;
+import com.dropshipassistant.backend.service.ProductSummaryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,20 +27,23 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+    private final ProductSummaryService productSummaryService;
 
     @PostMapping
     public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(productService.create(CurrentUser.id(), request));
     }
 
+    /** #4: kèm 5 trường tóm tắt (Contract A.4, V2.4 dòng 14). */
     @GetMapping
-    public List<ProductResponse> findAll() {
-        return productService.findAll(CurrentUser.id());
+    public List<ProductSummaryResponse> findAll() {
+        return productSummaryService.findAll(CurrentUser.id());
     }
 
+    /** #5: kèm 5 trường tóm tắt cho đầu trang chi tiết. #3, #6 vẫn trả ProductResponse. */
     @GetMapping("/{id}")
-    public ProductResponse findById(@PathVariable Long id) {
-        return productService.findById(CurrentUser.id(), id);
+    public ProductSummaryResponse findById(@PathVariable Long id) {
+        return productSummaryService.findById(CurrentUser.id(), id);
     }
 
     @PutMapping("/{id}")

@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 
 /**
  * Response #4 (từng phần tử) và #5 (Contract A.4, V2.4 dòng 14): các trường của ProductResponse
- * cộng 4 trường tóm tắt cho thẻ sản phẩm và đầu trang chi tiết.
+ * cộng 5 trường tóm tắt cho thẻ sản phẩm và đầu trang chi tiết.
  * Tách record riêng thay vì thêm vào ProductResponse: #3, #6, #16 không tính các trường này,
  * nên không phải trả giá trị giả (0, null) có thể bị hiểu nhầm là "chưa có".
  */
@@ -23,14 +23,18 @@ public record ProductSummaryResponse(
         LocalDateTime updatedAt,
         BigDecimal overallScore,
         Long rank,
+        Long analyzedCount,
         long sourceCount,
         ContentStatus latestContentStatus
 ) {
-    /** overallScore, rank null = chưa phân tích; latestContentStatus null = chưa có nội dung. */
-    public static ProductSummaryResponse from(Product product, BigDecimal overallScore, Long rank,
+    /**
+     * overallScore, rank, analyzedCount null = chưa phân tích (analyzedCount là mẫu số của "Hạng x/y");
+     * latestContentStatus null = chưa có nội dung.
+     */
+    public static ProductSummaryResponse from(Product product, BigDecimal overallScore, Long rank, Long analyzedCount,
                                               long sourceCount, ContentStatus latestContentStatus) {
         return new ProductSummaryResponse(product.getId(), product.getName(), product.getPrice(), product.getCost(),
                 product.getDescription(), product.getCategory(), product.getCreatedAt(), product.getUpdatedAt(),
-                overallScore, rank, sourceCount, latestContentStatus);
+                overallScore, rank, analyzedCount, sourceCount, latestContentStatus);
     }
 }

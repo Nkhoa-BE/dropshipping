@@ -47,6 +47,7 @@ class ComplianceServiceTest {
 
     private static final Long USER_ID = 7L;
     private static final Long CONTENT_ID = 10L;
+    private static final java.util.Set<String> CODES = java.util.Set.of("CONTACT-INFO-REGEX", "X");
 
     private ContentRepository contentRepository;
     private ComplianceRuleRepository ruleRepository;
@@ -80,7 +81,7 @@ class ComplianceServiceTest {
 
     private static WarningDetail ruleWarning() {
         return new WarningDetail("description", null, "Không chứa số điện thoại", "CONTACT-INFO-REGEX",
-                "RULE", "0912 345 678", 4, 16);
+                "RULE", "0912 345 678", 4, 16, null);
     }
 
     @Test
@@ -150,19 +151,73 @@ class ComplianceServiceTest {
     @Test
     void validate_rejectsBadDetails() {
         // LLM không được có ruleCode
-        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, new AiComplianceResponse(CONTENT_ID,
-                ComplianceStatus.WARNING, List.of(new WarningDetail("title", null, "m", "X", "LLM", null, null, null)))))
+        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID,
+                ComplianceStatus.WARNING, List.of(new WarningDetail("title", null, "m", "X", "LLM", null, null, null, null)))))
                 .isInstanceOf(AiServiceException.class);
         // keywords phải có itemIndex
-        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, new AiComplianceResponse(CONTENT_ID,
-                ComplianceStatus.WARNING, List.of(new WarningDetail("keywords", null, "m", "X", "RULE", null, null, null)))))
+        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID,
+                ComplianceStatus.WARNING, List.of(new WarningDetail("keywords", null, "m", "X", "RULE", null, null, null, null)))))
                 .isInstanceOf(AiServiceException.class);
         // source lạ
-        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, new AiComplianceResponse(CONTENT_ID,
-                ComplianceStatus.WARNING, List.of(new WarningDetail("title", null, "m", null, "AI", null, null, null)))))
+        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID,
+                ComplianceStatus.WARNING, List.of(new WarningDetail("title", null, "m", null, "AI", null, null, null, null)))))
                 .isInstanceOf(AiServiceException.class);
         // hợp lệ: LLM trên hashtags phần tử 0
-        ComplianceService.validateResponse(CONTENT_ID, new AiComplianceResponse(CONTENT_ID, ComplianceStatus.WARNING,
-                List.of(new WarningDetail("hashtags", 0, "m", null, "LLM", null, null, null))));
+        ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID, ComplianceStatus.WARNING,
+                List.of(new WarningDetail("hashtags", 0, "m", null, "LLM", null, null, null, null))));
+    }
+
+    // ===== Bước 12d: severity và vị trí cho cảnh báo LLM (Contract C.3, V2.4 dòng 14–15) =====
+
+    @Test
+    void check_storesSeverity_ruleFromSentRules_llmFixedWarning_overridesAiValue() {
+        WarningDetail llm = new WarningDetail("title", null, "Có thể gây hiểu nhầm", null, "LLM", null, null, null,
+                RuleSeverity.ERROR);                       // AI tự gửi ERROR cho LLM: phải bị ghi đè thành WARNING
+        aiReturns(new AiComplianceResponse(CONTENT_ID, ComplianceStatus.ERROR, List.of(ruleWarning(), llm)));
+
+        ComplianceCheckResponse result = service.check(USER_ID, CONTENT_ID);
+
+        assertThat(result.warningDetails())
+                .contains("\"ruleCode\":\"CONTACT-INFO-REGEX\"")
+                .contains("\"severity\":\"ERROR\"")          // quy tắc CONTACT-INFO-REGEX mức ERROR
+                .contains("\"severity\":\"WARNING\"");       // cảnh báo LLM
+        List<WarningDetail> withSeverity = ComplianceService.withSeverity(List.of(ruleWarning(), llm),
+                java.util.Map.of("CONTACT-INFO-REGEX", RuleSeverity.ERROR));
+        assertThat(withSeverity).extracting(WarningDetail::severity)
+                .containsExactly(RuleSeverity.ERROR, RuleSeverity.WARNING);
+    }
+
+    @Test
+    void check_unknownRuleCode_502_invalidResponse_notSaved() {
+        aiReturns(new AiComplianceResponse(CONTENT_ID, ComplianceStatus.ERROR, List.of(
+                new WarningDetail("description", null, "m", "KHONG-CO", "RULE", null, null, null, null))));
+
+        assertThatThrownBy(() -> service.check(USER_ID, CONTENT_ID))
+                .isInstanceOfSatisfying(AiServiceException.class,
+                        ex -> assertThat(ex.getLogCode()).isEqualTo("AI_INVALID_RESPONSE"));
+        verify(checkRepository, never()).save(any());
+    }
+
+    @Test
+    void validate_llmPosition_allOrNone() {
+        // Đủ cả ba (AI Service tìm thấy nguyên văn câu trích): hợp lệ
+        ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID, ComplianceStatus.WARNING,
+                List.of(new WarningDetail("description", null, "m", null, "LLM", "giúp cải thiện sức khỏe", 52, 75, null))));
+        // Có matched nhưng thiếu vị trí
+        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID,
+                ComplianceStatus.WARNING, List.of(new WarningDetail("description", null, "m", null, "LLM", "abc", null, null, null)))))
+                .isInstanceOf(AiServiceException.class);
+        // Có vị trí nhưng thiếu matched
+        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID,
+                ComplianceStatus.WARNING, List.of(new WarningDetail("description", null, "m", null, "LLM", null, 1, 3, null)))))
+                .isInstanceOf(AiServiceException.class);
+        // start > end
+        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID,
+                ComplianceStatus.WARNING, List.of(new WarningDetail("description", null, "m", null, "LLM", "abc", 9, 3, null)))))
+                .isInstanceOf(AiServiceException.class);
+        // Chỉ có start, thiếu end (áp cho mọi nguồn)
+        assertThatThrownBy(() -> ComplianceService.validateResponse(CONTENT_ID, CODES, new AiComplianceResponse(CONTENT_ID,
+                ComplianceStatus.ERROR, List.of(new WarningDetail("description", null, "m", "X", "RULE", "abc", 3, null, null)))))
+                .isInstanceOf(AiServiceException.class);
     }
 }

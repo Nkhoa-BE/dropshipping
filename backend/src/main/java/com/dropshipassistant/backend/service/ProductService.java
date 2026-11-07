@@ -38,18 +38,6 @@ public class ProductService {
         return ProductResponse.from(productRepository.save(product));
     }
 
-    @Transactional(readOnly = true)
-    public List<ProductResponse> findAll(Long userId) {
-        return productRepository.findByUserIdOrderByCreatedAtDescIdDesc(userId).stream()
-                .map(ProductResponse::from)
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public ProductResponse findById(Long userId, Long productId) {
-        return ProductResponse.from(getOwnedProduct(userId, productId));
-    }
-
     @Transactional
     public ProductResponse update(Long userId, Long productId, ProductRequest request) {
         Product product = getOwnedProduct(userId, productId);

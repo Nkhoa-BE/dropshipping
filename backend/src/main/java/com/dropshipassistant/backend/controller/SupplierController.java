@@ -2,6 +2,7 @@ package com.dropshipassistant.backend.controller;
 
 import com.dropshipassistant.backend.dto.supplier.SupplierRequest;
 import com.dropshipassistant.backend.dto.supplier.SupplierResponse;
+import com.dropshipassistant.backend.dto.supplier.SupplierSummaryResponse;
 import com.dropshipassistant.backend.security.CurrentUser;
 import com.dropshipassistant.backend.service.SupplierService;
 import jakarta.validation.Valid;
@@ -31,9 +32,10 @@ public class SupplierController {
         return ResponseEntity.status(HttpStatus.CREATED).body(supplierService.create(CurrentUser.id(), request));
     }
 
+    /** #9: kèm productCount (Contract A.5, V2.4 dòng 14). #8, #10 vẫn trả SupplierResponse. */
     @GetMapping
-    public List<SupplierResponse> findAll() {
-        return supplierService.findAll(CurrentUser.id());
+    public List<SupplierSummaryResponse> findAll() {
+        return supplierService.findAllSummary(CurrentUser.id());
     }
 
     @PutMapping("/{id}")

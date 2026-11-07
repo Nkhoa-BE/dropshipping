@@ -2,16 +2,21 @@ package com.dropshipassistant.backend.service;
 
 import com.dropshipassistant.backend.dto.supplier.SupplierRequest;
 import com.dropshipassistant.backend.dto.supplier.SupplierResponse;
+import com.dropshipassistant.backend.dto.supplier.SupplierSummaryResponse;
 import com.dropshipassistant.backend.entity.Supplier;
 import com.dropshipassistant.backend.exception.BusinessException;
+import com.dropshipassistant.backend.repository.IdCount;
+import com.dropshipassistant.backend.repository.ProductSupplierRepository;
 import com.dropshipassistant.backend.repository.SupplierRepository;
 import com.dropshipassistant.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +26,7 @@ public class SupplierService {
 
     private final SupplierRepository supplierRepository;
     private final UserRepository userRepository;
+    private final ProductSupplierRepository productSupplierRepository;
 
     @Transactional
     public SupplierResponse create(Long userId, SupplierRequest request) {
@@ -37,10 +43,18 @@ public class SupplierService {
         return SupplierResponse.from(supplierRepository.save(supplier));
     }
 
+    /**
+     * #9 kèm productCount (Contract A.5, V2.4 dòng 14): 2 truy vấn cho cả danh sách
+     * (nhà cung cấp, đếm GROUP BY), nhà cung cấp chưa gắn sản phẩm nào là 0.
+     */
     @Transactional(readOnly = true)
-    public List<SupplierResponse> findAll(Long userId) {
+    public List<SupplierSummaryResponse> findAllSummary(Long userId) {
+        Map<Long, Long> counts = new HashMap<>();
+        for (IdCount row : productSupplierRepository.countPerSupplier(userId)) {
+            counts.put(row.getId(), row.getTotal());
+        }
         return supplierRepository.findByUserIdOrderByCreatedAtDescIdDesc(userId).stream()
-                .map(SupplierResponse::from)
+                .map(s -> SupplierSummaryResponse.from(s, counts.getOrDefault(s.getId(), 0L)))
                 .toList();
     }
 

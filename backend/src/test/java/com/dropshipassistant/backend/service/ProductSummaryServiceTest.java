@@ -1,0 +1,148 @@
+package com.dropshipassistant.backend.service;
+
+import com.dropshipassistant.backend.dto.product.ProductSummaryResponse;
+import com.dropshipassistant.backend.entity.Content;
+import com.dropshipassistant.backend.entity.Product;
+import com.dropshipassistant.backend.entity.ProductAnalysis;
+import com.dropshipassistant.backend.entity.enums.ContentStatus;
+import com.dropshipassistant.backend.exception.ErrorCode;
+import com.dropshipassistant.backend.repository.ContentRepository;
+import com.dropshipassistant.backend.repository.IdCount;
+import com.dropshipassistant.backend.repository.ProductAnalysisRepository;
+import com.dropshipassistant.backend.repository.ProductContentStatus;
+import com.dropshipassistant.backend.repository.ProductRepository;
+import com.dropshipassistant.backend.repository.ProductSupplierRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Kiểm tra #4, #5 (Contract A.4, dòng 14): rank cùng hạng khi bằng điểm, null khi chưa phân tích,
+ * analyzedCount, sourceCount mặc định 0, trạng thái nội dung mới nhất, 404 khi không thuộc người dùng.
+ */
+class ProductSummaryServiceTest {
+
+    private static final Long USER_ID = 7L;
+
+    private ProductRepository productRepository;
+    private ProductAnalysisRepository analysisRepository;
+    private ProductSupplierRepository psRepository;
+    private ContentRepository contentRepository;
+    private ProductSummaryService service;
+
+    record Count(Long getId, Long getTotal) implements IdCount { }
+
+    record Status(Long getProductId, ContentStatus getStatus) implements ProductContentStatus { }
+
+    @BeforeEach
+    void setUp() {
+        productRepository = mock(ProductRepository.class);
+        analysisRepository = mock(ProductAnalysisRepository.class);
+        psRepository = mock(ProductSupplierRepository.class);
+        contentRepository = mock(ContentRepository.class);
+        service = new ProductSummaryService(productRepository, analysisRepository, psRepository, contentRepository);
+    }
+
+    private static Product product(long id) {
+        return Product.builder().id(id).name("SP " + id).price(new BigDecimal("100000.00")).build();
+    }
+
+    private static ProductAnalysis analysis(Product p, String score) {
+        return ProductAnalysis.builder().product(p).overallScore(new BigDecimal(score))
+                .competitivenessScore(new BigDecimal("50.00")).similarProducts("[]").build();
+    }
+
+    @Test
+    void findAll_ranksWithTies_nullsForUnanalyzed_andDefaults() {
+        Product p1 = product(1), p2 = product(2), p3 = product(3), p4 = product(4), p5 = product(5);
+        when(productRepository.findByUserIdOrderByCreatedAtDescIdDesc(USER_ID)).thenReturn(List.of(p5, p4, p3, p2, p1));
+        // Đã sắp giảm dần như repository trả về; 78.4 và 78.40 phải cùng hạng
+        when(analysisRepository.findByProductUserIdOrderByOverallScoreDesc(USER_ID)).thenReturn(List.of(
+                analysis(p2, "90.00"), analysis(p1, "78.40"), analysis(p3, "78.4"), analysis(p4, "60.00")));
+        when(psRepository.countPerProduct(USER_ID)).thenReturn(List.of(new Count(1L, 2L)));
+        when(contentRepository.findLatestStatusByUser(USER_ID)).thenReturn(List.of(new Status(1L, ContentStatus.READY)));
+
+        Map<Long, ProductSummaryResponse> byId = new HashMap<>();
+        service.findAll(USER_ID).forEach(r -> byId.put(r.id(), r));
+
+        assertThat(byId.get(2L).rank()).isEqualTo(1);
+        assertThat(byId.get(1L).rank()).isEqualTo(2);
+        assertThat(byId.get(3L).rank()).isEqualTo(2);
+        assertThat(byId.get(4L).rank()).isEqualTo(4);              // dãy 1, 2, 2, 4
+        assertThat(byId.get(1L).analyzedCount()).isEqualTo(4);
+        assertThat(byId.get(1L).sourceCount()).isEqualTo(2);
+        assertThat(byId.get(1L).latestContentStatus()).isEqualTo(ContentStatus.READY);
+
+        ProductSummaryResponse unanalyzed = byId.get(5L);
+        assertThat(unanalyzed.overallScore()).isNull();
+        assertThat(unanalyzed.rank()).isNull();
+        assertThat(unanalyzed.analyzedCount()).isNull();
+        assertThat(unanalyzed.sourceCount()).isZero();
+        assertThat(unanalyzed.latestContentStatus()).isNull();
+    }
+
+    @Test
+    void findAll_keepsListOrderFromRepository() {
+        when(productRepository.findByUserIdOrderByCreatedAtDescIdDesc(USER_ID)).thenReturn(List.of(product(9), product(3)));
+        when(analysisRepository.findByProductUserIdOrderByOverallScoreDesc(USER_ID)).thenReturn(List.of());
+        when(psRepository.countPerProduct(USER_ID)).thenReturn(List.of());
+        when(contentRepository.findLatestStatusByUser(USER_ID)).thenReturn(List.of());
+
+        assertThat(service.findAll(USER_ID)).extracting(ProductSummaryResponse::id).containsExactly(9L, 3L);
+    }
+
+    @Test
+    void findById_analyzed_usesSameRankDefinition() {
+        Product p = product(1);
+        when(productRepository.findByIdAndUserId(1L, USER_ID)).thenReturn(Optional.of(p));
+        when(analysisRepository.findByProductId(1L)).thenReturn(Optional.of(analysis(p, "78.40")));
+        when(analysisRepository.countByProductUserIdAndOverallScoreGreaterThan(USER_ID, new BigDecimal("78.40"))).thenReturn(1L);
+        when(analysisRepository.countByProductUserId(USER_ID)).thenReturn(4L);
+        when(psRepository.countByProductId(1L)).thenReturn(3L);
+        when(contentRepository.findFirstByProductIdOrderByCreatedAtDescIdDesc(1L))
+                .thenReturn(Optional.of(Content.builder().status(ContentStatus.DRAFT).build()));
+
+        ProductSummaryResponse r = service.findById(USER_ID, 1L);
+
+        assertThat(r.rank()).isEqualTo(2);
+        assertThat(r.analyzedCount()).isEqualTo(4);
+        assertThat(r.sourceCount()).isEqualTo(3);
+        assertThat(r.latestContentStatus()).isEqualTo(ContentStatus.DRAFT);
+    }
+
+    @Test
+    void findById_notAnalyzed_nullsWithoutCounting() {
+        when(productRepository.findByIdAndUserId(1L, USER_ID)).thenReturn(Optional.of(product(1)));
+        when(analysisRepository.findByProductId(1L)).thenReturn(Optional.empty());
+        when(contentRepository.findFirstByProductIdOrderByCreatedAtDescIdDesc(1L)).thenReturn(Optional.empty());
+
+        ProductSummaryResponse r = service.findById(USER_ID, 1L);
+
+        assertThat(r.overallScore()).isNull();
+        assertThat(r.rank()).isNull();
+        assertThat(r.analyzedCount()).isNull();
+        assertThat(r.latestContentStatus()).isNull();
+        verify(analysisRepository, never()).countByProductUserId(anyLong());
+    }
+
+    @Test
+    void findById_notOwned_404() {
+        assertThatThrownBy(() -> service.findById(99L, 1L))
+                .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+        verify(analysisRepository, never()).findByProductId(any());
+    }
+}
