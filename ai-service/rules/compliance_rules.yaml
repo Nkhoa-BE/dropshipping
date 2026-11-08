@@ -19,6 +19,21 @@ sources:
     kind: law
     updated: "2012-06-21"   # ngày Quốc hội thông qua
     read_date: "2026-10-25"   # Khoa đối chiếu toàn văn Điều 7, Điều 8 khoản 9, 11
+  SP-BAN:
+    title: "Shopee: Chính sách cấm/hạn chế"
+    kind: policy
+    updated: "2025-04-28"
+    read_date: "2026-10-25"   # Khoa đối chiếu toàn văn các mục 4.1, 4.5, 4.6, 4.7, 4.10, 4.14.a, 4.26
+  LAW-TMDT:
+    title: "Luật Thương mại điện tử số 122/2025/QH15"
+    kind: law
+    updated: null   # chưa có ngày thông qua trong ghi chú; chờ Khoa bổ sung
+    read_date: "2026-10-25"   # Khoa đối chiếu toàn văn Điều 6 khoản 2
+  LAW-DT:
+    title: "Luật Đầu tư số 143/2025/QH15"
+    kind: law
+    updated: null   # chưa có ngày thông qua trong ghi chú; chờ Khoa bổ sung
+    read_date: "2026-10-25"   # Khoa đối chiếu toàn văn Điều 6 khoản 1
 
 rules:
   - id: CONTACT-INFO
@@ -51,3 +66,89 @@ rules:
     basis:
       - { source: SP-DB, clause: "mục C.2.g" }
     explanation: "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề."
+
+  # Tám nhóm bổ sung. Căn cứ: bảng của Khoa (26/10/2026) và nguyên văn hai văn bản Shopee do Duy dán ngày 07/11/2026
+  # (Chính sách cấm/hạn chế cập nhật 28/4/2025; Quy định đăng bán cập nhật 14/8/2024).
+  # Còn thiếu: quảng cáo so sánh (Shopee B.3.e và Luật QC Điều 8 khoản 10 cấm so sánh nhưng không nêu cụm từ nào).
+  - id: HEALTH-CLAIM
+    wordlist: "health_claim.yaml"
+    platforms:
+      shopee:
+        fields: [title, description, keywords, hashtags]
+    basis:
+      - { source: LAW-QC, clause: "Điều 8 khoản 9" }
+      - { source: SP-BAN, clause: "mục 4.12.i", platform: shopee }
+      - { source: SP-DB, clause: "mục C.3.2", platform: shopee }
+    explanation: "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh hoặc thay thế thuốc. Hãy bỏ cụm này và chỉ mô tả đặc điểm có thật của sản phẩm."
+
+  - id: COUNTERFEIT
+    wordlist: "counterfeit.yaml"
+    platforms:
+      shopee:
+        fields: [title, description, keywords, hashtags]
+    basis:
+      - { source: LAW-TMDT, clause: "Điều 6 khoản 2" }
+      - { source: SP-BAN, clause: "mục 4.1", platform: shopee }
+      - { source: SP-DB, clause: "mục C.2.f", platform: shopee }
+      - { source: SP-DB, clause: "mục C.4.g", platform: shopee }
+    explanation: "Không được dùng từ khóa fake hay nhái, và không được rao bán hàng nhái, hàng giả, hàng mô phỏng thương hiệu. Hãy bỏ cụm này và chỉ đăng sản phẩm không mạo danh thương hiệu."
+
+  - id: BANNED-SPIRITUAL
+    wordlist: "banned_spiritual.yaml"
+    platforms:
+      shopee:
+        fields: [title, description, keywords, hashtags]
+    basis:
+      - { source: SP-BAN, clause: "mục 4.26", platform: shopee }
+    explanation: "Sản phẩm hoặc dịch vụ mang tính tâm linh, mê tín dị đoan bị cấm đăng bán. Hãy bỏ cụm này khỏi nội dung."
+
+  - id: BANNED-ANIMAL
+    wordlist: "banned_animal.yaml"
+    platforms:
+      shopee:
+        fields: [title, description, keywords, hashtags]
+    basis:
+      - { source: LAW-DT, clause: "Điều 6 khoản 1" }
+      - { source: SP-BAN, clause: "mục 4.14.a", platform: shopee }
+      - { source: SP-DB, clause: "mục B.2.i", platform: shopee }
+    explanation: "Sản phẩm làm từ động vật hoặc động vật hoang dã quý hiếm (ngà voi, sừng tê giác, cao hổ...) bị cấm đăng bán. Hãy bỏ cụm này; nếu chỉ là tên màu thì mô tả bằng màu kem hoặc trắng ngà."
+
+  - id: BANNED-WEAPON
+    wordlist: "banned_weapon.yaml"
+    platforms:
+      shopee:
+        fields: [title, description, keywords, hashtags]
+    basis:
+      - { source: LAW-DT, clause: "Điều 6 khoản 1" }
+      - { source: SP-BAN, clause: "mục 4.5", platform: shopee }
+    explanation: "Súng, vũ khí và sản phẩm có hình dạng giống vũ khí bị cấm đăng bán. Hãy bỏ cụm này khỏi nội dung."
+
+  - id: BANNED-DRUG
+    wordlist: "banned_drug.yaml"
+    platforms:
+      shopee:
+        fields: [title, description, keywords, hashtags]
+    basis:
+      - { source: LAW-DT, clause: "Điều 6 khoản 1" }
+      - { source: SP-BAN, clause: "mục 4.6", platform: shopee }
+    explanation: "Ma túy, chất kích thích, chất gây nghiện và dụng cụ liên quan bị cấm đăng bán. Hãy bỏ cụm này khỏi nội dung."
+
+  - id: BANNED-TOBACCO
+    wordlist: "banned_tobacco.yaml"
+    platforms:
+      shopee:
+        fields: [title, description, keywords, hashtags]
+    basis:
+      - { source: LAW-DT, clause: "Điều 6 khoản 1" }
+      - { source: SP-BAN, clause: "mục 4.7", platform: shopee }
+    explanation: "Thuốc lá, thuốc lá điện tử, xì gà, shisha cùng nguyên liệu và phụ kiện liên quan bị cấm đăng bán. Hãy bỏ cụm này khỏi nội dung."
+
+  - id: BANNED-FIREWORK
+    wordlist: "banned_firework.yaml"
+    platforms:
+      shopee:
+        fields: [title, description, keywords, hashtags]
+    basis:
+      - { source: LAW-DT, clause: "Điều 6 khoản 1" }
+      - { source: SP-BAN, clause: "mục 4.10", platform: shopee }
+    explanation: "Pháo các loại bị cấm đăng bán. Nếu chỉ là họa tiết trang trí thì hãy mô tả cách khác để tránh bị hiểu nhầm."

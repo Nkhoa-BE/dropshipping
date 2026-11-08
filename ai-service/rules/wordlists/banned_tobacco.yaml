@@ -1,0 +1,7 @@
+# Thuốc lá (Shopee 4.7). "thuốc lá" đã bao trùm "thuốc lá điện tử" và "thuốc lá không khói".
+terms:
+  - { text: "thuốc lá", level: error, origin: source }
+  - { text: "thuốc lào", level: error, origin: source }
+  - { text: "xì gà", level: error, origin: source }
+  - { text: "shisha", level: error, origin: source }
+  - { text: "nicotine", level: error, origin: source }

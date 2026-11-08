@@ -1,0 +1,6 @@
+# Pháo (Shopee 4.10.a). 'pháo hoa' xếp warning vì có thể chỉ là họa tiết trang sức; 'pháo đài' không bị khớp.
+terms:
+  - { text: "pháo nổ", level: error, origin: source }
+  - { text: "pháo đập", level: error, origin: source }
+  - { text: "pháo khói", level: error, origin: source }
+  - { text: "pháo hoa", level: warning, origin: source }

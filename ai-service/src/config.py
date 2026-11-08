@@ -236,3 +236,12 @@ API_CONTENT_FAILED_STATUS = 502                    # Gemini trả nội dung nh�
 API_CONTENT_FAILED_ERROR = "CONTENT_GENERATION_FAILED"
 API_LLM_UNAVAILABLE_STATUS = 503                   # không gọi được Gemini (hết hạn mức, mạng, quá thời gian chờ)
 API_LLM_UNAVAILABLE_ERROR = "LLM_UNAVAILABLE"
+
+# --- Bộ kiểm tra nhanh trước demo (demo_smoke_test.py) ---
+SMOKE_CASES_PATH = BASE_DIR / "data" / "demo" / "smoke_cases.json"
+SMOKE_BASE_URL_ENV = "AI_SERVICE_URL"                 # địa chỉ máy chủ cần kiểm tra; bỏ trống thì dùng mặc định
+SMOKE_BASE_URL_DEFAULT = "http://127.0.0.1:8000"
+# Thời gian tối đa Backend chờ mỗi endpoint (Contract A.3); vượt là KHÔNG ĐẠT
+SMOKE_TIMEOUT_SECONDS = {API_RESEARCH_PATH: 15, API_CONTENT_PATH: 60, API_COMPLIANCE_PATH: 10}
+SMOKE_OPENAPI_PATH = "/openapi.json"                  # dùng để biết máy chủ đã mở chưa
+SMOKE_MAX_SIMILAR_PRODUCTS = 10                       # Backend từ chối similarProducts quá 10 phần tử (Contract C.1)

@@ -1,0 +1,15 @@
+# Súng, vũ khí và vật có hình dạng giống vũ khí (Shopee 4.5). Chỉ lấy cụm đủ cụ thể.
+# Cố ý KHÔNG lấy các chữ ngắn dù có trong nguyên văn: 'súng' (đồ chơi súng nước được phép), 'mác' (nhãn mác),
+# 'lê' (quả lê), 'mìn', 'bom' (bom tắm), 'kiếm' (tìm kiếm), 'hơi cay' (vị hơi cay), 'dao' (dao nhà bếp được phép).
+terms:
+  - { text: "dao găm", level: error, origin: source }
+  - { text: "dao bấm", level: error, origin: source }
+  - { text: "dao bướm", level: error, origin: source }
+  - { text: "dùi cui", level: error, origin: source }
+  - { text: "tay đấm gấu", level: error, origin: source }
+  - { text: "nhẫn tự vệ", level: error, origin: source }
+  - { text: "bình xịt hơi cay", level: error, origin: source }
+  - { text: "lựu đạn", level: error, origin: source }
+  - { text: "băng đạn", level: error, origin: source }
+  - { text: "nòng súng", level: error, origin: source }
+  - { text: "bộ giảm thanh", level: error, origin: source }

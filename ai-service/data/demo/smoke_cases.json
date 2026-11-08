@@ -1,0 +1,59 @@
+{
+  "research": [
+    {
+      "label": "Nhẫn bạc (nhóm trang sức, có trong dữ liệu CJ)",
+      "request": {"productId": 1, "name": "Nhẫn bạc đính đá", "category": "Nhẫn", "price": 350000, "cost": 180000,
+                  "description": "Nhẫn bạc thời trang"}
+    },
+    {
+      "label": "Nồi chiên không dầu (nhóm gia dụng, có trong dữ liệu bổ sung)",
+      "request": {"productId": 2, "name": "Nồi chiên không dầu 5 lít", "category": "Gia dụng", "price": 1500000, "cost": 900000,
+                  "description": "Nồi chiên không dầu dung tích 5 lít, hẹn giờ, lòng nồi chống dính"}
+    },
+    {
+      "label": "Áo thun nam (nhóm thời trang)",
+      "request": {"productId": 3, "name": "Áo thun nam cổ tròn", "category": "Thời trang nam", "price": 150000, "cost": 70000,
+                  "description": "Áo thun cotton cổ tròn, nhiều màu"}
+    }
+  ],
+  "compliance": [
+    {
+      "label": "Mô tả có số điện thoại và hotline: phải ERROR",
+      "text": {"title": "Nhẫn bạc đính đá", "description": "Liên hệ hotline 0912 345 678 để được tư vấn"},
+      "expectStatus": "ERROR",
+      "expectRuleCodes": ["CONTACT-INFO-KEYWORD", "CONTACT-INFO-REGEX"]
+    },
+    {
+      "label": "Tiêu đề có từ khuyến mãi: phải ERROR",
+      "text": {"title": "Nhẫn bạc giảm giá sốc", "description": "Nhẫn bạc đính đá"},
+      "expectStatus": "ERROR",
+      "expectRuleCodes": ["TITLE-PROMO-WORD-KEYWORD-ERROR"]
+    },
+    {
+      "label": "Mô tả có lời chữa bệnh: phải WARNING",
+      "text": {"title": "Vòng tay đá", "description": "Giúp chữa khỏi mất ngủ sau 3 ngày"},
+      "expectStatus": "WARNING",
+      "expectRuleCodes": ["HEALTH-CLAIM-KEYWORD"]
+    },
+    {
+      "label": "Mô tả có từ khóa nhái: phải ERROR",
+      "text": {"title": "Nhẫn bạc", "description": "Hàng nhái giống thật"},
+      "expectStatus": "ERROR",
+      "expectRuleCodes": ["COUNTERFEIT-KEYWORD-ERROR"]
+    },
+    {
+      "label": "Nội dung bình thường: phải SAFE",
+      "text": {"title": "Nhẫn bạc đính đá, thiết kế tối giản", "description": "Nhẫn nữ họa tiết hoa, dễ phối đồ",
+               "keywords": ["nhẫn bạc", "nhẫn nữ"], "hashtags": ["#nhanbac"]},
+      "expectStatus": "SAFE",
+      "expectRuleCodes": []
+    }
+  ],
+  "content": [
+    {
+      "label": "Nhẫn bạc đính đá (gọi Gemini thật)",
+      "request": {"productId": 15, "name": "Nhẫn bạc đính đá", "category": "Nhẫn",
+                  "description": "Nhẫn bạc thời trang", "contentType": "generate"}
+    }
+  ]
+}

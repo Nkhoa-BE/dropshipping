@@ -1,0 +1,15 @@
+# Tâm linh, mê tín dị đoan (Shopee 4.26). Mọi cụm dưới là từ khóa nguyên văn của mục này nên xếp error.
+# Không mở rộng sang 'phong thủy' vì chính sách không nhắc đến. "nhang cúng kumanthong" đã nằm trong "kumanthong".
+terms:
+  - { text: "trì chú", level: error, origin: source }
+  - { text: "làm phép", level: error, origin: source }
+  - { text: "bùa ngải", level: error, origin: source }
+  - { text: "bùa tình yêu", level: error, origin: source }
+  - { text: "bùa hồ yêu", level: error, origin: source }
+  - { text: "mẹ ngoắc", level: error, origin: source }
+  - { text: "kumanthong", level: error, origin: source }
+  - { text: "nhang xin số", level: error, origin: source }
+
+# Ngoại lệ: đoạn khớp nằm trọn trong các cụm này thì bỏ qua.
+exceptions:
+  - "làm phép tính"

@@ -1,0 +1,15 @@
+# Động vật và chế phẩm từ động vật (Shopee 4.14.a, B.2.i). Ba cụm đầu là nguyên văn nên xếp error.
+# Không liệt kê chó, mèo, cá, ốc, chuột, nhím, hamster dù có trong nguyên văn: chính sách cấm bán các con vật đó,
+# còn phụ kiện thú cưng là hàng hợp lệ nên khớp chữ sẽ báo nhầm. "da/ lông động vật" tách thành hai cụm warning
+# (do nhóm tách, khớp chữ chưa chắc là bán hàng làm từ động vật, ví dụ "không dùng da động vật").
+terms:
+  - { text: "ngà voi", level: error, origin: source }
+  - { text: "sừng tê giác", level: error, origin: source }
+  - { text: "cao hổ", level: error, origin: source }
+  - { text: "da động vật", level: warning, origin: extended }
+  - { text: "lông động vật", level: warning, origin: extended }
+
+# Ngoại lệ: 'ngà voi' dùng làm tên màu. Đoạn khớp nằm trọn trong các cụm này thì bỏ qua.
+exceptions:
+  - "màu ngà voi"
+  - "trắng ngà voi"

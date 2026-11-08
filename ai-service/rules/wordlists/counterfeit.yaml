@@ -1,0 +1,9 @@
+# Hàng nhái, hàng giả. Nguyên văn Shopee: C.2.f (tên sản phẩm) và C.4.g (mô tả) cấm từ khóa "fake/nhái";
+# 4.1 cấm hàng nhái, hàng giả, bản sao trái phép. "nhái" đã bao trùm "hàng nhái" nên không liệt kê riêng
+# (liệt kê cả hai sẽ sinh hai cảnh báo cho cùng một chỗ).
+terms:
+  - { text: "nhái", level: error, origin: source }
+  - { text: "fake", level: error, origin: source }
+  - { text: "hàng giả", level: error, origin: source }
+  - { text: "replica", level: warning, origin: extended }    # ví dụ trong bảng căn cứ của Khoa
+  - { text: "like auth", level: warning, origin: extended }  # ví dụ trong bảng căn cứ của Khoa

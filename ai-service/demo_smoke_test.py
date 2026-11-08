@@ -1,0 +1,192 @@
+"""Bộ kiểm tra nhanh trước demo: gọi lần lượt ba endpoint của một máy chủ ai-service ĐANG CHẠY
+và in ĐẠT hoặc KHÔNG ĐẠT cho từng bước. Mã thoát 0 nếu tất cả đạt, 1 nếu có bước hỏng.
+
+Cách dùng (mở máy chủ trước: python -m uvicorn src.api:app --port 8000):
+    python demo_smoke_test.py                  kiểm tra máy chủ ở địa chỉ mặc định, gồm cả bước gọi Gemini
+    python demo_smoke_test.py --skip-content   bỏ bước gọi Gemini (khi chỉ muốn thử Research và Compliance)
+    python demo_smoke_test.py --url http://host:8000 --cases đường_dẫn.json
+
+Khóa API đọc từ .env (AI_SERVICE_API_KEY) và không bao giờ được in ra."""
+import argparse
+import json
+import os
+import sys
+import time
+
+import httpx
+
+from src import config
+from src.content_validator import validate_content
+
+PASS, FAIL = "ĐẠT", "KHÔNG ĐẠT"
+RESEARCH_KEYS = {"productId", "competitivenessScore", "similarProducts", "overallScore"}
+SIMILAR_KEYS = {"referenceId", "name", "similarityScore"}
+CONTENT_KEYS = ("title", "description", "keywords", "hashtags")
+WARNING_KEYS = {"field", "itemIndex", "message", "ruleCode", "source", "matched", "start", "end"}
+
+
+def describe(resp):
+    """Tóm tắt một response lỗi để người đọc biết lỗi ở đâu."""
+    try:
+        body = resp.json()
+        return f"HTTP {resp.status_code} {body.get('error')}: {str(body.get('message'))[:140]}"
+    except ValueError:
+        return f"HTTP {resp.status_code} {resp.text[:140]}"
+
+
+class Smoke:
+    def __init__(self, base_url, api_key):
+        self.base_url = base_url
+        self.client = httpx.Client(base_url=base_url)
+        self.api_key = api_key
+        self.results = []
+        self.generated = None          # nội dung Gemini vừa sinh, để đưa tiếp qua Compliance
+
+    def post(self, path, body, with_key=True):
+        headers = {config.API_KEY_HEADER: self.api_key} if with_key else {}
+        return self.client.post(path, json=body, headers=headers, timeout=config.SMOKE_TIMEOUT_SECONDS[path])
+
+    def step(self, label, check):
+        """Chạy một bước; check trả None nếu đạt, hoặc chuỗi mô tả lỗi."""
+        start = time.perf_counter()
+        try:
+            problem = check()
+        except httpx.ConnectError:
+            problem = f"không kết nối được tới {self.base_url} (đã mở máy chủ chưa?)"
+        except httpx.TimeoutException:
+            problem = "vượt thời gian Backend chờ theo Contract A.3"
+        except Exception as e:     # noqa: BLE001 - mọi lỗi bất ngờ cũng phải thành KHÔNG ĐẠT, không làm script dừng
+            problem = f"lỗi bất ngờ {type(e).__name__}: {e}"
+        elapsed = time.perf_counter() - start
+        ok = problem is None
+        self.results.append(ok)
+        print(f"{PASS if ok else FAIL:9} | {label} ({elapsed:.1f} s)" + ("" if ok else f"\n          -> {problem}"))
+        return ok
+
+    # ---- Các bước ----
+
+    def check_server(self):
+        resp = self.client.get(config.SMOKE_OPENAPI_PATH, timeout=config.SMOKE_TIMEOUT_SECONDS[config.API_COMPLIANCE_PATH])
+        return None if resp.status_code == 200 else f"HTTP {resp.status_code} khi hỏi {config.SMOKE_OPENAPI_PATH}"
+
+    def check_auth(self):
+        resp = self.post(config.API_COMPLIANCE_PATH, {"contentId": 0, "rules": []}, with_key=False)
+        body = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+        if resp.status_code != config.API_UNAUTHORIZED_STATUS or body.get("error") != config.API_UNAUTHORIZED_ERROR:
+            return f"gọi không có khóa phải bị từ chối 401, nhưng nhận {describe(resp)}"
+        ok = self.post(config.API_COMPLIANCE_PATH, {"contentId": 0, "rules": []})
+        return None if ok.status_code == 200 else f"có khóa mà vẫn bị từ chối: {describe(ok)} (khóa trong .env có khớp máy chủ không?)"
+
+    def check_research(self, case):
+        resp = self.post(config.API_RESEARCH_PATH, case["request"])
+        if resp.status_code != 200:
+            return describe(resp)
+        body = resp.json()
+        if set(body) != RESEARCH_KEYS:
+            return f"khóa trả về {sorted(body)} khác Contract {sorted(RESEARCH_KEYS)}"
+        if body["productId"] != case["request"]["productId"]:
+            return f"productId trả về {body['productId']} khác request"
+        for key in ("competitivenessScore", "overallScore"):
+            if not isinstance(body[key], (int, float)) or not 0 <= body[key] <= config.RESEARCH_SCORE_SCALE:
+                return f"{key} = {body[key]!r} ngoài khoảng 0..{config.RESEARCH_SCORE_SCALE}"
+        similar = body["similarProducts"]
+        if len(similar) != config.RESEARCH_NEIGHBOR_COUNT or len(similar) > config.SMOKE_MAX_SIMILAR_PRODUCTS:
+            return (f"similarProducts có {len(similar)} phần tử, mong đợi {config.RESEARCH_NEIGHBOR_COUNT} "
+                    f"(Backend từ chối quá {config.SMOKE_MAX_SIMILAR_PRODUCTS})")
+        for item in similar:
+            if set(item) != SIMILAR_KEYS or not 0 <= item["similarityScore"] <= 1 or not isinstance(item["referenceId"], str) \
+                    or not item["referenceId"] or not item["name"]:
+                return f"phần tử similarProducts sai định dạng hoặc rỗng: {item}"
+        if len({item["referenceId"] for item in similar}) != len(similar):
+            return "referenceId bị trùng trong cùng mảng (Backend coi là sai hợp đồng)"
+        return None
+
+    def compliance_request(self, text):
+        rules = json.loads(config.COMPLIANCE_SEED_PATH.read_text(encoding="utf-8"))
+        rules = [{k: v for k, v in r.items() if k not in ("name", "legalReference")} for r in rules]
+        return {"contentId": 0, "title": "", "description": "", "keywords": [], "hashtags": [], **text, "rules": rules}
+
+    def check_compliance(self, case):
+        resp = self.post(config.API_COMPLIANCE_PATH, self.compliance_request(case["text"]))
+        if resp.status_code != 200:
+            return describe(resp)
+        body = resp.json()
+        if body["status"] != case["expectStatus"]:
+            return f"status = {body['status']}, mong đợi {case['expectStatus']}: {[w['ruleCode'] for w in body['warningDetails']]}"
+        codes = {w["ruleCode"] for w in body["warningDetails"]}
+        missing = [c for c in case["expectRuleCodes"] if c not in codes]
+        if missing:
+            return f"thiếu cảnh báo {missing}, có {sorted(codes)}"
+        for w in body["warningDetails"]:
+            if set(w) != WARNING_KEYS:
+                return f"cảnh báo sai khóa: {sorted(w)}"
+            original = case["text"][w["field"]] if w["itemIndex"] is None else case["text"][w["field"]][w["itemIndex"]]
+            if original[w["start"]:w["end"]] != w["matched"]:
+                return f"vị trí start/end của {w['ruleCode']} không khớp văn bản gốc"
+        return None
+
+    def check_content(self, case):
+        resp = self.post(config.API_CONTENT_PATH, case["request"])
+        if resp.status_code == config.API_LLM_UNAVAILABLE_STATUS:
+            return f"Gemini không phản hồi, {describe(resp)}. Lỗi này nằm ở nhà cung cấp mô hình, không phải ở luật hay Research"
+        if resp.status_code != 200:
+            return describe(resp)
+        body = resp.json()
+        missing = [k for k in CONTENT_KEYS if k not in body]
+        if missing:
+            return f"thiếu trường {missing}"
+        errors, _warnings = validate_content({k: body[k] for k in CONTENT_KEYS})
+        if errors:
+            return f"nội dung không qua kiểm tra: {errors[:2]}"
+        self.generated = {k: body[k] for k in CONTENT_KEYS}
+        return None
+
+    def check_generated_is_not_error(self):
+        if self.generated is None:
+            return "không có nội dung vừa sinh để kiểm tra (bước Content ở trên không đạt)"
+        resp = self.post(config.API_COMPLIANCE_PATH, self.compliance_request(self.generated))
+        if resp.status_code != 200:
+            return describe(resp)
+        body = resp.json()
+        if body["status"] == config.COMPLIANCE_SEVERITIES[-1]:
+            return f"nội dung do AI sinh bị Compliance báo {body['status']}: {[w['matched'] for w in body['warningDetails']]}"
+        return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--url", default=os.getenv(config.SMOKE_BASE_URL_ENV) or config.SMOKE_BASE_URL_DEFAULT)
+    parser.add_argument("--cases", default=str(config.SMOKE_CASES_PATH))
+    parser.add_argument("--skip-content", action="store_true", help="bỏ bước gọi Gemini")
+    args = parser.parse_args()
+
+    if not config.API_KEY:
+        print(f"{FAIL:9} | thiếu biến {config.API_KEY_ENV} trong .env (cùng giá trị với máy chủ)")
+        return 1
+    with open(args.cases, encoding="utf-8") as f:
+        cases = json.load(f)
+
+    smoke = Smoke(args.url, config.API_KEY)
+    print(f"Kiểm tra nhanh máy chủ {args.url}\n")
+    if not smoke.step("Máy chủ đang chạy", smoke.check_server):
+        print("\nKhông có máy chủ thì không kiểm được gì nữa: bỏ các bước còn lại.")
+        return 1
+    smoke.step("Xác thực khóa: không khóa bị 401, có khóa được vào", smoke.check_auth)
+    for case in cases["research"]:
+        smoke.step(f"Research: {case['label']}", lambda c=case: smoke.check_research(c))
+    for case in cases["compliance"]:
+        smoke.step(f"Compliance: {case['label']}", lambda c=case: smoke.check_compliance(c))
+    if args.skip_content:
+        print("(bỏ qua bước Content theo --skip-content)")
+    else:
+        for case in cases["content"]:
+            smoke.step(f"Content: {case['label']}", lambda c=case: smoke.check_content(c))
+        smoke.step("Nội dung AI vừa sinh đi qua Compliance không bị ERROR", smoke.check_generated_is_not_error)
+
+    failed = smoke.results.count(False)
+    print(f"\nTổng: {smoke.results.count(True)}/{len(smoke.results)} bước đạt" + ("  -> TẤT CẢ ĐẠT" if not failed else f"  -> {failed} bước KHÔNG ĐẠT"))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
