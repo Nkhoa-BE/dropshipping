@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { financeApi } from '../../api/finance';
+import { errorMessage } from '../../api/client';
+import { useAsync } from '../../hooks/useAsync';
+import { useToast } from '../../components/Toast';
+import Button from '../../components/Button';
+import MoneyInput from '../../components/MoneyInput';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import StatCard from '../../components/StatCard';
+import LoadingState from '../../components/LoadingState';
+import ErrorState from '../../components/ErrorState';
+import { formatDate, formatPercent, formatVnd, marginOf, todayIso } from '../../utils/format';
+
+/** Bảng chi phí hoặc doanh thu, có dòng thêm nhanh ở đầu. Không có sửa: nhập sai thì xóa rồi nhập lại (đúng Contract). */
+function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
+  const toast = useToast();
+  const empty = { date: todayIso(), amount: '', description: '' };
+  const [form, setForm] = useState(empty);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const p = `${kind}-`;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const local = {};
+    if (!form.date) local.date = 'Chọn ngày';
+    else if (form.date > todayIso()) local.date = 'Không được ở tương lai';
+    if (!(Number(form.amount) > 0)) local.amount = 'Số tiền phải lớn hơn 0';
+    if (!form.description.trim()) local.description = 'Nhập mô tả';
+    setErrors(local);
+    if (Object.keys(local).length) return;
+    setBusy(true);
+    setFormError('');
+    try {
+      await add(productId, { date: form.date, amount: Number(form.amount), description: form.description.trim() });
+      setForm(empty);
+      toast(`Đã thêm ${title.toLowerCase()}`, 'success');
+      onChanged();
+    } catch (err) {
+      if (err.status === 400 && err.fieldErrors.length) setErrors(err.fieldMap());
+      else setFormError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const total = (list.data || []).reduce((s, x) => s + Number(x.amount), 0);
+  return (
+    <section className="card">
+      <div className="card-head"><h2>{title}</h2><span className="strong">{formatVnd(total)}</span></div>
+      <form className="quick-add" onSubmit={submit} noValidate>
+        <div className="field">
+          <label htmlFor={`${p}date`}>Ngày</label>
+          <input id={`${p}date`} type="date" max={todayIso()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+          {errors.date && <span className="field-error">{errors.date}</span>}
+        </div>
+        <div className="field">
+          <label htmlFor={`${p}amount`}>Số tiền</label>
+          <MoneyInput id={`${p}amount`} value={form.amount} onChange={(v) => setForm({ ...form, amount: v })} />
+          {errors.amount && <span className="field-error">{errors.amount}</span>}
+        </div>
+        <div className="field grow">
+          <label htmlFor={`${p}desc`}>Mô tả</label>
+          <input id={`${p}desc`} maxLength={255} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          {errors.description && <span className="field-error">{errors.description}</span>}
+        </div>
+        <div className="field field-btn"><Button type="submit" loading={busy}>Thêm</Button></div>
+      </form>
+      {formError && <div className="alert alert-red" role="alert">{formError}</div>}
+      {list.loading && !list.data ? <LoadingState /> : list.error ? <ErrorState error={list.error} onRetry={list.reload} /> :
+        !list.data.length ? <p className="muted">Chưa có khoản nào.</p> : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Ngày</th><th>Mô tả</th><th className="num">Số tiền</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+              <tbody>
+                {list.data.map((x) => (
+                  <tr key={x.id}>
+                    <td>{formatDate(x.date)}</td>
+                    <td>{x.description}</td>
+                    <td className="num">{formatVnd(x.amount)}</td>
+                    <td className="num"><button type="button" className="link-btn text-red" onClick={() => setDeleting(x)}>Xóa</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      <ConfirmDialog open={!!deleting} title={`Xóa khoản ${title.toLowerCase()}?`} confirmLabel="Xóa"
+        message={deleting ? `${formatDate(deleting.date)} · ${deleting.description} · ${formatVnd(deleting.amount)}` : ''}
+        onCancel={() => setDeleting(null)}
+        onConfirm={async () => { await remove(deleting.id); setDeleting(null); toast('Đã xóa', 'success'); onChanged(); }} />
+    </section>
+  );
+}
+
+export default function FinanceTab({ productId, onChanged }) {
+  const eff = useAsync(() => financeApi.effectiveness(productId), [productId]);
+  const costs = useAsync(() => financeApi.costs(productId), [productId]);
+  const revenues = useAsync(() => financeApi.revenues(productId), [productId]);
+
+  const e = eff.data;
+  const margin = e ? marginOf(e.profit, e.totalRevenue) : null;
+  const tone = e && Number(e.profit) < 0 ? 'red' : e && Number(e.profit) > 0 ? 'green' : undefined;
+
+  return (
+    <div className="stack">
+      {eff.error ? <ErrorState error={eff.error} onRetry={eff.reload} /> : (
+        <div className="grid-4">
+          <StatCard label="Tổng doanh thu" value={e ? formatVnd(e.totalRevenue) : '…'} />
+          <StatCard label="Tổng chi phí" value={e ? formatVnd(e.totalCost) : '…'} />
+          <StatCard label="Lợi nhuận" value={e ? formatVnd(e.profit) : '…'} tone={tone} />
+          <StatCard label="Biên lợi nhuận" value={e ? formatPercent(margin) : '…'} sub="Toàn thời gian" />
+        </div>
+      )}
+      <div className="grid-2">
+        <EntryTable title="Chi phí" kind="cost" productId={productId} list={costs} add={financeApi.addCost} remove={financeApi.removeCost}
+          onChanged={() => { costs.reload(); eff.reload(); onChanged?.(); }} />
+        <EntryTable title="Doanh thu" kind="rev" productId={productId} list={revenues} add={financeApi.addRevenue} remove={financeApi.removeRevenue}
+          onChanged={() => { revenues.reload(); eff.reload(); onChanged?.(); }} />
+      </div>
+    </div>
+  );
+}

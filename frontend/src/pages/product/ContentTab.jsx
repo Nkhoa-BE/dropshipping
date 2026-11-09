@@ -1,0 +1,251 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { contentApi } from '../../api/contents';
+import { errorMessage, isRetryable } from '../../api/client';
+import { useAsync } from '../../hooks/useAsync';
+import { useToast } from '../../components/Toast';
+import Badge from '../../components/Badge';
+import Button from '../../components/Button';
+import Field from '../../components/Field';
+import ChipInput from '../../components/ChipInput';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import CopyButton from '../../components/CopyButton';
+import AiNote from '../../components/AiNote';
+import Icon from '../../components/Icon';
+import LoadingState from '../../components/LoadingState';
+import ErrorState from '../../components/ErrorState';
+import EmptyState from '../../components/EmptyState';
+import { formatDateTime } from '../../utils/format';
+import { CONTENT_STATUS, labelOf } from '../../utils/labels';
+
+const FILTERS = [{ key: '', label: 'Tất cả' }, { key: 'DRAFT', label: 'Nháp' }, { key: 'READY', label: 'Sẵn sàng' }, { key: 'ARCHIVED', label: 'Lưu trữ' }];
+const GEN_EXPECTED_MS = 60000;
+
+/** Thanh tiến độ giả: AI không báo tiến độ thật, nên tăng dần theo thời gian và dừng ở 95% đến khi có kết quả. */
+function FakeProgress() {
+  const [ms, setMs] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const t = setInterval(() => setMs(Date.now() - start), 300);
+    return () => clearInterval(t);
+  }, []);
+  const pct = Math.min(95, (ms / GEN_EXPECTED_MS) * 100);
+  return (
+    <div className="progress-box" role="status">
+      <div className="row-between small"><span>Đang tạo nội dung bằng AI… có thể mất đến 60 giây</span><span>{Math.round(ms / 1000)}s</span></div>
+      <div className="meter"><div style={{ width: `${pct}%` }} /></div>
+    </div>
+  );
+}
+
+function Editor({ content, onSaved }) {
+  const toast = useToast();
+  const [form, setForm] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    setForm({ title: content.title || '', description: content.description || '', keywords: content.keywords || [], hashtags: content.hashtags || [] });
+    setErrors({});
+    setFormError('');
+  }, [content]);
+
+  if (!form) return null;
+  const dirty = form.title !== (content.title || '') || form.description !== (content.description || '')
+    || JSON.stringify(form.keywords) !== JSON.stringify(content.keywords || [])
+    || JSON.stringify(form.hashtags) !== JSON.stringify(content.hashtags || []);
+  const status = labelOf(CONTENT_STATUS, content.status);
+  // Định dạng dán thẳng lên sàn: tiêu đề, mô tả, rồi dòng hashtag (từ khóa dùng cho ô tìm kiếm của sàn, chép riêng)
+  const hashtagLine = form.hashtags.map((h) => (h.startsWith('#') ? h : `#${h}`)).join(' ');
+  const listingText = [form.title.trim(), form.description.trim(), hashtagLine].filter(Boolean).join('\n\n');
+
+  const save = async (confirmed = false) => {
+    const local = {};
+    if (!form.title.trim()) local.title = 'Tiêu đề không được để trống';
+    if (!form.description.trim()) local.description = 'Mô tả không được để trống';
+    setErrors(local);
+    if (Object.keys(local).length) return;
+    if (content.status !== 'DRAFT' && !confirmed) { setConfirming(true); return; }
+    setConfirming(false);
+    setBusy('save');
+    setFormError('');
+    try {
+      const saved = await contentApi.update(content.id, { ...form, title: form.title.trim(), description: form.description.trim() });
+      toast('Đã lưu nội dung', 'success');
+      onSaved(saved);
+    } catch (err) {
+      if (err.status === 400 && err.fieldErrors.length) {
+        // fieldErrors của phần tử danh sách có dạng keywords[2]: gom về ô keywords
+        const map = {};
+        err.fieldErrors.forEach((fe) => { const k = fe.field.replace(/\[\d+\].*$/, ''); if (!map[k]) map[k] = fe.message; });
+        setErrors(map);
+      } else setFormError(errorMessage(err));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const move = async (action, msg) => {
+    setBusy(action);
+    setFormError('');
+    try {
+      const saved = await contentApi[action](content.id);
+      toast(msg, 'success');
+      onSaved(saved);
+    } catch (err) {
+      setFormError(errorMessage(err)); // 400 INVALID_STATE: hiện message Backend
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <div className="stack">
+      <div className="card stack">
+        <div className="row-between">
+          <span className="row"><Badge tone={status.tone}>{status.label}</Badge><span className="muted small">Phiên bản #{content.id} · tạo {formatDateTime(content.createdAt)}</span></span>
+          <div className="row wrap">
+            {content.status === 'DRAFT' && <Button variant="secondary" loading={busy === 'ready'} disabled={dirty} title={dirty ? 'Lưu thay đổi trước' : undefined} onClick={() => move('ready', 'Đã đánh dấu sẵn sàng')}>Đánh dấu sẵn sàng</Button>}
+            {content.status !== 'ARCHIVED' && <Button variant="ghost" loading={busy === 'archive'} onClick={() => move('archive', 'Đã lưu trữ')}>Lưu trữ</Button>}
+            {content.status === 'ARCHIVED' && <Button variant="secondary" loading={busy === 'restore'} onClick={() => move('restore', 'Đã khôi phục về nháp')}>Khôi phục</Button>}
+          </div>
+        </div>
+        {formError && <div className="alert alert-red" role="alert">{formError}</div>}
+        <Field id="c-title" label="Tiêu đề" required error={errors.title} counter={`${form.title.length}/255`}>
+          <input id="c-title" maxLength={255} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+        </Field>
+        <Field id="c-desc" label="Mô tả" required error={errors.description} counter={`${form.description.length}/5000`}>
+          <textarea id="c-desc" rows={9} maxLength={5000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        </Field>
+        <Field id="c-kw" label="Từ khóa" error={errors.keywords}>
+          <ChipInput id="c-kw" value={form.keywords} onChange={(v) => setForm({ ...form, keywords: v })} forbidComma />
+        </Field>
+        <Field id="c-tag" label="Hashtag" error={errors.hashtags}>
+          <ChipInput id="c-tag" value={form.hashtags} onChange={(v) => setForm({ ...form, hashtags: v })} forbidComma placeholder="#hashtag rồi Enter" />
+        </Field>
+        <div className="row-between wrap">
+          <Link to={`/products/${content.productId}/compliance?content=${content.id}`} className="btn btn-ghost"><Icon name="shield" size={16} />Kiểm tra tuân thủ</Link>
+          {dirty ? (
+            <Button onClick={() => save()} loading={busy === 'save'}>Lưu thay đổi</Button>
+          ) : (
+            <span className="saved-note"><Icon name="check" size={16} />Đã lưu, chưa có thay đổi</span>
+          )}
+        </div>
+      </div>
+      <section className="card listing" aria-label="Xem trước tin đăng">
+        <div className="row-between">
+          <p className="muted small">Xem trước tin đăng{dirty ? ' · đang có thay đổi chưa lưu' : ''}</p>
+          <CopyButton label="Sao chép" what="tin đăng" text={listingText} />
+        </div>
+        <p className="listing-title">{form.title || 'Tiêu đề'}</p>
+        <p className="pre readable">{form.description}</p>
+        <p className="tags">{hashtagLine}</p>
+      </section>
+      <ConfirmDialog open={confirming} danger={false} title="Lưu sẽ đưa nội dung về Nháp" confirmLabel="Lưu và về Nháp"
+        message={`Nội dung đang ở trạng thái ${status.label}. Sau khi lưu, phiên bản này trở về NHÁP và cần đánh dấu sẵn sàng lại.`}
+        onCancel={() => setConfirming(false)} onConfirm={() => save(true)} />
+    </div>
+  );
+}
+
+export default function ContentTab({ productId, onChanged }) {
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const { data, loading, error, reload, setData } = useAsync(() => contentApi.list(productId), [productId]);
+  const [filter, setFilter] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [genError, setGenError] = useState(null);
+  const [missing, setMissing] = useState(null);
+  const selectedId = Number(params.get('content')) || null;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const list = useMemo(() => (data || []).filter((c) => !filter || c.status === filter), [data, filter]);
+  const selected = (data || []).find((c) => c.id === selectedId) || (data || [])[0] || null;
+  const select = (id) => setParams({ content: String(id) }, { replace: true });
+
+  const generate = async () => {
+    setBusy(true);
+    setGenError(null);
+    setMissing(null);
+    try {
+      const c = await contentApi.generate(productId);
+      if (!mounted.current) return;
+      const { missingInfo, ...content } = c;
+      setMissing(missingInfo || []);
+      setData((old) => [content, ...(old || [])]);
+      select(content.id);
+      toast('Đã tạo phiên bản nội dung mới (Nháp)', 'success');
+      onChanged?.();
+    } catch (e) {
+      if (mounted.current) setGenError(e);
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  };
+
+  const onSaved = (c) => {
+    setData((old) => old.map((x) => (x.id === c.id ? c : x)));
+    onChanged?.();
+  };
+
+  if (loading && !data) return <LoadingState />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+
+  return (
+    <div className="stack">
+      <div className="row-between wrap">
+        <p className="muted">Mỗi lần tạo là một phiên bản mới; phiên bản cũ vẫn được giữ.</p>
+        <Button onClick={generate} loading={busy}><Icon name="sparkle" size={16} />Tạo nội dung bằng AI</Button>
+      </div>
+      {busy && <FakeProgress />}
+      {genError && (
+        <div className="alert alert-amber" role="alert">
+          <span>{genError.status ? `(${genError.status}) ` : ''}{errorMessage(genError)}</span>
+          {isRetryable(genError) && <Button variant="secondary" onClick={generate}>Thử lại</Button>}
+        </div>
+      )}
+      {missing && missing.length > 0 && (
+        <div className="alert alert-blue">
+          <div><strong>AI gợi ý bổ sung thông tin sản phẩm:</strong> {missing.join(', ')}.
+            <span className="muted"> Cập nhật mô tả sản phẩm rồi tạo lại để nội dung sát hơn.</span></div>
+        </div>
+      )}
+
+      {!data.length ? (
+        <EmptyState icon="pen" title="Chưa có nội dung" text="Bấm “Tạo nội dung bằng AI” để có bản nháp đầu tiên." />
+      ) : (
+        <div className="content-layout">
+          <aside className="card version-list" aria-label="Danh sách phiên bản">
+            <div className="seg seg-small" role="group" aria-label="Lọc trạng thái">
+              {FILTERS.map((f) => <button key={f.key} type="button" className={filter === f.key ? 'on' : ''} aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label}</button>)}
+            </div>
+            {!list.length ? <p className="muted small">Không có phiên bản ở trạng thái này.</p> : (
+              <ul>
+                {list.map((c) => {
+                  const s = labelOf(CONTENT_STATUS, c.status);
+                  return (
+                    <li key={c.id}>
+                      <button type="button" className={`version ${selected?.id === c.id ? 'version-on' : ''}`} onClick={() => select(c.id)}>
+                        <span className="row-between"><span className="strong">#{c.id}</span><Badge tone={s.tone}>{s.label}</Badge></span>
+                        <span className="clamp">{c.title}</span>
+                        <span className="muted small">{formatDateTime(c.updatedAt || c.createdAt)}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </aside>
+          <div className="grow">{selected && <Editor content={selected} onSaved={onSaved} />}</div>
+        </div>
+      )}
+      <AiNote />
+    </div>
+  );
+}

@@ -1,0 +1,120 @@
+/* Bảng màu và kích thước dùng chung (theo bản thiết kế đã chốt). */
+:root {
+  --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --bg: #F5F6F8;
+  --surface: #FFFFFF;
+  --text: #111827;
+  --text-2: #4B5563;
+  --border: #E5E7EB;
+  --border-strong: #D1D5DB;
+  --soft: #F9FAFB;
+
+  /* Người bán: cam đất */
+  --seller-side: #111827;
+  --seller-accent: #C2410C;
+  --seller-accent-hover: #9A3412;
+  --seller-focus: #EA580C;
+  --seller-soft: #FFF7ED;
+  --seller-text: #C2410C;
+  --seller-text-hover: #9A3412;
+
+  /* Admin: xanh dương */
+  --admin-side: #0B1220;
+  --admin-accent: #1D4ED8;
+  --admin-accent-hover: #1E40AF;
+  --admin-soft: #EFF6FF;
+  --admin-text: #1D4ED8;
+  --admin-text-hover: #1E40AF;
+
+  --green-bg: #DCFCE7; --green-fg: #166534;
+  --amber-bg: #FEF3C7; --amber-fg: #92400E;
+  --red-bg: #FEE2E2;   --red-fg: #991B1B;
+  --gray-bg: #E5E7EB;  --gray-fg: #374151;
+  --blue-bg: #DBEAFE;  --blue-fg: #1E40AF;
+  --purple-bg: #EDE9FE; --purple-fg: #5B21B6;
+
+  --profit: #047857;
+  --loss: #B91C1C;
+
+  --field-bg: #FFFFFF;
+  --placeholder: #9CA3AF;
+  --invalid: #F87171;
+  --row-line: #F3F4F6;
+  --row-hover: #FCFCFD;
+  --danger-hover: #991B1B;
+  --ok-bar: #059669;
+  --cost-bar: #9CA3AF;
+  --hl-red: #FECACA;
+  --hl-amber: #FDE68A;
+  --tint-red: #FEF2F2;   --tint-red-line: #FECACA;   --tint-red-fg: #991B1B;
+  --tint-amber: #FFFBEB; --tint-amber-line: #FDE68A; --tint-amber-fg: #78350F;
+  --tint-blue: #EFF6FF;  --tint-blue-line: #BFDBFE;  --tint-blue-fg: #1E3A8A;
+  --tint-green: #F0FDF4; --tint-green-line: #BBF7D0;
+  --shadow-hover: 0 4px 14px rgba(17, 24, 39, .08);
+  color-scheme: light;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --control-h: 40px;
+  --shadow: 0 1px 2px rgba(17, 24, 39, .05);
+  --shadow-lg: 0 20px 40px rgba(17, 24, 39, .18);
+}
+
+/* Biến --accent đổi theo khu vực: mọi nút/tab/link dùng chung một biến */
+.theme-seller, .auth { --accent-text: var(--seller-text); --accent-text-hover: var(--seller-text-hover); --accent: var(--seller-accent); --accent-hover: var(--seller-accent-hover); --accent-soft: var(--seller-soft); --focus: var(--seller-focus); --side: var(--seller-side); }
+.theme-admin { --accent-text: var(--admin-text); --accent-text-hover: var(--admin-text-hover); --accent: var(--admin-accent); --accent-hover: var(--admin-accent-hover); --accent-soft: var(--admin-soft); --focus: var(--admin-accent); --side: var(--admin-side); }
+:root { --accent-text: var(--seller-text); --accent-text-hover: var(--seller-text-hover); --accent: var(--seller-accent); --accent-hover: var(--seller-accent-hover); --accent-soft: var(--seller-soft); --focus: var(--seller-focus); }
+
+/* ---------- Chế độ tối ----------
+   Gắn data-theme="dark" lên <html> (utils/theme.js). Chỉ đổi giá trị token; component không cần sửa.
+   Sidebar vốn đã tối nên giữ nguyên; màu nhấn (cam/xanh) giữ nguyên để nhận diện khu vực. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1117;
+  --surface: #161B22;
+  --text: #E6E8EB;
+  --text-2: #9DA5B0;
+  --border: #2A313C;
+  --border-strong: #3A4250;
+  --soft: #1C222B;
+  --field-bg: #0F1319;
+  --placeholder: #6B7280;
+  --row-line: #222833;
+  --row-hover: #1A2029;
+  --seller-soft: #2A1A12;
+  --admin-soft: #15203A;
+  /* chữ màu nhấn trên nền tối cần sáng hơn để đủ tương phản */
+  --seller-text: #FB923C;
+  --seller-text-hover: #FDBA74;
+  --admin-text: #60A5FA;
+  --admin-text-hover: #93C5FD;
+
+  --green-bg: #12351F; --green-fg: #86EFAC;
+  --amber-bg: #3A2A0B; --amber-fg: #FCD34D;
+  --red-bg: #3B1515;   --red-fg: #FCA5A5;
+  --gray-bg: #2B313B;  --gray-fg: #D1D5DB;
+  --blue-bg: #172A4D;  --blue-fg: #93C5FD;
+  --purple-bg: #2A1E4A; --purple-fg: #C4B5FD;
+
+  --profit: #34D399;
+  --loss: #F87171;
+  --danger-hover: #DC2626;
+  --ok-bar: #10B981;
+  --cost-bar: #6B7280;
+  --hl-red: #5B1D1D;
+  --hl-amber: #4A3A0E;
+  --tint-red: #2A1414;   --tint-red-line: #5B2323;   --tint-red-fg: #FCA5A5;
+  --tint-amber: #2A2110; --tint-amber-line: #5A4513; --tint-amber-fg: #FCD34D;
+  --tint-blue: #111C30;  --tint-blue-line: #1E3A6B;  --tint-blue-fg: #93C5FD;
+  --tint-green: #0F2418; --tint-green-line: #1E4D30;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-lg: 0 20px 40px rgba(0, 0, 0, .55);
+  --shadow-hover: 0 4px 14px rgba(0, 0, 0, .45);
+}
+:root[data-theme="dark"] .btn-danger { background: #B91C1C; }
+:root[data-theme="dark"] .cat-thumb { filter: brightness(.82) saturate(.9); }
+:root[data-theme="dark"] .toast { background: #2A313C; }
+:root[data-theme="dark"] .side { border-right: 1px solid var(--border); }
