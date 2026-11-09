@@ -27,6 +27,8 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 13 | Product Research, Nhật ký dùng AI | C.1: bộ tham chiếu 99 sản phẩm (49 CJ + 50 bổ sung, 10 nhóm hàng), khoảng chuẩn hóa C đổi 0,384..0,863 → 0,411..0,863. A.3: AI Service trả 503 (nhà cung cấp mô hình không phản hồi) → Backend trả 503 `AI_SERVICE_UNAVAILABLE`, log cùng mã | Mở rộng bộ tham chiếu ngoài nhóm trang sức; Gemini không phản hồi là lỗi tạm thời, người dùng có thể thử lại |
 | 14 | Product, Supplier, Compliance | #4, #5 thêm `overallScore`, `rank`, `analyzedCount`, `sourceCount`, `latestContentStatus`; #9 thêm `productCount`; `warningDetails[].severity` do Backend gắn cho cảnh báo RULE lúc kiểm tra | Giao diện danh sách và chi tiết cần dữ liệu tóm tắt mà không phải gọi từng API; lịch sử kiểm tra giữ đúng mức độ tại thời điểm đó |
 | 15 | Compliance | `warningDetails[].severity` của cảnh báo LLM = `WARNING` (Backend gắn); cảnh báo LLM được có `matched`/`start`/`end` khi AI Service tìm thấy nguyên văn câu trích, không thấy thì bỏ cảnh báo | Giao diện tô màu được đoạn văn bị cảnh báo; chặn LLM bịa đoạn văn không có thật |
+| 16 | Product, Content | #4, #5 thêm `readyContentId`: id bản nội dung SẴN SÀNG mới nhất theo `updatedAt` (lúc đánh dấu sẵn sàng), trùng thì `id` lớn hơn; `null` khi chưa có bản sẵn sàng. `latestContentStatus` giữ nguyên nghĩa (bản mới tạo nhất). Không thêm API xóa nội dung: bản không dùng thì Lưu trữ (#23) | Tạo bản nháp mới không làm sản phẩm mất bản đã sẵn sàng; giao diện cần biết bản nào đang dùng để đăng. Không xóa để giữ lịch sử kiểm tra tuân thủ của từng phiên bản |
+| 17 | Product Research | Đính chính C.1: AI Service trả **5** phần tử `similarProducts`, chính là 5 sản phẩm tham chiếu dùng tính D và C (trước đây ghi "tối đa 3"). Không đổi cấu trúc | Ghi đúng theo `research_scorer.py` (`RESEARCH_NEIGHBOR_COUNT = 5`); Frontend hiển thị đủ 5 |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -382,7 +384,7 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
 
 - `cost` là `null` cho đến khi gọi apply-cost.
 - #4 trả mảng các đối tượng trên, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần; chưa phân trang.
-- **#4 và #5 (V2.4, dòng 14)** trả thêm 5 trường tóm tắt cho giao diện danh sách và đầu trang chi tiết; #3, #6 và #16 giữ nguyên cấu trúc trên:
+- **#4 và #5 (V2.4, dòng 14 và 16)** trả thêm 6 trường tóm tắt cho giao diện danh sách và đầu trang chi tiết; #3, #6 và #16 giữ nguyên cấu trúc trên:
 
 | TRƯỜNG | Ý NGHĨA |
 |---|---|
@@ -391,8 +393,11 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
 | `analyzedCount` | Số sản phẩm đã phân tích của tài khoản, là mẫu số của "Hạng 1/4"; `null` khi sản phẩm này chưa phân tích. Frontend không phải tải #4 chỉ để đếm |
 | `sourceCount` | Số nguồn hàng đang gắn (#13); `0` khi chưa có |
 | `latestContentStatus` | Trạng thái của nội dung **mới nhất** (`createdAt` giảm dần, trùng thì `id` giảm dần): `DRAFT`, `READY`, `ARCHIVED`; `null` khi chưa có nội dung |
+| `readyContentId` | (V2.4, dòng 16) id bản nội dung SẴN SÀNG mới nhất theo `updatedAt` (lúc đánh dấu sẵn sàng; sửa bản sẵn sàng thì nó về NHÁP), trùng thì `id` lớn hơn; `null` khi chưa có bản sẵn sàng. Độc lập với `latestContentStatus`: tạo bản nháp mới không làm mất bản sẵn sàng |
 
 #4 tính các trường này bằng truy vấn gộp theo tài khoản (không gọi từng sản phẩm).
+
+Không có API xóa nội dung (V2.4, dòng 16): bản không dùng thì Lưu trữ (#23), khôi phục được (#24); lịch sử kiểm tra tuân thủ (#26) của từng phiên bản vì vậy luôn còn.
 - #7 bị chặn: 409, thông báo chỉ nêu loại dữ liệu thực sự tồn tại, ví dụ `"Sản phẩm đã có chi phí và nội dung, không thể xóa"`.
 
 ---
@@ -885,7 +890,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 ```
 
 - `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ; ngoài khoảng → Backend trả 502. AI Service **không trả `rank`**; Backend tính theo mục A.3.
-- `similarProducts[]` (AI Service hiện trả tối đa 3 phần tử; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
+- `similarProducts[]` (V2.4, đính chính dòng 17: AI Service trả 5 phần tử, cũng là 5 sản phẩm tham chiếu dùng tính D và C; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
 - Công thức khởi tạo (V2.3): `overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100`, làm tròn 2 chữ số lẻ. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12.
 - `P` (biên lợi nhuận): `(price − cost) / price` của chính sản phẩm, giới hạn về [0, 1] (lỗ thì 0). `cost = null` hoặc `price ≤ 0` thì `P = 0`. **Không** chuẩn hóa theo bộ tham chiếu.
 - `D` (tín hiệu mức độ phổ biến): trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định 0..15 của bộ tham chiếu, cắt về [0, 1].
