@@ -8,7 +8,7 @@ Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) v
 
 ## Thay đổi V2.3 → V2.4
 
-V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống nhất giữa Khoa và Duy. Không thêm, bớt endpoint.
+V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống nhất giữa Khoa và Duy. Dòng 18–21 thêm 5 endpoint Account (#44–#48).
 
 | # | PHẠM VI | THAY ĐỔI | LÝ DO |
 |--:|---|---|---|
@@ -29,6 +29,10 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 15 | Compliance | `warningDetails[].severity` của cảnh báo LLM = `WARNING` (Backend gắn); cảnh báo LLM được có `matched`/`start`/`end` khi AI Service tìm thấy nguyên văn câu trích, không thấy thì bỏ cảnh báo | Giao diện tô màu được đoạn văn bị cảnh báo; chặn LLM bịa đoạn văn không có thật |
 | 16 | Product, Content | #4, #5 thêm `readyContentId`: id bản nội dung SẴN SÀNG mới nhất theo `updatedAt` (lúc đánh dấu sẵn sàng), trùng thì `id` lớn hơn; `null` khi chưa có bản sẵn sàng. `latestContentStatus` giữ nguyên nghĩa (bản mới tạo nhất). Không thêm API xóa nội dung: bản không dùng thì Lưu trữ (#23) | Tạo bản nháp mới không làm sản phẩm mất bản đã sẵn sàng; giao diện cần biết bản nào đang dùng để đăng. Không xóa để giữ lịch sử kiểm tra tuân thủ của từng phiên bản |
 | 17 | Product Research | Đính chính C.1: AI Service trả **5** phần tử `similarProducts`, chính là 5 sản phẩm tham chiếu dùng tính D và C (trước đây ghi "tối đa 3"). Không đổi cấu trúc | Ghi đúng theo `research_scorer.py` (`RESEARCH_NEIGHBOR_COUNT = 5`); Frontend hiển thị đủ 5 |
+| 18 | Account | Thêm #44 `GET /api/auth/features` (cờ bật/tắt chức năng). #2 giới hạn đăng nhập: sai quá 5 lần trong 15 phút theo email → 429 `TOO_MANY_ATTEMPTS` (mã lỗi mới); đăng nhập đúng thì xóa đếm | Chống dò mật khẩu; Frontend ẩn nút của chức năng đang tắt |
+| 19 | Account | Thêm #45 `POST /api/auth/forgot-password`, #46 `POST /api/auth/reset-password`: token 32 byte ngẫu nhiên, CSDL chỉ lưu SHA-256, hết hạn 15 phút, dùng 1 lần, yêu cầu mới vô hiệu link cũ; #45 luôn trả cùng thông báo; bật bằng `app.features.password-reset` | Người dùng tự lấy lại mật khẩu; không cho dò email đã đăng ký |
+| 20 | Account, Admin | Thêm #48 `DELETE /api/account`: xóa tài khoản bằng ẩn danh hóa (xóa dữ liệu kinh doanh, email → `deleted-<id>@local`, mật khẩu ngẫu nhiên, `status` = `DELETED`), nhập lại mật khẩu để xác nhận. `UserStatus` thêm `DELETED`: token còn hạn → 401; #37 không liệt kê, #38/#39 → 404; #43 `users.total` không tính | Quyền xóa dữ liệu (Nghị định 13/2023); giữ `ai_usage_logs` để thống kê #43 vẫn đúng |
+| 21 | Account | Thêm #47 `POST /api/auth/google`: Backend xác minh ID token Google (chữ ký JWKS, `iss`, `aud` = Client ID, còn hạn, `email_verified` = true); email đã có tài khoản → đăng nhập vào tài khoản đó, chưa có → tạo `USER` với mật khẩu ngẫu nhiên; bật bằng `app.features.google-login` + `app.google.client-id` | Đăng nhập nhanh; chỉ gộp khi Google đã xác minh email để không bị chiếm tài khoản |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -150,6 +154,11 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 41 | Admin | POST | `/api/admin/compliance-rules` | ruleCode, name, ruleType, keywords[], fields[], exceptions[], severity, message, legalReference | 201, ComplianceRule; 409 nếu trùng ruleCode | Admin |
 | 42 | Admin | PUT | `/api/admin/compliance-rules/{id}` | name, ruleType, keywords[], fields[], exceptions[], severity, message, legalReference, active | ComplianceRule | Admin |
 | 43 | Admin | GET | `/api/admin/stats` | — (query: `from`, `to`, tùy chọn) | Thống kê hệ thống | Admin |
+| 44 | Account | GET | `/api/auth/features` | — | passwordReset, googleLogin, googleClientId (V2.4 dòng 18) | Không |
+| 45 | Account | POST | `/api/auth/forgot-password` | email | 200, message (luôn cùng thông báo) (dòng 19) | Không |
+| 46 | Account | POST | `/api/auth/reset-password` | token, newPassword | 200, message; 400 `INVALID_STATE` nếu link sai/hết hạn/đã dùng (dòng 19) | Không |
+| 47 | Account | POST | `/api/auth/google` | idToken | Như #2 (dòng 21) | Không |
+| 48 | Account | DELETE | `/api/account` | password | 204 (dòng 20) | User |
 
 ---
 
@@ -173,6 +182,8 @@ Hệ thống dùng JWT không trạng thái (stateless): đăng nhập trả v�
 | Vai trò | `USER` hoặc `ADMIN`. `/api/auth/register` luôn tạo `USER` |
 | Tài khoản Admin | Không đăng ký qua API; tạo sẵn khi ứng dụng khởi động từ biến môi trường `ADMIN_EMAIL`, `ADMIN_PASSWORD` nếu chưa tồn tại |
 | Tài khoản bị khóa | Đăng nhập đúng mật khẩu → 403 `ACCOUNT_LOCKED`. Token còn hạn → mọi request bị chặn 403 `ACCOUNT_LOCKED` |
+| Giới hạn đăng nhập (V2.4 dòng 18) | Sai email hoặc mật khẩu quá 5 lần trong 15 phút (đếm theo email, kể cả email chưa đăng ký) → 429 `TOO_MANY_ATTEMPTS`, message nêu số phút phải chờ; kiểm tra trước khi so mật khẩu. Đăng nhập đúng hoặc đặt lại mật khẩu thành công thì xóa đếm. Lưu trong bộ nhớ Backend (khởi động lại thì xóa). Cấu hình `app.security.login.max-failures`, `app.security.login.window-minutes` |
+| Tài khoản đã xóa (V2.4 dòng 20) | `status` = `DELETED`: không đăng nhập được (email đã đổi), token còn hạn → 401, không hiện ở #37, #38/#39 → 404, không tính vào #43 `users.total` (`users.newInPeriod` vẫn tính vì là số lượt đăng ký) |
 | Kiểm tra mỗi request | Backend đọc `role` và `status` từ CSDL theo `sub` (userId) của token, không tin giá trị trong token |
 
 #### A.1.1 `POST /api/auth/register`
@@ -218,6 +229,44 @@ Hệ thống dùng JWT không trạng thái (stateless): đăng nhập trả v�
 }
 ```
 
+#### A.1.3 Cờ chức năng — #44 `GET /api/auth/features` (V2.4 dòng 18)
+
+**Response 200**
+```json
+{ "passwordReset": true, "googleLogin": true, "googleClientId": "1234-abc.apps.googleusercontent.com" }
+```
+`googleClientId` là `null` khi `googleLogin` = `false`. `googleLogin` chỉ `true` khi cờ bật **và** đã cấu hình Client ID. Frontend ẩn liên kết "Quên mật khẩu" và nút Google theo cờ.
+
+#### A.1.4 Quên mật khẩu — #45, #46 (V2.4 dòng 19)
+
+`POST /api/auth/forgot-password` — Request `{ "email": "khoa@example.com" }` → **Response 200** (luôn như sau, dù email có tồn tại hay không):
+```json
+{ "message": "Nếu email đã đăng ký, hệ thống đã gửi liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư (kể cả thư rác)." }
+```
+- Email tồn tại và chưa xóa: vô hiệu mọi link cũ chưa dùng, tạo token 32 byte ngẫu nhiên (Base64 URL), lưu SHA-256 của token, gửi thư chứa `{app.frontend-url}/reset-password?token=<token>`. Lỗi gửi thư chỉ ghi log, response vẫn 200.
+- Giới hạn: tối đa 5 yêu cầu/15 phút cho mỗi email → 429 `TOO_MANY_ATTEMPTS`.
+
+`POST /api/auth/reset-password` — Request `{ "token": "…", "newPassword": "MatKhauMoi1" }` → **Response 200** `{ "message": "Đã đặt lại mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới." }`
+- `newPassword` cùng quy tắc mật khẩu ở A.1 (400 `VALIDATION_ERROR`, `fieldErrors[].field` = `newPassword`).
+- Token không tồn tại, đã dùng, quá 15 phút, hoặc tài khoản đã xóa → 400 `INVALID_STATE` "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn".
+- Không tự đăng nhập; tài khoản đang khóa vẫn đổi được mật khẩu nhưng đăng nhập vẫn 403.
+
+Chức năng tắt (`app.features.password-reset=false`) → #45, #46 trả 404 `NOT_FOUND`.
+
+#### A.1.5 Đăng nhập Google — #47 (V2.4 dòng 21)
+
+Request `{ "idToken": "<credential từ Google Identity Services>" }` → **Response 200** như #2.
+- Backend xác minh: chữ ký theo JWKS `https://www.googleapis.com/oauth2/v3/certs`; `iss` ∈ {`accounts.google.com`, `https://accounts.google.com`}; `aud` chứa `app.google.client-id`; còn hạn; `email_verified` = `true`. Sai bất kỳ điều kiện → 401 `UNAUTHORIZED`.
+- Email (chuẩn hóa chữ thường) đã có tài khoản → đăng nhập vào tài khoản đó; đang khóa → 403 `ACCOUNT_LOCKED`. Chưa có → tạo `USER`, `ACTIVE`, mật khẩu là chuỗi ngẫu nhiên không ai biết (muốn đăng nhập bằng mật khẩu thì dùng #45).
+- Không lưu thông tin nào khác từ Google (tên, ảnh). Chức năng tắt hoặc thiếu Client ID → 404.
+
+#### A.1.6 Xóa tài khoản — #48 (V2.4 dòng 20)
+
+`DELETE /api/account` — Request `{ "password": "MatKhau123" }` → **Response 204**.
+- Chỉ `USER` (Admin gọi → 403 theo phân quyền). Sai mật khẩu → 400 `VALIDATION_ERROR` "Mật khẩu không đúng" (không dùng 401 để Frontend không đăng xuất); sai quá 5 lần/15 phút → 429.
+- Trong một giao dịch: xóa lịch sử kiểm tra tuân thủ, nội dung, chi phí, doanh thu, kết quả phân tích, liên kết nguồn, sản phẩm, nhà cung cấp, token đặt lại mật khẩu của tài khoản; sau đó ẩn danh hóa dòng `users`: `email` = `deleted-<id>@local`, `password_hash` = BCrypt của chuỗi ngẫu nhiên, `status` = `DELETED`. Giữ `ai_usage_logs`.
+- Email gốc được giải phóng: đăng ký lại bằng email đó tạo tài khoản mới, không có dữ liệu cũ.
+
 ---
 
 ### A.2 Định dạng lỗi chung
@@ -240,13 +289,14 @@ Mọi lỗi của 36 Public API trả về cùng một cấu trúc. `fieldErrors
 | HTTP | ERROR | KHI NÀO |
 |--:|---|---|
 | 400 | `VALIDATION_ERROR` | Thiếu trường bắt buộc, sai định dạng, giá trị ngoài khoảng cho phép |
-| 400 | `INVALID_STATE` | Chuyển trạng thái Content không hợp lệ |
+| 400 | `INVALID_STATE` | Chuyển trạng thái Content không hợp lệ; link đặt lại mật khẩu sai/hết hạn/đã dùng (#46) |
 | 401 | `UNAUTHORIZED` | Thiếu, sai hoặc hết hạn token; đăng nhập sai email hoặc mật khẩu |
 | 403 | `FORBIDDEN` | Gọi API không đúng vai trò (User gọi `/api/admin/**`, Admin gọi API kinh doanh) |
 | 403 | `ACCOUNT_LOCKED` | Tài khoản đang bị khóa |
 | 405 | `METHOD_NOT_ALLOWED` | Gọi sai phương thức HTTP cho endpoint |
 | 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác** |
 | 409 | `CONFLICT` | Trùng email, trùng tên nhà cung cấp, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan |
+| 429 | `TOO_MANY_ATTEMPTS` | (V2.4 dòng 18) Thử quá số lần cho phép: đăng nhập sai, yêu cầu quên mật khẩu, nhập sai mật khẩu khi xóa tài khoản |
 | 502 | `AI_SERVICE_ERROR` | AI Service trả dữ liệu sai hợp đồng hoặc báo lỗi |
 | 503 | `AI_SERVICE_UNAVAILABLE` | Không kết nối được AI Service hoặc quá thời gian chờ |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; không trả stack trace ra ngoài |
@@ -1029,7 +1079,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 
 | NHÓM API | API (STT V2.1) | USE CASE |
 |---|---|---|
-| Account | #1–#2 | UC01–UC02 |
+| Account | #1–#2, #44–#48 (V2.4) | UC01–UC02; #44–#48 là chức năng bổ sung (quên mật khẩu, đăng nhập Google, xóa tài khoản) chưa có Use Case riêng, cần bổ sung vào mục D của báo cáo |
 | Product | #3–#7 | UC03–UC06 |
 | Supplier / Product Source | #8–#15 | UC07–UC10 |
 | Chọn giá vốn | #16 | UC30 |
