@@ -28,7 +28,7 @@ function ScoreRing({ value, label, hint }) {
   );
 }
 
-export default function ResearchTab({ productId, onChanged }) {
+export default function ResearchTab({ product, productId, onChanged }) {
   const toast = useToast();
   const { data, loading, error, reload, setData } = useAsync(() => researchApi.get(productId), [productId]);
   const [busy, setBusy] = useState(false);
@@ -76,7 +76,8 @@ export default function ResearchTab({ productId, onChanged }) {
     );
   }
 
-  const similar = (data.similarProducts || []).slice(0, 3);
+  // Hiện đủ danh sách AI trả (hiện là 5 sản phẩm, cũng chính là 5 láng giềng dùng tính điểm cạnh tranh C)
+  const similar = data.similarProducts || [];
   const avgSim = similar.length ? similar.reduce((s, x) => s + Number(x.similarityScore), 0) / similar.length : null;
 
   return (
@@ -90,14 +91,14 @@ export default function ResearchTab({ productId, onChanged }) {
         <ScoreRing value={data.overallScore} label="Điểm tổng" hint="Dùng để xếp hạng các sản phẩm của bạn" />
         <ScoreRing value={data.competitivenessScore} label="Điểm cạnh tranh" hint="Càng cao càng ít sản phẩm tương tự trong bộ tham chiếu" />
         <div className="card ring-card">
-          <div className="rank-big">{data.rank ?? '—'}</div>
+          <div className="rank-big">{data.rank ?? '—'}{product?.analyzedCount ? <span className="rank-of">/{product.analyzedCount}</span> : null}</div>
           <div><strong>Thứ hạng</strong><p className="muted small">Trong các sản phẩm đã phân tích của bạn; bằng điểm thì cùng hạng</p></div>
         </div>
       </div>
       <section className="card">
         <div className="card-head">
           <h2>Sản phẩm tương tự trong bộ tham chiếu</h2>
-          {avgSim != null && <span className="muted small">Độ tương đồng trung bình {formatPercent(avgSim * 100)}</span>}
+          {avgSim != null && <span className="muted small">Độ tương đồng trung bình của {similar.length} sản phẩm: {formatPercent(avgSim * 100)}</span>}
         </div>
         {!similar.length ? <p className="muted">Không tìm thấy sản phẩm tương tự.</p> : (
           <ul className="sim-list">
@@ -110,6 +111,14 @@ export default function ResearchTab({ productId, onChanged }) {
             ))}
           </ul>
         )}
+      </section>
+      <section className="card data-note" aria-labelledby="data-src">
+        <h2 id="data-src" className="card-title">Nguồn dữ liệu và giới hạn đánh giá</h2>
+        <ul className="bullets small">
+          <li>Sản phẩm của bạn được so với <strong>bộ tham chiếu 99 sản phẩm</strong>: 49 sản phẩm thật lấy từ CJ Dropshipping (nhóm trang sức và đồng hồ) và 50 sản phẩm tổng hợp do nhóm tự xây dựng cho 10 nhóm hàng khác.</li>
+          <li>Với 50 sản phẩm tổng hợp, mức độ phổ biến là số do nhóm tự đặt, không phải số liệu thị trường. Vì vậy điểm của sản phẩm ngoài nhóm trang sức chỉ mang tính minh họa.</li>
+          <li>Điểm tổng kết hợp biên lợi nhuận, mức độ phổ biến và mức độ cạnh tranh của 5 sản phẩm tham chiếu giống nhất. Đây là gợi ý để so sánh các sản phẩm của bạn với nhau, không phải dự báo doanh số.</li>
+        </ul>
       </section>
       <AiNote />
     </div>

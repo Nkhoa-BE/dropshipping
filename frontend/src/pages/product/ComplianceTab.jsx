@@ -114,7 +114,7 @@ export default function ComplianceTab({ productId }) {
         </label>
         <Button onClick={run} loading={busy} disabled={!contentId}><Icon name="shield" size={16} />Kiểm tra tuân thủ</Button>
       </div>
-      {busy && <div className="progress-note"><Spinner small />Đang kiểm tra bằng quy tắc và AI…</div>}
+      {busy && <div className="progress-note"><Spinner small />Đang rà soát nội dung theo các quy tắc đang bật…</div>}
       {runError && (
         <div className="alert alert-amber" role="alert">
           <span>{runError.status ? `(${runError.status}) ` : ''}{errorMessage(runError)}</span>
@@ -126,7 +126,7 @@ export default function ComplianceTab({ productId }) {
         <div className="compliance-layout">
           <div className="stack grow">
             {!check ? (
-              <EmptyState icon="shield" title="Nội dung này chưa được kiểm tra" text="Bấm “Kiểm tra tuân thủ” để rà soát theo quy tắc và AI." />
+              <EmptyState icon="shield" title="Nội dung này chưa được kiểm tra" text="Bấm “Kiểm tra tuân thủ” để rà soát theo các quy tắc đang bật." />
             ) : (
               <>
                 <div className={`card verdict verdict-${st.tone}`}>

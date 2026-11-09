@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dashboardApi } from '../api/dashboard';
+import { productApi } from '../api/products';
 import { useAsync } from '../hooks/useAsync';
 import RangePicker, { presetRange } from '../components/RangePicker';
 import StatCard from '../components/StatCard';
@@ -10,6 +11,43 @@ import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { formatDate, formatInt, formatPercent, formatVnd } from '../utils/format';
 import { ALERT_TYPE, labelOf } from '../utils/labels';
+
+/**
+ * Hàng chỉ số AI: chỉ đếm từ 5 trường tóm tắt của #4 (overallScore, latestContentStatus), không suy đoán thêm.
+ * Không phụ thuộc khoảng ngày vì #4 trả trạng thái hiện tại của từng sản phẩm.
+ */
+function AiSummary() {
+  const { data, loading, error, reload } = useAsync(() => productApi.list(), []);
+  if (loading && !data) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} title="Không tải được chỉ số AI" />;
+  const total = data.length;
+  const analyzed = data.filter((p) => p.overallScore != null).length;
+  const ready = data.filter((p) => p.latestContentStatus === 'READY').length;
+  const noContent = data.filter((p) => !p.latestContentStatus).length;
+  const items = [
+    { label: 'Sản phẩm', value: total, to: '/products' },
+    { label: 'Đã phân tích AI', value: analyzed, to: '/tools/research' },
+    { label: 'Chưa phân tích', value: total - analyzed, to: '/tools/research', warn: total - analyzed > 0 },
+    { label: 'Nội dung mới nhất Sẵn sàng', value: ready, to: '/tools/content' },
+    { label: 'Chưa có nội dung', value: noContent, to: '/tools/content', warn: noContent > 0 },
+  ];
+  return (
+    <section className="stack-sm" aria-labelledby="ai-sum">
+      <div className="row-between">
+        <h2 id="ai-sum">Trợ lý AI</h2>
+        <span className="muted small">Tính trên toàn bộ sản phẩm hiện có, không theo khoảng ngày</span>
+      </div>
+      <div className="grid-5">
+        {items.map((it) => (
+          <Link key={it.label} to={it.to} className="card stat stat-link">
+            <span className="stat-label">{it.label}</span>
+            <span className={`stat-value ${it.warn ? 'text-amber' : ''}`}>{it.value}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const profitTone = (v) => (v == null ? undefined : Number(v) < 0 ? 'red' : Number(v) > 0 ? 'green' : undefined);
 
@@ -56,6 +94,9 @@ export default function DashboardPage() {
         <RangePicker onChange={onRange} />
       </header>
 
+      <AiSummary />
+
+      <h2 className="section-title">Hiệu quả kinh doanh</h2>
       {overview.loading && !o ? <LoadingState /> : overview.error ? <ErrorState error={overview.error} onRetry={overview.reload} /> : (
         <section className="grid-4" aria-label="Chỉ số chính">
           <StatCard label="Doanh thu" value={formatVnd(o.totalRevenue)} />

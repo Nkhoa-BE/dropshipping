@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { contentApi } from '../../api/contents';
 import { errorMessage, isRetryable } from '../../api/client';
 import { useAsync } from '../../hooks/useAsync';
@@ -19,21 +19,25 @@ import { formatDateTime } from '../../utils/format';
 import { CONTENT_STATUS, labelOf } from '../../utils/labels';
 
 const FILTERS = [{ key: '', label: 'Tất cả' }, { key: 'DRAFT', label: 'Nháp' }, { key: 'READY', label: 'Sẵn sàng' }, { key: 'ARCHIVED', label: 'Lưu trữ' }];
-const GEN_EXPECTED_MS = 60000;
 
-/** Thanh tiến độ giả: AI không báo tiến độ thật, nên tăng dần theo thời gian và dừng ở 95% đến khi có kết quả. */
-function FakeProgress() {
-  const [ms, setMs] = useState(0);
+/**
+ * Trạng thái chờ khi tạo nội dung. AI Service không báo tiến độ thật nên KHÔNG hiện phần trăm:
+ * thanh chạy liên tục (chỉ để báo đang xử lý) + số giây đã chờ.
+ */
+function GeneratingStatus() {
+  const [sec, setSec] = useState(0);
   useEffect(() => {
     const start = Date.now();
-    const t = setInterval(() => setMs(Date.now() - start), 300);
+    const t = setInterval(() => setSec(Math.floor((Date.now() - start) / 1000)), 1000);
     return () => clearInterval(t);
   }, []);
-  const pct = Math.min(95, (ms / GEN_EXPECTED_MS) * 100);
   return (
-    <div className="progress-box" role="status">
-      <div className="row-between small"><span>Đang tạo nội dung bằng AI… có thể mất đến 60 giây</span><span>{Math.round(ms / 1000)}s</span></div>
-      <div className="meter"><div style={{ width: `${pct}%` }} /></div>
+    <div className="progress-box" role="status" aria-live="polite">
+      <div className="row-between small">
+        <span>Đang tạo nội dung bằng AI… thường 10–30 giây, tối đa khoảng 60 giây</span>
+        <span aria-label={`Đã chờ ${sec} giây`}>{sec}s</span>
+      </div>
+      <div className="indeterminate" aria-hidden="true"><div /></div>
     </div>
   );
 }
@@ -45,6 +49,8 @@ function Editor({ content, onSaved }) {
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [confirmCheck, setConfirmCheck] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     setForm({ title: content.title || '', description: content.description || '', keywords: content.keywords || [], hashtags: content.hashtags || [] });
@@ -61,20 +67,23 @@ function Editor({ content, onSaved }) {
   const hashtagLine = form.hashtags.map((h) => (h.startsWith('#') ? h : `#${h}`)).join(' ');
   const listingText = [form.title.trim(), form.description.trim(), hashtagLine].filter(Boolean).join('\n\n');
 
-  const save = async (confirmed = false) => {
+  const validate = () => {
     const local = {};
     if (!form.title.trim()) local.title = 'Tiêu đề không được để trống';
     if (!form.description.trim()) local.description = 'Mô tả không được để trống';
     setErrors(local);
-    if (Object.keys(local).length) return;
-    if (content.status !== 'DRAFT' && !confirmed) { setConfirming(true); return; }
-    setConfirming(false);
+    return !Object.keys(local).length;
+  };
+
+  /** Gửi PUT #21. Trả true khi lưu thành công; lỗi thì hiện ngay trên form và trả false. */
+  const persist = async () => {
     setBusy('save');
     setFormError('');
     try {
       const saved = await contentApi.update(content.id, { ...form, title: form.title.trim(), description: form.description.trim() });
       toast('Đã lưu nội dung', 'success');
       onSaved(saved);
+      return true;
     } catch (err) {
       if (err.status === 400 && err.fieldErrors.length) {
         // fieldErrors của phần tử danh sách có dạng keywords[2]: gom về ô keywords
@@ -82,9 +91,29 @@ function Editor({ content, onSaved }) {
         err.fieldErrors.forEach((fe) => { const k = fe.field.replace(/\[\d+\].*$/, ''); if (!map[k]) map[k] = fe.message; });
         setErrors(map);
       } else setFormError(errorMessage(err));
+      return false;
     } finally {
       setBusy('');
     }
+  };
+
+  const save = async (confirmed = false) => {
+    if (!validate()) return;
+    if (content.status !== 'DRAFT' && !confirmed) { setConfirming(true); return; }
+    setConfirming(false);
+    await persist();
+  };
+
+  const complianceUrl = `/products/${content.productId}/compliance?content=${content.id}`;
+  // Kiểm tra tuân thủ chạy trên bản ĐÃ LƯU: đang có thay đổi thì phải lưu thành công trước rồi mới chuyển tab
+  const goCheck = () => {
+    if (!dirty) { navigate(complianceUrl); return; }
+    if (validate()) setConfirmCheck(true);
+  };
+  const saveThenCheck = async () => {
+    const ok = await persist();
+    setConfirmCheck(false);
+    if (ok) navigate(complianceUrl); // lỗi: ở lại trang sửa, thông báo lỗi đã hiện trên form
   };
 
   const move = async (action, msg) => {
@@ -112,6 +141,7 @@ function Editor({ content, onSaved }) {
             {content.status === 'ARCHIVED' && <Button variant="secondary" loading={busy === 'restore'} onClick={() => move('restore', 'Đã khôi phục về nháp')}>Khôi phục</Button>}
           </div>
         </div>
+        <p className="muted small">“Sẵn sàng” là xác nhận của người bán, không phải kết luận tuân thủ pháp luật.</p>
         {formError && <div className="alert alert-red" role="alert">{formError}</div>}
         <Field id="c-title" label="Tiêu đề" required error={errors.title} counter={`${form.title.length}/255`}>
           <input id="c-title" maxLength={255} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -126,7 +156,7 @@ function Editor({ content, onSaved }) {
           <ChipInput id="c-tag" value={form.hashtags} onChange={(v) => setForm({ ...form, hashtags: v })} forbidComma placeholder="#hashtag rồi Enter" />
         </Field>
         <div className="row-between wrap">
-          <Link to={`/products/${content.productId}/compliance?content=${content.id}`} className="btn btn-ghost"><Icon name="shield" size={16} />Kiểm tra tuân thủ</Link>
+          <Button variant="ghost" onClick={goCheck} disabled={busy === 'save'}><Icon name="shield" size={16} />Kiểm tra tuân thủ</Button>
           {dirty ? (
             <Button onClick={() => save()} loading={busy === 'save'}>Lưu thay đổi</Button>
           ) : (
@@ -146,6 +176,9 @@ function Editor({ content, onSaved }) {
       <ConfirmDialog open={confirming} danger={false} title="Lưu sẽ đưa nội dung về Nháp" confirmLabel="Lưu và về Nháp"
         message={`Nội dung đang ở trạng thái ${status.label}. Sau khi lưu, phiên bản này trở về NHÁP và cần đánh dấu sẵn sàng lại.`}
         onCancel={() => setConfirming(false)} onConfirm={() => save(true)} />
+      <ConfirmDialog open={confirmCheck} danger={false} title="Lưu trước rồi kiểm tra?" confirmLabel="Lưu và kiểm tra"
+        message={`Kiểm tra tuân thủ chạy trên bản đã lưu. Thay đổi hiện tại sẽ được lưu trước${content.status !== 'DRAFT' ? `, và phiên bản đang ${status.label} sẽ trở về NHÁP` : ''}. Nếu lưu không thành công, bạn sẽ ở lại trang này để sửa.`}
+        onCancel={() => setConfirmCheck(false)} onConfirm={saveThenCheck} />
     </div>
   );
 }
@@ -203,7 +236,7 @@ export default function ContentTab({ productId, onChanged }) {
         <p className="muted">Mỗi lần tạo là một phiên bản mới; phiên bản cũ vẫn được giữ.</p>
         <Button onClick={generate} loading={busy}><Icon name="sparkle" size={16} />Tạo nội dung bằng AI</Button>
       </div>
-      {busy && <FakeProgress />}
+      {busy && <GeneratingStatus />}
       {genError && (
         <div className="alert alert-amber" role="alert">
           <span>{genError.status ? `(${genError.status}) ` : ''}{errorMessage(genError)}</span>

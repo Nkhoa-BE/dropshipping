@@ -173,3 +173,9 @@
 .copy-block > :first-child { flex: 1; min-width: 0; margin: 0; }
 .copy-block .btn { flex: none; opacity: .75; }
 .copy-block:hover .btn, .copy-block .btn:focus-visible { opacity: 1; }
+
+/* ---------- Chờ không xác định (không có % thật) ---------- */
+.indeterminate { position: relative; height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+.indeterminate > div { position: absolute; inset: 0; width: 35%; background: var(--accent); border-radius: 999px; animation: indeterminate 1.4s ease-in-out infinite; }
+@keyframes indeterminate { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+@media (prefers-reduced-motion: reduce) { .indeterminate > div { animation: none; width: 100%; opacity: .5; } }

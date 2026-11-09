@@ -180,3 +180,14 @@
 .table td.mono { white-space: nowrap; }
 .auth-theme { position: absolute; top: 16px; right: 16px; border: 1px solid var(--border); }
 .theme-toggle { border: 1px solid var(--border); }
+
+/* Tổng quan: hàng chỉ số AI */
+.grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.stat-link { color: var(--text); }
+.stat-link:hover { text-decoration: none; color: var(--text); border-color: var(--accent); }
+.text-amber { color: var(--amber-fg); }
+.section-title { margin-top: 4px; }
+/* Phân tích: thứ hạng x/y và ghi chú nguồn dữ liệu */
+.rank-of { font-size: 16px; font-weight: 600; opacity: .7; }
+.bullets { list-style: disc; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 80ch; color: var(--text-2); }
+.data-note { display: flex; flex-direction: column; gap: 10px; }
