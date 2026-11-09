@@ -10,6 +10,7 @@ import com.dropshipassistant.backend.repository.ContentRepository;
 import com.dropshipassistant.backend.repository.IdCount;
 import com.dropshipassistant.backend.repository.ProductAnalysisRepository;
 import com.dropshipassistant.backend.repository.ProductContentStatus;
+import com.dropshipassistant.backend.repository.ProductReadyContent;
 import com.dropshipassistant.backend.repository.ProductRepository;
 import com.dropshipassistant.backend.repository.ProductSupplierRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * API #4 (danh sách) và #5 (chi tiết) kèm 5 trường tóm tắt (Contract A.4, V2.4 dòng 14).
+ * API #4 (danh sách) và #5 (chi tiết) kèm các trường tóm tắt (Contract A.4, V2.4 dòng 14 và 16).
  * Tách khỏi ProductService (CRUD) vì chỉ đọc và phụ thuộc 4 repository của các module khác.
  */
 @Service
@@ -35,8 +36,8 @@ public class ProductSummaryService {
     private final ContentRepository contentRepository;
 
     /**
-     * #4: đúng 4 truy vấn cho cả danh sách, bất kể bao nhiêu sản phẩm (sản phẩm, kết quả phân tích,
-     * số nguồn, trạng thái nội dung mới nhất), không gọi từng sản phẩm (tránh N+1).
+     * #4: đúng 5 truy vấn cho cả danh sách, bất kể bao nhiêu sản phẩm (sản phẩm, kết quả phân tích,
+     * số nguồn, trạng thái nội dung mới nhất, bản sẵn sàng mới nhất), không gọi từng sản phẩm (tránh N+1).
      */
     @Transactional(readOnly = true)
     public List<ProductSummaryResponse> findAll(Long userId) {
@@ -55,12 +56,16 @@ public class ProductSummaryService {
         for (ProductContentStatus row : contentRepository.findLatestStatusByUser(userId)) {
             latestStatus.put(row.getProductId(), row.getStatus());
         }
+        Map<Long, Long> readyIds = new HashMap<>();
+        for (ProductReadyContent row : contentRepository.findLatestByUserAndStatus(userId, ContentStatus.READY)) {
+            readyIds.put(row.getProductId(), row.getContentId());
+        }
 
         return products.stream().map(p -> {
             boolean analyzed = scores.containsKey(p.getId());
             return ProductSummaryResponse.from(p, scores.get(p.getId()), ranks.get(p.getId()),
                     analyzed ? analyzedCount : null,
-                    sourceCounts.getOrDefault(p.getId(), 0L), latestStatus.get(p.getId()));
+                    sourceCounts.getOrDefault(p.getId(), 0L), latestStatus.get(p.getId()), readyIds.get(p.getId()));
         }).toList();
     }
 
@@ -81,9 +86,12 @@ public class ProductSummaryService {
         }
         ContentStatus status = contentRepository.findFirstByProductIdOrderByCreatedAtDescIdDesc(productId)
                 .map(Content::getStatus).orElse(null);
+        Long readyContentId = contentRepository
+                .findFirstByProductIdAndStatusOrderByUpdatedAtDescIdDesc(productId, ContentStatus.READY)
+                .map(Content::getId).orElse(null);
 
         return ProductSummaryResponse.from(product, score, rank, analyzedCount,
-                productSupplierRepository.countByProductId(productId), status);
+                productSupplierRepository.countByProductId(productId), status, readyContentId);
     }
 
     /**

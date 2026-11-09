@@ -10,6 +10,7 @@ import com.dropshipassistant.backend.repository.ContentRepository;
 import com.dropshipassistant.backend.repository.IdCount;
 import com.dropshipassistant.backend.repository.ProductAnalysisRepository;
 import com.dropshipassistant.backend.repository.ProductContentStatus;
+import com.dropshipassistant.backend.repository.ProductReadyContent;
 import com.dropshipassistant.backend.repository.ProductRepository;
 import com.dropshipassistant.backend.repository.ProductSupplierRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +33,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Kiểm tra #4, #5 (Contract A.4, dòng 14): rank cùng hạng khi bằng điểm, null khi chưa phân tích,
- * analyzedCount, sourceCount mặc định 0, trạng thái nội dung mới nhất, 404 khi không thuộc người dùng.
+ * analyzedCount, sourceCount mặc định 0, trạng thái nội dung mới nhất, readyContentId (dòng 16), 404 khi không thuộc người dùng.
  */
 class ProductSummaryServiceTest {
 
@@ -47,6 +48,8 @@ class ProductSummaryServiceTest {
     record Count(Long getId, Long getTotal) implements IdCount { }
 
     record Status(Long getProductId, ContentStatus getStatus) implements ProductContentStatus { }
+
+    record Ready(Long getProductId, Long getContentId) implements ProductReadyContent { }
 
     @BeforeEach
     void setUp() {
@@ -75,6 +78,7 @@ class ProductSummaryServiceTest {
                 analysis(p2, "90.00"), analysis(p1, "78.40"), analysis(p3, "78.4"), analysis(p4, "60.00")));
         when(psRepository.countPerProduct(USER_ID)).thenReturn(List.of(new Count(1L, 2L)));
         when(contentRepository.findLatestStatusByUser(USER_ID)).thenReturn(List.of(new Status(1L, ContentStatus.READY)));
+        when(contentRepository.findLatestByUserAndStatus(USER_ID, ContentStatus.READY)).thenReturn(List.of(new Ready(1L, 26L)));
 
         Map<Long, ProductSummaryResponse> byId = new HashMap<>();
         service.findAll(USER_ID).forEach(r -> byId.put(r.id(), r));
@@ -86,6 +90,7 @@ class ProductSummaryServiceTest {
         assertThat(byId.get(1L).analyzedCount()).isEqualTo(4);
         assertThat(byId.get(1L).sourceCount()).isEqualTo(2);
         assertThat(byId.get(1L).latestContentStatus()).isEqualTo(ContentStatus.READY);
+        assertThat(byId.get(1L).readyContentId()).isEqualTo(26L);
 
         ProductSummaryResponse unanalyzed = byId.get(5L);
         assertThat(unanalyzed.overallScore()).isNull();
@@ -93,6 +98,22 @@ class ProductSummaryServiceTest {
         assertThat(unanalyzed.analyzedCount()).isNull();
         assertThat(unanalyzed.sourceCount()).isZero();
         assertThat(unanalyzed.latestContentStatus()).isNull();
+        assertThat(unanalyzed.readyContentId()).isNull();
+    }
+
+    /** Tình huống Khoa báo: #26 SẴN SÀNG rồi tạo #27 NHÁP → mới nhất là NHÁP nhưng vẫn còn bản sẵn sàng #26. */
+    @Test
+    void findAll_newDraftAfterReady_keepsReadyContentId() {
+        when(productRepository.findByUserIdOrderByCreatedAtDescIdDesc(USER_ID)).thenReturn(List.of(product(1)));
+        when(analysisRepository.findByProductUserIdOrderByOverallScoreDesc(USER_ID)).thenReturn(List.of());
+        when(psRepository.countPerProduct(USER_ID)).thenReturn(List.of());
+        when(contentRepository.findLatestStatusByUser(USER_ID)).thenReturn(List.of(new Status(1L, ContentStatus.DRAFT)));
+        when(contentRepository.findLatestByUserAndStatus(USER_ID, ContentStatus.READY)).thenReturn(List.of(new Ready(1L, 26L)));
+
+        ProductSummaryResponse r = service.findAll(USER_ID).get(0);
+
+        assertThat(r.latestContentStatus()).isEqualTo(ContentStatus.DRAFT);
+        assertThat(r.readyContentId()).isEqualTo(26L);
     }
 
     @Test
@@ -101,6 +122,7 @@ class ProductSummaryServiceTest {
         when(analysisRepository.findByProductUserIdOrderByOverallScoreDesc(USER_ID)).thenReturn(List.of());
         when(psRepository.countPerProduct(USER_ID)).thenReturn(List.of());
         when(contentRepository.findLatestStatusByUser(USER_ID)).thenReturn(List.of());
+        when(contentRepository.findLatestByUserAndStatus(USER_ID, ContentStatus.READY)).thenReturn(List.of());
 
         assertThat(service.findAll(USER_ID)).extracting(ProductSummaryResponse::id).containsExactly(9L, 3L);
     }
@@ -115,6 +137,8 @@ class ProductSummaryServiceTest {
         when(psRepository.countByProductId(1L)).thenReturn(3L);
         when(contentRepository.findFirstByProductIdOrderByCreatedAtDescIdDesc(1L))
                 .thenReturn(Optional.of(Content.builder().status(ContentStatus.DRAFT).build()));
+        when(contentRepository.findFirstByProductIdAndStatusOrderByUpdatedAtDescIdDesc(1L, ContentStatus.READY))
+                .thenReturn(Optional.of(Content.builder().id(26L).status(ContentStatus.READY).build()));
 
         ProductSummaryResponse r = service.findById(USER_ID, 1L);
 
@@ -122,6 +146,7 @@ class ProductSummaryServiceTest {
         assertThat(r.analyzedCount()).isEqualTo(4);
         assertThat(r.sourceCount()).isEqualTo(3);
         assertThat(r.latestContentStatus()).isEqualTo(ContentStatus.DRAFT);
+        assertThat(r.readyContentId()).isEqualTo(26L);
     }
 
     @Test
@@ -129,6 +154,8 @@ class ProductSummaryServiceTest {
         when(productRepository.findByIdAndUserId(1L, USER_ID)).thenReturn(Optional.of(product(1)));
         when(analysisRepository.findByProductId(1L)).thenReturn(Optional.empty());
         when(contentRepository.findFirstByProductIdOrderByCreatedAtDescIdDesc(1L)).thenReturn(Optional.empty());
+        when(contentRepository.findFirstByProductIdAndStatusOrderByUpdatedAtDescIdDesc(1L, ContentStatus.READY))
+                .thenReturn(Optional.empty());
 
         ProductSummaryResponse r = service.findById(USER_ID, 1L);
 
@@ -136,6 +163,7 @@ class ProductSummaryServiceTest {
         assertThat(r.rank()).isNull();
         assertThat(r.analyzedCount()).isNull();
         assertThat(r.latestContentStatus()).isNull();
+        assertThat(r.readyContentId()).isNull();
         verify(analysisRepository, never()).countByProductUserId(anyLong());
     }
 
