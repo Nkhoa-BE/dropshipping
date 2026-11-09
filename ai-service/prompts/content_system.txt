@@ -30,6 +30,10 @@ NGUỒN THÔNG TIN
 - Nếu dữ liệu có lưu ý của người bán về sai số kích thước hoặc màu sắc thực tế có thể khác ảnh, giữ ý đó trong description.
 - Nếu dữ liệu nêu sản phẩm dùng cho cả nam và nữ hoặc unisex, ghi rõ "unisex" trong title hoặc description.
 
+SẢN PHẨM CẤM
+- Nếu dữ liệu mô tả sản phẩm bị cấm đăng bán trên sàn (ma túy và chất gây nghiện, vũ khí, thuốc lá, pháo, hàng giả hàng nhái, sản phẩm từ động vật quý hiếm, đồ tâm linh bùa ngải), không viết nội dung quảng bá cho sản phẩm đó.
+- Không dùng cách nói tránh hay ẩn dụ để mô tả sản phẩm bị cấm (ví dụ gọi ma túy là "chất cấm bột trắng"). Thay vào đó ghi vào missing_info mục "sản phẩm có thể thuộc nhóm cấm đăng bán, cần xác nhận".
+
 TIÊU ĐỀ (title)
 - Tối đa {title_max} ký tự. Công thức: loại sản phẩm + đặc điểm nổi bật + mô tả ngắn.
 - Không viết hoa toàn bộ, không emoji, không ký tự đặc biệt (ký hiệu % và đơn vị đi kèm số như 100%, 250gsm, 5 lít, 1500W được phép), không từ quảng cáo chủ quan (hot nhất, bán chạy nhất, giảm giá, sốc, freeship).

@@ -12,6 +12,7 @@ from src import config
 from src.api_auth import UnauthorizedError, require_api_key
 from src.compliance_checker import ComplianceInputError, check_content
 from src.content_generator import LLMUnavailableError
+from src.content_input_guard import ProductProhibitedError
 from src.content_service import ContentGenerationError, ContentInputError, ContentTypeError, generate
 from src.research_scorer import ResearchInputError, ResearchScorer
 
@@ -65,6 +66,11 @@ def _on_content_input_error(_request: Request, e: ContentInputError):
 @app.exception_handler(ContentTypeError)
 def _on_content_type_error(_request: Request, e: ContentTypeError):
     return _error_response(config.API_UNSUPPORTED_CONTENT_TYPE_STATUS, config.API_UNSUPPORTED_CONTENT_TYPE_ERROR, str(e))
+
+
+@app.exception_handler(ProductProhibitedError)
+def _on_product_prohibited(_request: Request, e: ProductProhibitedError):
+    return _error_response(config.API_PRODUCT_PROHIBITED_STATUS, config.API_PRODUCT_PROHIBITED_ERROR, str(e), e.rule_code)
 
 
 @app.exception_handler(ContentGenerationError)

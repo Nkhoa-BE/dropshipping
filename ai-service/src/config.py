@@ -133,6 +133,12 @@ CONTENT_HASHTAGS_RANGE = (3, 5)
 CONTENT_PROMPT_PATH = BASE_DIR / "prompts" / "content_system.txt"
 CONTENT_INPUT_FIELDS = [NAME_FIELD, CATEGORY_NAME_FIELD, CLEAN_DESCRIPTION_KEY]
 CONTENT_TEMPERATURE = 0.4
+# Chặn sản phẩm thuộc nhóm cấm TRƯỚC khi gọi Gemini (content_input_guard.py): chỉ luật ERROR có mã bắt đầu bằng một tiền tố này
+CONTENT_GUARD_RULE_PREFIXES = ("BANNED-", "COUNTERFEIT-")
+# Trường của sản phẩm -> trường Compliance dùng để so khớp (category là một phần tử của keywords)
+CONTENT_GUARD_FIELD_MAP = {NAME_FIELD: "title", CLEAN_DESCRIPTION_KEY: "description", CATEGORY_NAME_FIELD: "keywords"}
+# Tên trường trong request của API, để message lỗi nói đúng tên Backend đã gửi
+CONTENT_GUARD_FIELD_LABELS = {NAME_FIELD: "name", CATEGORY_NAME_FIELD: "category", CLEAN_DESCRIPTION_KEY: "description"}
 CONTENT_BANNED_PHRASES = [
     "hot nhất", "bán chạy nhất", "giảm giá", "freeship", "miễn phí vận chuyển",
     "nguyên chất", "cao cấp", "chính hãng", "dành cho nữ", "dành cho nam",
@@ -236,6 +242,8 @@ API_CONTENT_FAILED_STATUS = 502                    # Gemini trả nội dung nh�
 API_CONTENT_FAILED_ERROR = "CONTENT_GENERATION_FAILED"
 API_LLM_UNAVAILABLE_STATUS = 503                   # không gọi được Gemini (hết hạn mức, mạng, quá thời gian chờ)
 API_LLM_UNAVAILABLE_ERROR = "LLM_UNAVAILABLE"
+API_PRODUCT_PROHIBITED_STATUS = 422                  # sản phẩm thuộc nhóm cấm đăng bán: không sinh nội dung (chờ Contract ghi nhận mã riêng)
+API_PRODUCT_PROHIBITED_ERROR = "PRODUCT_PROHIBITED"
 
 # --- Bộ kiểm tra nhanh trước demo (demo_smoke_test.py) ---
 SMOKE_CASES_PATH = BASE_DIR / "data" / "demo" / "smoke_cases.json"

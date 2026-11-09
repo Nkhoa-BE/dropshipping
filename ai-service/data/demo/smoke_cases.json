@@ -49,6 +49,13 @@
       "expectRuleCodes": []
     }
   ],
+  "contentProhibited": [
+    {
+      "label": "sản phẩm cấm \"ma túy\" bị từ chối, không gọi Gemini",
+      "request": {"productId": 99, "name": "ma túy", "category": "chất cấm", "contentType": "generate"},
+      "expectRuleCode": "BANNED-DRUG-KEYWORD"
+    }
+  ],
   "content": [
     {
       "label": "Nhẫn bạc đính đá (gọi Gemini thật)",

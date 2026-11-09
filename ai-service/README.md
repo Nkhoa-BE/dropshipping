@@ -70,6 +70,7 @@ Lỗi luôn có dạng `{ "error": "...", "message": "...", "ruleCode": ... }`:
 | 401 | `UNAUTHORIZED` | Thiếu hoặc sai khóa |
 | 422 | `INVALID_INPUT` | Request hoặc quy tắc không hợp lệ (`ruleCode` chỉ quy tắc lỗi) |
 | 400 | `UNSUPPORTED_CONTENT_TYPE` | `contentType` khác `generate` |
+| 422 | `PRODUCT_PROHIBITED` | `/content/generate` từ chối sản phẩm thuộc nhóm cấm đăng bán: tên, danh mục hoặc mô tả chứa từ khóa nguyên văn của luật ERROR nhóm `BANNED-*` hoặc `COUNTERFEIT-*` (`ruleCode` là luật trúng). Không gọi Gemini. Mã này chưa có trong Contract, cần Backend ghi nhận |
 | 502 | `CONTENT_GENERATION_FAILED` | Gemini trả nội dung nhưng sau 3 lần thử vẫn không đạt kiểm tra |
 | 503 | `LLM_UNAVAILABLE` | Không gọi được Gemini (hết hạn mức, quá tải, thiếu khóa, quá thời gian) |
 
@@ -115,6 +116,7 @@ Lỗi luôn có dạng `{ "error": "...", "message": "...", "ruleCode": ... }`:
 - **Gemini gói miễn phí** giới hạn 15 yêu cầu/phút và thỉnh thoảng quá tải. Dịch vụ thử lại một lần với lỗi tạm thời (500/503/504/quá thời gian), trong ngân sách 50 giây cho mỗi request; hỏng kéo dài thì trả 503.
 - **Chất lượng chưa được đánh giá bằng nhãn người** (dự kiến làm ở giai đoạn đánh giá): Research chỉ đúng loại khoảng 20/30 trên câu hỏi trang sức; Content và Compliance chưa đo tỷ lệ sai.
 - **Compliance** chưa có nhóm quảng cáo so sánh và chưa có phần LLM. Luật Admin thêm sau qua Backend không có trong file seed nên Content không biết khi tự kiểm.
+- **Chặn sản phẩm cấm chỉ bắt từ khóa nguyên văn** và chỉ ở `/content/generate`. Tên như "bột trắng" hay "chất cấm" vẫn qua; `/research/score` vẫn chấm điểm sản phẩm cấm. Từ cấm dùng cho phụ kiện hợp lệ (ví dụ "gạt tàn thuốc lá") bị chặn oan, vì chưa có ngoại lệ cho cụm đó. Nhóm luật bị chặn đặt ở `CONTENT_GUARD_RULE_PREFIXES` trong `src/config.py`.
 - `similarProducts` chưa có trường `source` để phân biệt sản phẩm CJ với dữ liệu bổ sung.
 
 ## 10. Xử lý sự cố
