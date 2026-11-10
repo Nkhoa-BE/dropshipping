@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { useAsync } from '../hooks/useAsync';
-import CategoryThumb from '../components/CategoryThumb';
+import ProductVisual from '../components/ProductVisual';
 import AdoptDialog from '../components/AdoptDialog';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
@@ -30,21 +30,24 @@ export default function CatalogDetailPage() {
   return (
     <div className="page">
       <nav className="crumbs" aria-label="Đường dẫn"><Link to="/catalog">Kho sản phẩm</Link><span>/</span><span>{c.name}</span></nav>
-      <header className="card product-head">
-        <div className="ph-main row">
-          <CategoryThumb category={c.category} name={c.name} size={56} />
-          <div><h1>{c.name}</h1><p className="muted">{c.category} · Mã CJ {c.referenceId}</p></div>
+      <header className="card cd-head">
+        <div className="cd-media"><ProductVisual imageUrl={c.imageUrl} category={c.category} name={c.name} seed={c.id} /></div>
+        <div className="cd-info">
+          <p className="muted small">{c.category} · Mã CJ {c.referenceId}</p>
+          <h1 className="cd-name">{c.name}</h1>
+          <div className="cd-price">
+            <span><span className="muted small">Giá nhập (nguồn CJ)</span><strong>{formatVnd(c.sourceCost)}</strong></span>
+            <span><span className="muted small">Giá bán lẻ CJ gợi ý</span><strong className="cd-sub">{formatVnd(c.suggestedPrice)}</strong></span>
+          </div>
+          <dl className="cd-stats">
+            <div><dt>Điểm AI tổng</dt><dd>{formatScore(c.overallScore)}</dd></div>
+            <div><dt>Điểm cạnh tranh</dt><dd>{formatScore(c.competitivenessScore)}</dd></div>
+            <div><dt>Hạng trong kho</dt><dd>#{c.catalogRank}</dd></div>
+            <div><dt>Chênh lệch theo giá gợi ý</dt><dd className={gap > 0 ? 'text-green' : 'text-red'}>{formatVnd(gap)}</dd></div>
+            <div><dt>Cửa hàng đang bán</dt><dd>{formatInt(c.listedNum)}</dd></div>
+          </dl>
+          <div className="cd-actions"><AdoptAction item={c} onAdopt={setAdopting} /></div>
         </div>
-        <div className="ph-actions"><AdoptAction item={c} onAdopt={setAdopting} /></div>
-        <dl className="ph-stats">
-          <div><dt>Điểm AI tổng</dt><dd>{formatScore(c.overallScore)}</dd></div>
-          <div><dt>Điểm cạnh tranh</dt><dd>{formatScore(c.competitivenessScore)}</dd></div>
-          <div><dt>Hạng trong kho</dt><dd>#{c.catalogRank}</dd></div>
-          <div><dt>Giá gợi ý CJ</dt><dd>{formatVnd(c.suggestedPrice)}</dd></div>
-          <div><dt>Giá nguồn</dt><dd>{formatVnd(c.sourceCost)}</dd></div>
-          <div><dt>Chênh lệch (theo giá gợi ý)</dt><dd className={gap > 0 ? 'text-green' : 'text-red'}>{formatVnd(gap)}</dd></div>
-          <div><dt>Cửa hàng đang bán</dt><dd>{formatInt(c.listedNum)}</dd></div>
-        </dl>
       </header>
 
       <section className="card" aria-labelledby="desc">

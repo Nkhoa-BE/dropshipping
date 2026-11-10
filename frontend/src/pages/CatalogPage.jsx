@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { catalogApi, CATALOG_CATEGORIES } from '../api/catalog';
 import { useAsync } from '../hooks/useAsync';
 import Button from '../components/Button';
-import CategoryThumb from '../components/CategoryThumb';
-import AdoptDialog from '../components/AdoptDialog';
+import ProductVisual from '../components/ProductVisual';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
@@ -35,25 +33,26 @@ export function AdoptAction({ item, onAdopt, size }) {
   return <Button className={size} onClick={() => onAdopt(item)}>Chọn bán</Button>;
 }
 
-function CatalogCard({ item, size, onAdopt }) {
+/**
+ * Thẻ sản phẩm kiểu sàn bán sỉ: ảnh vuông, tên 2 dòng, số cửa hàng đang bán, giá. Cả thẻ là một liên kết
+ * tới trang chi tiết; nút "Chọn bán" chỉ đặt ở trang chi tiết để người dùng xem đủ thông tin trước khi chọn.
+ * Giá lớn là giá nhập (giá nguồn CJ) như cách sàn sỉ trình bày; giá gợi ý bán để dòng nhỏ.
+ */
+export function CatalogCard({ item }) {
   return (
-    <article className="card product-card catalog-card">
-      <div className="pc-top">
-        <span className="row"><CategoryThumb category={item.category} name={item.name} />
-          <span className="small muted">{item.category}</span></span>
-        <span className="rank-pill" title={`Hạng ${item.catalogRank} trong ${size} sản phẩm kho`}>#{item.catalogRank}</span>
+    <Link to={`/catalog/${item.id}`} className="cat-card">
+      <div className="cat-media">
+        <ProductVisual imageUrl={item.imageUrl} category={item.category} name={item.name} seed={item.id} />
+        <span className="cat-rank" title="Hạng điểm AI trong kho">#{item.catalogRank}</span>
+        <span className="cat-score" title="Điểm AI tổng (0–100)">{formatScore(item.overallScore)} điểm</span>
+        {item.adoptedProductId && <span className="cat-adopted">Đã chọn</span>}
       </div>
-      <h2 className="pc-name clamp-2"><Link to={`/catalog/${item.id}`} className="stretched">{item.name}</Link></h2>
-      <div className="pc-price">
-        <strong>{formatVnd(item.suggestedPrice)}</strong>
-        <span className="muted small">Giá nguồn: {formatVnd(item.sourceCost)} · {formatInt(item.listedNum)} cửa hàng đang bán</span>
+      <div className="cat-body">
+        <p className="cat-name clamp-2" title={item.name}>{item.name}</p>
+        <p className="cat-meta clamp-1">{item.category} · {formatInt(item.listedNum)} cửa hàng bán</p>
+        <p className="cat-price"><strong>{formatVnd(item.sourceCost)}</strong><span className="cat-meta">gợi ý bán {formatVnd(item.suggestedPrice)}</span></p>
       </div>
-      <span className="scorebar">
-        <span className="scorebar-top"><strong>{formatScore(item.overallScore)}</strong><span className="muted small">Hạng {item.catalogRank}/{size}</span></span>
-        <span className="meter" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, Number(item.overallScore)))}%` }} /></span>
-      </span>
-      <div className="catalog-actions"><AdoptAction item={item} onAdopt={onAdopt} /></div>
-    </article>
+    </Link>
   );
 }
 
@@ -67,7 +66,6 @@ export default function CatalogPage() {
   const q = params.get('q') || '';
   const category = params.get('category') || '';
   const sort = params.get('sort') || 'score';
-  const [adopting, setAdopting] = useState(null);
 
   const list = useAsync(() => catalogApi.list({ category, q, sort }), [category, q, sort]);
   const top = useAsync(() => catalogApi.list({ sort: 'score' }), []);
@@ -77,7 +75,6 @@ export default function CatalogPage() {
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
   };
-  const reloadAll = () => { list.reload(); top.reload(); };
 
   const data = list.data;
   const size = data?.catalogSize ?? top.data?.catalogSize ?? 0;
@@ -96,21 +93,13 @@ export default function CatalogPage() {
       {!filtered && top5.length > 0 && (
         <section aria-labelledby="top5">
           <h2 id="top5" className="section-title">Top 5 điểm AI cao nhất</h2>
-          <ol className="top5">
-            {top5.map((i) => (
-              <li key={i.id} className="card top5-item">
-                <span className="top5-rank">#{i.catalogRank}</span>
-                <span className="grow">
-                  <Link to={`/catalog/${i.id}`} className="strong clamp-2 top5-name">{i.name}</Link>
-                  <span className="muted small">{i.category} · {formatScore(i.overallScore)} điểm · {formatVnd(i.suggestedPrice)}</span>
-                </span>
-                <AdoptAction item={i} onAdopt={setAdopting} size="btn-sm" />
-              </li>
-            ))}
-          </ol>
+          <div className="cat-grid cat-grid-5">
+            {top5.map((i) => <CatalogCard key={i.id} item={i} />)}
+          </div>
         </section>
       )}
 
+      <h2 className="section-title">{filtered ? 'Kết quả' : 'Tất cả sản phẩm'}</h2>
       <div className="toolbar">
         <label className="inline-select">Danh mục
           <select value={category} onChange={(e) => setParam('category', e.target.value)}>
@@ -138,13 +127,12 @@ export default function CatalogPage() {
         ) : !data.items.length ? (
           <EmptyState icon="search" title="Không có sản phẩm phù hợp" text="Tên sản phẩm trong kho là tiếng Anh gốc từ CJ, thử từ khóa tiếng Anh như “ring”, “necklace”." />
         ) : (
-          <div className="grid-cards">
-            {data.items.map((i) => <CatalogCard key={i.id} item={i} size={size} onAdopt={setAdopting} />)}
+          <div className="cat-grid">
+            {data.items.map((i) => <CatalogCard key={i.id} item={i} />)}
           </div>
         )}
 
       <RateNote data={data || top.data} />
-      <AdoptDialog item={adopting} onClose={() => setAdopting(null)} onAlreadyAdopted={reloadAll} />
     </div>
   );
 }

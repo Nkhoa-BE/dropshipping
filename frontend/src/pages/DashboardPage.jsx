@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { dashboardApi } from '../api/dashboard';
 import { productApi } from '../api/products';
 import { catalogApi } from '../api/catalog';
+import ProductVisual from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import RangePicker, { presetRange } from '../components/RangePicker';
 import StatCard from '../components/StatCard';
@@ -76,7 +77,7 @@ function CatalogSuggest() {
         {picks.map((i) => (
           <li key={i.id}>
             <Link to={`/catalog/${i.id}`} className="todo-row">
-              <span className="todo-icon"><Icon name="store" size={16} /></span>
+              <span className="pv-mini"><ProductVisual imageUrl={i.imageUrl} category={i.category} name={i.name} seed={i.id} label={false} /></span>
               <span className="grow suggest-text"><span className="strong clamp-1">{i.name}</span>
                 <span className="muted small">Hạng #{i.catalogRank} · {formatScore(i.overallScore)} điểm</span></span>
               <span aria-hidden="true">→</span>
