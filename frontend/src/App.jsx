@@ -12,6 +12,13 @@ import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminRulesPage from './pages/admin/AdminRulesPage';
 import AdminStatsPage from './pages/admin/AdminStatsPage';
 import NotFoundPage from './pages/NotFoundPage';
+import PrivacyPage from './pages/legal/PrivacyPage';
+import TermsPage from './pages/legal/TermsPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import AccountPage from './pages/AccountPage';
+import CatalogPage from './pages/CatalogPage';
+import CatalogDetailPage from './pages/CatalogDetailPage';
 
 /**
  * Chặn route theo vai trò. Chưa đăng nhập → /login (nhớ trang định vào);
@@ -41,14 +48,23 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
+      {/* Trang pháp lý: ai cũng xem được, kể cả chưa đăng nhập */}
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
+      {/* Mở từ email: không chặn khi đang đăng nhập (có thể đặt lại cho tài khoản khác) */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={<RequireRole role="USER"><Layout /></RequireRole>}>
+        <Route path="/catalog" element={<CatalogPage />} />
+        <Route path="/catalog/:id" element={<CatalogDetailPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/products/:id" element={<Navigate to="research" replace />} />
         <Route path="/products/:id/:tab" element={<ProductDetailPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/tools/:tool" element={<ToolsPage />} />
+        <Route path="/account" element={<AccountPage />} />
       </Route>
 
       <Route element={<RequireRole role="ADMIN"><Layout admin /></RequireRole>}>

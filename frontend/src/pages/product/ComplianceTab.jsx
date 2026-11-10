@@ -62,11 +62,14 @@ function ContentPreview({ content, warnings }) {
   );
 }
 
-export default function ComplianceTab({ productId }) {
+export default function ComplianceTab({ product, productId }) {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const contents = useAsync(() => contentApi.list(productId), [productId]);
-  const contentId = Number(params.get('content')) || contents.data?.[0]?.id || null;
+  const readyId = product?.readyContentId ?? null;
+  const contentId = Number(params.get('content'))
+    || (readyId && contents.data?.some((c) => c.id === readyId) ? readyId : null)
+    || contents.data?.[0]?.id || null;
   const history = useAsync(() => (contentId ? complianceApi.history(contentId) : Promise.resolve([])), [contentId]);
   const [checkId, setCheckId] = useState(null);
   const [busy, setBusy] = useState(false);

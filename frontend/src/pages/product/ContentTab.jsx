@@ -18,7 +18,13 @@ import EmptyState from '../../components/EmptyState';
 import { formatDateTime } from '../../utils/format';
 import { CONTENT_STATUS, labelOf } from '../../utils/labels';
 
-const FILTERS = [{ key: '', label: 'Tất cả' }, { key: 'DRAFT', label: 'Nháp' }, { key: 'READY', label: 'Sẵn sàng' }, { key: 'ARCHIVED', label: 'Lưu trữ' }];
+// Không có API xóa (Contract V2.4 dòng 16): bản không dùng thì Lưu trữ; mặc định chỉ hiện bản "Đang dùng" (Nháp + Sẵn sàng)
+const FILTERS = [
+  { key: 'active', label: 'Đang dùng', test: (c) => c.status !== 'ARCHIVED' },
+  { key: 'DRAFT', label: 'Nháp', test: (c) => c.status === 'DRAFT' },
+  { key: 'READY', label: 'Sẵn sàng', test: (c) => c.status === 'READY' },
+  { key: 'ARCHIVED', label: 'Lưu trữ', test: (c) => c.status === 'ARCHIVED' },
+];
 
 /**
  * Trạng thái chờ khi tạo nội dung. AI Service không báo tiến độ thật nên KHÔNG hiện phần trăm:
@@ -137,7 +143,7 @@ function Editor({ content, onSaved }) {
           <span className="row"><Badge tone={status.tone}>{status.label}</Badge><span className="muted small">Phiên bản #{content.id} · tạo {formatDateTime(content.createdAt)}</span></span>
           <div className="row wrap">
             {content.status === 'DRAFT' && <Button variant="secondary" loading={busy === 'ready'} disabled={dirty} title={dirty ? 'Lưu thay đổi trước' : undefined} onClick={() => move('ready', 'Đã đánh dấu sẵn sàng')}>Đánh dấu sẵn sàng</Button>}
-            {content.status !== 'ARCHIVED' && <Button variant="ghost" loading={busy === 'archive'} onClick={() => move('archive', 'Đã lưu trữ')}>Lưu trữ</Button>}
+            {content.status !== 'ARCHIVED' && <Button variant="ghost" loading={busy === 'archive'} onClick={() => move('archive', 'Đã ẩn bản này (lưu trữ). Xem lại ở mục Lưu trữ.')} title="Không xóa để giữ lịch sử kiểm tra tuân thủ; khôi phục được">Ẩn bản này (lưu trữ)</Button>}
             {content.status === 'ARCHIVED' && <Button variant="secondary" loading={busy === 'restore'} onClick={() => move('restore', 'Đã khôi phục về nháp')}>Khôi phục</Button>}
           </div>
         </div>
@@ -183,11 +189,11 @@ function Editor({ content, onSaved }) {
   );
 }
 
-export default function ContentTab({ productId, onChanged }) {
+export default function ContentTab({ product, productId, onChanged }) {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const { data, loading, error, reload, setData } = useAsync(() => contentApi.list(productId), [productId]);
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState('active');
   const [busy, setBusy] = useState(false);
   const [genError, setGenError] = useState(null);
   const [missing, setMissing] = useState(null);
@@ -198,8 +204,12 @@ export default function ContentTab({ productId, onChanged }) {
     return () => { mounted.current = false; };
   }, []);
 
-  const list = useMemo(() => (data || []).filter((c) => !filter || c.status === filter), [data, filter]);
-  const selected = (data || []).find((c) => c.id === selectedId) || (data || [])[0] || null;
+  const list = useMemo(() => (data || []).filter((FILTERS.find((f) => f.key === filter) || FILTERS[0]).test), [data, filter]);
+  const readyId = product?.readyContentId ?? null;
+  // Mở mặc định: bản đang chọn trên URL → bản sẵn sàng đang dùng (#4/#5 readyContentId) → bản đang dùng mới nhất
+  const selected = (data || []).find((c) => c.id === selectedId)
+    || (data || []).find((c) => c.id === readyId)
+    || (data || []).find((c) => c.status !== 'ARCHIVED') || (data || [])[0] || null;
   const select = (id) => setParams({ content: String(id) }, { replace: true });
 
   const generate = async () => {
@@ -237,7 +247,14 @@ export default function ContentTab({ productId, onChanged }) {
         <Button onClick={generate} loading={busy}><Icon name="sparkle" size={16} />Tạo nội dung bằng AI</Button>
       </div>
       {busy && <GeneratingStatus />}
-      {genError && (
+      {genError && genError.error === 'PRODUCT_PROHIBITED' ? (
+        // V2.5 dòng 10: AI từ chối vì sản phẩm thuộc nhóm cấm. Chỉ hiện message của Backend (không hiện ruleCode
+        // riêng, không mã HTTP), không có "Thử lại" vì gọi lại vẫn bị từ chối nếu chưa sửa sản phẩm.
+        <div className="alert alert-red" role="alert">
+          <div><strong>Không tạo được nội dung cho sản phẩm này.</strong> {genError.message}
+            <span className="muted"> Hãy kiểm tra lại tên, danh mục, mô tả của sản phẩm.</span></div>
+        </div>
+      ) : genError && (
         <div className="alert alert-amber" role="alert">
           <span>{genError.status ? `(${genError.status}) ` : ''}{errorMessage(genError)}</span>
           {isRetryable(genError) && <Button variant="secondary" onClick={generate}>Thử lại</Button>}
@@ -258,7 +275,7 @@ export default function ContentTab({ productId, onChanged }) {
             <div className="seg seg-small" role="group" aria-label="Lọc trạng thái">
               {FILTERS.map((f) => <button key={f.key} type="button" className={filter === f.key ? 'on' : ''} aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label}</button>)}
             </div>
-            {!list.length ? <p className="muted small">Không có phiên bản ở trạng thái này.</p> : (
+            {!list.length ? <p className="muted small">{filter === 'active' ? 'Không còn bản đang dùng. Các bản đã ẩn nằm ở mục Lưu trữ.' : 'Không có phiên bản ở trạng thái này.'}</p> : (
               <ul>
                 {list.map((c) => {
                   const s = labelOf(CONTENT_STATUS, c.status);
@@ -266,6 +283,7 @@ export default function ContentTab({ productId, onChanged }) {
                     <li key={c.id}>
                       <button type="button" className={`version ${selected?.id === c.id ? 'version-on' : ''}`} onClick={() => select(c.id)}>
                         <span className="row-between"><span className="strong">#{c.id}</span><Badge tone={s.tone}>{s.label}</Badge></span>
+                        {c.id === readyId && <span className="small text-green strong">Bản dùng để đăng</span>}
                         <span className="clamp">{c.title}</span>
                         <span className="muted small">{formatDateTime(c.updatedAt || c.createdAt)}</span>
                       </button>

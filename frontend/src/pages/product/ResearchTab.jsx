@@ -117,7 +117,8 @@ export default function ResearchTab({ product, productId, onChanged }) {
         <ul className="bullets small">
           <li>Sản phẩm của bạn được so với <strong>bộ tham chiếu 99 sản phẩm</strong>: 49 sản phẩm thật lấy từ CJ Dropshipping (nhóm trang sức và đồng hồ) và 50 sản phẩm tổng hợp do nhóm tự xây dựng cho 10 nhóm hàng khác.</li>
           <li>Với 50 sản phẩm tổng hợp, mức độ phổ biến là số do nhóm tự đặt, không phải số liệu thị trường. Vì vậy điểm của sản phẩm ngoài nhóm trang sức chỉ mang tính minh họa.</li>
-          <li>Điểm tổng kết hợp biên lợi nhuận, mức độ phổ biến và mức độ cạnh tranh của 5 sản phẩm tham chiếu giống nhất. Đây là gợi ý để so sánh các sản phẩm của bạn với nhau, không phải dự báo doanh số.</li>
+          <li>Điểm tổng = (0,10 × P + 0,45 × D + 0,45 × (1 − C)) × 100, trong đó P là biên lợi nhuận (giá bán so với giá vốn), D là mức độ phổ biến và C là độ tương đồng trung bình của 5 sản phẩm tham chiếu giống nhất; cả ba đã quy về thang 0–1. Điểm cạnh tranh ở trên chính là (1 − C) × 100.</li>
+          <li>Trọng số là giá trị khởi tạo, chưa được kiểm chứng thực nghiệm. Điểm dùng để so sánh các sản phẩm của bạn với nhau, không phải dự báo doanh số.</li>
         </ul>
       </section>
       <AiNote />

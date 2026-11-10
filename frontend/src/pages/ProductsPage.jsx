@@ -9,6 +9,9 @@ import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Icon from '../components/Icon';
 import CategoryThumb from '../components/CategoryThumb';
+import CjBadge from '../components/CjBadge';
+import ProgressSteps, { productSteps } from '../components/ProgressSteps';
+import ScoreBar from '../components/ScoreBar';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
@@ -23,10 +26,15 @@ export function ScoreCell({ p }) {
   return <span><strong>{formatScore(p.overallScore)}</strong><span className="muted small"> · Hạng {p.rank}/{p.analyzedCount}</span></span>;
 }
 
-export function ContentCell({ status }) {
-  if (!status) return <span className="muted">Chưa có</span>;
+/**
+ * Nhãn nội dung của sản phẩm (V2.4 dòng 16): có bản sẵn sàng thì ưu tiên báo "Sẵn sàng",
+ * kể cả khi bản mới nhất là nháp; không thì hiện trạng thái bản mới nhất.
+ */
+export function ContentCell({ status, readyId, prefix = false }) {
+  if (readyId) return <Badge tone="green">{prefix ? 'Nội dung: SẴN SÀNG' : 'SẴN SÀNG'}</Badge>;
+  if (!status) return <span className="muted small">{prefix ? 'Nội dung: chưa có' : 'Chưa có'}</span>;
   const s = labelOf(CONTENT_STATUS, status);
-  return <Badge tone={s.tone}>{s.label}</Badge>;
+  return <Badge tone={s.tone}>{prefix ? `Nội dung: ${s.label}` : s.label}</Badge>;
 }
 
 /** Lọc phía Frontend theo ?q= (từ thanh tìm kiếm) — Contract không có API tìm kiếm. */
@@ -36,25 +44,48 @@ export function matchQuery(p, q) {
   return [p.name, p.category, p.description].some((v) => v && v.toLowerCase().includes(s));
 }
 
+// Bộ lọc trạng thái: chỉ dùng 5 trường tóm tắt của #4. Khối "Việc cần làm" ở Tổng quan dẫn tới đây bằng ?filter=
+export const STATUS_FILTERS = [
+  { key: '', label: 'Tất cả', test: () => true },
+  { key: 'unanalyzed', label: 'Chưa phân tích', test: (p) => p.overallScore == null },
+  { key: 'nocontent', label: 'Chưa có nội dung', test: (p) => !p.latestContentStatus },
+  { key: 'notready', label: 'Có nội dung, chưa sẵn sàng', test: (p) => !!p.latestContentStatus && !p.readyContentId },
+  { key: 'ready', label: 'Có bản sẵn sàng', test: (p) => !!p.readyContentId },
+  { key: 'nosource', label: 'Chưa có nguồn hàng', test: (p) => !p.sourceCount },
+];
+
+const SORTS = {
+  newest: { label: 'Mới nhất', fn: (a, b) => String(b.createdAt).localeCompare(String(a.createdAt)) || b.id - a.id },
+  score: { label: 'Điểm AI', fn: (a, b) => (b.overallScore ?? -1) - (a.overallScore ?? -1) },
+  price: { label: 'Giá bán', fn: (a, b) => Number(b.price) - Number(a.price) },
+  name: { label: 'Tên A–Z', fn: (a, b) => a.name.localeCompare(b.name, 'vi') },
+};
+
 export default function ProductsPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
+  const filter = params.get('filter') || '';
   const creating = params.get('new') === '1';
   const [view, setView] = useState(readView);
   const [category, setCategory] = useState('');
+  const [sort, setSort] = useState('newest');
   const { data, loading, error, reload } = useAsync(() => productApi.list(), []);
 
+  const statusTest = (STATUS_FILTERS.find((f) => f.key === filter) || STATUS_FILTERS[0]).test;
   const categories = useMemo(() => [...new Set((data || []).map((p) => p.category).filter(Boolean))].sort(), [data]);
-  const items = useMemo(() => (data || []).filter((p) => matchQuery(p, q) && (!category || p.category === category)), [data, q, category]);
+  const items = useMemo(
+    () => (data || []).filter((p) => matchQuery(p, q) && (!category || p.category === category) && statusTest(p)).sort(SORTS[sort].fn),
+    [data, q, category, sort, statusTest],
+  );
 
-  const changeView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* bỏ qua */ } };
-  const setNew = (open) => {
+  const setParam = (key, value) => {
     const next = new URLSearchParams(params);
-    if (open) next.set('new', '1'); else next.delete('new');
+    if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
   };
+  const changeView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* bỏ qua */ } };
 
   const create = async (body) => {
     const p = await productApi.create(body);
@@ -67,21 +98,30 @@ export default function ProductsPage() {
       <header className="page-head">
         <div>
           <h1>Sản phẩm</h1>
-          <p className="muted">{data ? `${data.length} sản phẩm` : 'Danh sách sản phẩm của bạn'}</p>
+          <p className="muted">{data ? `${items.length === data.length ? data.length : `${items.length}/${data.length}`} sản phẩm` : 'Danh sách sản phẩm của bạn'}</p>
         </div>
-        <Button onClick={() => setNew(true)}><Icon name="plus" size={16} />Thêm sản phẩm</Button>
       </header>
 
       <div className="toolbar">
+        <label className="inline-select">Trạng thái
+          <select value={filter} onChange={(e) => setParam('filter', e.target.value)}>
+            {STATUS_FILTERS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+          </select>
+        </label>
         <label className="inline-select">Danh mục
           <select value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">Tất cả</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
+        <label className="inline-select">Sắp xếp
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+          </select>
+        </label>
         {q && (
           <span className="filter-chip">Tìm: “{q}”
-            <button type="button" aria-label="Bỏ lọc tìm kiếm" onClick={() => setParams({}, { replace: true })}>×</button>
+            <button type="button" aria-label="Bỏ lọc tìm kiếm" onClick={() => setParam('q', '')}>×</button>
           </span>
         )}
         <div className="seg seg-icons" role="group" aria-label="Kiểu hiển thị">
@@ -92,25 +132,28 @@ export default function ProductsPage() {
 
       {loading && !data ? <LoadingState /> : error ? <ErrorState error={error} onRetry={reload} /> :
         !data.length ? (
-          <EmptyState title="Chưa có sản phẩm" text="Thêm sản phẩm đầu tiên để bắt đầu phân tích, tạo nội dung và theo dõi lợi nhuận."
-            action={<Button onClick={() => setNew(true)}>Thêm sản phẩm</Button>} />
+          <EmptyState title="Chưa có sản phẩm" text="Chọn một sản phẩm đã được AI chấm điểm trong kho, hoặc tự thêm sản phẩm của bạn."
+            action={<div className="row"><Link className="btn btn-primary" to="/catalog">Chọn từ kho</Link>
+              <Button variant="secondary" onClick={() => setParam('new', '1')}>Tự thêm sản phẩm</Button></div>} />
         ) : !items.length ? (
-          <EmptyState icon="search" title="Không có sản phẩm phù hợp" text="Thử từ khóa hoặc danh mục khác." />
+          <EmptyState icon="search" title="Không có sản phẩm phù hợp" text="Thử bộ lọc hoặc từ khóa khác." />
         ) : view === 'grid' ? (
           <div className="grid-cards">
             {items.map((p) => (
               <Link key={p.id} to={`/products/${p.id}/research`} className="card product-card">
                 <div className="pc-top">
-                  <span className="row"><CategoryThumb category={p.category} name={p.name} /><span className="muted small">{p.category || 'Chưa phân loại'}</span></span>
-                  <ContentCell status={p.latestContentStatus} />
+                  <span className="row"><CategoryThumb category={p.category} name={p.name} />
+                    <span className={`small ${p.category ? 'muted' : 'faint'}`}>{p.category || 'Chưa phân loại'}</span></span>
+                  <ContentCell status={p.latestContentStatus} readyId={p.readyContentId} prefix />
                 </div>
-                <h2 className="card-title">{p.name}</h2>
-                <dl className="kv">
-                  <div><dt>Giá bán</dt><dd>{formatVnd(p.price)}</dd></div>
-                  <div><dt>Giá vốn</dt><dd>{p.cost == null ? <span className="muted">Chưa chọn</span> : formatVnd(p.cost)}</dd></div>
-                  <div><dt>Điểm AI</dt><dd><ScoreCell p={p} /></dd></div>
-                  <div><dt>Nguồn hàng</dt><dd>{p.sourceCount ?? DASH}</dd></div>
-                </dl>
+                <h2 className="pc-name">{p.name}</h2>
+                {p.referenceId && <span><CjBadge referenceId={p.referenceId} /></span>}
+                <div className="pc-price">
+                  <strong>{formatVnd(p.price)}</strong>
+                  <span className="muted small">Giá vốn: {p.cost == null ? 'chưa chọn' : formatVnd(p.cost)} · {p.sourceCount ?? 0} nguồn</span>
+                </div>
+                <ScoreBar p={p} />
+                <ProgressSteps steps={productSteps(p)} compact />
               </Link>
             ))}
           </div>
@@ -121,13 +164,13 @@ export default function ProductsPage() {
               <tbody>
                 {items.map((p) => (
                   <tr key={p.id}>
-                    <td><span className="row"><CategoryThumb category={p.category} name={p.name} size={30} /><Link to={`/products/${p.id}/research`} className="strong">{p.name}</Link></span></td>
-                    <td>{p.category || DASH}</td>
+                    <td><span className="row"><CategoryThumb category={p.category} name={p.name} size={30} /><Link to={`/products/${p.id}/research`} className="strong">{p.name}</Link><CjBadge referenceId={p.referenceId} /></span></td>
+                    <td>{p.category || <span className="faint">Chưa phân loại</span>}</td>
                     <td className="num">{formatVnd(p.price)}</td>
                     <td className="num">{p.cost == null ? <span className="muted">Chưa chọn</span> : formatVnd(p.cost)}</td>
                     <td><ScoreCell p={p} /></td>
                     <td className="num">{p.sourceCount ?? DASH}</td>
-                    <td><ContentCell status={p.latestContentStatus} /></td>
+                    <td><ContentCell status={p.latestContentStatus} readyId={p.readyContentId} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -135,8 +178,8 @@ export default function ProductsPage() {
           </div>
         )}
 
-      <Modal open={creating} variant="drawer" title="Thêm sản phẩm" onClose={() => setNew(false)}>
-        <ProductForm onSubmit={create} onCancel={() => setNew(false)} submitLabel="Thêm sản phẩm" />
+      <Modal open={creating} variant="drawer" title="Thêm sản phẩm" onClose={() => setParam('new', '')}>
+        <ProductForm onSubmit={create} onCancel={() => setParam('new', '')} submitLabel="Thêm sản phẩm" />
       </Modal>
     </div>
   );

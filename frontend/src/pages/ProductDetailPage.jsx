@@ -9,6 +9,8 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import ProductForm from '../components/ProductForm';
 import Button from '../components/Button';
 import CategoryThumb from '../components/CategoryThumb';
+import CjBadge from '../components/CjBadge';
+import ProgressSteps, { productSteps } from '../components/ProgressSteps';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
@@ -75,7 +77,7 @@ export default function ProductDetailPage() {
       <header className="card product-head">
         <div className="ph-main row">
           <CategoryThumb category={p.category} name={p.name} size={56} />
-          <div><h1>{p.name}</h1><p className="muted">{p.category || 'Chưa phân loại'}</p></div>
+          <div><h1>{p.name}</h1><p className="muted row">{p.category || 'Chưa phân loại'}<CjBadge referenceId={p.referenceId} /></p></div>
         </div>
         <div className="ph-actions">
           <Button variant="secondary" onClick={() => setEditing(true)}>Sửa</Button>
@@ -87,9 +89,14 @@ export default function ProductDetailPage() {
           <div><dt>Chênh lệch giá</dt><dd className={tone(gap)}>{gap == null ? DASH : formatVnd(gap)}</dd></div>
           <div><dt>Điểm AI</dt><dd>{p.overallScore == null ? <span className="muted">Chưa phân tích</span> : formatScore(p.overallScore)}</dd></div>
           <div><dt>Thứ hạng</dt><dd>{p.rank == null ? DASH : `${p.rank}/${p.analyzedCount}`}</dd></div>
-          <div><dt>Nội dung mới nhất</dt><dd><ContentCell status={p.latestContentStatus} /></dd></div>
+          <div><dt>Bản sẵn sàng</dt><dd>{p.readyContentId
+            ? <Link to={`/products/${id}/content?content=${p.readyContentId}`}>#{p.readyContentId}</Link>
+            : <ContentCell status={p.latestContentStatus} />}</dd></div>
           <div><dt>Lợi nhuận</dt><dd className={tone(eff.data?.profit)}>{eff.data ? formatVnd(eff.data.profit) : DASH}</dd></div>
         </dl>
+        <div className="ph-steps">
+          <ProgressSteps steps={productSteps(p, eff.data || { totalRevenue: 0 })} />
+        </div>
       </header>
 
       <div className="tabs" role="tablist" aria-label="Chức năng sản phẩm">

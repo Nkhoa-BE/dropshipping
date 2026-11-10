@@ -179,3 +179,13 @@
 .indeterminate > div { position: absolute; inset: 0; width: 35%; background: var(--accent); border-radius: 999px; animation: indeterminate 1.4s ease-in-out infinite; }
 @keyframes indeterminate { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
 @media (prefers-reduced-motion: reduce) { .indeterminate > div { animation: none; width: 100%; opacity: .5; } }
+
+/* ---------- Ô mật khẩu có nút xem ---------- */
+.pw { position: relative; }
+.pw input { padding-right: 46px; }
+.pw-toggle { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 40px; height: 36px; border: 0; background: none;
+  color: var(--text-2); cursor: pointer; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.pw-toggle:hover { color: var(--text); background: var(--soft); }
+.pw-toggle[aria-pressed="true"] { color: var(--accent-text); }
+/* Ẩn nút xem mật khẩu mặc định của Edge để không có hai con mắt */
+.pw input::-ms-reveal, .pw input::-ms-clear { display: none; }

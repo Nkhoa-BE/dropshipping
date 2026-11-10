@@ -1,7 +1,10 @@
 import { NavLink } from 'react-router-dom';
 import Icon from './Icon';
+import { LegalLinks } from '../pages/legal/LegalLayout';
 
 const MAIN = [
+  // Đặt đầu tiên (V2.5): người mới chưa có sản phẩm bắt đầu từ kho
+  { to: '/catalog', icon: 'store', label: 'Kho sản phẩm' },
   { to: '/dashboard', icon: 'dashboard', label: 'Tổng quan' },
   { to: '/products', icon: 'box', label: 'Sản phẩm' },
   { to: '/suppliers', icon: 'truck', label: 'Nhà cung cấp' },
@@ -27,6 +30,7 @@ export default function SellerSidebar({ onLogout }) {
         {TOOLS.map(link)}
       </nav>
       <button type="button" className="nav nav-logout" onClick={onLogout}><Icon name="logout" />Đăng xuất</button>
+      <LegalLinks className="side-legal" />
     </aside>
   );
 }
