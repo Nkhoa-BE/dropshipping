@@ -22,11 +22,11 @@ public class AdminUserService {
 
     private final UserRepository userRepository;
 
-    /** #37: status null → tất cả tài khoản, gồm cả Admin. */
+    /** #37: status null → tất cả tài khoản (gồm Admin), trừ tài khoản đã xóa (V2.4 dòng 20). */
     @Transactional(readOnly = true)
     public List<AdminUserResponse> findAll(UserStatus status) {
         List<User> users = status == null
-                ? userRepository.findAllByOrderByCreatedAtDescIdDesc()
+                ? userRepository.findByStatusNotOrderByCreatedAtDescIdDesc(UserStatus.DELETED)
                 : userRepository.findByStatusOrderByCreatedAtDescIdDesc(status);
         return users.stream().map(AdminUserResponse::from).toList();
     }
@@ -57,7 +57,9 @@ public class AdminUserService {
     }
 
     private User getUser(Long userId) {
+        // Tài khoản đã xóa coi như không tồn tại: không khóa/mở khóa được (V2.4 dòng 20)
         return userRepository.findById(userId)
+                .filter(u -> u.getStatus() != UserStatus.DELETED)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy người dùng"));
     }
 }

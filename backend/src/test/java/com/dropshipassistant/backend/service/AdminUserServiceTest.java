@@ -44,7 +44,7 @@ class AdminUserServiceTest {
 
     @Test
     void findAll_noFilter_includesAdmins() {
-        when(userRepository.findAllByOrderByCreatedAtDescIdDesc()).thenReturn(List.of(
+        when(userRepository.findByStatusNotOrderByCreatedAtDescIdDesc(UserStatus.DELETED)).thenReturn(List.of(
                 User.builder().id(2L).email("a@test.com").role(UserRole.ADMIN).status(UserStatus.ACTIVE).build(),
                 User.builder().id(1L).email("b@test.com").role(UserRole.USER).status(UserStatus.LOCKED).build()));
 
@@ -59,7 +59,7 @@ class AdminUserServiceTest {
         when(userRepository.findByStatusOrderByCreatedAtDescIdDesc(UserStatus.LOCKED)).thenReturn(List.of());
 
         assertThat(service.findAll(UserStatus.LOCKED)).isEmpty();
-        verify(userRepository, never()).findAllByOrderByCreatedAtDescIdDesc();
+        verify(userRepository, never()).findByStatusNotOrderByCreatedAtDescIdDesc(any());
     }
 
     @Test
@@ -111,5 +111,15 @@ class AdminUserServiceTest {
     void lockAndUnlock_unknownUser_404() {
         assertThatThrownBy(() -> service.lock(999L)).extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
         assertThatThrownBy(() -> service.unlock(999L)).extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    /** V2.4 dòng 20: tài khoản đã xóa coi như không tồn tại. */
+    @Test
+    void lockOrUnlock_deletedUser_404() {
+        user(9L, UserRole.USER, UserStatus.DELETED);
+
+        assertThatThrownBy(() -> service.lock(9L)).extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+        assertThatThrownBy(() -> service.unlock(9L)).extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+        verify(userRepository, never()).saveAndFlush(any());
     }
 }

@@ -19,11 +19,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** #37 không lọc: mới nhất trước, trùng createdAt thì id giảm dần (cùng quy ước các danh sách khác). */
     List<User> findAllByOrderByCreatedAtDescIdDesc();
 
+    /** #37 không lọc (V2.4 dòng 20): bỏ tài khoản DELETED. */
+    List<User> findByStatusNotOrderByCreatedAtDescIdDesc(UserStatus status);
+
     /** #37 có query status. */
     List<User> findByStatusOrderByCreatedAtDescIdDesc(UserStatus status);
 
     /** #43 users.active, users.locked (số hiện tại). users.total dùng count() có sẵn. */
     long countByStatus(UserStatus status);
+
+    /** #43 users.total (V2.4 dòng 20): không tính tài khoản DELETED. */
+    long countByStatusNot(UserStatus status);
 
     /** #43 users.newInPeriod: tài khoản tạo trong khoảng; start/end null = không giới hạn (giống summarize). */
     @Query("""

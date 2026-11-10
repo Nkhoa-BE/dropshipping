@@ -97,7 +97,7 @@ class AdminStatsServiceTest {
 
     @Test
     void users_currentCountsAndNewInPeriod() {
-        when(userRepository.count()).thenReturn(25L);
+        when(userRepository.countByStatusNot(UserStatus.DELETED)).thenReturn(25L);
         when(userRepository.countByStatus(UserStatus.ACTIVE)).thenReturn(24L);
         when(userRepository.countByStatus(UserStatus.LOCKED)).thenReturn(1L);
         when(userRepository.countCreatedBetween(any(), any())).thenReturn(6L);

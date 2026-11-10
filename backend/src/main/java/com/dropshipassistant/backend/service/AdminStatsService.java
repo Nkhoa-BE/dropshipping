@@ -47,7 +47,7 @@ public class AdminStatsService {
         LocalDateTime end = to == null ? null : to.plusDays(1).atStartOfDay();
 
         AdminStatsResponse.Users users = new AdminStatsResponse.Users(
-                userRepository.count(),
+                userRepository.countByStatusNot(UserStatus.DELETED),
                 userRepository.countByStatus(UserStatus.ACTIVE),
                 userRepository.countByStatus(UserStatus.LOCKED),
                 userRepository.countCreatedBetween(start, end));

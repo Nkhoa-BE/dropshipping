@@ -33,6 +33,10 @@ public class DatabaseJwtAuthenticationConverter implements Converter<Jwt, Abstra
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidBearerTokenException("Tài khoản không tồn tại"));
 
+        // V2.4 dòng 20: token còn hạn của tài khoản đã xóa không dùng được nữa (401 như tài khoản không tồn tại)
+        if (user.getStatus() == UserStatus.DELETED) {
+            throw new InvalidBearerTokenException("Tài khoản không tồn tại");
+        }
         if (user.getStatus() == UserStatus.LOCKED) {
             throw new LockedException("Tài khoản đã bị khóa");
         }
