@@ -12,7 +12,7 @@ export default function Layout({ admin = false }) {
     <div className={`shell ${admin ? 'theme-admin' : 'theme-seller'}`}>
       {admin ? <AdminSidebar onLogout={() => logout()} /> : <SellerSidebar onLogout={() => logout()} />}
       <div className="main">
-        <Topbar user={user} admin={admin} onAddProduct={() => navigate('/products?new=1')} />
+        <Topbar user={user} admin={admin} onAddProduct={() => navigate('/products?new=1')} onLogout={() => logout()} />
         <main className="content"><Outlet /></main>
       </div>
     </div>

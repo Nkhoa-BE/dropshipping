@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from './Icon';
 import ThemeToggle from './ThemeToggle';
+import CategoryMenu from './CategoryMenu';
+import AccountMenu from './AccountMenu';
 
 /**
  * Thanh trên cùng. Người bán có ô tìm kiếm: KHÔNG có API tìm kiếm, nên ô này chỉ chuyển sang
  * danh sách (#4 hoặc #9) với ?q=… và trang đó lọc phía Frontend.
  * Riêng Kho sản phẩm (#49) có tham số q nên Backend lọc.
  */
-export default function Topbar({ user, admin, onAddProduct }) {
+export default function Topbar({ user, admin, onAddProduct, onLogout }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -23,8 +25,9 @@ export default function Topbar({ user, admin, onAddProduct }) {
   };
 
   return (
-    <header className="top">
-      {admin ? <strong className="top-title">Quản trị hệ thống</strong> : (
+    <header className={`top ${admin ? '' : 'top-seller'}`}>
+      {admin ? <strong className="top-title">Quản trị hệ thống</strong> : <CategoryMenu />}
+      {!admin && (
         <form className="search" role="search" onSubmit={submit}>
           <label htmlFor="top-search" className="sr-only">Tìm kiếm</label>
           <input id="top-search" value={q} onChange={(e) => setQ(e.target.value)}
@@ -35,12 +38,14 @@ export default function Topbar({ user, admin, onAddProduct }) {
       <div className="top-right">
         <ThemeToggle />
         {!admin && onAddProduct && (
-          <button type="button" className="btn btn-primary" onClick={onAddProduct}><Icon name="plus" size={16} />Thêm sản phẩm</button>
+          <button type="button" className="btn btn-primary" onClick={onAddProduct} aria-label="Thêm sản phẩm"><Icon name="plus" size={16} /><span className="hide-sm">Thêm sản phẩm</span></button>
         )}
-        <Link to={admin ? '/admin/users' : '/account'} className="who" title={admin ? undefined : 'Tài khoản của tôi'}>
-          <span className={`avatar ${admin ? 'avatar-blue' : ''}`}>{(user?.email || '?')[0].toUpperCase()}</span>
-          <span className="who-text"><strong>{user?.email}</strong><span className="muted">{admin ? 'Quản trị viên' : 'Người kinh doanh'}</span></span>
-        </Link>
+        {admin ? (
+          <Link to="/admin/users" className="who">
+            <span className="avatar avatar-blue">{(user?.email || '?')[0].toUpperCase()}</span>
+            <span className="who-text"><strong>{user?.email}</strong><span className="muted">Quản trị viên</span></span>
+          </Link>
+        ) : <AccountMenu user={user} onLogout={onLogout} />}
       </div>
     </header>
   );

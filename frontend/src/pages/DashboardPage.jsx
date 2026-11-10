@@ -137,7 +137,7 @@ export default function DashboardPage() {
     <div className="page">
       <header className="page-head">
         <div>
-          <h1>Tổng quan</h1>
+          <h1>Trang chủ</h1>
           <p className="muted">Hiệu quả kinh doanh {o ? `từ ${formatDate(o.from)} đến ${formatDate(o.to)}` : 'trong khoảng thời gian đã chọn'}</p>
         </div>
         <RangePicker onChange={onRange} />

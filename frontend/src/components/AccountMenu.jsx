@@ -1,0 +1,60 @@
+import { Link } from 'react-router-dom';
+import Icon from './Icon';
+import { usePopover } from '../hooks/usePopover';
+import { useAsync } from '../hooks/useAsync';
+import { dashboardApi } from '../api/dashboard';
+import { productApi } from '../api/products';
+import { presetRange } from './RangePicker';
+import { formatInt, formatVnd } from '../utils/format';
+
+/**
+ * Menu tài khoản thả xuống ở góc phải (thay cho việc mở thẳng trang Tài khoản).
+ * Số liệu lấy từ API có sẵn, chỉ gọi khi mở: doanh thu, lợi nhuận 30 ngày (#34);
+ * số sản phẩm, số sản phẩm có bản nội dung sẵn sàng đăng bán (#4, readyContentId).
+ * Hệ thống không quản lý đơn hàng (ngoài phạm vi), nên "đã đăng bán" hiểu là sản phẩm có bản nội dung sẵn sàng.
+ */
+export default function AccountMenu({ user, onLogout }) {
+  const { open, toggle, ref } = usePopover();
+  const initial = (user?.email || '?')[0].toUpperCase();
+  return (
+    <div className="pop-wrap" ref={ref}>
+      <button type="button" className="who" aria-expanded={open} aria-haspopup="true" onClick={toggle}>
+        <span className="avatar">{initial}</span>
+        <span className="who-text"><strong>{user?.email}</strong><span className="muted">Người kinh doanh</span></span>
+        <Icon name="chevronDown" size={14} />
+      </button>
+      {open && <AccountPanel user={user} initial={initial} onLogout={onLogout} />}
+    </div>
+  );
+}
+
+function AccountPanel({ user, initial, onLogout }) {
+  const overview = useAsync(() => dashboardApi.overview(presetRange(30)), []);
+  const products = useAsync(() => productApi.list(), []);
+  const o = overview.data;
+  const list = products.data;
+  const v = (ready, value) => (ready ? value : '…');
+  const profit = o ? Number(o.profit) : null;
+  return (
+    <div className="pop acc-menu" role="menu" aria-label="Tài khoản">
+      <div className="acc-head">
+        <span className="avatar avatar-lg">{initial}</span>
+        <span className="acc-id"><strong className="clamp-1">{user?.email}</strong><span className="muted small">Người kinh doanh</span></span>
+      </div>
+      <div className="acc-stats">
+        <Link to="/dashboard" className="acc-stat"><span className="muted small">Doanh thu 30 ngày</span><strong>{v(o, formatVnd(o?.totalRevenue))}</strong></Link>
+        <Link to="/dashboard" className="acc-stat"><span className="muted small">Lợi nhuận 30 ngày</span>
+          <strong className={profit == null ? '' : profit < 0 ? 'text-red' : profit > 0 ? 'text-green' : ''}>{v(o, formatVnd(o?.profit))}</strong></Link>
+        <Link to="/products" className="acc-stat"><span className="muted small">Sản phẩm</span><strong>{v(list, formatInt(list?.length))}</strong></Link>
+        <Link to="/products?filter=ready" className="acc-stat"><span className="muted small">Sẵn sàng đăng bán</span><strong>{v(list, formatInt(list?.filter((p) => p.readyContentId).length))}</strong></Link>
+      </div>
+      {(overview.error || products.error) && <p className="muted small acc-err">Không tải được số liệu, mở lại menu để thử lại.</p>}
+      <nav className="acc-links">
+        <Link to="/account" role="menuitem" className="acc-link"><Icon name="user" size={16} />Tài khoản của tôi</Link>
+        <Link to="/products?filter=notready" role="menuitem" className="acc-link"><Icon name="pen" size={16} />Sản phẩm chưa sẵn sàng đăng</Link>
+        <Link to="/catalog" role="menuitem" className="acc-link"><Icon name="store" size={16} />Kho sản phẩm</Link>
+      </nav>
+      <button type="button" className="acc-logout" onClick={onLogout}><Icon name="logout" size={16} />Đăng xuất</button>
+    </div>
+  );
+}
