@@ -6,6 +6,11 @@
                   "description": "Nhẫn bạc thời trang"}
     },
     {
+      "label": "Sản phẩm lấy từ kho: referenceId phải bị loại khỏi similarProducts (V2.5)",
+      "request": {"productId": 4, "name": "Personalized Valentine's Day Ring With Birthday Stone Inscriptions In December",
+                  "price": 2250000, "cost": 156000, "referenceId": "2609160737371634000"}
+    },
+    {
       "label": "Nồi chiên không dầu (nhóm gia dụng, có trong dữ liệu bổ sung)",
       "request": {"productId": 2, "name": "Nồi chiên không dầu 5 lít", "category": "Gia dụng", "price": 1500000, "cost": 900000,
                   "description": "Nồi chiên không dầu dung tích 5 lít, hẹn giờ, lòng nồi chống dính"}

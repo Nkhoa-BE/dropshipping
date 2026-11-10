@@ -53,8 +53,9 @@ In `ĐẠT` hoặc `KHÔNG ĐẠT` cho từng bước; mã thoát 0 khi tất c�
 Mọi endpoint cần header `X-Internal-Api-Key`.
 
 ```jsonc
-// POST /research/score          (name và price bắt buộc; category không tham gia tính điểm)
-{ "productId": 1, "name": "Nhẫn bạc đính đá", "category": "Nhẫn", "price": 350000, "cost": 180000, "description": "Nhẫn bạc thời trang" }
+// POST /research/score          (name và price bắt buộc; category không tham gia tính điểm;
+//                                referenceId tùy chọn: pid sản phẩm kho, loại khỏi tập so sánh; pid lạ thì bỏ qua)
+{ "productId": 1, "name": "Nhẫn bạc đính đá", "category": "Nhẫn", "price": 350000, "cost": 180000, "description": "Nhẫn bạc thời trang", "referenceId": null }
 
 // POST /content/generate        (chỉ name bắt buộc; contentType chỉ nhận "generate")
 { "productId": 15, "name": "Vòng tay đá mã não đen", "category": "Vòng tay", "description": "Hạt 8mm, dây co giãn", "contentType": "generate" }
@@ -87,11 +88,22 @@ Lỗi luôn có dạng `{ "error": "...", "message": "...", "ruleCode": ... }`:
 | `data/processed/` | Bộ tham chiếu Research và `embeddings.npz` |
 | `data/glossary/` | Bảng dịch loại sản phẩm Việt–Anh cho Research |
 | `data/demo/` | Dữ liệu mẫu của bộ kiểm tra nhanh |
+| `data/seed/catalog_products.json` | File seed Kho sản phẩm cho Backend (Contract A.12), **được sinh ra, không sửa tay** |
+| `export_catalog.py`, `src/catalog_*.py` | Xuất file seed Kho (xem mục 6) |
 
 ## 6. Dữ liệu Research
 - Bộ tham chiếu gồm **99 sản phẩm = 49 CJ thật + 50 dữ liệu bổ sung** (`products_clean.json`, `products_synthetic.json`). Dữ liệu bổ sung gắn `source: "SYNTHETIC"`, tên bằng tiếng Việt, và `listedNum` là số **do nhóm tự đặt**, không phải số liệu thị trường. Điểm của ngành ngoài trang sức vì vậy chỉ mang tính minh họa.
 - Điểm tổng = (0,10·P + 0,45·D + 0,45·(1−C)) × 100. P là biên lợi nhuận. D là trung bình `listedNum` của 5 sản phẩm tương tự nhất. C là độ giống trung bình với 5 sản phẩm đó. Khoảng chuẩn hóa của D và C **tính từ bộ tham chiếu mỗi lần khởi động**, không viết cứng.
 - Thêm hoặc sửa sản phẩm tham chiếu: sửa file, chạy lại `python -m src.build_embeddings`, rồi báo Backend nếu Contract C.1 cần cập nhật.
+
+**Xuất lại file seed Kho sản phẩm** (49 sản phẩm CJ, Contract V2.5 A.12):
+```powershell
+python export_catalog.py                  # gọi CJ cho sản phẩm còn thiếu ảnh (cần CJ_ACCESS_TOKEN), rồi ghi data/seed/catalog_products.json
+python export_catalog.py --skip-images    # không gọi CJ, dùng data/processed/product_images.json
+```
+- File chỉ được ghi khi qua các điều kiện seeder của Backend (pid là chuỗi 19 chữ số, không trùng; danh mục thuộc 5 tên tiếng Việt; điểm 0–100; giá > 0; `imageUrl` bắt đầu bằng `https://`).
+- Điểm tính sẵn dùng đúng hàm của `/research/score`, kèm `referenceId` để **loại chính sản phẩm đó** khỏi tập so sánh. Công tắc `CATALOG_SCORE_USES_SOURCE_COST` trong `src/config.py`: `True` tính lợi nhuận bằng giá nguồn CJ; `False` coi như chưa có giá vốn (khớp điểm sau khi người dùng chọn sản phẩm, thấp hơn khoảng 9 điểm).
+- **pid CJ thường kết thúc bằng `00`** (48/49 sản phẩm; năm sản phẩm mới đăng ngày 10/11/2026 cũng vậy) vì đó là định dạng của CJ, không phải do làm tròn. CJ trả pid dạng chuỗi nên dữ liệu của ta không đi qua kiểu số. Bộ xuất chỉ báo thông tin này, không coi là lỗi.
 
 ## 7. Bộ luật Compliance
 - `rules/compliance_rules.yaml`: nguồn căn cứ (`sources`) và các luật (`rules`). Mỗi luật trỏ tới một file từ khóa trong `rules/wordlists/`.

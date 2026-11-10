@@ -28,7 +28,10 @@ def parse_request(request):
         raise ResearchInputError("thiếu productId")
     if request.get("category") is not None and not isinstance(request["category"], str):
         raise ResearchInputError("category phải là chuỗi hoặc null")
+    if request.get("referenceId") is not None and not isinstance(request["referenceId"], str):
+        raise ResearchInputError("referenceId phải là chuỗi hoặc null")
     return {
+        "referenceId": request.get("referenceId"),
         "productId": request["productId"],
         "name": read_text(request, "name", True, ResearchInputError),
         "description": read_text(request, "description", False, ResearchInputError),
@@ -63,6 +66,7 @@ class ResearchScorer:
         self._glossary = glossary or {}
         self._model = model
         self._products = products
+        self._index_by_pid = {str(p[config.PRODUCT_ID_FIELD]): i for i, p in enumerate(products)}
         self._vectors = vectors
         self._lock = threading.Lock()
         self.demand_range = _fixed_range([p[config.LISTED_NUM_FIELD] for p in products])
@@ -84,8 +88,12 @@ class ResearchScorer:
                 config.EMBED_TEXT_SEPARATOR, config.EMBED_NOISE_PHRASES)[0]
 
     def score(self, request, exclude_index=None):
-        """exclude_index chỉ dùng để đối chiếu với điểm của bộ tham chiếu (bỏ chính nó khỏi láng giềng)."""
+        """Loại một sản phẩm tham chiếu khỏi láng giềng (cả similarProducts lẫn D, C) khi request có referenceId
+        (Contract V2.5: sản phẩm lấy từ kho không tự so với chính nó). referenceId lạ thì bỏ qua, không báo lỗi.
+        exclude_index (vị trí trực tiếp) dùng để đối chiếu điểm của bộ tham chiếu và được ưu tiên hơn referenceId."""
         item = parse_request(request)
+        if exclude_index is None:
+            exclude_index = self._index_by_pid.get(item["referenceId"])
         neighbors = most_similar_to(
             self._vectors, self._embed(item["name"], item["description"]),
             config.RESEARCH_NEIGHBOR_COUNT, exclude_index)

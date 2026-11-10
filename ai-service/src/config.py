@@ -137,8 +137,8 @@ CONTENT_TEMPERATURE = 0.4
 CONTENT_GUARD_RULE_PREFIXES = ("BANNED-", "COUNTERFEIT-")
 # Trường của sản phẩm -> trường Compliance dùng để so khớp (category là một phần tử của keywords)
 CONTENT_GUARD_FIELD_MAP = {NAME_FIELD: "title", CLEAN_DESCRIPTION_KEY: "description", CATEGORY_NAME_FIELD: "keywords"}
-# Tên trường trong request của API, để message lỗi nói đúng tên Backend đã gửi
-CONTENT_GUARD_FIELD_LABELS = {NAME_FIELD: "name", CATEGORY_NAME_FIELD: "category", CLEAN_DESCRIPTION_KEY: "description"}
+# Tên trường bằng tiếng Việt: Backend chuyển nguyên message lỗi này cho người dùng
+CONTENT_GUARD_FIELD_LABELS = {NAME_FIELD: "tên sản phẩm", CATEGORY_NAME_FIELD: "danh mục", CLEAN_DESCRIPTION_KEY: "mô tả"}
 CONTENT_BANNED_PHRASES = [
     "hot nhất", "bán chạy nhất", "giảm giá", "freeship", "miễn phí vận chuyển",
     "nguyên chất", "cao cấp", "chính hãng", "dành cho nữ", "dành cho nam",
@@ -253,3 +253,20 @@ SMOKE_BASE_URL_DEFAULT = "http://127.0.0.1:8000"
 SMOKE_TIMEOUT_SECONDS = {API_RESEARCH_PATH: 15, API_CONTENT_PATH: 60, API_COMPLIANCE_PATH: 10}
 SMOKE_OPENAPI_PATH = "/openapi.json"                  # dùng để biết máy chủ đã mở chưa
 SMOKE_MAX_SIMILAR_PRODUCTS = 10                       # Backend từ chối similarProducts quá 10 phần tử (Contract C.1)
+
+# --- Kho sản phẩm (Catalog, Contract V2.5 mục A.12): file seed cho Backend ---
+CATALOG_SEED_PATH = BASE_DIR / "data" / "seed" / "catalog_products.json"
+CATALOG_IMAGES_PATH = BASE_DIR / "data" / "processed" / "product_images.json"      # {pid: link ảnh chính}
+CATALOG_CATEGORY_MAP_PATH = BASE_DIR / "data" / "glossary" / "catalog_categories_vi.json"   # đường dẫn danh mục CJ -> tên tiếng Việt
+CJ_IMAGE_FIELD = "productImage"                      # chuỗi JSON của mảng link; phần tử đầu là ảnh chính
+CJ_MAIN_IMAGE_FIELD = "bigImage"                     # dự phòng: link ảnh chính
+CATALOG_IMAGE_URL_PREFIX = "https://"
+CATALOG_ALLOWED_CATEGORIES = ("Nhẫn", "Bông tai", "Dây chuyền & mặt dây", "Vòng tay", "Bộ trang sức")   # Contract F.8
+CATALOG_PID_LENGTH = 19                              # pid CJ gồm 19 chữ số
+CATALOG_PRICE_DECIMALS = 2                           # cột DECIMAL(10,2) của Backend
+# True: điểm tính sẵn dùng giá nguồn CJ làm giá vốn (phần lợi nhuận ~93%). False: coi như chưa có giá vốn (cost = null),
+# khớp điểm Backend gửi sau khi người dùng chọn sản phẩm (#51 để cost = null). Hai cách chênh nhau khoảng 9 điểm.
+CATALOG_SCORE_USES_SOURCE_COST = True
+CATALOG_ZERO_SUFFIX = "00"                           # đuôi pid CJ: chỉ để báo thông tin, không phải lỗi
+CATALOG_FIELDS = ("referenceId", "name", "description", "category", "sourceCostUsd", "suggestedPriceUsd",
+                  "listedNum", "overallScore", "competitivenessScore", "imageUrl")

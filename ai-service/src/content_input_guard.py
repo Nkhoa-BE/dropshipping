@@ -41,5 +41,5 @@ def ensure_product_allowed(product):
         first = hits[0]
         product_field = {t: f for f, t in config.CONTENT_GUARD_FIELD_MAP.items()}[first["field"]]
         raise ProductProhibitedError(
-            f'Sản phẩm thuộc nhóm cấm đăng bán (ruleCode {first["ruleCode"]}): cụm "{first["matched"]}" '
-            f'trong {config.CONTENT_GUARD_FIELD_LABELS[product_field]}.', first["ruleCode"])
+            f'Sản phẩm thuộc nhóm cấm đăng bán: cụm "{first["matched"]}" xuất hiện trong '
+            f'{config.CONTENT_GUARD_FIELD_LABELS[product_field]}.', first["ruleCode"])

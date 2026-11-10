@@ -99,6 +99,9 @@ class Smoke:
                 return f"phần tử similarProducts sai định dạng hoặc rỗng: {item}"
         if len({item["referenceId"] for item in similar}) != len(similar):
             return "referenceId bị trùng trong cùng mảng (Backend coi là sai hợp đồng)"
+        excluded = case["request"].get("referenceId")
+        if excluded is not None and excluded in {item["referenceId"] for item in similar}:
+            return f"request có referenceId {excluded} nhưng sản phẩm này vẫn nằm trong similarProducts (phải bị loại, Contract V2.5)"
         return None
 
     def compliance_request(self, text):
