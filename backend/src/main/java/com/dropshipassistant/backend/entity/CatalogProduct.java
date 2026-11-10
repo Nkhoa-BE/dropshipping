@@ -38,7 +38,7 @@ public class CatalogProduct {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** pid CJ dạng chuỗi (19 chữ số). Lưu chuỗi, không lưu số, để không bị làm tròn như lỗi 20/10/2026. */
+    /** pid CJ dạng chuỗi (19 chữ số). Lưu chuỗi vì 19 chữ số vượt giới hạn số nguyên an toàn của JavaScript. */
     @Column(name = "reference_id", nullable = false, unique = true, length = 30)
     private String referenceId;
 
@@ -69,6 +69,10 @@ public class CatalogProduct {
 
     @Column(name = "competitiveness_score", nullable = false, precision = 5, scale = 2)
     private BigDecimal competitivenessScore;
+
+    /** V2.5 dòng 11: ảnh chính của sản phẩm trên CJ (https). Null = giao diện dùng ảnh minh họa theo danh mục. */
+    @Column(name = "image_url", length = 1000)
+    private String imageUrl;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

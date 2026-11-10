@@ -73,7 +73,8 @@ class CatalogServiceTest {
         return CatalogProduct.builder().id(id).referenceId(pid).name("Ring " + id).category("Nhẫn")
                 .description("Mô tả " + id)
                 .sourceCostUsd(new BigDecimal("5.99")).suggestedPriceUsd(new BigDecimal("86.38")).listedNum(2)
-                .overallScore(new BigDecimal(score)).competitivenessScore(new BigDecimal("70.10")).build();
+                .overallScore(new BigDecimal(score)).competitivenessScore(new BigDecimal("70.10"))
+                .imageUrl("https://cf.cjdropshipping.com/" + pid + ".jpg").build();
     }
 
     @Test
@@ -95,6 +96,7 @@ class CatalogServiceTest {
         assertThat(first.adoptedProductId()).isNull();
         assertThat(first.suggestedPrice()).isEqualTo(new BigDecimal("2250000"));
         assertThat(first.sourceCost()).isEqualTo(new BigDecimal("156000"));
+        assertThat(first.imageUrl()).isEqualTo("https://cf.cjdropshipping.com/111.jpg");
         // Hai sản phẩm 80 cùng hạng 2 nên sản phẩm 70 hạng 4 (1, 2, 2, 4)
         assertThat(res.items().get(1).catalogRank()).isEqualTo(4);
         assertThat(res.items().get(1).adoptedProductId()).isEqualTo(55L);

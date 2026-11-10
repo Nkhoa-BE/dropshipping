@@ -14,6 +14,7 @@ public record CatalogItemResponse(
         String referenceId,
         String name,
         String category,
+        String imageUrl,
         BigDecimal suggestedPrice,
         BigDecimal sourceCost,
         Integer listedNum,
@@ -24,7 +25,7 @@ public record CatalogItemResponse(
 ) {
     public static CatalogItemResponse from(CatalogProduct c, BigDecimal suggestedPrice, BigDecimal sourceCost,
                                            long catalogRank, Long adoptedProductId) {
-        return new CatalogItemResponse(c.getId(), c.getReferenceId(), c.getName(), c.getCategory(),
+        return new CatalogItemResponse(c.getId(), c.getReferenceId(), c.getName(), c.getCategory(), c.getImageUrl(),
                 suggestedPrice, sourceCost, c.getListedNum(), c.getOverallScore(), c.getCompetitivenessScore(),
                 catalogRank, adoptedProductId);
     }

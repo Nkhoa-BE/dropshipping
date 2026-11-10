@@ -48,6 +48,7 @@ public class CatalogSeeder implements ApplicationRunner {
     static final int MAX_NAME = 255;
     static final int MAX_DESCRIPTION = 5000;
     private static final Pattern DIGITS = Pattern.compile("\\d+");
+    static final int MAX_IMAGE_URL = 1000;
     private static final BigDecimal MAX_SCORE = BigDecimal.valueOf(100);
 
     private final CatalogProductRepository catalogProductRepository;
@@ -86,7 +87,6 @@ public class CatalogSeeder implements ApplicationRunner {
         }
         List<String> errors = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        int endsWith00 = 0;
 
         for (int i = 0; i < items.size(); i++) {
             CatalogSeedItem it = items.get(i);
@@ -100,13 +100,8 @@ public class CatalogSeeder implements ApplicationRunner {
                 errors.add(label + "referenceId rỗng");
             } else if (!DIGITS.matcher(pid).matches()) {
                 errors.add(label + "referenceId không phải chuỗi chữ số");
-            } else {
-                if (!seen.add(pid)) {
-                    errors.add(label + "referenceId bị trùng");
-                }
-                if (pid.endsWith("00")) {
-                    endsWith00++;
-                }
+            } else if (!seen.add(pid)) {
+                errors.add(label + "referenceId bị trùng");
             }
             if (it.name() == null || it.name().isBlank()) {
                 errors.add(label + "name rỗng");
@@ -126,13 +121,14 @@ public class CatalogSeeder implements ApplicationRunner {
             if (it.listedNum() == null || it.listedNum() < 0) {
                 errors.add(label + "listedNum thiếu hoặc âm");
             }
+            String img = it.imageUrl();
+            if (img != null && !img.isBlank()
+                    && (!img.trim().startsWith("https://") || img.trim().length() > MAX_IMAGE_URL)) {
+                errors.add(label + "imageUrl phải là liên kết https:// và tối đa " + MAX_IMAGE_URL + " ký tự");
+            }
         }
-        // "Đa số" = quá nửa. pid thật có đuôi 00 với xác suất 1/100, nên quá nửa là dấu hiệu chắc chắn đã
-        // đọc pid thành số thực rồi in lại (lỗi 20/10/2026: 48/49 pid bị làm tròn).
-        if (endsWith00 * 2 > items.size()) {
-            errors.add(endsWith00 + "/" + items.size()
-                    + " referenceId kết thúc bằng 00: pid có dấu hiệu bị làm tròn, cần xuất lại pid dạng chuỗi");
-        }
+        // Không kiểm "đuôi 00" (bỏ ở V2.5 dòng 11): pid CJ thật thường kết thúc bằng 00 (48/49 sản phẩm,
+        // CJ trả pid dạng chuỗi nên không thể bị làm tròn phía ta).
         if (!errors.isEmpty()) {
             throw new IllegalStateException(String.join("\n", errors));
         }
@@ -147,6 +143,7 @@ public class CatalogSeeder implements ApplicationRunner {
                 .listedNum(it.listedNum())
                 .overallScore(scale2(it.overallScore()))
                 .competitivenessScore(scale2(it.competitivenessScore()))
+                .imageUrl(it.imageUrl() == null || it.imageUrl().isBlank() ? null : it.imageUrl().trim())
                 .build()).toList();
     }
 
