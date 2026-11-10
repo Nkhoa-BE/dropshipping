@@ -143,4 +143,56 @@ class AiServiceClientTest {
                 .isInstanceOfSatisfying(AiServiceException.class,
                         ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE"));
     }
+
+    // ===== V2.5 dòng 10: 422 PRODUCT_PROHIBITED =====
+
+    private static final String PROHIBITED_BODY = "{\"error\": \"PRODUCT_PROHIBITED\", "
+            + "\"message\": \"Sản phẩm thuộc nhóm cấm đăng bán (ruleCode BANNED-DRUG-KEYWORD): cụm \\\"ma túy\\\" trong name.\", "
+            + "\"ruleCode\": \"BANNED-DRUG-KEYWORD\"}";
+
+    @Test
+    void content422ProductProhibited_maps422_withAiMessage() {
+        wireMock.stubFor(post(urlEqualTo("/content/generate")).willReturn(aResponse().withStatus(422)
+                .withHeader("Content-Type", "application/json").withBody(PROHIBITED_BODY)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.CONTENT_GENERATE, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("PRODUCT_PROHIBITED");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(422);
+                    assertThat(ex.getMessage()).isEqualTo(
+                            "Sản phẩm thuộc nhóm cấm đăng bán (ruleCode BANNED-DRUG-KEYWORD): cụm \"ma túy\" trong name.");
+                });
+    }
+
+    @Test
+    void content422OtherError_staysAiServiceError_502() {
+        wireMock.stubFor(post(urlEqualTo("/content/generate")).willReturn(aResponse().withStatus(422)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\": \"INVALID_INPUT\", \"message\": \"thiếu name\"}")));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.CONTENT_GENERATE, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(502);
+                });
+    }
+
+    @Test
+    void research422ProductProhibited_notInContract_staysAiServiceError_502() {
+        wireMock.stubFor(post(urlEqualTo("/research/score")).willReturn(aResponse().withStatus(422)
+                .withHeader("Content-Type", "application/json").withBody(PROHIBITED_BODY)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.RESEARCH_SCORE, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class,
+                        ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR"));
+    }
+
+    @Test
+    void prohibitedMessage_rejectsBlankOrBrokenBody_andTruncatesLongMessage() {
+        assertThat(AiServiceClient.prohibitedMessage(null)).isNull();
+        assertThat(AiServiceClient.prohibitedMessage("không phải JSON")).isNull();
+        assertThat(AiServiceClient.prohibitedMessage("{\"error\":\"PRODUCT_PROHIBITED\",\"message\":\" \"}")).isNull();
+        String longBody = "{\"error\":\"PRODUCT_PROHIBITED\",\"message\":\"" + "a".repeat(800) + "\"}";
+        assertThat(AiServiceClient.prohibitedMessage(longBody)).hasSize(AiServiceClient.MAX_PROHIBITED_MESSAGE);
+    }
 }

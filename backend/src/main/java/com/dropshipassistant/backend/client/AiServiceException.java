@@ -11,7 +11,7 @@ import lombok.Getter;
 @Getter
 public class AiServiceException extends BusinessException {
 
-    /** AI_UNAUTHORIZED, AI_SERVICE_ERROR, AI_INVALID_RESPONSE hoặc AI_SERVICE_UNAVAILABLE. */
+    /** AI_UNAUTHORIZED, AI_SERVICE_ERROR, AI_INVALID_RESPONSE, AI_SERVICE_UNAVAILABLE hoặc PRODUCT_PROHIBITED. */
     private final String logCode;
 
     private AiServiceException(ErrorCode errorCode, String logCode, String message, Throwable cause) {
@@ -42,6 +42,16 @@ public class AiServiceException extends BusinessException {
     public static AiServiceException invalidResponse(Throwable cause) {
         return new AiServiceException(ErrorCode.AI_SERVICE_ERROR, "AI_INVALID_RESPONSE",
                 "Dịch vụ AI đang gặp sự cố, vui lòng thử lại sau", cause);
+    }
+
+    /**
+     * V2.5 dòng 10 (chỉ C.2): AI Service trả 422 PRODUCT_PROHIBITED. Người dùng nhận 422 kèm nguyên message của
+     * AI Service (nêu luật và cụm từ trúng) để biết đúng lý do, thay vì "Dịch vụ AI gặp sự cố".
+     * Đây là lỗi do dữ liệu sản phẩm chứ không phải AI hỏng, nhưng vẫn ghi ai_usage_logs (success = false)
+     * vì AI Service đã được gọi; error_code riêng giúp thống kê Admin không tính nhầm vào lỗi hệ thống.
+     */
+    public static AiServiceException productProhibited(String message, Throwable cause) {
+        return new AiServiceException(ErrorCode.PRODUCT_PROHIBITED, "PRODUCT_PROHIBITED", message, cause);
     }
 
     /** Không kết nối được, quá thời gian chờ, hoặc AI Service trả 503 (Gemini không phản hồi). Người dùng nhận 503. */

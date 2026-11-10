@@ -1,5 +1,6 @@
 package com.dropshipassistant.backend.client;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -8,6 +9,8 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -25,6 +28,11 @@ import java.util.Map;
 public class AiServiceClient {
 
     static final String API_KEY_HEADER = "X-Internal-Api-Key";
+    static final String PRODUCT_PROHIBITED = "PRODUCT_PROHIBITED";
+    /** Giới hạn độ dài message lấy từ AI Service trước khi trả cho người dùng. */
+    static final int MAX_PROHIBITED_MESSAGE = 500;
+    /** Chỉ dùng để đọc body lỗi; dùng instance riêng để không đổi constructor (giữ nguyên các test hiện có). */
+    private static final JsonMapper ERROR_READER = JsonMapper.builder().build();
 
     private final Map<AiEndpoint, RestClient> clients = new EnumMap<>(AiEndpoint.class);
 
@@ -83,6 +91,13 @@ public class AiServiceClient {
             if (ex.getStatusCode().value() == 401) {
                 throw AiServiceException.unauthorized(ex);
             }
+            if (ex.getStatusCode().value() == 422 && endpoint == AiEndpoint.CONTENT_GENERATE) {
+                String message = prohibitedMessage(ex.getResponseBodyAsString());
+                if (message != null) {
+                    throw AiServiceException.productProhibited(message, ex);
+                }
+                // 422 khác (ví dụ INVALID_INPUT) là lỗi hợp đồng giữa Backend và AI Service → vẫn 502 bên dưới
+            }
             if (ex.getStatusCode().value() == 503) {
                 // AI Service báo nhà cung cấp mô hình (Gemini) không phản hồi: lỗi tạm thời, cùng nhóm với
                 // không kết nối được, nên trả 503 để người dùng biết có thể thử lại (Contract A.3, V2.4 dòng 13)
@@ -95,5 +110,36 @@ public class AiServiceClient {
             // Phản hồi 200 nhưng không đọc được thành responseType (JSON sai hợp đồng)
             throw AiServiceException.invalidResponse(ex);
         }
+    }
+
+    /**
+     * Trả message nếu body đúng dạng { "error": "PRODUCT_PROHIBITED", "message": "..." }; ngược lại null.
+     * Chỉ áp cho /content/generate (Contract C.2): commit 24c93bd của AI Service chỉ trả mã này ở đó;
+     * /research/score và /compliance/check có trả 422 thì vẫn là lỗi hợp đồng (502).
+     * Không trả ruleCode ra ngoài: message đã nêu luật, giao diện chỉ hiện message.
+     */
+    static String prohibitedMessage(String body) {
+        if (body == null || body.isBlank()) {
+            return null;
+        }
+        try {
+            AiErrorBody error = ERROR_READER.readValue(body, AiErrorBody.class);
+            if (error == null || !PRODUCT_PROHIBITED.equals(error.error())) {
+                return null;
+            }
+            String message = error.message();
+            if (message == null || message.isBlank()) {
+                return null;
+            }
+            message = message.trim();
+            return message.length() > MAX_PROHIBITED_MESSAGE ? message.substring(0, MAX_PROHIBITED_MESSAGE) : message;
+        } catch (JacksonException ex) {
+            return null;
+        }
+    }
+
+    /** Body lỗi của AI Service (Contract mục B): { error, message, ruleCode }; ruleCode không dùng nên bỏ qua. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record AiErrorBody(String error, String message) {
     }
 }
