@@ -6,7 +6,7 @@ Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) v
 
 ---
 
-## Thay đổi V2.4 → V2.5 (Khoa duyệt 10/11/2026)
+## Thay đổi V2.4 → V2.5
 
 V2.5 thêm luồng chính **Kho sản phẩm tham khảo (Catalog)**: người dùng duyệt 49 sản phẩm CJ có điểm AI tính sẵn để trả lời "Trong các sản phẩm có sẵn, món nào nên bán?", chọn món muốn bán, rồi đi tiếp luồng cũ (Nguồn hàng → Phân tích → Nội dung → Tuân thủ → Tài chính). Luồng tự nhập sản phẩm giữ nguyên. Admin giữ nguyên #37–#43.
 
