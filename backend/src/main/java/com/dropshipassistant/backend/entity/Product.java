@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -21,7 +22,13 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "products")
+/**
+ * V2.5 (A.4, A.12): referenceId = pid CJ khi sản phẩm được tạo từ kho (#51); null khi người dùng tự nhập (#3).
+ * UNIQUE(user_id, reference_id): mỗi người chỉ chọn một món kho một lần; MySQL cho nhiều NULL trong
+ * UNIQUE nên sản phẩm tự nhập không bị ảnh hưởng.
+ */
+@Table(name = "products", uniqueConstraints = @UniqueConstraint(
+        name = "uk_products_user_reference", columnNames = {"user_id", "reference_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -51,6 +58,10 @@ public class Product {
 
     @Column(name = "category", length = 100)
     private String category;
+
+    /** pid CJ của sản phẩm kho (V2.5); updatable = false: #6 không đổi được nguồn gốc sản phẩm. */
+    @Column(name = "reference_id", length = 30, updatable = false)
+    private String referenceId;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
