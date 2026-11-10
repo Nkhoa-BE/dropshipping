@@ -329,13 +329,15 @@
 .pop { position: absolute; top: calc(100% + 8px); z-index: 40; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgb(17 24 39 / .16); }
 .cat-menu-btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-h); padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; cursor: pointer; }
 .cat-menu-btn:hover, .cat-menu-btn[aria-expanded="true"] { border-color: var(--accent); }
-.cat-menu { left: 0; display: grid; grid-template-columns: 300px 240px; max-height: min(640px, calc(100vh - 90px)); overflow: hidden; }
-.cat-menu-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; border-right: 1px solid var(--border); }
-.cat-menu-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; background: none; border-radius: 8px; color: var(--text); font-size: 14px; text-align: left; cursor: pointer; }
+.cat-menu { left: 0; display: grid; grid-template-columns: 310px 240px; max-height: calc(100vh - 80px); overflow: hidden; }
+/* Khe giữa nút và khung: phủ vùng trong suốt để rê chuột từ nút xuống khung không bị tính là rời khỏi */
+.cat-menu::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+.cat-menu-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; min-height: 0; border-right: 1px solid var(--border); }
+.cat-menu-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 4px 8px; white-space: nowrap; border: 0; background: none; border-radius: 8px; color: var(--text); font-size: 14px; text-align: left; cursor: pointer; }
 .cat-menu-item > svg { color: var(--placeholder); }
 .cat-menu-item:hover, .cat-menu-item.on { background: var(--soft); }
 .cat-menu-item.on { color: var(--accent-text); font-weight: 600; }
-.cat-menu-icon { width: 32px; height: 32px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: hsl(var(--h) 80% 95%); color: hsl(var(--h) 55% 38%); }
+.cat-menu-icon { width: 30px; height: 30px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: hsl(var(--h) 80% 95%); color: hsl(var(--h) 55% 38%); }
 :root[data-theme="dark"] .cat-menu-icon { background: hsl(var(--h) 25% 22%); color: hsl(var(--h) 60% 72%); }
 .cat-menu-sub { padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .cat-menu-sub ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
