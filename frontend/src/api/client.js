@@ -132,12 +132,22 @@ export const api = {
   del: (path, opts) => request('DELETE', path, opts),
 };
 
-/** Thông báo cho người dùng theo bảng mã lỗi A.2. */
+// Chỉ 3 API gọi AI Service (#17 phân tích, #19 tạo nội dung, #25 kiểm tra tuân thủ) mới được báo lỗi "Dịch vụ AI".
+const AI_PATH = /\/products\/\d+\/(analyze|contents)$|\/contents\/\d+\/compliance-check$/;
+
+/**
+ * Thông báo cho người dùng theo bảng mã lỗi A.2.
+ * Hết thời gian chờ ở trình duyệt (TIMEOUT) chỉ là "Dịch vụ AI không phản hồi" khi gọi API AI;
+ * API khác (vd quên mật khẩu đang chờ máy chủ mail) báo máy chủ phản hồi chậm.
+ */
 export function errorMessage(err) {
   if (!err) return '';
   if (err.status === 0) return 'Không kết nối được máy chủ. Hãy kiểm tra Backend đang chạy.';
-  if (err.status === 502) return 'Dịch vụ AI đang gặp sự cố, vui lòng thử lại.';
-  if (err.status === 503) return 'Dịch vụ AI không phản hồi, vui lòng thử lại sau.';
+  const isAi = err.error === 'AI_SERVICE_ERROR' || err.error === 'AI_SERVICE_UNAVAILABLE'
+    || (err.error === 'TIMEOUT' && AI_PATH.test(err.path || ''));
+  if (isAi && err.status === 502) return 'Dịch vụ AI đang gặp sự cố, vui lòng thử lại.';
+  if (isAi && err.status === 503) return 'Dịch vụ AI không phản hồi, vui lòng thử lại sau.';
+  if (err.error === 'TIMEOUT') return 'Máy chủ phản hồi quá lâu, vui lòng thử lại sau.';
   return err.message || 'Đã có lỗi xảy ra, vui lòng thử lại.';
 }
 

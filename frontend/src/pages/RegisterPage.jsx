@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import PasswordInput from '../components/PasswordInput';
 import { authApi } from '../api/auth';
 import { errorMessage } from '../api/client';
 import { useToast } from '../components/Toast';
 import Button from '../components/Button';
 import Field from '../components/Field';
 import { AuthAside } from './LoginPage';
+import { LegalLinks } from './legal/LegalLayout';
 import ThemeToggle from '../components/ThemeToggle';
 
 // Cùng quy tắc với Backend: 8–64 ký tự, có chữ, có số, chỉ ký tự ASCII in được, không khoảng trắng
-const CHECKS = [
+export const PASSWORD_CHECKS = [
   { label: '8–64 ký tự', test: (p) => p.length >= 8 && p.length <= 64 },
   { label: 'Có ít nhất một chữ cái', test: (p) => /[A-Za-z]/.test(p) },
   { label: 'Có ít nhất một chữ số', test: (p) => /\d/.test(p) },
@@ -20,12 +22,14 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [form, setForm] = useState({ email: '', password: '', confirm: '' });
+  // Nghị định 13/2023: đồng ý rõ ràng trước khi thu thập dữ liệu; không tick sẵn
+  const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setErrors({ ...errors, [k]: '' }); };
-  const passOk = CHECKS.every((c) => c.test(form.password));
+  const passOk = PASSWORD_CHECKS.every((c) => c.test(form.password));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -33,6 +37,7 @@ export default function RegisterPage() {
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) local.email = 'Email không đúng định dạng';
     if (!passOk) local.password = 'Mật khẩu chưa đạt yêu cầu';
     if (form.confirm !== form.password) local.confirm = 'Mật khẩu nhập lại không khớp';
+    if (!agreed) local.agreed = 'Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật để tạo tài khoản';
     setErrors(local);
     if (Object.keys(local).length) return;
     setBusy(true);
@@ -63,20 +68,28 @@ export default function RegisterPage() {
             <input id="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} />
           </Field>
           <Field id="password" label="Mật khẩu" error={errors.password}>
-            <input id="password" type="password" autoComplete="new-password" value={form.password} onChange={set('password')}
+            <PasswordInput id="password" autoComplete="new-password" value={form.password} onChange={set('password')}
               aria-describedby="pw-checks" />
           </Field>
           <ul id="pw-checks" className="checklist">
-            {CHECKS.map((c) => {
+            {PASSWORD_CHECKS.map((c) => {
               const ok = c.test(form.password);
               return <li key={c.label} className={ok ? 'ok' : ''}><span aria-hidden="true">{ok ? '✓' : '○'}</span>{c.label}</li>;
             })}
           </ul>
           <Field id="confirm" label="Nhập lại mật khẩu" error={errors.confirm}>
-            <input id="confirm" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
+            <PasswordInput id="confirm" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
           </Field>
+          <div className={`field ${errors.agreed ? 'field-invalid' : ''}`}>
+            <label className="check consent">
+              <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setErrors({ ...errors, agreed: '' }); }} aria-describedby="consent-err" />
+              <span>Tôi đã đọc và đồng ý <a href="/terms" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>, bao gồm việc gửi tên, danh mục, mô tả sản phẩm tới Google Gemini khi dùng chức năng tạo nội dung.</span>
+            </label>
+            {errors.agreed && <span id="consent-err" className="field-error" role="alert">{errors.agreed}</span>}
+          </div>
           <Button type="submit" loading={busy} className="btn-block">Đăng ký</Button>
           <p className="muted text-center">Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
+          <LegalLinks className="text-center" />
         </form>
       </main>
     </div>

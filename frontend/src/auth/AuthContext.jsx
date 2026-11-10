@@ -14,14 +14,17 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => (storage.getToken() ? storage.getUser() : null));
   const handling = useRef(false); // nhiều request cùng nhận 401 → chỉ xử lý một lần
 
-  const login = useCallback(async (email, password) => {
-    const res = await authApi.login({ email, password });
+  /** Lưu kết quả đăng nhập (#2 hoặc #47) vào trình duyệt và trạng thái. */
+  const completeLogin = useCallback((res) => {
     storage.setToken(res.accessToken);
     storage.setUser(res.user);
     setUser(res.user);
     handling.current = false;
     return res.user;
   }, []);
+
+  const login = useCallback(async (email, password) => completeLogin(await authApi.login({ email, password })), [completeLogin]);
+  const loginWithGoogle = useCallback(async (idToken) => completeLogin(await authApi.google(idToken)), [completeLogin]);
 
   const logout = useCallback((state) => {
     storage.clear();
@@ -49,7 +52,7 @@ export function AuthProvider({ children }) {
     });
   }, [logout, navigate, toast]);
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout]);
+  const value = useMemo(() => ({ user, login, loginWithGoogle, logout }), [user, login, loginWithGoogle, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

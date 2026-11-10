@@ -1,29 +1,44 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import PasswordInput from '../components/PasswordInput';
 import { homeFor, useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../api/client';
 import Button from '../components/Button';
 import Field from '../components/Field';
 import Icon from '../components/Icon';
 import ThemeToggle from '../components/ThemeToggle';
+import { LegalLinks } from './legal/LegalLayout';
+import GoogleButton from '../components/GoogleButton';
+import { useFeatures } from '../hooks/useFeatures';
+
+const FLOW = [
+  { icon: 'truck', title: 'Nguồn hàng', text: 'Lưu nhà cung cấp, so giá nguồn, chọn giá vốn.' },
+  { icon: 'search', title: 'Phân tích AI', text: 'Chấm điểm và xếp hạng so với bộ sản phẩm tham chiếu.' },
+  { icon: 'pen', title: 'Nội dung', text: 'AI viết tiêu đề, mô tả, từ khóa; bạn chỉnh và quản lý phiên bản.' },
+  { icon: 'shield', title: 'Tuân thủ', text: 'Rà soát nội dung theo quy tắc quảng cáo và chính sách sàn.' },
+  { icon: 'chart', title: 'Lợi nhuận', text: 'Ghi chi phí, doanh thu; cảnh báo sản phẩm lỗ hoặc biên thấp.' },
+];
 
 export function AuthAside() {
   return (
     <aside className="auth-aside">
       <div className="brand brand-light"><span className="brand-logo"><Icon name="box" /></span>Dropship Assistant</div>
-      <h2>Trợ lý thông minh cho người bán dropshipping</h2>
-      <ul className="auth-points">
-        <li><Icon name="search" />Phân tích độ cạnh tranh sản phẩm bằng AI</li>
-        <li><Icon name="pen" />Tạo nội dung bán hàng, chỉnh sửa và quản lý phiên bản</li>
-        <li><Icon name="shield" />Kiểm tra tuân thủ quy định quảng cáo</li>
-        <li><Icon name="chart" />Theo dõi chi phí, doanh thu và lợi nhuận</li>
-      </ul>
+      <h2>Trợ lý AI cho người bán dropshipping, từ chọn hàng đến lợi nhuận</h2>
+      <ol className="flow">
+        {FLOW.map((f, i) => (
+          <li key={f.title} className="flow-item">
+            <span className="flow-icon"><Icon name={f.icon} size={18} /></span>
+            <span><strong>{i + 1}. {f.title}</strong><span className="flow-text">{f.text}</span></span>
+          </li>
+        ))}
+      </ol>
     </aside>
   );
 }
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
+  const features = useFeatures();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -32,6 +47,22 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setErrors({ ...errors, [k]: '' }); };
+
+  const goHome = (user) => {
+    const from = location.state?.from;
+    const allowed = from && (user.role === 'ADMIN' ? from.startsWith('/admin') : !from.startsWith('/admin'));
+    navigate(allowed ? from : homeFor(user.role), { replace: true });
+  };
+
+  const google = async (credential) => {
+    setFormError('');
+    try {
+      goHome(await loginWithGoogle(credential));
+    } catch (err) {
+      if (err.status === 403) setFormError('Tài khoản của bạn đã bị khóa');
+      else setFormError(errorMessage(err));
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -43,10 +74,7 @@ export default function LoginPage() {
     setBusy(true);
     setFormError('');
     try {
-      const user = await login(form.email.trim(), form.password);
-      const from = location.state?.from;
-      const allowed = from && (user.role === 'ADMIN' ? from.startsWith('/admin') : !from.startsWith('/admin'));
-      navigate(allowed ? from : homeFor(user.role), { replace: true });
+      goHome(await login(form.email.trim(), form.password));
     } catch (err) {
       if (err.status === 401) setFormError('Email hoặc mật khẩu không đúng');
       else if (err.status === 403) setFormError('Tài khoản của bạn đã bị khóa');
@@ -69,11 +97,20 @@ export default function LoginPage() {
           <Field id="email" label="Email" error={errors.email}>
             <input id="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} />
           </Field>
-          <Field id="password" label="Mật khẩu" error={errors.password}>
-            <input id="password" type="password" autoComplete="current-password" value={form.password} onChange={set('password')} />
+          <Field id="password" label="Mật khẩu" error={errors.password}
+            counter={features.passwordReset ? <Link to="/forgot-password">Quên mật khẩu?</Link> : null}>
+            <PasswordInput id="password" autoComplete="current-password" value={form.password} onChange={set('password')} />
           </Field>
           <Button type="submit" loading={busy} className="btn-block">Đăng nhập</Button>
+          {features.googleLogin && features.googleClientId && (
+            <>
+              <div className="divider"><span>hoặc</span></div>
+              <GoogleButton clientId={features.googleClientId} onCredential={google} />
+              <p className="muted small text-center">Tiếp tục với Google nghĩa là bạn đồng ý <a href="/terms" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.</p>
+            </>
+          )}
           <p className="muted text-center">Chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>
+          <LegalLinks className="text-center" />
         </form>
       </main>
     </div>

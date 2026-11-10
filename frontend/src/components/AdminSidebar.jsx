@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import Icon from './Icon';
+import { LegalLinks } from '../pages/legal/LegalLayout';
 
 const ITEMS = [
   { to: '/admin/users', icon: 'users', label: 'Người dùng' },
@@ -20,6 +21,7 @@ export default function AdminSidebar({ onLogout }) {
         ))}
       </nav>
       <button type="button" className="nav nav-logout" onClick={onLogout}><Icon name="logout" />Đăng xuất</button>
+      <LegalLinks className="side-legal" />
     </aside>
   );
 }
