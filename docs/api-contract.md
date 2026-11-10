@@ -1,14 +1,33 @@
-# API Contract V2.4 - AI Dropship Assistant
+# API Contract V2.5 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng: 43 Public API (36 User + 7 Admin) + 3 Internal API = 46 endpoint.**
+**Tổng (V2.5): 51 Public API (44 người dùng/công khai + 7 Admin) + 3 Internal API = 54 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm).
+
+---
+
+## Thay đổi V2.4 → V2.5
+
+V2.5 thêm luồng chính **Kho sản phẩm tham khảo (Catalog)**: người dùng duyệt 49 sản phẩm CJ có điểm AI tính sẵn để trả lời "Trong các sản phẩm có sẵn, món nào nên bán?", chọn món muốn bán, rồi đi tiếp luồng cũ (Nguồn hàng → Phân tích → Nội dung → Tuân thủ → Tài chính). Luồng tự nhập sản phẩm giữ nguyên. Admin giữ nguyên #37–#43.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Catalog | Bảng mới `catalog_products` (bảng thứ **13**, sau `password_reset_tokens` của V2.4 dòng 19): chỉ đọc, nạp từ `seed/catalog_products.json` khi bảng trống; không khóa ngoại tới `users` | Dữ liệu hệ thống dùng chung, giống `compliance_rules` |
+| 2 | Catalog | Chỉ gồm **49 sản phẩm CJ thật**; 50 sản phẩm tổng hợp không hiện trong kho, chỉ dùng làm tham chiếu ở AI Service | Không giới thiệu dữ liệu tự đặt như hàng thật |
+| 3 | Catalog | API mới **#49** `GET /api/catalog`, **#50** `GET /api/catalog/{id}`, **#51** `POST /api/catalog/{id}/adopt` (User; body tùy chọn `{ "price" }`, không gửi thì dùng giá gợi ý CJ). Đánh số tiếp từ #49 vì #44–#48 đã dùng ở V2.4 dòng 18–21 | Không trùng số API đã có; người dùng tự chốt giá bán trước khi lưu (F.10) |
+| 4 | Product | `products` thêm `reference_id VARCHAR(30) NULL`, `UNIQUE(user_id, reference_id)`; Product response (#3–#6, #16) thêm `referenceId` (`null` với sản phẩm tự nhập); #6 không nhận và không đổi `referenceId` | Biết sản phẩm nào lấy từ kho; mỗi người chỉ chọn một món kho một lần |
+| 5 | Catalog | Giá VND = giá USD × tỷ giá cố định của F.3 (26.050 VND/USD, Vietcombank, 22/10/2026), làm tròn `HALF_UP` đến 1.000 ₫; cấu hình `app.catalog.usd-vnd-rate`, `app.catalog.rate-date` | F.3 đã chốt ở V2.3; dùng đúng tỷ giá AI Service đang dùng |
+| 6 | Product Research | C.1 request thêm `referenceId` (tùy chọn); AI Service loại sản phẩm tham chiếu cùng `referenceId` khỏi tập so sánh | Sản phẩm lấy từ kho không tự so với chính nó |
+| 7 | Use Case | Thêm UC35 "Duyệt kho sản phẩm" (#49, #50), UC36 "Chọn sản phẩm để bán" (#51) | Mục D |
+| 8 | Account | Đăng nhập Google (#47) **hoãn**: code giữ nguyên, cờ `app.features.google-login=false` | Theo phạm vi V2.5 |
+| 9 | Catalog, Product Source | #51 tự gắn nguồn: tạo hoặc dùng lại nhà cung cấp "CJ Dropshipping" **của chính người dùng**, tạo Product Source với `sourcePrice` = `sourceCost`; **không** tự chọn giá vốn (#16). Tất cả trong một giao dịch | Sản phẩm từ kho có sẵn nguồn CJ để so giá; quyết định giá vốn vẫn do người dùng |
+| 10 | AI Content, Lỗi | Mã lỗi mới **422 `PRODUCT_PROHIBITED`**: AI Service (commit `24c93bd`) từ chối sinh nội dung khi tên, danh mục hoặc mô tả sản phẩm trúng luật ERROR nhóm `BANNED-*`/`COUNTERFEIT-*`. Backend trả 422 kèm message của AI Service, ghi `ai_usage_logs` (`success=false`, `error_code=PRODUCT_PROHIBITED`); các 422 khác của AI Service giữ nguyên → 502 | Người dùng biết đúng lý do thay vì "Dịch vụ AI gặp sự cố"; chặn nói tránh để lọt kiểm tra tuân thủ |
 
 ---
 
 ## Thay đổi V2.3 → V2.4
 
-V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống nhất giữa Khoa và Duy. Không thêm, bớt endpoint.
+V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống nhất giữa Khoa và Duy. Dòng 18–21 thêm 5 endpoint Account (#44–#48).
 
 | # | PHẠM VI | THAY ĐỔI | LÝ DO |
 |--:|---|---|---|
@@ -27,6 +46,12 @@ V2.4 bổ sung xác thực và thời gian chờ cho Internal API theo thống n
 | 13 | Product Research, Nhật ký dùng AI | C.1: bộ tham chiếu 99 sản phẩm (49 CJ + 50 bổ sung, 10 nhóm hàng), khoảng chuẩn hóa C đổi 0,384..0,863 → 0,411..0,863. A.3: AI Service trả 503 (nhà cung cấp mô hình không phản hồi) → Backend trả 503 `AI_SERVICE_UNAVAILABLE`, log cùng mã | Mở rộng bộ tham chiếu ngoài nhóm trang sức; Gemini không phản hồi là lỗi tạm thời, người dùng có thể thử lại |
 | 14 | Product, Supplier, Compliance | #4, #5 thêm `overallScore`, `rank`, `analyzedCount`, `sourceCount`, `latestContentStatus`; #9 thêm `productCount`; `warningDetails[].severity` do Backend gắn cho cảnh báo RULE lúc kiểm tra | Giao diện danh sách và chi tiết cần dữ liệu tóm tắt mà không phải gọi từng API; lịch sử kiểm tra giữ đúng mức độ tại thời điểm đó |
 | 15 | Compliance | `warningDetails[].severity` của cảnh báo LLM = `WARNING` (Backend gắn); cảnh báo LLM được có `matched`/`start`/`end` khi AI Service tìm thấy nguyên văn câu trích, không thấy thì bỏ cảnh báo | Giao diện tô màu được đoạn văn bị cảnh báo; chặn LLM bịa đoạn văn không có thật |
+| 16 | Product, Content | #4, #5 thêm `readyContentId`: id bản nội dung SẴN SÀNG mới nhất theo `updatedAt` (lúc đánh dấu sẵn sàng), trùng thì `id` lớn hơn; `null` khi chưa có bản sẵn sàng. `latestContentStatus` giữ nguyên nghĩa (bản mới tạo nhất). Không thêm API xóa nội dung: bản không dùng thì Lưu trữ (#23) | Tạo bản nháp mới không làm sản phẩm mất bản đã sẵn sàng; giao diện cần biết bản nào đang dùng để đăng. Không xóa để giữ lịch sử kiểm tra tuân thủ của từng phiên bản |
+| 17 | Product Research | Đính chính C.1: AI Service trả **5** phần tử `similarProducts`, chính là 5 sản phẩm tham chiếu dùng tính D và C (trước đây ghi "tối đa 3"). Không đổi cấu trúc | Ghi đúng theo `research_scorer.py` (`RESEARCH_NEIGHBOR_COUNT = 5`); Frontend hiển thị đủ 5 |
+| 18 | Account | Thêm #44 `GET /api/auth/features` (cờ bật/tắt chức năng). #2 giới hạn đăng nhập: sai quá 5 lần trong 15 phút theo email → 429 `TOO_MANY_ATTEMPTS` (mã lỗi mới); đăng nhập đúng thì xóa đếm | Chống dò mật khẩu; Frontend ẩn nút của chức năng đang tắt |
+| 19 | Account | Thêm #45 `POST /api/auth/forgot-password`, #46 `POST /api/auth/reset-password`: token 32 byte ngẫu nhiên, CSDL chỉ lưu SHA-256, hết hạn 15 phút, dùng 1 lần, yêu cầu mới vô hiệu link cũ; #45 luôn trả cùng thông báo; bật bằng `app.features.password-reset` | Người dùng tự lấy lại mật khẩu; không cho dò email đã đăng ký |
+| 20 | Account, Admin | Thêm #48 `DELETE /api/account`: xóa tài khoản bằng ẩn danh hóa (xóa dữ liệu kinh doanh, email → `deleted-<id>@local`, mật khẩu ngẫu nhiên, `status` = `DELETED`), nhập lại mật khẩu để xác nhận. `UserStatus` thêm `DELETED`: token còn hạn → 401; #37 không liệt kê, #38/#39 → 404; #43 `users.total` không tính | Quyền xóa dữ liệu (Nghị định 13/2023); giữ `ai_usage_logs` để thống kê #43 vẫn đúng |
+| 21 | Account | Thêm #47 `POST /api/auth/google`: Backend xác minh ID token Google (chữ ký JWKS, `iss`, `aud` = Client ID, còn hạn, `email_verified` = true); email đã có tài khoản → đăng nhập vào tài khoản đó, chưa có → tạo `USER` với mật khẩu ngẫu nhiên; bật bằng `app.features.google-login` + `app.google.client-id` | Đăng nhập nhanh; chỉ gộp khi Google đã xác minh email để không bị chiếm tài khoản |
 
 ## Thay đổi V2.2 → V2.3
 
@@ -148,6 +173,14 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 41 | Admin | POST | `/api/admin/compliance-rules` | ruleCode, name, ruleType, keywords[], fields[], exceptions[], severity, message, legalReference | 201, ComplianceRule; 409 nếu trùng ruleCode | Admin |
 | 42 | Admin | PUT | `/api/admin/compliance-rules/{id}` | name, ruleType, keywords[], fields[], exceptions[], severity, message, legalReference, active | ComplianceRule | Admin |
 | 43 | Admin | GET | `/api/admin/stats` | — (query: `from`, `to`, tùy chọn) | Thống kê hệ thống | Admin |
+| 44 | Account | GET | `/api/auth/features` | — | passwordReset, googleLogin, googleClientId (V2.4 dòng 18) | Không |
+| 45 | Account | POST | `/api/auth/forgot-password` | email | 200, message (luôn cùng thông báo) (dòng 19) | Không |
+| 46 | Account | POST | `/api/auth/reset-password` | token, newPassword | 200, message; 400 `INVALID_STATE` nếu link sai/hết hạn/đã dùng (dòng 19) | Không |
+| 47 | Account | POST | `/api/auth/google` | idToken | Như #2 (dòng 21) | Không |
+| 48 | Account | DELETE | `/api/account` | password | 204 (dòng 20) | User |
+| 49 | Catalog | GET | `/api/catalog` | — (query: `category`, `sort`, `q`, tùy chọn) | Danh sách sản phẩm kho kèm điểm, hạng, `adoptedProductId` (V2.5) | User |
+| 50 | Catalog | GET | `/api/catalog/{id}` | — | Chi tiết sản phẩm kho, thêm `description` (V2.5) | User |
+| 51 | Catalog | POST | `/api/catalog/{id}/adopt` | — | 201, Product (có `referenceId`); 409 nếu đã chọn (V2.5) | User |
 
 ---
 
@@ -171,6 +204,8 @@ Hệ thống dùng JWT không trạng thái (stateless): đăng nhập trả v�
 | Vai trò | `USER` hoặc `ADMIN`. `/api/auth/register` luôn tạo `USER` |
 | Tài khoản Admin | Không đăng ký qua API; tạo sẵn khi ứng dụng khởi động từ biến môi trường `ADMIN_EMAIL`, `ADMIN_PASSWORD` nếu chưa tồn tại |
 | Tài khoản bị khóa | Đăng nhập đúng mật khẩu → 403 `ACCOUNT_LOCKED`. Token còn hạn → mọi request bị chặn 403 `ACCOUNT_LOCKED` |
+| Giới hạn đăng nhập (V2.4 dòng 18) | Sai email hoặc mật khẩu quá 5 lần trong 15 phút (đếm theo email, kể cả email chưa đăng ký) → 429 `TOO_MANY_ATTEMPTS`, message nêu số phút phải chờ; kiểm tra trước khi so mật khẩu. Đăng nhập đúng hoặc đặt lại mật khẩu thành công thì xóa đếm. Lưu trong bộ nhớ Backend (khởi động lại thì xóa). Cấu hình `app.security.login.max-failures`, `app.security.login.window-minutes` |
+| Tài khoản đã xóa (V2.4 dòng 20) | `status` = `DELETED`: không đăng nhập được (email đã đổi), token còn hạn → 401, không hiện ở #37, #38/#39 → 404, không tính vào #43 `users.total` (`users.newInPeriod` vẫn tính vì là số lượt đăng ký) |
 | Kiểm tra mỗi request | Backend đọc `role` và `status` từ CSDL theo `sub` (userId) của token, không tin giá trị trong token |
 
 #### A.1.1 `POST /api/auth/register`
@@ -216,11 +251,49 @@ Hệ thống dùng JWT không trạng thái (stateless): đăng nhập trả v�
 }
 ```
 
+#### A.1.3 Cờ chức năng — #44 `GET /api/auth/features` (V2.4 dòng 18)
+
+**Response 200**
+```json
+{ "passwordReset": true, "googleLogin": true, "googleClientId": "1234-abc.apps.googleusercontent.com" }
+```
+`googleClientId` là `null` khi `googleLogin` = `false`. `googleLogin` chỉ `true` khi cờ bật **và** đã cấu hình Client ID. Frontend ẩn liên kết "Quên mật khẩu" và nút Google theo cờ.
+
+#### A.1.4 Quên mật khẩu — #45, #46 (V2.4 dòng 19)
+
+`POST /api/auth/forgot-password` — Request `{ "email": "khoa@example.com" }` → **Response 200** (luôn như sau, dù email có tồn tại hay không):
+```json
+{ "message": "Nếu email đã đăng ký, hệ thống đã gửi liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư (kể cả thư rác)." }
+```
+- Email tồn tại và chưa xóa: vô hiệu mọi link cũ chưa dùng, tạo token 32 byte ngẫu nhiên (Base64 URL), lưu SHA-256 của token, gửi thư chứa `{app.frontend-url}/reset-password?token=<token>`. Lỗi gửi thư chỉ ghi log, response vẫn 200.
+- Giới hạn: tối đa 5 yêu cầu/15 phút cho mỗi email → 429 `TOO_MANY_ATTEMPTS`.
+
+`POST /api/auth/reset-password` — Request `{ "token": "…", "newPassword": "MatKhauMoi1" }` → **Response 200** `{ "message": "Đã đặt lại mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới." }`
+- `newPassword` cùng quy tắc mật khẩu ở A.1 (400 `VALIDATION_ERROR`, `fieldErrors[].field` = `newPassword`).
+- Token không tồn tại, đã dùng, quá 15 phút, hoặc tài khoản đã xóa → 400 `INVALID_STATE` "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn".
+- Không tự đăng nhập; tài khoản đang khóa vẫn đổi được mật khẩu nhưng đăng nhập vẫn 403.
+
+Chức năng tắt (`app.features.password-reset=false`) → #45, #46 trả 404 `NOT_FOUND`.
+
+#### A.1.5 Đăng nhập Google — #47 (V2.4 dòng 21)
+
+Request `{ "idToken": "<credential từ Google Identity Services>" }` → **Response 200** như #2.
+- Backend xác minh: chữ ký theo JWKS `https://www.googleapis.com/oauth2/v3/certs`; `iss` ∈ {`accounts.google.com`, `https://accounts.google.com`}; `aud` chứa `app.google.client-id`; còn hạn; `email_verified` = `true`. Sai bất kỳ điều kiện → 401 `UNAUTHORIZED`.
+- Email (chuẩn hóa chữ thường) đã có tài khoản → đăng nhập vào tài khoản đó; đang khóa → 403 `ACCOUNT_LOCKED`. Chưa có → tạo `USER`, `ACTIVE`, mật khẩu là chuỗi ngẫu nhiên không ai biết (muốn đăng nhập bằng mật khẩu thì dùng #45).
+- Không lưu thông tin nào khác từ Google (tên, ảnh). Chức năng tắt hoặc thiếu Client ID → 404.
+
+#### A.1.6 Xóa tài khoản — #48 (V2.4 dòng 20)
+
+`DELETE /api/account` — Request `{ "password": "MatKhau123" }` → **Response 204**.
+- Chỉ `USER` (Admin gọi → 403 theo phân quyền). Sai mật khẩu → 400 `VALIDATION_ERROR` "Mật khẩu không đúng" (không dùng 401 để Frontend không đăng xuất); sai quá 5 lần/15 phút → 429.
+- Trong một giao dịch: xóa lịch sử kiểm tra tuân thủ, nội dung, chi phí, doanh thu, kết quả phân tích, liên kết nguồn, sản phẩm, nhà cung cấp, token đặt lại mật khẩu của tài khoản; sau đó ẩn danh hóa dòng `users`: `email` = `deleted-<id>@local`, `password_hash` = BCrypt của chuỗi ngẫu nhiên, `status` = `DELETED`. Giữ `ai_usage_logs`.
+- Email gốc được giải phóng: đăng ký lại bằng email đó tạo tài khoản mới, không có dữ liệu cũ.
+
 ---
 
 ### A.2 Định dạng lỗi chung
 
-Mọi lỗi của 36 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
+Mọi lỗi của 51 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
 
 ```json
 {
@@ -238,13 +311,15 @@ Mọi lỗi của 36 Public API trả về cùng một cấu trúc. `fieldErrors
 | HTTP | ERROR | KHI NÀO |
 |--:|---|---|
 | 400 | `VALIDATION_ERROR` | Thiếu trường bắt buộc, sai định dạng, giá trị ngoài khoảng cho phép |
-| 400 | `INVALID_STATE` | Chuyển trạng thái Content không hợp lệ |
+| 400 | `INVALID_STATE` | Chuyển trạng thái Content không hợp lệ; link đặt lại mật khẩu sai/hết hạn/đã dùng (#46) |
 | 401 | `UNAUTHORIZED` | Thiếu, sai hoặc hết hạn token; đăng nhập sai email hoặc mật khẩu |
 | 403 | `FORBIDDEN` | Gọi API không đúng vai trò (User gọi `/api/admin/**`, Admin gọi API kinh doanh) |
 | 403 | `ACCOUNT_LOCKED` | Tài khoản đang bị khóa |
 | 405 | `METHOD_NOT_ALLOWED` | Gọi sai phương thức HTTP cho endpoint |
 | 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác** |
-| 409 | `CONFLICT` | Trùng email, trùng tên nhà cung cấp, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan |
+| 409 | `CONFLICT` | Trùng email, trùng tên nhà cung cấp, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan; đã chọn sản phẩm kho (#51) |
+| 422 | `PRODUCT_PROHIBITED` | (V2.5 dòng 10) #19: sản phẩm thuộc nhóm cấm đăng bán, AI Service từ chối sinh nội dung; `message` nêu luật và cụm từ trúng |
+| 429 | `TOO_MANY_ATTEMPTS` | (V2.4 dòng 18) Thử quá số lần cho phép: đăng nhập sai, yêu cầu quên mật khẩu, nhập sai mật khẩu khi xóa tài khoản |
 | 502 | `AI_SERVICE_ERROR` | AI Service trả dữ liệu sai hợp đồng hoặc báo lỗi |
 | 503 | `AI_SERVICE_UNAVAILABLE` | Không kết nối được AI Service hoặc quá thời gian chờ |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; không trả stack trace ra ngoài |
@@ -309,7 +384,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 #### Admin
 
-- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được 36 API kinh doanh (403). Phân quyền cài đặt theo từng nhóm đường dẫn.
+- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #48–#51) (403). Phân quyền cài đặt theo từng nhóm đường dẫn.
 - Admin chỉ thấy thông tin tài khoản (email, vai trò, trạng thái, ngày tạo) và số liệu tổng hợp; **không xem được** sản phẩm, nội dung, chi phí, doanh thu của người dùng.
 - Không khóa được tài khoản Admin.
 - Quy tắc Compliance **không xóa**, chỉ tắt (`active = false`): giữ được audit, và không thể tạo lại một `ruleCode` cũ với ý nghĩa khác làm sai lệch lịch sử kiểm tra.
@@ -332,7 +407,8 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 | Thành công | 200/201 | `null` |
 | AI Service trả 401: thiếu hoặc sai `X-Internal-Api-Key` | 502 `AI_SERVICE_ERROR` | `AI_UNAUTHORIZED` |
 | AI Service trả 503: nhà cung cấp mô hình (Gemini) không phản hồi (V2.4 dòng 13) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
-| AI Service trả lỗi HTTP khác (4xx/5xx trừ 401, 503; gồm 422 quy tắc không hợp lệ ở C.3) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
+| AI Service trả 422 với `error` = `PRODUCT_PROHIBITED` (chỉ ở C.2, V2.5 dòng 10) | 422 `PRODUCT_PROHIBITED`, `message` lấy nguyên từ AI Service | `PRODUCT_PROHIBITED` |
+| AI Service trả lỗi HTTP khác (4xx/5xx trừ 401, 503; gồm 422 quy tắc không hợp lệ ở C.3 và 422 có `error` khác) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
 | AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
 | Không kết nối được hoặc quá thời gian chờ (mục B) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
 | Lỗi không lường trước khi Backend xử lý phản hồi (lỗi lập trình phía Backend) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
@@ -364,7 +440,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 | `category` | Không bắt buộc, tối đa 100 ký tự; chuỗi rỗng lưu `null` (V2.2) |
 | `cost` | Không nhận từ client; gửi kèm sẽ bị bỏ qua. Chỉ gán qua apply-cost (#16) |
 
-PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
+PUT thay thế toàn bộ `name`, `price`, `description`, `category`. `referenceId` (V2.5) không có trong request; gửi kèm bị bỏ qua, nên #6 không đổi được nguồn gốc sản phẩm.
 
 **Response (#3, #5, #6)**
 ```json
@@ -375,14 +451,16 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
   "cost": null,
   "description": "Túi đeo chéo thời trang",
   "category": "Túi xách",
+  "referenceId": null,
   "createdAt": "2026-10-10T09:00:00",
   "updatedAt": "2026-10-10T09:00:00"
 }
 ```
 
 - `cost` là `null` cho đến khi gọi apply-cost.
+- `referenceId` (V2.5): `pid` CJ của sản phẩm kho nếu sản phẩm được tạo bằng #51; `null` nếu người dùng tự nhập (#3). Có ở #3–#6, #16 và từng phần tử #4.
 - #4 trả mảng các đối tượng trên, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần; chưa phân trang.
-- **#4 và #5 (V2.4, dòng 14)** trả thêm 5 trường tóm tắt cho giao diện danh sách và đầu trang chi tiết; #3, #6 và #16 giữ nguyên cấu trúc trên:
+- **#4 và #5 (V2.4, dòng 14 và 16)** trả thêm 6 trường tóm tắt cho giao diện danh sách và đầu trang chi tiết; #3, #6 và #16 giữ nguyên cấu trúc trên:
 
 | TRƯỜNG | Ý NGHĨA |
 |---|---|
@@ -391,8 +469,11 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`.
 | `analyzedCount` | Số sản phẩm đã phân tích của tài khoản, là mẫu số của "Hạng 1/4"; `null` khi sản phẩm này chưa phân tích. Frontend không phải tải #4 chỉ để đếm |
 | `sourceCount` | Số nguồn hàng đang gắn (#13); `0` khi chưa có |
 | `latestContentStatus` | Trạng thái của nội dung **mới nhất** (`createdAt` giảm dần, trùng thì `id` giảm dần): `DRAFT`, `READY`, `ARCHIVED`; `null` khi chưa có nội dung |
+| `readyContentId` | (V2.4, dòng 16) id bản nội dung SẴN SÀNG mới nhất theo `updatedAt` (lúc đánh dấu sẵn sàng; sửa bản sẵn sàng thì nó về NHÁP), trùng thì `id` lớn hơn; `null` khi chưa có bản sẵn sàng. Độc lập với `latestContentStatus`: tạo bản nháp mới không làm mất bản sẵn sàng |
 
 #4 tính các trường này bằng truy vấn gộp theo tài khoản (không gọi từng sản phẩm).
+
+Không có API xóa nội dung (V2.4, dòng 16): bản không dùng thì Lưu trữ (#23), khôi phục được (#24); lịch sử kiểm tra tuân thủ (#26) của từng phiên bản vì vậy luôn còn.
 - #7 bị chặn: 409, thông báo chỉ nêu loại dữ liệu thực sự tồn tại, ví dụ `"Sản phẩm đã có chi phí và nội dung, không thể xóa"`.
 
 ---
@@ -828,6 +909,96 @@ Không có request body. Backend lấy nội dung hiện tại của Content và
 
 Không có request body. **Response 200**: Content với trạng thái mới. Chuyển trạng thái không có trong bảng ở mục A.3 → 400 `INVALID_STATE`.
 
+### A.12 Request/Response JSON — Kho sản phẩm (Catalog, V2.5)
+
+**Dữ liệu** — bảng `catalog_products` (chỉ đọc):
+
+| CỘT | KIỂU | GHI CHÚ |
+|---|---|---|
+| `id` | BIGINT PK | |
+| `reference_id` | VARCHAR(30) UNIQUE NOT NULL | `pid` CJ dạng chuỗi (19 chữ số) |
+| `name` | VARCHAR(255) NOT NULL | Tên gốc tiếng Anh (`productNameEn`), giữ nguyên (F.9) |
+| `description` | TEXT | `description_clean` |
+| `category` | VARCHAR(100) NOT NULL | Một trong 5 tên (F.8): `Nhẫn`, `Bông tai`, `Dây chuyền & mặt dây`, `Vòng tay`, `Bộ trang sức`. Duy chuyển từ đường dẫn danh mục CJ lúc xuất file seed |
+| `source_cost_usd` | DECIMAL(10,2) NOT NULL | `avg_cost` |
+| `suggested_price_usd` | DECIMAL(10,2) NOT NULL | `avg_suggested_price` (giá bán gợi ý của CJ) |
+| `listed_num` | INT NOT NULL | `listedNum` tại thời điểm thu thập (hạn chế ở F.2) |
+| `overall_score` | DECIMAL(5,2) NOT NULL | Điểm tính sẵn bằng đúng công thức C.1, đã loại chính nó khỏi tập so sánh |
+| `competitiveness_score` | DECIMAL(5,2) NOT NULL | Như trên |
+| `created_at` | DATETIME NOT NULL | |
+
+Seeder (`CatalogSeeder`) chỉ nạp khi bảng trống và **từ chối cả file** (không nạp dòng nào, log lỗi nêu rõ dòng và lý do) khi:
+- `referenceId` rỗng, trùng, hoặc không phải chuỗi chữ số;
+- **đa số `referenceId` kết thúc bằng `00`** → báo "pid có dấu hiệu bị làm tròn" (lỗi đã gặp 20/10/2026: 48/49 pid bị làm tròn do đọc số lớn thành số thực);
+- `category` không thuộc 5 tên ở trên;
+- điểm ngoài 0–100; giá USD ≤ 0, hoặc giá sau quy đổi bằng 0 ₫.
+
+Không có API thêm/sửa/xóa kho. Trong lúc chờ Duy xuất file, Backend dùng file tạm 5 sản phẩm cùng cấu trúc (ghi rõ trong README là dữ liệu tạm).
+
+**Quy đổi giá:** `suggestedPrice` = `suggested_price_usd` × `app.catalog.usd-vnd-rate`, `sourceCost` = `source_cost_usd` × tỷ giá; làm tròn `HALF_UP` đến 1.000 ₫. Tỷ giá theo F.3 (26.050, Vietcombank, 22/10/2026). Response kèm `rateDate` để giao diện ghi chú.
+
+#### #49 `GET /api/catalog`
+
+Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `name`, không phân biệt hoa thường/dấu theo collation `utf8mb4_0900_ai_ci`), `sort` = `score` (mặc định, điểm giảm dần) | `price` (giá gợi ý tăng dần) | `name` (A–Z). Giá trị `sort` khác → 400 `VALIDATION_ERROR`. Trùng giá trị sắp xếp thì `id` tăng dần.
+
+**Response 200**
+```json
+{
+  "catalogSize": 49,
+  "usdVndRate": 26050,
+  "rateDate": "2026-10-22",
+  "items": [
+    {
+      "id": 3,
+      "referenceId": "<pid CJ 19 chữ số, lấy từ file seed Duy xuất lại>",
+      "name": "Personalized Valentine's Day Ring With Birthday Stone Inscriptions In December",
+      "category": "Nhẫn",
+      "suggestedPrice": 2250000,
+      "sourceCost": 156000,
+      "listedNum": 2,
+      "overallScore": 61.25,
+      "competitivenessScore": 70.10,
+      "catalogRank": 4,
+      "adoptedProductId": null
+    }
+  ]
+}
+```
+- `catalogRank` = 1 + số sản phẩm **trong toàn kho** có `overallScore` lớn hơn (bằng điểm thì cùng hạng: 1, 1, 3), tính khi đọc; không đổi theo bộ lọc. `catalogSize` = tổng số sản phẩm kho (49), không phải số dòng sau lọc.
+- `adoptedProductId` = `id` sản phẩm **của người đang đăng nhập** có cùng `referenceId`; `null` nếu chưa chọn. Tính bằng một truy vấn gộp theo tài khoản; không lộ sản phẩm của người khác.
+
+#### #50 `GET /api/catalog/{id}`
+
+**Response 200**: các trường như một phần tử #49, thêm `description`, `usdVndRate`, `rateDate`. Không tồn tại → 404.
+
+#### #51 `POST /api/catalog/{id}/adopt`
+
+**Request** (body tùy chọn, F.10)
+```json
+{ "price": 450000 }
+```
+- `price`: cùng quy tắc với #3 (> 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ). Không gửi body, hoặc `price` = `null` → dùng `suggestedPrice` (giá gợi ý CJ đã quy đổi). Frontend mở hộp xác nhận, điền sẵn giá gợi ý CJ, hiện giá nguồn và biên lợi nhuận tạm tính để người dùng chỉnh trước khi lưu.
+
+Xử lý trong **một giao dịch**:
+1. Tạo Product cho người đang đăng nhập: `name`, `description`, `category` lấy từ kho; `price` như trên; `cost` = `null`; `referenceId` gắn kèm.
+2. Tìm nhà cung cấp tên **"CJ Dropshipping"** của chính người dùng; chưa có thì tạo mới với `link` = `https://cjdropshipping.com` (thỏa quy tắc "ít nhất một thông tin liên hệ" của A.5).
+3. Tạo Product Source (sản phẩm vừa tạo – nhà cung cấp CJ) với `sourcePrice` = `sourceCost`.
+4. **Không** gọi apply-cost: `cost` vẫn `null`, người dùng tự bấm "Áp dụng làm giá vốn" (#16).
+
+Lỗi ở bất kỳ bước nào thì không lưu gì.
+
+**Response 201**: Product (A.4), `referenceId` khác `null`, `cost` = `null`.
+
+| TRƯỜNG HỢP | KẾT QUẢ |
+|---|---|
+| Sản phẩm kho không tồn tại | 404 `NOT_FOUND` |
+| `price` sai quy tắc | 400 `VALIDATION_ERROR`, `fieldErrors[].field` = `price` |
+| Người dùng đã có sản phẩm cùng `referenceId` | 409 `CONFLICT` "Sản phẩm này đã có trong danh sách của bạn" (kiểm tra trước, và bắt lỗi UNIQUE khi hai request cùng lúc) |
+| Đã chọn rồi xóa sản phẩm đó (#7) | Chọn lại được (bản ghi cũ đã xóa) |
+| Admin gọi #49–#51 | 403 `FORBIDDEN` (Admin không dùng API kinh doanh) |
+
+Sau khi chọn, sản phẩm đi luồng bình thường; gọi #17 sẽ gửi kèm `referenceId` (C.1), nên điểm có thể khác điểm tính sẵn trong kho khi người dùng đổi giá bán hoặc chọn giá vốn.
+
 ---
 
 ## B. API Specification – Backend ↔ AI Service (Internal)
@@ -868,9 +1039,11 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   "sources": [
     { "supplierId": 2, "sourcePrice": 170000 },
     { "supplierId": 5, "sourcePrice": 180000 }
-  ]
+  ],
+  "referenceId": null
 }
 ```
+- `referenceId` (V2.5, tùy chọn): `pid` CJ khi sản phẩm được tạo từ kho (#51); `null` hoặc không gửi với sản phẩm tự nhập. Khác `null` thì AI Service loại sản phẩm tham chiếu có cùng `pid` khỏi tập so sánh (cả `similarProducts` và cách tính D, C). `referenceId` không có trong bộ tham chiếu thì bỏ qua, không báo lỗi.
 
 **Response**
 ```json
@@ -878,14 +1051,14 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   "productId": 15,
   "competitivenessScore": 72.5,
   "similarProducts": [
-    { "referenceId": "2609160737371634000", "name": "Personalized Birthstone Ring", "similarityScore": 0.87 }
+    { "referenceId": "<pid CJ 19 chữ số>", "name": "Personalized Birthstone Ring", "similarityScore": 0.87 }
   ],
   "overallScore": 78.4
 }
 ```
 
 - `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ; ngoài khoảng → Backend trả 502. AI Service **không trả `rank`**; Backend tính theo mục A.3.
-- `similarProducts[]` (AI Service hiện trả tối đa 3 phần tử; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
+- `similarProducts[]` (V2.4, đính chính dòng 17: AI Service trả 5 phần tử, cũng là 5 sản phẩm tham chiếu dùng tính D và C; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
 - Công thức khởi tạo (V2.3): `overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100`, làm tròn 2 chữ số lẻ. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12.
 - `P` (biên lợi nhuận): `(price − cost) / price` của chính sản phẩm, giới hạn về [0, 1] (lỗ thì 0). `cost = null` hoặc `price ≤ 0` thì `P = 0`. **Không** chuẩn hóa theo bộ tham chiếu.
 - `D` (tín hiệu mức độ phổ biến): trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định 0..15 của bộ tham chiếu, cắt về [0, 1].
@@ -900,7 +1073,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   "productId": 15,
   "competitivenessScore": 72.5,
   "similarProducts": [
-    { "referenceId": "2609160737371634000", "name": "Personalized Birthstone Ring", "similarityScore": 0.87 }
+    { "referenceId": "<pid CJ 19 chữ số>", "name": "Personalized Birthstone Ring", "similarityScore": 0.87 }
   ],
   "overallScore": 78.4,
   "rank": 3,
@@ -955,6 +1128,11 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 - Mỗi phần tử của `keywords`, `hashtags` không được chứa dấu phẩy (Backend lưu dạng chuỗi phân cách dấu phẩy).
 - `missingInfo[]` (tùy chọn): thông tin người bán cần tự bổ sung. Backend chỉ trả trong response của #19, không lưu.
 - `contentType` (V2.3): `generate` (mặc định), sinh mới tiêu đề, mô tả, từ khóa từ dữ liệu sản phẩm. Giá trị khác → 400. `rewrite` chưa triển khai (mục F.5).
+- **Sản phẩm thuộc nhóm cấm** (V2.5 dòng 10): trước khi gọi Gemini, AI Service so `name`, `category`, `description` với các luật ERROR có mã bắt đầu `BANNED-` hoặc `COUNTERFEIT-`; trúng thì trả **422** và không sinh nội dung:
+  ```json
+  { "error": "PRODUCT_PROHIBITED", "message": "Sản phẩm thuộc nhóm cấm đăng bán (ruleCode BANNED-DRUG-KEYWORD): cụm \"ma túy\" trong name.", "ruleCode": "BANNED-DRUG-KEYWORD" }
+  ```
+  Backend phân biệt bằng trường `error` (A.3).
 
 ### C.3 Compliance Checker — `POST /compliance/check`
 
@@ -1024,7 +1202,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 
 | NHÓM API | API (STT V2.1) | USE CASE |
 |---|---|---|
-| Account | #1–#2 | UC01–UC02 |
+| Account | #1–#2, #44–#48 (V2.4) | UC01–UC02; #44–#48 là chức năng bổ sung (quên mật khẩu, đăng nhập Google, xóa tài khoản) chưa có Use Case riêng, cần bổ sung vào mục D của báo cáo |
 | Product | #3–#7 | UC03–UC06 |
 | Supplier / Product Source | #8–#15 | UC07–UC10 |
 | Chọn giá vốn | #16 | UC30 |
@@ -1034,6 +1212,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | Finance | #27–#33 | UC18–UC26 (trừ UC20, UC24 – loại bỏ) |
 | Dashboard | #34–#36 | UC27–UC29 |
 | Admin | #37–#43 | UC31–UC34 |
+| Catalog (V2.5) | #49–#50 / #51 | UC35 Duyệt kho sản phẩm / UC36 Chọn sản phẩm để bán |
 
 ---
 
@@ -1062,3 +1241,6 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | 5 | `contentType = rewrite`: người dùng nhập yêu cầu, AI viết lại và trả bản đề xuất; Backend chỉ ghi đè khi người dùng xác nhận (qua #21). Cần chốt endpoint công khai (đề xuất `POST /api/contents/{id}/rewrite`, sẽ làm thay đổi tổng số API) và các trường `currentContent`, `instruction` của request nội bộ | Duy, Khoa |
 | 6 | Cập nhật Use Case Diagram và Chương 3 theo tác nhân Admin | Nhóm |
 | 7 | Bổ sung nguồn dữ liệu trong nước / tác nhân Nhà cung cấp: chờ ý kiến GVHD | Nhóm |
+| 8 | ~~(V2.5) Tên danh mục trong kho~~ | **Đã chốt V2.5**: 5 tên tiếng Việt (Nhẫn, Bông tai, Dây chuyền & mặt dây, Vòng tay, Bộ trang sức); Duy chuyển lúc xuất seed và thống nhất dấu phân cách ở nguồn; seeder từ chối tên khác |
+| 9 | ~~(V2.5) Ngôn ngữ tên, mô tả kho~~ | **Đã chốt V2.5**: giữ tiếng Anh gốc CJ, giao diện ghi "tên gốc từ CJ"; người dùng sửa qua #6 sau khi chọn |
+| 10 | ~~(V2.5) Giá gợi ý CJ cao bất thường~~ (ví dụ 86,38 USD so với giá nguồn 5,99 USD) | **Đã chốt V2.5**: #51 nhận `price` tùy chọn; Frontend bắt người dùng xác nhận giá bán (điền sẵn giá gợi ý CJ, hiện giá nguồn và biên tạm tính) |
