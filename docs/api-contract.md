@@ -6,7 +6,7 @@ Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) v
 
 ---
 
-## Thay đổi V2.4 → V2.5
+## Thay đổi V2.4 → V2.5 (Khoa duyệt 10/11/2026)
 
 V2.5 thêm luồng chính **Kho sản phẩm tham khảo (Catalog)**: người dùng duyệt 49 sản phẩm CJ có điểm AI tính sẵn để trả lời "Trong các sản phẩm có sẵn, món nào nên bán?", chọn món muốn bán, rồi đi tiếp luồng cũ (Nguồn hàng → Phân tích → Nội dung → Tuân thủ → Tài chính). Luồng tự nhập sản phẩm giữ nguyên. Admin giữ nguyên #37–#43.
 
@@ -22,6 +22,7 @@ V2.5 thêm luồng chính **Kho sản phẩm tham khảo (Catalog)**: người d
 | 8 | Account | Đăng nhập Google (#47) **hoãn**: code giữ nguyên, cờ `app.features.google-login=false` | Theo phạm vi V2.5 |
 | 9 | Catalog, Product Source | #51 tự gắn nguồn: tạo hoặc dùng lại nhà cung cấp "CJ Dropshipping" **của chính người dùng**, tạo Product Source với `sourcePrice` = `sourceCost`; **không** tự chọn giá vốn (#16). Tất cả trong một giao dịch | Sản phẩm từ kho có sẵn nguồn CJ để so giá; quyết định giá vốn vẫn do người dùng |
 | 10 | AI Content, Lỗi | Mã lỗi mới **422 `PRODUCT_PROHIBITED`**: AI Service (commit `24c93bd`) từ chối sinh nội dung khi tên, danh mục hoặc mô tả sản phẩm trúng luật ERROR nhóm `BANNED-*`/`COUNTERFEIT-*`. Backend trả 422 kèm message của AI Service, ghi `ai_usage_logs` (`success=false`, `error_code=PRODUCT_PROHIBITED`); các 422 khác của AI Service giữ nguyên → 502 | Người dùng biết đúng lý do thay vì "Dịch vụ AI gặp sự cố"; chặn nói tránh để lọt kiểm tra tuân thủ |
+| 11 | Catalog | (a) `catalog_products` thêm `image_url VARCHAR(1000) NULL` (ảnh chính CJ, chỉ nhận `https://`); #49, #50 trả thêm `imageUrl` (`null` → giao diện dùng ảnh minh họa theo danh mục). (b) **Bỏ** điều kiện seeder "đa số `referenceId` kết thúc bằng `00`" | (a) Kho có ảnh thật như sàn sỉ. (b) Kiểm tra trên dữ liệu thật: CJ trả `pid` dạng chuỗi JSON, 48/49 pid thật kết thúc bằng `00` (cả file thô 48/66), nên đuôi `00` là định dạng của CJ, không phải dấu hiệu bị làm tròn; giữ điều kiện này sẽ từ chối file đúng |
 
 ---
 
@@ -925,15 +926,16 @@ Không có request body. **Response 200**: Content với trạng thái mới. Ch
 | `listed_num` | INT NOT NULL | `listedNum` tại thời điểm thu thập (hạn chế ở F.2) |
 | `overall_score` | DECIMAL(5,2) NOT NULL | Điểm tính sẵn bằng đúng công thức C.1, đã loại chính nó khỏi tập so sánh |
 | `competitiveness_score` | DECIMAL(5,2) NOT NULL | Như trên |
+| `image_url` | VARCHAR(1000) NULL | (V2.5 dòng 11) Ảnh chính của sản phẩm trên CJ, chỉ nhận `https://`; `null` → ảnh minh họa |
 | `created_at` | DATETIME NOT NULL | |
 
 Seeder (`CatalogSeeder`) chỉ nạp khi bảng trống và **từ chối cả file** (không nạp dòng nào, log lỗi nêu rõ dòng và lý do) khi:
 - `referenceId` rỗng, trùng, hoặc không phải chuỗi chữ số;
-- **đa số `referenceId` kết thúc bằng `00`** → báo "pid có dấu hiệu bị làm tròn" (lỗi đã gặp 20/10/2026: 48/49 pid bị làm tròn do đọc số lớn thành số thực);
+- `imageUrl` có giá trị nhưng không bắt đầu bằng `https://` hoặc dài quá 1000 ký tự (V2.5 dòng 11; để trống thì hợp lệ);
 - `category` không thuộc 5 tên ở trên;
 - điểm ngoài 0–100; giá USD ≤ 0, hoặc giá sau quy đổi bằng 0 ₫.
 
-Không có API thêm/sửa/xóa kho. Trong lúc chờ Duy xuất file, Backend dùng file tạm 5 sản phẩm cùng cấu trúc (ghi rõ trong README là dữ liệu tạm).
+Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`), Backend chép vào `src/main/resources/seed/`. Muốn nạp lại: `DELETE FROM catalog_products;` rồi khởi động lại Backend.
 
 **Quy đổi giá:** `suggestedPrice` = `suggested_price_usd` × `app.catalog.usd-vnd-rate`, `sourceCost` = `source_cost_usd` × tỷ giá; làm tròn `HALF_UP` đến 1.000 ₫. Tỷ giá theo F.3 (26.050, Vietcombank, 22/10/2026). Response kèm `rateDate` để giao diện ghi chú.
 
@@ -953,6 +955,7 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
       "referenceId": "<pid CJ 19 chữ số, lấy từ file seed Duy xuất lại>",
       "name": "Personalized Valentine's Day Ring With Birthday Stone Inscriptions In December",
       "category": "Nhẫn",
+      "imageUrl": "https://oss-cf.cjdropshipping.com/product/2026/09/16/07/....jpg",
       "suggestedPrice": 2250000,
       "sourceCost": 156000,
       "listedNum": 2,
@@ -969,7 +972,7 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
 
 #### #50 `GET /api/catalog/{id}`
 
-**Response 200**: các trường như một phần tử #49, thêm `description`, `usdVndRate`, `rateDate`. Không tồn tại → 404.
+**Response 200**: các trường như một phần tử #49 (kể cả `imageUrl`), thêm `description`, `usdVndRate`, `rateDate`. Không tồn tại → 404.
 
 #### #51 `POST /api/catalog/{id}/adopt`
 
