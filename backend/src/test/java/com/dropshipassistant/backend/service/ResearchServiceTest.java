@@ -107,6 +107,7 @@ class ResearchServiceTest {
         ArgumentCaptor<AiResearchRequest> req = ArgumentCaptor.forClass(AiResearchRequest.class);
         verify(client).post(eq(AiEndpoint.RESEARCH_SCORE), req.capture(), eq(AiResearchResponse.class));
         assertThat(req.getValue().cost()).isEqualByComparingTo("180000");
+        assertThat(req.getValue().referenceId()).isNull();
         assertThat(req.getValue().sources())
                 .containsExactly(new AiResearchRequest.Source(2L, new BigDecimal("170000.00")));
 
@@ -117,6 +118,20 @@ class ResearchServiceTest {
 
         assertThat(result.rank()).isEqualTo(3);
         verify(logger).record(eq(USER_ID), eq(AiFeature.PRODUCT_RESEARCH), eq(true), isNull(), anyInt());
+    }
+
+    /** V2.5 (C.1): sản phẩm tạo từ kho gửi kèm pid để AI loại chính nó khỏi tập so sánh. */
+    @Test
+    void analyze_catalogProduct_sendsReferenceId() {
+        product.setReferenceId("2609160737371634001");
+        aiReturns(new AiResearchResponse(PRODUCT_ID, BigDecimal.TEN, List.of(), BigDecimal.TEN));
+        stored("10.00");
+
+        service.analyze(USER_ID, PRODUCT_ID);
+
+        ArgumentCaptor<AiResearchRequest> req = ArgumentCaptor.forClass(AiResearchRequest.class);
+        verify(client).post(eq(AiEndpoint.RESEARCH_SCORE), req.capture(), eq(AiResearchResponse.class));
+        assertThat(req.getValue().referenceId()).isEqualTo("2609160737371634001");
     }
 
     @Test

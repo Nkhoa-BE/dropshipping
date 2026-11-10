@@ -1,0 +1,229 @@
+package com.dropshipassistant.backend.service;
+
+import com.dropshipassistant.backend.dto.catalog.AdoptCatalogRequest;
+import com.dropshipassistant.backend.dto.catalog.CatalogDetailResponse;
+import com.dropshipassistant.backend.dto.catalog.CatalogItemResponse;
+import com.dropshipassistant.backend.dto.catalog.CatalogListResponse;
+import com.dropshipassistant.backend.dto.product.ProductResponse;
+import com.dropshipassistant.backend.entity.CatalogProduct;
+import com.dropshipassistant.backend.entity.Product;
+import com.dropshipassistant.backend.entity.ProductSupplier;
+import com.dropshipassistant.backend.entity.Supplier;
+import com.dropshipassistant.backend.entity.User;
+import com.dropshipassistant.backend.exception.ErrorCode;
+import com.dropshipassistant.backend.repository.CatalogProductRepository;
+import com.dropshipassistant.backend.repository.ProductReference;
+import com.dropshipassistant.backend.repository.ProductRepository;
+import com.dropshipassistant.backend.repository.ProductSupplierRepository;
+import com.dropshipassistant.backend.repository.SupplierRepository;
+import com.dropshipassistant.backend.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Kiểm tra #49–#51 (Contract A.12): hạng toàn kho có đồng hạng, quy đổi VND, adoptedProductId chỉ của
+ * người đang đăng nhập, sort/q, chọn bán trong một giao dịch, 409 cả hai lớp, 404.
+ */
+class CatalogServiceTest {
+
+    private static final Long USER_ID = 7L;
+
+    private CatalogProductRepository catalogRepository;
+    private ProductRepository productRepository;
+    private SupplierRepository supplierRepository;
+    private ProductSupplierRepository productSupplierRepository;
+    private UserRepository userRepository;
+    private CatalogService service;
+
+    record Ref(String getReferenceId, Long getProductId) implements ProductReference { }
+
+    @BeforeEach
+    void setUp() {
+        catalogRepository = mock(CatalogProductRepository.class);
+        productRepository = mock(ProductRepository.class);
+        supplierRepository = mock(SupplierRepository.class);
+        productSupplierRepository = mock(ProductSupplierRepository.class);
+        userRepository = mock(UserRepository.class);
+        service = new CatalogService(catalogRepository, productRepository, supplierRepository,
+                productSupplierRepository, userRepository,
+                new CatalogPricing(new BigDecimal("26050"), "2026-10-22"));
+        when(userRepository.getReferenceById(USER_ID)).thenReturn(User.builder().id(USER_ID).build());
+    }
+
+    /** Giá theo ví dụ A.12: 86,38 USD → 2.250.199 → 2.250.000 ₫; 5,99 USD → 156.039,5 → 156.000 ₫. */
+    private static CatalogProduct item(long id, String pid, String score) {
+        return CatalogProduct.builder().id(id).referenceId(pid).name("Ring " + id).category("Nhẫn")
+                .description("Mô tả " + id)
+                .sourceCostUsd(new BigDecimal("5.99")).suggestedPriceUsd(new BigDecimal("86.38")).listedNum(2)
+                .overallScore(new BigDecimal(score)).competitivenessScore(new BigDecimal("70.10")).build();
+    }
+
+    @Test
+    void list_rankOverWholeCatalogWithTies_vnd_andAdoptedOfCurrentUserOnly() {
+        // Bộ lọc chỉ trả 2 dòng, nhưng hạng tính trên toàn kho 4 sản phẩm
+        when(catalogRepository.search(eq("Nhẫn"), isNull(), any(Sort.class)))
+                .thenReturn(List.of(item(2, "111", "80.00"), item(4, "222", "70.00")));
+        when(catalogRepository.findAllScoresDesc()).thenReturn(List.of(
+                new BigDecimal("90.00"), new BigDecimal("80.0"), new BigDecimal("80.00"), new BigDecimal("70.00")));
+        when(productRepository.findReferencesByUserId(USER_ID)).thenReturn(List.of(new Ref("222", 55L)));
+
+        CatalogListResponse res = service.list(USER_ID, "Nhẫn", "  ", null);
+
+        assertThat(res.catalogSize()).isEqualTo(4);
+        assertThat(res.usdVndRate()).isEqualByComparingTo("26050");
+        assertThat(res.rateDate()).isEqualTo(LocalDate.of(2026, 10, 22));
+        CatalogItemResponse first = res.items().get(0);
+        assertThat(first.catalogRank()).isEqualTo(2);
+        assertThat(first.adoptedProductId()).isNull();
+        assertThat(first.suggestedPrice()).isEqualTo(new BigDecimal("2250000"));
+        assertThat(first.sourceCost()).isEqualTo(new BigDecimal("156000"));
+        // Hai sản phẩm 80 cùng hạng 2 nên sản phẩm 70 hạng 4 (1, 2, 2, 4)
+        assertThat(res.items().get(1).catalogRank()).isEqualTo(4);
+        assertThat(res.items().get(1).adoptedProductId()).isEqualTo(55L);
+        // Truy vấn sản phẩm đã chọn luôn lọc theo người đang đăng nhập (không lộ của người khác)
+        verify(productRepository).findReferencesByUserId(USER_ID);
+    }
+
+    @Test
+    void list_defaultSortIsScoreDesc_thenIdAsc_andQueryIsEscaped() {
+        when(catalogRepository.findAllScoresDesc()).thenReturn(List.of());
+
+        service.list(USER_ID, null, " 50%_off! ", null);
+
+        ArgumentCaptor<String> pattern = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Sort> sort = ArgumentCaptor.forClass(Sort.class);
+        verify(catalogRepository).search(isNull(), pattern.capture(), sort.capture());
+        assertThat(pattern.getValue()).isEqualTo("%50!%!_off!!%");
+        assertThat(sort.getValue()).isEqualTo(Sort.by(Sort.Direction.DESC, "overallScore")
+                .and(Sort.by(Sort.Direction.ASC, "id")));
+    }
+
+    @Test
+    void toSort_priceAndName_ascWithIdTieBreak_otherValue400() {
+        assertThat(CatalogService.toSort("price")).isEqualTo(Sort.by(Sort.Direction.ASC, "suggestedPriceUsd")
+                .and(Sort.by(Sort.Direction.ASC, "id")));
+        assertThat(CatalogService.toSort("name")).isEqualTo(Sort.by(Sort.Direction.ASC, "name")
+                .and(Sort.by(Sort.Direction.ASC, "id")));
+        assertThatThrownBy(() -> CatalogService.toSort("popular"))
+                .extracting("errorCode").isEqualTo(ErrorCode.VALIDATION_ERROR);
+    }
+
+    @Test
+    void detail_rankAndAdopted_andDescription() {
+        CatalogProduct c = item(3, "333", "61.25");
+        when(catalogRepository.findById(3L)).thenReturn(Optional.of(c));
+        when(catalogRepository.countByOverallScoreGreaterThan(new BigDecimal("61.25"))).thenReturn(3L);
+        when(productRepository.findByUserIdAndReferenceId(USER_ID, "333"))
+                .thenReturn(Optional.of(Product.builder().id(91L).build()));
+
+        CatalogDetailResponse res = service.detail(USER_ID, 3L);
+
+        assertThat(res.catalogRank()).isEqualTo(4);
+        assertThat(res.adoptedProductId()).isEqualTo(91L);
+        assertThat(res.description()).isEqualTo("Mô tả 3");
+        assertThat(res.rateDate()).isEqualTo(LocalDate.of(2026, 10, 22));
+    }
+
+    @Test
+    void detail_notFound_404() {
+        when(catalogRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.detail(USER_ID, 99L))
+                .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    @Test
+    void adopt_noBody_usesSuggestedPrice_createsCjSupplier_andSource_withoutCost() {
+        when(catalogRepository.findById(3L)).thenReturn(Optional.of(item(3, "333", "61.25")));
+        when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> {
+            Product p = inv.getArgument(0);
+            p.setId(100L);
+            return p;
+        });
+        when(supplierRepository.findByUserIdAndName(USER_ID, "CJ Dropshipping")).thenReturn(Optional.empty());
+        when(supplierRepository.save(any(Supplier.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProductResponse res = service.adopt(USER_ID, 3L, null);
+
+        assertThat(res.id()).isEqualTo(100L);
+        assertThat(res.price()).isEqualTo(new BigDecimal("2250000"));
+        assertThat(res.cost()).isNull();
+        assertThat(res.referenceId()).isEqualTo("333");
+        assertThat(res.category()).isEqualTo("Nhẫn");
+
+        ArgumentCaptor<Supplier> supplier = ArgumentCaptor.forClass(Supplier.class);
+        verify(supplierRepository).save(supplier.capture());
+        assertThat(supplier.getValue().getName()).isEqualTo("CJ Dropshipping");
+        assertThat(supplier.getValue().getLink()).isEqualTo("https://cjdropshipping.com");
+        assertThat(supplier.getValue().getUser().getId()).isEqualTo(USER_ID);
+
+        ArgumentCaptor<ProductSupplier> source = ArgumentCaptor.forClass(ProductSupplier.class);
+        verify(productSupplierRepository).save(source.capture());
+        assertThat(source.getValue().getSourcePrice()).isEqualTo(new BigDecimal("156000"));
+        assertThat(source.getValue().getProduct().getId()).isEqualTo(100L);
+    }
+
+    @Test
+    void adopt_customPrice_reusesExistingCjSupplier() {
+        Supplier existing = Supplier.builder().id(5L).name("CJ Dropshipping").build();
+        when(catalogRepository.findById(3L)).thenReturn(Optional.of(item(3, "333", "61.25")));
+        when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(supplierRepository.findByUserIdAndName(USER_ID, "CJ Dropshipping")).thenReturn(Optional.of(existing));
+
+        ProductResponse res = service.adopt(USER_ID, 3L, new AdoptCatalogRequest(new BigDecimal("450000")));
+
+        assertThat(res.price()).isEqualByComparingTo("450000");
+        verify(supplierRepository, never()).save(any());
+        ArgumentCaptor<ProductSupplier> source = ArgumentCaptor.forClass(ProductSupplier.class);
+        verify(productSupplierRepository).save(source.capture());
+        assertThat(source.getValue().getSupplier()).isSameAs(existing);
+    }
+
+    @Test
+    void adopt_alreadyAdopted_409_withoutSaving() {
+        when(catalogRepository.findById(3L)).thenReturn(Optional.of(item(3, "333", "61.25")));
+        when(productRepository.existsByUserIdAndReferenceId(USER_ID, "333")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.adopt(USER_ID, 3L, null))
+                .extracting("errorCode", "message")
+                .containsExactly(ErrorCode.CONFLICT, "Sản phẩm này đã có trong danh sách của bạn");
+        verify(productRepository, never()).saveAndFlush(any());
+        verify(productSupplierRepository, never()).save(any());
+    }
+
+    @Test
+    void adopt_concurrentRequestHitsUnique_409_withoutCreatingSource() {
+        when(catalogRepository.findById(3L)).thenReturn(Optional.of(item(3, "333", "61.25")));
+        when(productRepository.saveAndFlush(any(Product.class)))
+                .thenThrow(new DataIntegrityViolationException("uk_products_user_reference"));
+
+        assertThatThrownBy(() -> service.adopt(USER_ID, 3L, null))
+                .extracting("errorCode").isEqualTo(ErrorCode.CONFLICT);
+        verify(supplierRepository, never()).save(any());
+        verify(productSupplierRepository, never()).save(any());
+    }
+
+    @Test
+    void adopt_notFound_404() {
+        when(catalogRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.adopt(USER_ID, 99L, null))
+                .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    }
+}

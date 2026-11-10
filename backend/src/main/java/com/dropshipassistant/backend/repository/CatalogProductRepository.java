@@ -1,0 +1,38 @@
+package com.dropshipassistant.backend.repository;
+
+import com.dropshipassistant.backend.entity.CatalogProduct;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * Kho sản phẩm tham khảo (#49, #50; Contract A.12). Chỉ đọc: không có API thêm/sửa/xóa,
+ * chỉ CatalogSeeder gọi saveAll khi bảng trống.
+ */
+public interface CatalogProductRepository extends JpaRepository<CatalogProduct, Long> {
+
+    /**
+     * #49: lọc tùy chọn. Tham số null = không lọc. pattern đã thoát ! % _ bằng ký tự '!' ở service.
+     * Không dùng dấu gạch ngược làm ký tự thoát: MySQL coi nó trong chuỗi là ký tự escape nên câu SQL dễ hỏng.
+     * Không gọi LOWER(): cột dùng collation utf8mb4_0900_ai_ci nên LIKE đã không phân biệt hoa thường
+     * và dấu ("nhan" khớp "Nhẫn"); bọc LOWER() chỉ làm mất khả năng dùng index mà không thêm gì.
+     * Sort truyền từ service để một câu truy vấn phục vụ cả 3 kiểu sắp xếp.
+     */
+    @Query("""
+            SELECT c FROM CatalogProduct c
+            WHERE (:category IS NULL OR c.category = :category)
+              AND (:pattern IS NULL OR c.name LIKE :pattern ESCAPE '!')
+            """)
+    List<CatalogProduct> search(@Param("category") String category, @Param("pattern") String pattern, Sort sort);
+
+    /** Điểm của toàn kho, giảm dần: tính catalogRank không phụ thuộc bộ lọc và catalogSize trong một câu. */
+    @Query("SELECT c.overallScore FROM CatalogProduct c ORDER BY c.overallScore DESC")
+    List<BigDecimal> findAllScoresDesc();
+
+    /** #50: rank một sản phẩm = 1 + số sản phẩm điểm lớn hơn (cùng định nghĩa với #49). */
+    long countByOverallScoreGreaterThan(BigDecimal score);
+}

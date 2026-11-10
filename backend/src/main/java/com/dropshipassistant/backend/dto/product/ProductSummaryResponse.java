@@ -19,6 +19,7 @@ public record ProductSummaryResponse(
         BigDecimal cost,
         String description,
         String category,
+        String referenceId,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         BigDecimal overallScore,
@@ -33,12 +34,14 @@ public record ProductSummaryResponse(
      * latestContentStatus null = chưa có nội dung.
      * readyContentId: id bản SẴN SÀNG mới nhất (theo updatedAt); null = chưa có bản nào sẵn sàng.
      * Tách khỏi latestContentStatus vì tạo bản nháp mới không làm sản phẩm mất bản đã sẵn sàng.
+     * referenceId (V2.5) đọc thẳng từ product nên chữ ký from() không đổi.
      */
     public static ProductSummaryResponse from(Product product, BigDecimal overallScore, Long rank, Long analyzedCount,
                                               long sourceCount, ContentStatus latestContentStatus,
                                               Long readyContentId) {
         return new ProductSummaryResponse(product.getId(), product.getName(), product.getPrice(), product.getCost(),
-                product.getDescription(), product.getCategory(), product.getCreatedAt(), product.getUpdatedAt(),
+                product.getDescription(), product.getCategory(), product.getReferenceId(),
+                product.getCreatedAt(), product.getUpdatedAt(),
                 overallScore, rank, analyzedCount, sourceCount, latestContentStatus, readyContentId);
     }
 }

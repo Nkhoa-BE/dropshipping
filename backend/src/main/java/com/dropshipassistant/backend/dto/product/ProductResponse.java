@@ -5,6 +5,9 @@ import com.dropshipassistant.backend.entity.Product;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Response #3, #6, #16, #51 (Contract A.4). referenceId (V2.5): pid CJ khi tạo từ kho (#51), null khi tự nhập.
+ */
 public record ProductResponse(
         Long id,
         String name,
@@ -12,6 +15,7 @@ public record ProductResponse(
         BigDecimal cost,
         String description,
         String category,
+        String referenceId,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
@@ -23,6 +27,7 @@ public record ProductResponse(
                 product.getCost(),
                 product.getDescription(),
                 product.getCategory(),
+                product.getReferenceId(),
                 product.getCreatedAt(),
                 product.getUpdatedAt()
         );

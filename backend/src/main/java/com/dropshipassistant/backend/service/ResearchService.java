@@ -56,7 +56,7 @@ public class ResearchService {
                 .map(ps -> new AiResearchRequest.Source(ps.getSupplier().getId(), ps.getSourcePrice()))
                 .toList();
         AiResearchRequest request = new AiResearchRequest(product.getId(), product.getName(), product.getCategory(),
-                product.getPrice(), product.getCost(), product.getDescription(), sources);
+                product.getPrice(), product.getCost(), product.getDescription(), sources, product.getReferenceId());
 
         AiResearchResponse ai = aiGateway.call(userId, AiEndpoint.RESEARCH_SCORE, request,
                 AiResearchResponse.class, r -> validateResponse(productId, r));

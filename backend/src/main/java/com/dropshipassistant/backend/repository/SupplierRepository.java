@@ -14,5 +14,8 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long> {
 
     boolean existsByUserIdAndName(Long userId, String name);
 
+    /** #51 (V2.5): dùng lại nhà cung cấp "CJ Dropshipping" của chính người dùng nếu đã có. */
+    Optional<Supplier> findByUserIdAndName(Long userId, String name);
+
     boolean existsByUserIdAndNameAndIdNot(Long userId, String name, Long id);
 }
