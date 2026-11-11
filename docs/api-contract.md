@@ -23,6 +23,7 @@ V2.5 thêm luồng chính **Kho sản phẩm tham khảo (Catalog)**: người d
 | 9 | Catalog, Product Source | #51 tự gắn nguồn: tạo hoặc dùng lại nhà cung cấp "CJ Dropshipping" **của chính người dùng**, tạo Product Source với `sourcePrice` = `sourceCost`; **không** tự chọn giá vốn (#16). Tất cả trong một giao dịch | Sản phẩm từ kho có sẵn nguồn CJ để so giá; quyết định giá vốn vẫn do người dùng |
 | 10 | AI Content, Lỗi | Mã lỗi mới **422 `PRODUCT_PROHIBITED`**: AI Service (commit `24c93bd`) từ chối sinh nội dung khi tên, danh mục hoặc mô tả sản phẩm trúng luật ERROR nhóm `BANNED-*`/`COUNTERFEIT-*`. Backend trả 422 kèm message của AI Service, ghi `ai_usage_logs` (`success=false`, `error_code=PRODUCT_PROHIBITED`); các 422 khác của AI Service giữ nguyên → 502 | Người dùng biết đúng lý do thay vì "Dịch vụ AI gặp sự cố"; chặn nói tránh để lọt kiểm tra tuân thủ |
 | 11 | Catalog | (a) `catalog_products` thêm `image_url VARCHAR(1000) NULL` (ảnh chính CJ, chỉ nhận `https://`); #49, #50 trả thêm `imageUrl` (`null` → giao diện dùng ảnh minh họa theo danh mục). (b) **Bỏ** điều kiện seeder "đa số `referenceId` kết thúc bằng `00`" | (a) Kho có ảnh thật như sàn sỉ. (b) Kiểm tra trên dữ liệu thật: CJ trả `pid` dạng chuỗi JSON, 48/49 pid thật kết thúc bằng `00` (cả file thô 48/66), nên đuôi `00` là định dạng của CJ, không phải dấu hiệu bị làm tròn; giữ điều kiện này sẽ từ chối file đúng |
+| 12 | Product Research, Lỗi | `PRODUCT_PROHIBITED` áp dụng cả **C.1** `/research/score` (dùng chung bộ luật với C.2). #17 nhận 422 `PRODUCT_PROHIBITED` thì: lời gọi AI đã xong (ngoài transaction) và `ai_usage_logs` đã ghi `error_code=PRODUCT_PROHIBITED`; Backend mở transaction riêng **xóa `product_analyses` của sản phẩm đó**, rồi trả 422 kèm `message` của AI Service. Sau đó #18 trả 404 như chưa phân tích; `rank`, `analyzedCount` của các sản phẩm khác tính lại khi đọc | Một sản phẩm bị xác định là hàng cấm thì không được có điểm và không đứng trong bảng xếp hạng; chỉ xóa bảng giữ kết quả mới nhất, lượt bị chặn vẫn lưu ở `ai_usage_logs` |
 
 ---
 
@@ -319,7 +320,7 @@ Mọi lỗi của 51 Public API trả về cùng một cấu trúc. `fieldErrors
 | 405 | `METHOD_NOT_ALLOWED` | Gọi sai phương thức HTTP cho endpoint |
 | 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác** |
 | 409 | `CONFLICT` | Trùng email, trùng tên nhà cung cấp, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan; đã chọn sản phẩm kho (#51) |
-| 422 | `PRODUCT_PROHIBITED` | (V2.5 dòng 10) #19: sản phẩm thuộc nhóm cấm đăng bán, AI Service từ chối sinh nội dung; `message` nêu luật và cụm từ trúng |
+| 422 | `PRODUCT_PROHIBITED` | (V2.5 dòng 10, 12) #17, #19: sản phẩm thuộc nhóm cấm đăng bán, AI Service từ chối chấm điểm hoặc sinh nội dung; `message` nêu luật và cụm từ trúng. Riêng #17: kết quả phân tích cũ bị xóa |
 | 429 | `TOO_MANY_ATTEMPTS` | (V2.4 dòng 18) Thử quá số lần cho phép: đăng nhập sai, yêu cầu quên mật khẩu, nhập sai mật khẩu khi xóa tài khoản |
 | 502 | `AI_SERVICE_ERROR` | AI Service trả dữ liệu sai hợp đồng hoặc báo lỗi |
 | 503 | `AI_SERVICE_UNAVAILABLE` | Không kết nối được AI Service hoặc quá thời gian chờ |
@@ -408,7 +409,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 | Thành công | 200/201 | `null` |
 | AI Service trả 401: thiếu hoặc sai `X-Internal-Api-Key` | 502 `AI_SERVICE_ERROR` | `AI_UNAUTHORIZED` |
 | AI Service trả 503: nhà cung cấp mô hình (Gemini) không phản hồi (V2.4 dòng 13) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
-| AI Service trả 422 với `error` = `PRODUCT_PROHIBITED` (chỉ ở C.2, V2.5 dòng 10) | 422 `PRODUCT_PROHIBITED`, `message` lấy nguyên từ AI Service | `PRODUCT_PROHIBITED` |
+| AI Service trả 422 với `error` = `PRODUCT_PROHIBITED` (C.1 và C.2, V2.5 dòng 10, 12; C.3 không có) | 422 `PRODUCT_PROHIBITED`, `message` lấy nguyên từ AI Service | `PRODUCT_PROHIBITED` |
 | AI Service trả lỗi HTTP khác (4xx/5xx trừ 401, 503; gồm 422 quy tắc không hợp lệ ở C.3 và 422 có `error` khác) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
 | AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
 | Không kết nối được hoặc quá thời gian chờ (mục B) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
@@ -1092,8 +1093,10 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 | Làm tròn điểm | Điểm có hơn 2 chữ số lẻ (ví dụ `46.199999999999996` do sai số số thực) **không** bị coi là sai hợp đồng. Backend kiểm tra khoảng 0–100 trên giá trị gốc, rồi làm tròn `HALF_UP` về 2 chữ số khi lưu cho khớp cột `decimal(5,2)`. `similarProducts` lưu nguyên |
 | `sources[]` | Lấy từ các nguồn hàng (Product Source) của sản phẩm; chưa có nguồn → `[]` |
 | Lưu kết quả | Mỗi sản phẩm chỉ giữ kết quả mới nhất. Lưu bằng một câu `INSERT … ON DUPLICATE KEY UPDATE` theo khóa duy nhất `product_id`, nên hai lượt phân tích cùng lúc không lỗi trùng khóa; lượt ghi sau thắng. `analyzedAt` là thời điểm Backend lưu. Gọi AI nằm ngoài transaction; chỉ mở transaction khi lưu |
-| #17 | Luôn trả **200** (kể cả lần phân tích đầu tiên) vì thao tác là UPSERT. Product không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503, giữ nguyên kết quả cũ (nếu có) |
-| #18 | 200; chưa phân tích → 404. `rank` tính khi đọc theo mục A.3 |
+| #17 | Luôn trả **200** (kể cả lần phân tích đầu tiên) vì thao tác là UPSERT. Product không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503, giữ nguyên kết quả cũ (nếu có). AI Service trả 422 `PRODUCT_PROHIBITED` (V2.5 dòng 12) → **xóa kết quả cũ** trong transaction riêng, trả 422 kèm `message` của AI Service |
+| #18 | 200; chưa phân tích, hoặc kết quả đã bị xóa vì sản phẩm thuộc nhóm cấm → 404. `rank` tính khi đọc theo mục A.3 |
+
+**Sản phẩm thuộc nhóm cấm** (V2.5 dòng 12): trước khi chấm điểm, AI Service so `name`, `category`, `description` với cùng bộ luật ERROR `BANNED-*`/`COUNTERFEIT-*` như C.2; trúng thì trả **422** `{ "error": "PRODUCT_PROHIBITED", "message": "...", "ruleCode": "..." }` và không chấm điểm.
 
 **Bộ dữ liệu tham chiếu (V2.4, dòng 13): 99 sản phẩm**
 - 49 sản phẩm từ CJ Dropshipping (nhóm Jewelry & Watches) và 50 sản phẩm bổ sung (10 nhóm hàng, mỗi nhóm 5 sản phẩm: đồ gia dụng nhà bếp, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng, đồ gia đình). Cấu trúc `similarProducts[]` không đổi.
