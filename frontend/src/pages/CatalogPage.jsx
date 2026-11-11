@@ -46,13 +46,16 @@ export function CatalogCard({ item }) {
       <div className="cat-media">
         <ProductVisual imageUrl={item.imageUrl} category={item.category} name={item.name} seed={item.id} />
         <span className="cat-rank" title="Hạng điểm AI trong kho">#{item.catalogRank}</span>
-        <span className="cat-score" title="Điểm AI tổng (0–100)">{formatScore(item.overallScore)} điểm</span>
         {item.adoptedProductId && <span className="cat-adopted">Đã chọn</span>}
       </div>
       <div className="cat-body">
         <p className="cat-name clamp-2" title={item.name}>{item.name}</p>
-        <p className="cat-meta clamp-1">{item.category} · {formatInt(item.listedNum)} cửa hàng bán</p>
-        <p className="cat-price"><strong>{formatVnd(item.sourceCost)}</strong><span className="cat-meta">gợi ý bán {formatVnd(item.suggestedPrice)}</span></p>
+        <p className="cat-price"><strong>{formatVnd(item.sourceCost)}</strong><span className="cat-meta">giá nhập</span></p>
+        <p className="cat-meta clamp-1">Gợi ý bán {formatVnd(item.suggestedPrice)}</p>
+        <p className="cat-foot">
+          <span className="cat-ai" title="Điểm AI tổng (0–100)"><Icon name="sparkle" size={13} />{formatScore(item.overallScore)}</span>
+          <span className="cat-meta">{formatInt(item.listedNum)} cửa hàng bán</span>
+        </p>
       </div>
     </Link>
   );

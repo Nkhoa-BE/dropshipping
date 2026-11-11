@@ -488,3 +488,56 @@
 /* Ô tìm kiếm trên thanh trên: vòng sáng khi focus bằng bàn phím (ô bên trong không có viền riêng) */
 .search { transition: box-shadow var(--dur) var(--ease); }
 .search:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
+
+/* ---------- Chi tiết món kho kiểu trang sản phẩm của sàn ---------- */
+.crumbs .clamp-1 { max-width: 520px; }
+.pd { display: grid; grid-template-columns: minmax(260px, 420px) 1fr; gap: 28px; padding: 24px; }
+.pd-media { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); align-self: start; }
+.pd-media .pv-img, .pd-media .pv { aspect-ratio: 1; }
+.pd-info { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pd-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.pd-name { font-size: 24px; font-weight: 700; line-height: 1.35; }
+.pd-metrics { display: flex; flex-wrap: wrap; gap: 0; }
+.pd-metrics li { display: flex; align-items: baseline; gap: 6px; padding: 0 16px; border-left: 1px solid var(--border); font-size: 14px; }
+.pd-metrics li:first-child { padding-left: 0; border-left: 0; }
+.pd-metrics strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.pd-score { color: var(--accent-text); }
+.pd-price { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; padding: 16px 20px; border-radius: 12px; background: var(--seller-soft); }
+.pd-price-label { display: block; font-size: 13px; color: var(--text-2); font-weight: 600; }
+.pd-price-main { font-size: 34px; font-weight: 800; line-height: 1.15; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.pd-price-side { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--text-2); }
+.pd-price-side strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.pd-rows { display: flex; flex-direction: column; }
+.pd-rows > div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--row-line); font-size: 14px; }
+.pd-rows dt { color: var(--text-2); }
+.pd-rows dd { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.pd-rows dd > svg { color: var(--accent-text); margin-top: 2px; flex: none; }
+.pd-rows .mono { word-break: break-all; }
+.pd-actions { display: flex; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+.pd-btn { min-height: 48px; padding: 0 24px; font-size: 15px; flex: 1 1 200px; max-width: 280px; }
+.pd-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 16px; align-items: start; }
+.pd-desc, .pd-ai { display: flex; flex-direction: column; gap: 10px; }
+.pd-desc h2, .pd-ai h2 { font-size: 18px; font-weight: 700; }
+.pd-desc p { line-height: 1.7; }
+.cd-meter { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
+.cd-meter-top { display: flex; justify-content: space-between; align-items: baseline; }
+.cd-meter-val { font-size: 20px; font-variant-numeric: tabular-nums; }
+.cd-meter .meter > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.section-more { margin-left: auto; }
+@media (max-width: 900px) {
+  .pd { grid-template-columns: 1fr; padding: 16px; }
+  .pd-media { max-width: 420px; width: 100%; justify-self: center; }
+  .pd-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .pd-name { font-size: 20px; }
+  .pd-price-main { font-size: 28px; }
+  .pd-rows > div { grid-template-columns: 1fr; gap: 2px; }
+  .pd-metrics li { padding: 0 10px; }
+  .pd-btn { max-width: none; }
+}
+/* Thẻ kho kiểu sàn: giá nổi bật, dòng cuối điểm AI + số cửa hàng (như "đánh giá · đã bán") */
+.cat-price { justify-content: flex-start; align-items: baseline; gap: 6px; }
+.cat-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.cat-ai { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; background: var(--seller-soft); color: var(--accent-text); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pd-rows dd { flex-wrap: nowrap; } .pd-rows dd > span:not(.mono) { flex: 1; min-width: 0; } .pd-rows dd:has(.mono) { flex-wrap: wrap; align-items: center; }

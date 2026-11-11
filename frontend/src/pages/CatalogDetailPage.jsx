@@ -4,13 +4,58 @@ import { catalogApi } from '../api/catalog';
 import { useAsync } from '../hooks/useAsync';
 import ProductVisual from '../components/ProductVisual';
 import AdoptDialog from '../components/AdoptDialog';
+import CopyButton from '../components/CopyButton';
+import AiNote from '../components/AiNote';
+import Icon from '../components/Icon';
 import { SkeletonDetail } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
-import { AdoptAction, RateNote } from './CatalogPage';
-import { formatInt, formatScore, formatVnd } from '../utils/format';
+import { CatalogCard } from './CatalogPage';
+import { formatDate, formatInt, formatPercent, formatScore, formatVnd } from '../utils/format';
 
-/** Chi tiết một món kho (UC35, #50): đủ thông tin để quyết định có chọn bán hay không. */
+/**
+ * Chi tiết một món kho (UC35, #50), bố cục kiểu trang sản phẩm của sàn (Shopee/Lazada/CJ):
+ * ảnh lớn bên trái; bên phải tên, dòng chỉ số, khối giá, các dòng thông tin "nhãn – giá trị", nút hành động.
+ * Bên dưới: điểm AI có giải thích, mô tả gốc, sản phẩm cùng danh mục (#49 lọc theo category).
+ * Chỉ hiện dữ liệu #50 trả về: API có 1 ảnh nên không làm dải ảnh nhỏ; không có đánh giá/lượt bán.
+ */
+
+// Tách mô tả CJ (một đoạn liền) thành các đoạn trước những tiêu đề hay gặp, chỉ để dễ đọc
+const HEADINGS = ['Thông tin sản phẩm', 'Tổng quan sản phẩm', 'Thông số kỹ thuật', 'Danh sách đóng gói', 'Lưu ý',
+  'Product information', 'Product Information', 'Specifications', 'Packing list', 'Package Included', 'Note'];
+function splitDescription(text) {
+  let t = ` ${text}`;
+  HEADINGS.forEach((h) => { t = t.split(` ${h}`).join(`\n${h}`); });
+  return t.split('\n').map((s) => s.trim()).filter(Boolean);
+}
+
+function Meter({ label, value, hint }) {
+  const v = Math.max(0, Math.min(100, Number(value)));
+  return (
+    <div className="cd-meter">
+      <div className="cd-meter-top"><span className="strong">{label}</span><strong className="cd-meter-val">{formatScore(value)}<span className="muted small">/100</span></strong></div>
+      <span className="meter" aria-hidden="true"><span style={{ width: `${v}%` }} /></span>
+      <p className="muted small">{hint}</p>
+    </div>
+  );
+}
+
+function Related({ item }) {
+  const { data } = useAsync(() => catalogApi.list({ category: item.category, sort: 'score' }), [item.category]);
+  const others = (data?.items || []).filter((i) => i.id !== item.id).slice(0, 5);
+  if (!others.length) return null;
+  return (
+    <section className="cat-section" aria-labelledby="related">
+      <div className="section-head">
+        <span className="stat-icon tint-orange" aria-hidden="true"><Icon name="grid" size={18} /></span>
+        <div><h2 id="related">Cùng danh mục {item.category}</h2><p className="muted small">Xếp theo điểm AI, để so trước khi chọn bán.</p></div>
+        <Link to={`/catalog?category=${encodeURIComponent(item.category)}`} className="small strong section-more">Xem tất cả →</Link>
+      </div>
+      <div className="cat-grid cat-grid-5">{others.map((i) => <CatalogCard key={i.id} item={i} />)}</div>
+    </section>
+  );
+}
+
 export default function CatalogDetailPage() {
   const { id } = useParams();
   const item = useAsync(() => catalogApi.get(id), [id]);
@@ -27,36 +72,83 @@ export default function CatalogDetailPage() {
 
   const c = item.data;
   const gap = Number(c.suggestedPrice) - Number(c.sourceCost);
+  const gapPct = Number(c.suggestedPrice) > 0 ? (gap * 100) / Number(c.suggestedPrice) : null;
+  const paragraphs = c.description ? splitDescription(c.description) : [];
+
   return (
     <div className="page">
-      <nav className="crumbs" aria-label="Đường dẫn"><Link to="/catalog">Kho sản phẩm</Link><span>/</span><span>{c.name}</span></nav>
-      <header className="card cd-head">
-        <div className="cd-media"><ProductVisual imageUrl={c.imageUrl} category={c.category} name={c.name} seed={c.id} /></div>
-        <div className="cd-info">
-          <p className="muted small">{c.category} · Mã CJ {c.referenceId}</p>
-          <h1 className="cd-name">{c.name}</h1>
-          <div className="cd-price">
-            <span><span className="muted small">Giá nhập (nguồn CJ)</span><strong>{formatVnd(c.sourceCost)}</strong></span>
-            <span><span className="muted small">Giá bán lẻ CJ gợi ý</span><strong className="cd-sub">{formatVnd(c.suggestedPrice)}</strong></span>
-          </div>
-          <dl className="cd-stats">
-            <div><dt>Điểm AI tổng</dt><dd>{formatScore(c.overallScore)}</dd></div>
-            <div><dt>Điểm cạnh tranh</dt><dd>{formatScore(c.competitivenessScore)}</dd></div>
-            <div><dt>Hạng trong kho</dt><dd>#{c.catalogRank}</dd></div>
-            <div><dt>Chênh lệch theo giá gợi ý</dt><dd className={gap > 0 ? 'text-green' : 'text-red'}>{formatVnd(gap)}</dd></div>
-            <div><dt>Cửa hàng đang bán</dt><dd>{formatInt(c.listedNum)}</dd></div>
-          </dl>
-          <div className="cd-actions"><AdoptAction item={c} onAdopt={setAdopting} /></div>
-        </div>
-      </header>
+      <nav className="crumbs" aria-label="Đường dẫn">
+        <Link to="/catalog">Kho sản phẩm</Link><span>/</span>
+        <Link to={`/catalog?category=${encodeURIComponent(c.category)}`}>{c.category}</Link><span>/</span>
+        <span className="clamp-1">{c.name}</span>
+      </nav>
 
-      <section className="card" aria-labelledby="desc">
-        <h2 id="desc" className="card-title">Mô tả gốc từ CJ</h2>
-        {c.description ? <p className="pre">{c.description}</p> : <p className="muted">CJ không cung cấp mô tả.</p>}
-        <p className="muted small">Sau khi chọn bán, bạn có thể sửa tên, mô tả sang tiếng Việt và dùng “Nội dung AI” để viết mô tả bán hàng.</p>
+      <section className="card pd" aria-labelledby="pd-name">
+        <div className="pd-media">
+          <ProductVisual imageUrl={c.imageUrl} category={c.category} name={c.name} seed={c.id} />
+          <span className="cat-rank">#{c.catalogRank}</span>
+          {c.adoptedProductId && <span className="cat-adopted">Đã chọn</span>}
+        </div>
+
+        <div className="pd-info">
+          <div className="pd-tags"><span className="badge badge-blue">Kho CJ</span><span className="badge badge-gray">{c.category}</span></div>
+          <h1 id="pd-name" className="pd-name">{c.name}</h1>
+
+          <ul className="pd-metrics" aria-label="Chỉ số">
+            <li><strong className="pd-score">{formatScore(c.overallScore)}</strong><span className="muted">Điểm AI</span></li>
+            <li><strong>#{c.catalogRank}</strong><span className="muted">Hạng trong kho</span></li>
+            <li><strong>{formatInt(c.listedNum)}</strong><span className="muted">Cửa hàng đang bán</span></li>
+          </ul>
+
+          <div className="pd-price">
+            <div>
+              <span className="pd-price-label">Giá nhập từ CJ</span>
+              <strong className="pd-price-main">{formatVnd(c.sourceCost)}</strong>
+            </div>
+            <div className="pd-price-side">
+              <span>Giá bán lẻ CJ gợi ý <strong>{formatVnd(c.suggestedPrice)}</strong></span>
+              <span>Chênh lệch nếu bán theo giá gợi ý <strong className={gap > 0 ? 'text-green' : 'text-red'}>{formatVnd(gap)}{gapPct != null && ` (${formatPercent(gapPct)})`}</strong></span>
+            </div>
+          </div>
+
+          <dl className="pd-rows">
+            <div><dt>Nguồn hàng</dt><dd><Icon name="truck" size={16} /><span>CJ Dropshipping<span className="muted small block">Tự gắn làm nhà cung cấp khi bạn chọn bán; giá vốn bạn tự áp dụng ở tab Nguồn hàng.</span></span></dd></div>
+            <div><dt>Mã CJ</dt><dd><span className="mono">{c.referenceId}</span><CopyButton text={c.referenceId} label="Sao chép" what="mã CJ" /></dd></div>
+            <div><dt>Danh mục</dt><dd><Link to={`/catalog?category=${encodeURIComponent(c.category)}`}>{c.category}</Link></dd></div>
+            <div><dt>Quy đổi giá</dt><dd>{formatInt(c.usdVndRate)} ₫/USD · Vietcombank {formatDate(c.rateDate)} · làm tròn 1.000 ₫</dd></div>
+          </dl>
+
+          <div className="pd-actions">
+            {c.adoptedProductId ? (
+              <>
+                <Link className="btn btn-primary pd-btn" to={`/products/${c.adoptedProductId}/research`}><Icon name="box" size={18} />Mở sản phẩm của tôi</Link>
+                <Link className="btn btn-secondary pd-btn" to="/catalog">Xem tiếp kho</Link>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn btn-primary pd-btn" onClick={() => setAdopting(c)}><Icon name="plus" size={18} />Chọn bán sản phẩm này</button>
+                <Link className="btn btn-secondary pd-btn" to={`/catalog?category=${encodeURIComponent(c.category)}`}>So với cùng danh mục</Link>
+              </>
+            )}
+          </div>
+        </div>
       </section>
 
-      <RateNote data={c} />
+      <div className="pd-cols">
+        <section className="card pd-desc" aria-labelledby="desc">
+          <h2 id="desc">Mô tả sản phẩm <span className="muted small">(bản gốc từ CJ)</span></h2>
+          {paragraphs.length ? paragraphs.map((p, i) => <p key={i}>{p}</p>) : <p className="muted">CJ không cung cấp mô tả.</p>}
+          <p className="muted small">Sau khi chọn bán, bạn có thể sửa tên, mô tả và dùng “Nội dung AI” để viết mô tả bán hàng.</p>
+        </section>
+        <aside className="card pd-ai" aria-labelledby="ai">
+          <h2 id="ai">Điểm AI</h2>
+          <Meter label="Điểm tổng" value={c.overallScore} hint="Dùng để xếp hạng các sản phẩm trong kho." />
+          <Meter label="Điểm cạnh tranh" value={c.competitivenessScore} hint="Càng cao càng ít sản phẩm tương tự trong bộ tham chiếu." />
+          <AiNote>Điểm do AI tính sẵn khi so với các sản phẩm còn lại trong kho, chỉ để gợi ý. Sau khi chọn bán, phân tích lại sẽ tính theo giá bán và giá vốn của bạn.</AiNote>
+        </aside>
+      </div>
+
+      <Related item={c} />
       <AdoptDialog item={adopting} onClose={() => setAdopting(null)} onAlreadyAdopted={item.reload} />
     </div>
   );
