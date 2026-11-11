@@ -10,7 +10,7 @@ export default function Layout({ admin = false }) {
   const navigate = useNavigate();
   return (
     <div className={`shell ${admin ? 'theme-admin' : 'theme-seller'}`}>
-      {admin ? <AdminSidebar onLogout={() => logout()} /> : <SellerSidebar onLogout={() => logout()} />}
+      {admin ? <AdminSidebar onLogout={() => logout()} /> : <SellerSidebar />}
       <div className="main">
         <Topbar user={user} admin={admin} onAddProduct={() => navigate('/products?new=1')} onLogout={() => logout()} />
         <main className="content"><Outlet /></main>

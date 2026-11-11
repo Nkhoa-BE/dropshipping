@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { productApi } from '../api/products';
 import { useAsync } from '../hooks/useAsync';
@@ -17,6 +17,7 @@ import ProgressSteps, { productSteps } from '../components/ProgressSteps';
 import ScoreBar from '../components/ScoreBar';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
+import Pagination, { usePaged } from '../components/Pagination';
 import { DASH, formatScore, formatVnd } from '../utils/format';
 import { CONTENT_STATUS, labelOf } from '../utils/labels';
 
@@ -71,8 +72,10 @@ export default function ProductsPage() {
   const filter = params.get('filter') || '';
   const creating = params.get('new') === '1';
   const [view, setView] = useState(readView);
-  const [category, setCategory] = useState('');
-  const [sort, setSort] = useState('newest');
+  // Bộ lọc, sắp xếp, trang đều nằm trên URL (giữ khi quay lại, gửi liên kết)
+  const category = params.get('category') || '';
+  const sort = SORTS[params.get('sort')] ? params.get('sort') : 'newest';
+  const listRef = useRef(null);
   const { data, loading, error, reload } = useAsync(() => productApi.list(), []);
   const images = useCatalogImages((data || []).some((p) => p.referenceId));
 
@@ -83,11 +86,15 @@ export default function ProductsPage() {
     [data, q, category, sort, statusTest],
   );
 
+  // Thứ tự xử lý: lọc trạng thái/danh mục → tìm → sắp xếp (ở items) → cắt trang (usePaged).
+  // Đổi bộ lọc, tìm hoặc sắp xếp thì về trang 1; mở/đóng form thêm thì giữ nguyên trang.
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
+    if (key !== 'new') next.delete('page');
     setParams(next, { replace: true });
   };
+  const paged = usePaged(items, params, setParams, { sizes: [10, 20, 50], defaultSize: 20, anchorRef: listRef });
   const changeView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* bỏ qua */ } };
 
   const create = async (body) => {
@@ -105,20 +112,20 @@ export default function ProductsPage() {
           <Button onClick={() => setParam('new', '1')}><Icon name="plus" size={16} />Thêm sản phẩm</Button>
         </>} />
 
-      <div className="toolbar">
+      <div className="toolbar" ref={listRef}>
         <label className="inline-select">Trạng thái
           <select value={filter} onChange={(e) => setParam('filter', e.target.value)}>
             {STATUS_FILTERS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
           </select>
         </label>
         <label className="inline-select">Danh mục
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <select value={category} onChange={(e) => setParam('category', e.target.value)}>
             <option value="">Tất cả</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
         <label className="inline-select">Sắp xếp
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <select value={sort} onChange={(e) => setParam('sort', e.target.value === 'newest' ? '' : e.target.value)}>
             {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
           </select>
         </label>
@@ -140,10 +147,10 @@ export default function ProductsPage() {
             secondaryAction={<Button variant="secondary" onClick={() => setParam('new', '1')}>Tự thêm sản phẩm</Button>} />
         ) : !items.length ? (
           <EmptyState art="search" title="Không có sản phẩm phù hợp" text="Thử bộ lọc hoặc từ khóa khác."
-            action={<Button variant="secondary" onClick={() => { setCategory(''); setParams(new URLSearchParams(), { replace: true }); }}>Xóa bộ lọc</Button>} />
+            action={<Button variant="secondary" onClick={() => setParams(new URLSearchParams(), { replace: true })}>Xóa bộ lọc</Button>} />
         ) : view === 'grid' ? (
           <div className="grid-cards">
-            {items.map((p) => (
+            {paged.pageItems.map((p) => (
               <Link key={p.id} to={`/products/${p.id}/research`} className="card card-link product-card">
                 <div className="pc-top">
                   <span className="row"><ProductThumb product={p} images={images} />
@@ -166,7 +173,7 @@ export default function ProductsPage() {
             <table className="table">
               <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th className="num">Giá bán</th><th className="num">Giá vốn</th><th>Điểm AI</th><th className="num">Nguồn</th><th>Nội dung</th></tr></thead>
               <tbody>
-                {items.map((p) => (
+                {paged.pageItems.map((p) => (
                   <tr key={p.id}>
                     <td><span className="row"><ProductThumb product={p} images={images} size={32} /><Link to={`/products/${p.id}/research`} className="strong">{p.name}</Link><CjBadge referenceId={p.referenceId} /></span></td>
                     <td>{p.category || <span className="faint">Chưa phân loại</span>}</td>
@@ -181,6 +188,9 @@ export default function ProductsPage() {
             </table>
           </div>
         )}
+      {data && items.length > 0 && (
+        <Pagination page={paged.page} size={paged.size} total={paged.total} sizes={[10, 20, 50]} onPage={paged.setPage} onSize={paged.setSize} />
+      )}
 
       <Modal open={creating} variant="drawer" title="Thêm sản phẩm" onClose={() => setParam('new', '')}>
         <ProductForm onSubmit={create} onCancel={() => setParam('new', '')} submitLabel="Thêm sản phẩm" />

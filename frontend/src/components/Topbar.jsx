@@ -31,7 +31,7 @@ export default function Topbar({ user, admin, onAddProduct, onLogout }) {
         <form className="search" role="search" onSubmit={submit}>
           <label htmlFor="top-search" className="sr-only">Tìm kiếm</label>
           <input id="top-search" value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder={onSuppliers ? 'Tìm nhà cung cấp…' : onCatalog ? 'Tìm trong kho (tên tiếng Anh)…' : 'Tìm sản phẩm…'} />
+            placeholder={onSuppliers ? 'Tìm nhà cung cấp…' : onCatalog ? 'Tìm trong kho sản phẩm…' : 'Tìm sản phẩm…'} />
           <button type="submit"><Icon name="search" size={16} />Tìm</button>
         </form>
       )}

@@ -15,7 +15,7 @@ const TOOLS = [
   { to: '/tools/compliance', icon: 'shield', label: 'Kiểm tra tuân thủ' },
 ];
 
-export default function SellerSidebar({ onLogout }) {
+export default function SellerSidebar() {
   const link = (item) => (
     <NavLink key={item.to} to={item.to} className={({ isActive }) => `nav ${isActive ? 'nav-on' : ''}`}>
       <Icon name={item.icon} />{item.label}
@@ -29,7 +29,7 @@ export default function SellerSidebar({ onLogout }) {
         <p className="side-group">Công cụ AI</p>
         {TOOLS.map(link)}
       </nav>
-      <button type="button" className="nav nav-logout" onClick={onLogout}><Icon name="logout" />Đăng xuất</button>
+      {/* Đăng xuất nằm trong menu tài khoản ở thanh trên (AccountMenu), không lặp lại ở đây */}
       <LegalLinks className="side-legal" />
     </aside>
   );

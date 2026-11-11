@@ -10,7 +10,7 @@ import Icon from '../components/Icon';
 import { SkeletonDetail } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
-import { CatalogCard } from './CatalogPage';
+import { CatalogCard, RateNote } from './CatalogPage';
 import { formatDate, formatInt, formatPercent, formatScore, formatVnd } from '../utils/format';
 
 /**
@@ -91,7 +91,7 @@ export default function CatalogDetailPage() {
         </div>
 
         <div className="pd-info">
-          <div className="pd-tags"><span className="badge badge-blue">Kho CJ</span><span className="badge badge-gray">{c.category}</span></div>
+          <div className="pd-tags"><span className="badge badge-blue">Kho sản phẩm</span><span className="badge badge-gray">{c.category}</span></div>
           <h1 id="pd-name" className="pd-name">{c.name}</h1>
 
           <ul className="pd-metrics" aria-label="Chỉ số">
@@ -102,18 +102,18 @@ export default function CatalogDetailPage() {
 
           <div className="pd-price">
             <div>
-              <span className="pd-price-label">Giá nhập từ CJ</span>
+              <span className="pd-price-label">Giá nhập tham khảo</span>
               <strong className="pd-price-main">{formatVnd(c.sourceCost)}</strong>
             </div>
             <div className="pd-price-side">
-              <span>Giá bán lẻ CJ gợi ý <strong>{formatVnd(c.suggestedPrice)}</strong></span>
+              <span>Giá bán lẻ gợi ý <strong>{formatVnd(c.suggestedPrice)}</strong></span>
               <span>Chênh lệch nếu bán theo giá gợi ý <strong className={gap > 0 ? 'text-green' : 'text-red'}>{formatVnd(gap)}{gapPct != null && ` (${formatPercent(gapPct)})`}</strong></span>
             </div>
           </div>
 
           <dl className="pd-rows">
-            <div><dt>Nguồn hàng</dt><dd><Icon name="truck" size={16} /><span>CJ Dropshipping<span className="muted small block">Tự gắn làm nhà cung cấp khi bạn chọn bán; giá vốn bạn tự áp dụng ở tab Nguồn hàng.</span></span></dd></div>
-            <div><dt>Mã CJ</dt><dd><span className="mono">{c.referenceId}</span><CopyButton text={c.referenceId} label="Sao chép" what="mã CJ" /></dd></div>
+            <div><dt>Nguồn dữ liệu</dt><dd><Icon name="truck" size={16} /><span>CJdropshipping<span className="muted small block">Khi bạn chọn bán, nhà cung cấp “CJ Dropshipping” được gắn sẵn làm nguồn hàng; giá vốn bạn tự áp dụng ở tab Nguồn hàng.</span></span></dd></div>
+            <div><dt>Mã sản phẩm nguồn</dt><dd><span className="mono">{c.referenceId}</span><CopyButton text={c.referenceId} label="Sao chép" what="mã sản phẩm nguồn" /></dd></div>
             <div><dt>Danh mục</dt><dd><Link to={`/catalog?category=${encodeURIComponent(c.category)}`}>{c.category}</Link></dd></div>
             <div><dt>Quy đổi giá</dt><dd>{formatInt(c.usdVndRate)} ₫/USD · Vietcombank {formatDate(c.rateDate)} · làm tròn 1.000 ₫</dd></div>
           </dl>
@@ -136,8 +136,8 @@ export default function CatalogDetailPage() {
 
       <div className="pd-cols">
         <section className="card pd-desc" aria-labelledby="desc">
-          <h2 id="desc">Mô tả sản phẩm <span className="muted small">(bản gốc từ CJ)</span></h2>
-          {paragraphs.length ? paragraphs.map((p, i) => <p key={i}>{p}</p>) : <p className="muted">CJ không cung cấp mô tả.</p>}
+          <h2 id="desc">Mô tả sản phẩm <span className="muted small">(bản gốc từ nguồn dữ liệu)</span></h2>
+          {paragraphs.length ? paragraphs.map((p, i) => <p key={i}>{p}</p>) : <p className="muted">Nguồn dữ liệu không cung cấp mô tả.</p>}
           <p className="muted small">Sau khi chọn bán, bạn có thể sửa tên, mô tả và dùng “Nội dung AI” để viết mô tả bán hàng.</p>
         </section>
         <aside className="card pd-ai" aria-labelledby="ai">
@@ -149,6 +149,7 @@ export default function CatalogDetailPage() {
       </div>
 
       <Related item={c} />
+      <RateNote data={c} />
       <AdoptDialog item={adopting} onClose={() => setAdopting(null)} onAlreadyAdopted={item.reload} />
     </div>
   );

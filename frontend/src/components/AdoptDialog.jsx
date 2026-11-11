@@ -42,7 +42,7 @@ export default function AdoptDialog({ item, onClose, onAlreadyAdopted }) {
     setFormError('');
     try {
       const product = await catalogApi.adopt(item.id, value);
-      toast('Đã thêm vào sản phẩm của bạn, kèm nguồn CJ. Hãy chọn giá vốn.', 'success');
+      toast('Đã thêm vào sản phẩm của bạn, kèm nguồn hàng. Hãy chọn giá vốn.', 'success');
       navigate(`/products/${product.id}/sources`);
     } catch (err) {
       if (err.status === 400 && err.fieldMap().price) setFieldError(err.fieldMap().price);
@@ -65,17 +65,17 @@ export default function AdoptDialog({ item, onClose, onAlreadyAdopted }) {
         <p className="strong adopt-name">{item.name}</p>
         {formError && <div className="alert alert-red" role="alert">{formError}</div>}
         <Field id="adopt-price" label="Giá bán của bạn" required error={fieldError}
-          hint={`Điền sẵn giá bán lẻ CJ gợi ý (${formatVnd(item.suggestedPrice)}). Giá này thường cao hơn giá trên sàn, hãy so với đối thủ trước khi chốt.`}>
+          hint={`Điền sẵn giá bán lẻ gợi ý (${formatVnd(item.suggestedPrice)}). Giá này thường cao hơn giá trên sàn, hãy so với đối thủ trước khi chốt.`}>
           <MoneyInput id="adopt-price" value={price} autoFocus
             onChange={(v) => { setPrice(v); setFieldError(''); }} />
         </Field>
         <dl className="adopt-sum">
-          <div><dt>Giá nguồn CJ</dt><dd>{formatVnd(item.sourceCost)}</dd></div>
+          <div><dt>Giá nhập tham khảo</dt><dd>{formatVnd(item.sourceCost)}</dd></div>
           <div><dt>Chênh lệch / sản phẩm</dt><dd className={profit == null ? '' : profit > 0 ? 'text-green' : 'text-red'}>{profit == null ? '—' : formatVnd(profit)}</dd></div>
           <div><dt>Biên tạm tính</dt><dd className={margin == null ? '' : margin > 0 ? 'text-green' : 'text-red'}>{formatPercent(margin)}</dd></div>
         </dl>
         {profit != null && profit <= 0 && <p className="text-red small" role="status">Giá bán đang thấp hơn hoặc bằng giá nguồn.</p>}
-        <p className="muted small">Hệ thống tạo sản phẩm với tên, danh mục, mô tả từ kho và tự gắn nguồn hàng “CJ Dropshipping”.
+        <p className="muted small">Hệ thống tạo sản phẩm với tên, danh mục, mô tả từ kho và tự gắn nhà cung cấp nguồn “CJ Dropshipping” (nguồn dữ liệu của kho).
           Biên tạm tính chưa gồm phí sàn và vận chuyển; giá vốn bạn tự chọn ở tab Nguồn hàng.</p>
       </form>
     </Modal>
