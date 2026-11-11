@@ -22,6 +22,17 @@ import { formatDateTime, formatPercent, formatScore } from '../../utils/format';
  */
 const LOW_SIMILARITY = 0.5;
 
+/**
+ * V2.5 dòng 12: lần phân tích gần nhất bị chặn vì sản phẩm thuộc nhóm cấm. Backend đã xóa kết quả cũ (#18 trả 404),
+ * nên Frontend tự nhớ câu báo trong phiên (sessionStorage) để sau khi tải lại vẫn ưu tiên hiện khung đỏ,
+ * thay vì ô "chưa phân tích" như sản phẩm bình thường. Phân tích thành công thì xóa.
+ */
+const blockKey = (id) => `da.researchBlocked.${id}`;
+const readBlocked = (id) => { try { return sessionStorage.getItem(blockKey(id)); } catch { return null; } };
+const writeBlocked = (id, msg) => {
+  try { if (msg) sessionStorage.setItem(blockKey(id), msg); else sessionStorage.removeItem(blockKey(id)); } catch { /* bỏ qua */ }
+};
+
 /** Thẻ điểm có ô biểu tượng và nút "?" mở/đóng một câu giải thích (dùng được bằng bàn phím). */
 function ScoreCard({ icon, tone, label, value, of, help, featured, children }) {
   const [open, setOpen] = useState(false);
@@ -47,6 +58,7 @@ export default function ResearchTab({ product, productId, onChanged }) {
   const { data, loading, error, reload, setData } = useAsync(() => researchApi.get(productId), [productId]);
   const [busy, setBusy] = useState(false);
   const [runError, setRunError] = useState(null);
+  const [blocked, setBlocked] = useState(() => readBlocked(productId));
   // Ảnh sản phẩm (nếu chọn từ kho) và danh mục của sản phẩm tham chiếu đều lấy từ chỉ mục kho #49
   const index = useCatalogIndex(true);
 
@@ -56,16 +68,41 @@ export default function ResearchTab({ product, productId, onChanged }) {
     try {
       const res = await researchApi.analyze(productId);
       setData(res);
+      setBlocked(null);
+      writeBlocked(productId, null);
       toast('Đã phân tích xong', 'success');
       onChanged?.();
     } catch (e) {
-      setRunError(e);
+      if (e.error === 'PRODUCT_PROHIBITED') {
+        // Kết quả cũ đã bị Backend xóa: bỏ dữ liệu đang hiện và cập nhật đầu trang (điểm, hạng)
+        setData(null);
+        setBlocked(e.message);
+        writeBlocked(productId, e.message);
+        onChanged?.();
+      } else {
+        setRunError(e);
+      }
     } finally {
       setBusy(false);
     }
   };
 
   const notAnalyzed = error?.status === 404;
+
+  if (blocked && !data) {
+    return (
+      <div className="stack">
+        <div className="alert alert-red rs-blocked" role="alert">
+          <Icon name="shield" size={22} />
+          <div>
+            <strong>Không phân tích được sản phẩm này.</strong> {blocked}
+            <p className="muted small">Sản phẩm thuộc nhóm cấm đăng bán nên không được chấm điểm và không nằm trong bảng xếp hạng. Hãy kiểm tra lại tên, danh mục, mô tả của sản phẩm (nút “Sửa” ở đầu trang).</p>
+          </div>
+        </div>
+        <AiNote>Cảnh báo dựa trên bộ quy tắc tuân thủ của hệ thống, không phải kết luận pháp lý.</AiNote>
+      </div>
+    );
+  }
   if (loading && !data) return <SkeletonPanels count={3} className="grid-3" />;
   if (error && !notAnalyzed && !data) return <ErrorState error={error} onRetry={reload} />;
 

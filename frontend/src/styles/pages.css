@@ -649,3 +649,6 @@
   .rs-near .meter { display: none; }
 }
 .pv-icon { color: hsl(var(--h) 55% 40%); display: inline-flex; } .pv-icon svg { width: 38%; height: auto; min-width: 28px; } :root[data-theme="dark"] .pv-icon { color: hsl(var(--h) 60% 72%); } .pv { container-type: inline-size; } .pv-icon { width: 100%; justify-content: center; } .pv-icon svg { width: 38cqw; height: 38cqw; }
+.rs-blocked { align-items: flex-start; justify-content: flex-start; flex-wrap: nowrap; padding: 16px 18px; }
+.rs-blocked > svg { flex: none; margin-top: 2px; }
+.rs-blocked p { margin-top: 6px; }
