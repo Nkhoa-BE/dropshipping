@@ -1,29 +1,43 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { researchApi } from '../../api/research';
 import { errorMessage, isRetryable } from '../../api/client';
 import { useAsync } from '../../hooks/useAsync';
+import { useCatalogIndex } from '../../hooks/useCatalogImages';
 import { useToast } from '../../components/Toast';
 import Button from '../../components/Button';
 import Spinner from '../../components/Spinner';
 import AiNote from '../../components/AiNote';
 import Icon from '../../components/Icon';
+import ProductVisual from '../../components/ProductVisual';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
-import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
+import { SkeletonPanels } from '../../components/Skeleton';
 import { formatDateTime, formatPercent, formatScore } from '../../utils/format';
 
-/** Vòng điểm 0–100 bằng conic-gradient (không cần thư viện biểu đồ). */
-function ScoreRing({ value, label, hint }) {
-  const v = Math.max(0, Math.min(100, Number(value) || 0));
+/**
+ * Tab Phân tích AI (#17 phân tích, #18 xem kết quả). Chỉ hiện số liệu API trả về: overallScore,
+ * competitivenessScore, rank, analyzedAt, similarProducts; mẫu số thứ hạng lấy từ analyzedCount của #5.
+ * Không hiện điểm thành phần P, D (API không trả) và không có nhận định "điểm mạnh/rủi ro" (AI không sinh ra).
+ */
+const LOW_SIMILARITY = 0.5;
+
+/** Thẻ điểm có ô biểu tượng và nút "?" mở/đóng một câu giải thích (dùng được bằng bàn phím). */
+function ScoreCard({ icon, tone, label, value, of, help, featured, children }) {
+  const [open, setOpen] = useState(false);
+  const id = `help-${label.replace(/\s+/g, '-')}`;
   return (
-    <div className="card ring-card">
-      <div className="ring" style={{ '--p': v }} role="img" aria-label={`${label}: ${formatScore(value)} trên 100`}>
-        <span>{formatScore(value)}</span>
+    <div className={`card rs-card ${featured ? 'rs-featured' : ''}`}>
+      <div className="rs-top">
+        <span className={`stat-icon tint-${tone}`} aria-hidden="true"><Icon name={icon} size={20} /></span>
+        <span className="stat-label">{label}</span>
+        <button type="button" className="rs-help" aria-expanded={open} aria-controls={id} aria-label={`Giải thích ${label}`} onClick={() => setOpen(!open)}>
+          <Icon name="help" size={16} />
+        </button>
       </div>
-      <div>
-        <strong>{label}</strong>
-        {hint && <p className="muted small">{hint}</p>}
-      </div>
+      <p className="rs-value">{value}<span className="rs-of">{of}</span></p>
+      {open && <p id={id} className="rs-explain">{help}</p>}
+      {children}
     </div>
   );
 }
@@ -33,6 +47,8 @@ export default function ResearchTab({ product, productId, onChanged }) {
   const { data, loading, error, reload, setData } = useAsync(() => researchApi.get(productId), [productId]);
   const [busy, setBusy] = useState(false);
   const [runError, setRunError] = useState(null);
+  // Ảnh sản phẩm (nếu chọn từ kho) và danh mục của sản phẩm tham chiếu đều lấy từ chỉ mục kho #49
+  const index = useCatalogIndex(true);
 
   const analyze = async () => {
     setBusy(true);
@@ -70,57 +86,90 @@ export default function ResearchTab({ product, productId, onChanged }) {
       <div className="stack">
         <EmptyState art="chart" title="Sản phẩm chưa được phân tích"
           text="AI so sánh sản phẩm với bộ dữ liệu tham chiếu để ước lượng mức cạnh tranh và xếp hạng trong các sản phẩm của bạn."
-          action={<Button onClick={analyze} loading={busy}><Icon name="sparkle" size={16} />Phân tích bằng AI</Button>} />
+          action={<Button onClick={analyze} loading={busy}><Icon name="sparkle" size={16} />Phân tích bằng AI</Button>}
+          secondaryAction={<Link className="btn btn-secondary" to={`/products/${productId}/sources`}>Xem nguồn hàng</Link>} />
         {runBox}
       </div>
     );
   }
 
-  // Hiện đủ danh sách AI trả (hiện là 5 sản phẩm, cũng chính là 5 láng giềng dùng tính điểm cạnh tranh C)
   const similar = data.similarProducts || [];
   const avgSim = similar.length ? similar.reduce((s, x) => s + Number(x.similarityScore), 0) / similar.length : null;
+  const lowSimilarity = avgSim == null || avgSim < LOW_SIMILARITY;
+  const nearest = [...similar].sort((a, b) => Number(b.similarityScore) - Number(a.similarityScore)).slice(0, 3);
+  const total = product?.analyzedCount;
+  const rank = data.rank;
+  const imageUrl = product?.referenceId ? index[product.referenceId]?.imageUrl : null;
+
+  // Tóm tắt chỉ ghép từ số liệu thật: điểm, hạng, thời điểm phân tích
+  const summary = [
+    `Điểm tổng ${formatScore(data.overallScore)}/100, xếp hạng ${rank ?? '—'}${total ? `/${total}` : ''} trong các sản phẩm đã phân tích của bạn (phân tích lúc ${formatDateTime(data.analyzedAt)}).`,
+    rank === 1 ? 'Đây là sản phẩm có điểm tổng cao nhất của bạn hiện tại.'
+      : rank > 1 ? `Có ${rank - 1} sản phẩm của bạn đang có điểm tổng cao hơn.` : null,
+  ].filter(Boolean).join(' ');
 
   return (
     <div className="stack">
-      <div className="row-between">
+      <div className="row-between rs-bar">
         <span className="muted small">Phân tích lúc {formatDateTime(data.analyzedAt)} · mỗi sản phẩm chỉ giữ kết quả mới nhất</span>
-        <Button onClick={analyze} loading={busy}><Icon name="sparkle" size={16} />Phân tích lại</Button>
+        <div className="rs-actions">
+          <Link className="btn btn-secondary" to={`/products/${productId}/sources`}><Icon name="truck" size={16} />Xem nguồn hàng</Link>
+          <Link className="btn btn-secondary" to={`/products/${productId}/content`}><Icon name="pen" size={16} />Tạo nội dung</Link>
+          <Button onClick={analyze} loading={busy}><Icon name="refresh" size={16} />Phân tích lại</Button>
+        </div>
       </div>
       {runBox}
-      <div className="grid-3">
-        <ScoreRing value={data.overallScore} label="Điểm tổng" hint="Dùng để xếp hạng các sản phẩm của bạn" />
-        <ScoreRing value={data.competitivenessScore} label="Điểm cạnh tranh" hint="Càng cao càng ít sản phẩm tương tự trong bộ tham chiếu" />
-        <div className="card ring-card">
-          <div className="rank-big">{data.rank ?? '—'}{product?.analyzedCount ? <span className="rank-of">/{product.analyzedCount}</span> : null}</div>
-          <div><strong>Thứ hạng</strong><p className="muted small">Trong các sản phẩm đã phân tích của bạn; bằng điểm thì cùng hạng</p></div>
+
+      <section className="card rs-head" aria-labelledby="rs-name">
+        <div className="rs-media"><ProductVisual imageUrl={imageUrl} category={product?.category} name={product?.name} seed={productId} /></div>
+        <div className="rs-main">
+          {product?.category && <span className="badge badge-gray rs-cat">{product.category}</span>}
+          <h2 id="rs-name" className="rs-name">{product?.name}</h2>
+          {product?.description && <p className="muted rs-desc clamp-2">{product.description}</p>}
+          <div className="rs-cards">
+            <ScoreCard featured icon="trophy" tone="orange" label="Điểm tổng" value={formatScore(data.overallScore)} of="/100"
+              help="Điểm dùng để xếp hạng các sản phẩm của bạn với nhau, kết hợp biên lợi nhuận, mức độ phổ biến và độ cạnh tranh." />
+            <ScoreCard icon="chart" tone="blue" label="Điểm cạnh tranh" value={formatScore(data.competitivenessScore)} of="/100"
+              help="Càng cao nghĩa là càng ít sản phẩm giống sản phẩm của bạn trong bộ tham chiếu.">
+              {lowSimilarity && (
+                <p className="rs-warn" role="note"><Icon name="alert" size={14} />Chưa tìm thấy sản phẩm đủ tương tự trong bộ tham chiếu. Điểm cạnh tranh chỉ mang tính tham khảo.</p>
+              )}
+            </ScoreCard>
+            <ScoreCard icon="award" tone="purple" label="Thứ hạng" value={rank ?? '—'} of={total ? `/${total}` : ''}
+              help="Vị trí theo điểm tổng trong các sản phẩm đã phân tích của bạn; bằng điểm thì cùng hạng." />
+          </div>
         </div>
-      </div>
-      <section className="card">
-        <div className="card-head">
-          <h2>Sản phẩm tương tự trong bộ tham chiếu</h2>
-          {avgSim != null && <span className="muted small">Độ tương đồng trung bình của {similar.length} sản phẩm: {formatPercent(avgSim * 100)}</span>}
+      </section>
+
+      <section className="card rs-summary" aria-labelledby="rs-sum">
+        <span className="stat-icon tint-orange" aria-hidden="true"><Icon name="sparkle" size={18} /></span>
+        <div><h2 id="rs-sum">Tóm tắt</h2><p>{summary}</p></div>
+      </section>
+
+      <details className="card rs-method">
+        <summary><Icon name="info" size={18} /><span>Phương pháp đánh giá</span><Icon name="chevronDown" size={18} className="rs-chev" /></summary>
+        <div className="rs-method-body">
+          <p><strong>Cách tính:</strong> điểm tổng kết hợp ba yếu tố theo trọng số khởi tạo: biên lợi nhuận 10%, mức độ phổ biến 45% và độ khác biệt so với sản phẩm tương tự 45%.
+            Điểm cạnh tranh bằng 100 trừ đi độ tương đồng trung bình (tính theo %) của 5 sản phẩm tham chiếu giống nhất.</p>
+          <div>
+            <p className="strong">Sản phẩm tham chiếu gần nhất{avgSim != null ? ` · tương đồng trung bình ${formatPercent(avgSim * 100)}` : ''}</p>
+            {!nearest.length ? <p className="muted">Không tìm thấy sản phẩm tương tự.</p> : (
+              <ul className="rs-near">
+                {nearest.map((s) => (
+                  <li key={s.referenceId}>
+                    <span className="rs-near-name"><span className="clamp-1" title={s.name}>{s.name}</span>
+                      <span className="muted small">{index[s.referenceId]?.category || 'Nhóm tham chiếu khác'}</span></span>
+                    <span className="meter" aria-hidden="true"><span style={{ width: `${Number(s.similarityScore) * 100}%` }} /></span>
+                    <strong className="num">{formatPercent(Number(s.similarityScore) * 100)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <p className="muted small">Nguồn dữ liệu: bộ tham chiếu 99 sản phẩm (49 sản phẩm trang sức thật từ CJdropshipping và 50 sản phẩm tổng hợp); trọng số chưa được kiểm chứng thực nghiệm, điểm không phải dự báo doanh số.</p>
         </div>
-        {!similar.length ? <p className="muted">Không tìm thấy sản phẩm tương tự.</p> : (
-          <ul className="sim-list">
-            {similar.map((s) => (
-              <li key={s.referenceId}>
-                <span className="sim-name" title={s.name}>{s.name}</span>
-                <div className="meter"><div style={{ width: `${Number(s.similarityScore) * 100}%` }} /></div>
-                <strong className="num">{formatPercent(Number(s.similarityScore) * 100)}</strong>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="card data-note" aria-labelledby="data-src">
-        <h2 id="data-src" className="card-title">Nguồn dữ liệu và giới hạn đánh giá</h2>
-        <ul className="bullets small">
-          <li>Sản phẩm của bạn được so với <strong>bộ tham chiếu 99 sản phẩm</strong>: 49 sản phẩm thật lấy từ CJ Dropshipping (nhóm trang sức và đồng hồ) và 50 sản phẩm tổng hợp do nhóm tự xây dựng cho 10 nhóm hàng khác.</li>
-          <li>Với 50 sản phẩm tổng hợp, mức độ phổ biến là số do nhóm tự đặt, không phải số liệu thị trường. Vì vậy điểm của sản phẩm ngoài nhóm trang sức chỉ mang tính minh họa.</li>
-          <li>Điểm tổng = (0,10 × P + 0,45 × D + 0,45 × (1 − C)) × 100, trong đó P là biên lợi nhuận (giá bán so với giá vốn), D là mức độ phổ biến và C là độ tương đồng trung bình của 5 sản phẩm tham chiếu giống nhất; cả ba đã quy về thang 0–1. Điểm cạnh tranh ở trên chính là (1 − C) × 100.</li>
-          <li>Trọng số là giá trị khởi tạo, chưa được kiểm chứng thực nghiệm. Điểm dùng để so sánh các sản phẩm của bạn với nhau, không phải dự báo doanh số.</li>
-        </ul>
-      </section>
+      </details>
+
       <AiNote />
     </div>
   );

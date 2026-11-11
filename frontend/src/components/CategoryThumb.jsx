@@ -17,7 +17,7 @@ const COLORS = [
 
 const plain = (s) => ` ${(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd')} `;
 
-function iconFor(category, name) {
+export function iconFor(category, name) {
   for (const text of [plain(category), plain(name)]) {
     const hit = RULES.find(([, words]) => words.some((w) => text.includes(` ${w.trim()}`)));
     if (hit) return hit[0];

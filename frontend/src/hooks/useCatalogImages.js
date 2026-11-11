@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { catalogApi } from '../api/catalog';
 
 /**
- * Ảnh CJ của sản phẩm đã chọn từ kho: Product (#4, #5) chỉ có referenceId, không có ảnh,
- * nên ghép referenceId với imageUrl của #49 ngay ở Frontend (không sửa API).
- * Gọi #49 một lần cho cả phiên và dùng chung giữa các trang; lỗi thì trả map rỗng (dùng ảnh minh họa).
+ * Chỉ mục kho theo referenceId (pid nguồn): Product (#4, #5) và similarProducts (#17, #18) chỉ có referenceId,
+ * nên ghép với #49 ngay ở Frontend để lấy ảnh và danh mục (không sửa API).
+ * Gọi #49 một lần cho cả phiên và dùng chung giữa các trang; lỗi thì trả rỗng (dùng ảnh minh họa).
  */
 let cache = null;
 let pending = null;
@@ -13,7 +13,10 @@ function load() {
   if (cache) return Promise.resolve(cache);
   if (!pending) {
     pending = catalogApi.list({})
-      .then((d) => { cache = Object.fromEntries(d.items.filter((i) => i.imageUrl).map((i) => [i.referenceId, i.imageUrl])); return cache; })
+      .then((d) => {
+        cache = Object.fromEntries(d.items.map((i) => [i.referenceId, { imageUrl: i.imageUrl || null, category: i.category, name: i.name }]));
+        return cache;
+      })
       .catch(() => { pending = null; return {}; });
   }
   return pending;
@@ -22,13 +25,22 @@ function load() {
 /** Xóa bộ nhớ đệm khi đăng xuất hoặc kho được nạp lại (gọi từ nơi cần). */
 export function resetCatalogImages() { cache = null; pending = null; }
 
-export function useCatalogImages(enabled = true) {
-  const [map, setMap] = useState(cache || {});
+/** referenceId → { imageUrl, category, name }. */
+export function useCatalogIndex(enabled = true) {
+  const [index, setIndex] = useState(cache || {});
   useEffect(() => {
     if (!enabled) return undefined;
     let alive = true;
-    load().then((m) => { if (alive) setMap(m); });
+    load().then((m) => { if (alive) setIndex(m); });
     return () => { alive = false; };
   }, [enabled]);
+  return index;
+}
+
+/** referenceId → imageUrl (chỉ món có ảnh), dùng cho ProductThumb. */
+export function useCatalogImages(enabled = true) {
+  const index = useCatalogIndex(enabled);
+  const map = {};
+  Object.entries(index).forEach(([k, v]) => { if (v.imageUrl) map[k] = v.imageUrl; });
   return map;
 }

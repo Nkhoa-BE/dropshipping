@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import Icon from './Icon';
+import { iconFor } from './CategoryThumb';
 
 /**
  * Ảnh sản phẩm kho. Có imageUrl (khi dữ liệu kho có ảnh CJ) thì hiện ảnh thật; ảnh lỗi hoặc chưa có
@@ -92,9 +94,13 @@ export default function ProductVisual({ imageUrl, category, name, seed = 0, labe
   }
   const kind = kindOf(category, name);
   const gem = GEMS[Math.abs(Number(seed) || 0) % GEMS.length];
+  // Ngoài nhóm trang sức (sản phẩm tự nhập: túi, đồ chơi…) thì dùng biểu tượng danh mục, không vẽ đá quý
+  const generic = kind === 'gem' && (category || name);
   return (
     <div className="pv" style={{ '--h': HUES[kind] }} role="img" aria-label={`Ảnh minh họa ${category || 'sản phẩm'}`}>
-      <svg viewBox="0 0 120 120" aria-hidden="true"><Drawing kind={kind} gem={gem} /></svg>
+      {generic
+        ? <span className="pv-icon" aria-hidden="true"><Icon name={iconFor(category, name)} size={64} /></span>
+        : <svg viewBox="0 0 120 120" aria-hidden="true"><Drawing kind={kind} gem={gem} /></svg>}
       {label && <span className="pv-label">Ảnh minh họa</span>}
     </div>
   );
