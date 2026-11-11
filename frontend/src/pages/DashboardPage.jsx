@@ -1,220 +1,283 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dashboardApi } from '../api/dashboard';
 import { productApi } from '../api/products';
 import { catalogApi } from '../api/catalog';
-import ProductVisual from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import RangePicker, { presetRange } from '../components/RangePicker';
-import StatCard from '../components/StatCard';
 import Badge from '../components/Badge';
+import Button from '../components/Button';
 import Icon from '../components/Icon';
-import LoadingState from '../components/LoadingState';
+import StatCard from '../components/StatCard';
+import PageHeader from '../components/PageHeader';
+import ProductThumb from '../components/ProductThumb';
+import { SkeletonCards, SkeletonList, SkeletonStats, SkeletonTable } from '../components/Skeleton';
+import { useCatalogImages } from '../hooks/useCatalogImages';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
-import { formatDate, formatPercent, formatScore, formatVnd } from '../utils/format';
+import { CatalogCard } from './CatalogPage';
+import { formatDate, formatInt, formatPercent, formatVnd } from '../utils/format';
 import { ALERT_TYPE, labelOf } from '../utils/labels';
 
 /**
- * "Việc cần làm": mỗi dòng là một số đếm có thật, bấm vào mở đúng danh sách đã lọc.
- * - Từ #4 (trạng thái hiện tại, không theo khoảng ngày): chưa phân tích, chưa có nội dung, nội dung nháp, chưa có nguồn hàng.
- * - Từ #36 (theo khoảng ngày đang chọn): số cảnh báo tài chính theo loại.
- * Dòng có số 0 thì ẩn; không còn việc nào thì báo "Không có việc tồn đọng".
+ * Trang chủ – phương án A "bảng điều hành" (bản thiết kế đã chốt):
+ * 1. 4 chỉ số tiền + so với kỳ trước → 2. Việc cần ưu tiên | Cần chú ý → 3. Gợi ý từ kho →
+ * 4. Hiệu quả theo sản phẩm (biểu đồ trong bảng, lọc Có phát sinh / Chưa phát sinh / Tất cả) + Tóm tắt.
+ * Chỉ dùng API có sẵn: #34 (gọi 2 lần: kỳ đang chọn và kỳ liền trước), #35, #36, #4, #49. Không sửa Backend.
  */
-function TodoBlock({ alerts }) {
-  const { data, loading, error, reload } = useAsync(() => productApi.list(), []);
-  if (loading && !data) return null;
-  if (error) return <ErrorState error={error} onRetry={reload} title="Không tải được danh sách việc cần làm" />;
-  const count = (fn) => data.filter(fn).length;
-  const alertCount = (type) => (alerts || []).filter((a) => a.type === type).length;
-  const rows = [
-    { n: count((p) => p.overallScore == null), text: 'sản phẩm chưa phân tích AI', to: '/products?filter=unanalyzed', icon: 'search' },
-    { n: count((p) => !p.sourceCount), text: 'sản phẩm chưa có nguồn hàng', to: '/products?filter=nosource', icon: 'truck' },
-    { n: count((p) => !p.latestContentStatus), text: 'sản phẩm chưa có nội dung', to: '/products?filter=nocontent', icon: 'pen' },
-    { n: count((p) => !!p.latestContentStatus && !p.readyContentId), text: 'sản phẩm có nội dung nhưng chưa có bản sẵn sàng', to: '/products?filter=notready', icon: 'pen' },
-    { n: alertCount('LOSS'), text: 'sản phẩm đang lỗ trong kỳ', to: '#alerts', icon: 'alert', tone: 'red' },
-    { n: alertCount('LOW_MARGIN'), text: 'sản phẩm biên lợi nhuận thấp trong kỳ', to: '#alerts', icon: 'alert', tone: 'amber' },
-    { n: alertCount('NO_REVENUE'), text: 'sản phẩm có chi phí nhưng chưa có doanh thu', to: '#alerts', icon: 'alert' },
-  ].filter((r) => r.n > 0);
+
+/** Kỳ liền trước cùng độ dài: [from − n, from − 1]. Tính theo UTC để không lệch ngày do múi giờ. */
+export function previousRange({ from, to }) {
+  const d = (s) => { const [y, m, dd] = s.split('-').map(Number); return Date.UTC(y, m - 1, dd); };
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  const day = 86400000;
+  const days = Math.round((d(to) - d(from)) / day) + 1;
+  const prevTo = d(from) - day;
+  return { from: iso(prevTo - (days - 1) * day), to: iso(prevTo) };
+}
+
+const fmtPct1 = (v) => `${Math.abs(v).toFixed(1).replace('.', ',')}%`;
+
+/** Chênh lệch so với kỳ trước. higherIsBetter=false cho Chi phí (tăng là xấu). */
+function delta(cur, prev, higherIsBetter = true) {
+  const c = Number(cur);
+  const p = Number(prev);
+  if (prev == null || !p) return { text: 'Kỳ trước chưa có số liệu', tone: '' };
+  const pct = ((c - p) / Math.abs(p)) * 100;
+  if (Math.abs(pct) < 0.05) return { text: 'Không đổi so với kỳ trước', tone: '' };
+  const up = pct > 0;
+  return { text: `${up ? '▲' : '▼'} ${fmtPct1(pct)} so với kỳ trước`, tone: up === higherIsBetter ? 'text-green' : 'text-red' };
+}
+
+function marginDelta(cur, prev) {
+  if (cur == null || prev == null) return { text: 'Kỳ trước chưa có số liệu', tone: '' };
+  const d = Number(cur) - Number(prev);
+  if (Math.abs(d) < 0.005) return { text: 'Không đổi so với kỳ trước', tone: '' };
+  return { text: `${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2).replace('.', ',')} điểm % so với kỳ trước`, tone: d > 0 ? 'text-green' : 'text-red' };
+}
+
+const profitTone = (v) => (v == null ? '' : Number(v) < 0 ? 'text-red' : Number(v) > 0 ? 'text-green' : '');
+
+function Kpis({ cur, prev }) {
+  const profitNeg = Number(cur.profit) < 0;
+  const cards = [
+    { label: 'Doanh thu', icon: 'wallet', iconTone: 'blue', value: formatVnd(cur.totalRevenue), d: delta(cur.totalRevenue, prev?.totalRevenue) },
+    { label: 'Chi phí', icon: 'receipt', iconTone: 'slate', value: formatVnd(cur.totalCost), d: delta(cur.totalCost, prev?.totalCost, false) },
+    { label: 'Lợi nhuận', icon: 'trendUp', iconTone: profitNeg ? 'red' : 'green', value: formatVnd(cur.profit), tone: profitTone(cur.profit).replace('text-', ''), d: delta(cur.profit, prev?.profit) },
+    { label: 'Biên lợi nhuận', icon: 'percent', iconTone: 'amber', value: formatPercent(cur.profitMargin), d: cur.profitMargin == null ? { text: 'Chưa có doanh thu trong kỳ', tone: '' } : marginDelta(cur.profitMargin, prev?.profitMargin) },
+  ];
   return (
-    <section className="card todo" aria-labelledby="todo">
-      <div className="card-head">
-        <h2 id="todo">Việc cần làm</h2>
-        <span className="muted small">{data.length} sản phẩm · {data.filter((p) => p.overallScore != null).length} đã phân tích · {data.filter((p) => p.readyContentId).length} sản phẩm có bản sẵn sàng</span>
-      </div>
-      {!rows.length ? <p className="muted"><Icon name="check" size={16} /> Không có việc tồn đọng.</p> : (
-        <ul className="todo-list">
-          {rows.map((r) => {
-            const inner = (<><span className={`todo-icon todo-${r.tone || 'base'}`}><Icon name={r.icon} size={16} /></span>
-              <span className="grow"><strong>{r.n}</strong> {r.text}</span><span aria-hidden="true">→</span></>);
-            return (
-              <li key={r.text}>
-                {r.to.startsWith('#') ? <a href={r.to} className="todo-row">{inner}</a> : <Link to={r.to} className="todo-row">{inner}</Link>}
-              </li>
-            );
-          })}
+    <section className="kpis" aria-label="Chỉ số chính">
+      {cards.map((c) => (
+        <StatCard key={c.label} label={c.label} value={c.value} tone={c.tone || undefined} icon={c.icon} iconTone={c.iconTone}
+          sub={c.d.text} subTone={c.d.tone || 'muted'} />
+      ))}
+    </section>
+  );
+}
+
+const TASKS = [
+  { key: 'unanalyzed', label: 'Chưa phân tích AI', icon: 'search', tone: 'blue', test: (p) => p.overallScore == null },
+  { key: 'nosource', label: 'Chưa có nguồn hàng', icon: 'truck', tone: 'orange', test: (p) => !p.sourceCount },
+  { key: 'nocontent', label: 'Chưa có nội dung', icon: 'pen', tone: 'purple', test: (p) => !p.latestContentStatus },
+  { key: 'notready', label: 'Có nội dung, chưa sẵn sàng', icon: 'info', tone: 'amber', test: (p) => !!p.latestContentStatus && !p.readyContentId },
+];
+
+/** "Việc cần ưu tiên": đếm từ #4 (trạng thái hiện tại, không theo khoảng ngày). Dòng 0 thì ẩn. */
+function PriorityTasks({ products }) {
+  const rows = TASKS.map((t) => ({ ...t, n: products.filter(t.test).length })).filter((t) => t.n > 0);
+  return (
+    <section className="card home-col" aria-labelledby="tasks">
+      <div className="card-head"><h2 id="tasks">Việc cần ưu tiên</h2>
+        <span className="muted small">{products.length} sản phẩm · {products.filter((p) => p.readyContentId).length} sẵn sàng đăng</span></div>
+      {!rows.length ? <EmptyState compact art="check" title="Không có việc tồn đọng" text="Mọi sản phẩm đã có nguồn hàng, phân tích AI và nội dung sẵn sàng." /> : (
+        <ul className="task-list">
+          {rows.map((t) => (
+            <li key={t.key}>
+              <Link to={`/products?filter=${t.key}`} className="task-row card-link">
+                <span className={`task-ico tint-${t.tone}`}><Icon name={t.icon} size={16} /></span>
+                <span className="grow clamp-1">{t.label}</span>
+                <span className="task-count">{formatInt(t.n)}</span>
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
     </section>
   );
 }
 
-/**
- * "Gợi ý từ kho" (V2.5): 3 món điểm cao nhất mà người dùng CHƯA chọn, lấy từ #49 (adoptedProductId = null).
- * Thẻ phụ nên lỗi hoặc đã chọn hết thì ẩn, không chiếm chỗ của số liệu kinh doanh.
- */
-function CatalogSuggest() {
-  const { data } = useAsync(() => catalogApi.list({ sort: 'score' }), []);
-  const picks = (data?.items || []).filter((i) => !i.adoptedProductId).slice(0, 3);
-  if (!picks.length) return null;
+/** "Cần chú ý": cảnh báo tài chính #36 theo khoảng ngày đang chọn. */
+function Attention({ alerts, products, images }) {
+  const byId = Object.fromEntries((products || []).map((p) => [p.id, p]));
   return (
-    <section className="card" aria-labelledby="suggest">
-      <div className="card-head">
-        <h2 id="suggest">Gợi ý từ kho</h2>
-        <Link to="/catalog" className="small">Xem cả kho {data.catalogSize} sản phẩm →</Link>
-      </div>
-      <ul className="todo-list">
-        {picks.map((i) => (
-          <li key={i.id}>
-            <Link to={`/catalog/${i.id}`} className="todo-row">
-              <span className="pv-mini"><ProductVisual imageUrl={i.imageUrl} category={i.category} name={i.name} seed={i.id} label={false} /></span>
-              <span className="grow suggest-text"><span className="strong clamp-1">{i.name}</span>
-                <span className="muted small">Hạng #{i.catalogRank} · {formatScore(i.overallScore)} điểm</span></span>
-              <span aria-hidden="true">→</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <section className="card home-col" aria-labelledby="attention">
+      <div className="card-head"><h2 id="attention">Cần chú ý</h2>
+        {alerts.length > 0 && <Badge tone="red">{alerts.length}</Badge>}</div>
+      {!alerts.length ? <EmptyState compact art="check" title="Không có gì cần chú ý" text="Chưa có sản phẩm lỗ hoặc biên lợi nhuận thấp trong kỳ." /> : (
+        <ul className="task-list">
+          {alerts.map((a) => {
+            const t = labelOf(ALERT_TYPE, a.type);
+            return (
+              <li key={`${a.productId}-${a.type}`}>
+                <Link to={`/products/${a.productId}/finance`} className={`task-row card-link attn attn-${t.tone}`}>
+                  <ProductThumb product={byId[a.productId] || { name: a.productName }} images={images} size={40} />
+                  <span className="grow attn-body">
+                    <span className="attn-top"><strong className="clamp-1">{a.productName}</strong><Badge tone={t.tone}>{t.label}</Badge></span>
+                    <span className="muted small">Lợi nhuận <strong className={profitTone(a.profit)}>{formatVnd(a.profit)}</strong> · Biên {formatPercent(a.profitMargin)}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="muted small home-note">Cảnh báo chỉ mang tính hỗ trợ quyết định.</p>
     </section>
   );
 }
 
-const profitTone = (v) => (v == null ? undefined : Number(v) < 0 ? 'red' : Number(v) > 0 ? 'green' : undefined);
-
-/** Biểu đồ cột ngang dựng bằng div: doanh thu và chi phí của từng sản phẩm, chung một thang đo. */
-function BarChart({ items }) {
-  const active = items.filter((r) => Number(r.totalRevenue) > 0 || Number(r.totalCost) > 0);
-  const rows = active.slice(0, 8);
-  if (!rows.length) return <p className="muted">Chưa có sản phẩm nào phát sinh chi phí hoặc doanh thu trong kỳ.</p>;
-  const max = Math.max(1, ...rows.flatMap((r) => [Number(r.totalRevenue), Number(r.totalCost)]));
-  const pct = (v) => `${Math.max(0, (Number(v) / max) * 100)}%`;
+/** "Gợi ý từ kho": 4 món điểm cao nhất CHƯA chọn (#49). Lỗi hoặc đã chọn hết thì ẩn khối. */
+function CatalogSuggest() {
+  const { data, loading } = useAsync(() => catalogApi.list({ sort: 'score' }), []);
+  const picks = (data?.items || []).filter((i) => !i.adoptedProductId).slice(0, 4);
+  if (loading && !data) {
+    return <section className="card" aria-label="Gợi ý từ kho"><SkeletonCards count={4} className="cat-grid cat-grid-home" /></section>;
+  }
+  if (!picks.length) return null;
   return (
-    <div className="bars" role="img" aria-label="Biểu đồ doanh thu và chi phí theo sản phẩm">
-      <div className="legend"><span><i className="dot dot-rev" />Doanh thu</span><span><i className="dot dot-cost" />Chi phí</span></div>
-      {rows.map((r) => (
-        <div key={r.productId} className="bar-row">
-          <span className="bar-name" title={r.name}>{r.name}</span>
-          <div className="bar-pair">
-            <div className="bar bar-rev" style={{ width: pct(r.totalRevenue) }} title={`Doanh thu ${formatVnd(r.totalRevenue)}`} />
-            <div className="bar bar-cost" style={{ width: pct(r.totalCost) }} title={`Chi phí ${formatVnd(r.totalCost)}`} />
+    <section className="card" aria-labelledby="suggest">
+      <div className="card-head"><h2 id="suggest">Gợi ý từ kho</h2><Link to="/catalog" className="small strong">Xem cả kho {data.catalogSize} sản phẩm →</Link></div>
+      <div className="cat-grid cat-grid-home">{picks.map((i) => <CatalogCard key={i.id} item={i} />)}</div>
+    </section>
+  );
+}
+
+const FILTERS = [
+  { key: 'active', label: 'Có phát sinh' },
+  { key: 'idle', label: 'Chưa phát sinh' },
+  { key: 'all', label: 'Tất cả' },
+];
+const PAGE = 8;
+const isActive = (r) => Number(r.totalRevenue) > 0 || Number(r.totalCost) > 0;
+
+/**
+ * Bảng hiệu quả có thanh so sánh doanh thu/chi phí ngay trong dòng (thay biểu đồ tách rời).
+ * Mặc định chỉ hiện sản phẩm có phát sinh: tránh hàng chục dòng "0 ₫". Chế độ khác hiện dần PAGE dòng.
+ */
+function Performance({ items, products, images }) {
+  const byId = Object.fromEntries((products || []).map((p) => [p.id, p]));
+  const [filter, setFilter] = useState('active');
+  const [shown, setShown] = useState(PAGE);
+  const active = items.filter(isActive);
+  const idle = items.filter((r) => !isActive(r));
+  const list = filter === 'active' ? active : filter === 'idle' ? idle : items;
+  const visible = filter === 'active' ? list : list.slice(0, shown);
+  const max = Math.max(1, ...items.map((r) => Math.max(Number(r.totalRevenue), Number(r.totalCost))));
+  const w = (v) => `${Math.max(0, (Number(v) / max) * 100)}%`;
+  const counts = { active: active.length, idle: idle.length, all: items.length };
+
+  return (
+    <div className="perf-wrap">
+      <section className="card perf" aria-labelledby="perf">
+        <div className="card-head">
+          <h2 id="perf">Hiệu quả theo sản phẩm</h2>
+          <div className="seg seg-small" role="group" aria-label="Lọc sản phẩm">
+            {FILTERS.map((f) => (
+              <button key={f.key} type="button" className={filter === f.key ? 'on' : ''} aria-pressed={filter === f.key}
+                onClick={() => { setFilter(f.key); setShown(PAGE); }}>{f.label} ({counts[f.key]})</button>
+            ))}
           </div>
-          <span className={`bar-val text-${profitTone(r.profit) || 'muted'}`}>{formatVnd(r.profit)}</span>
         </div>
-      ))}
-      <p className="muted small">
-        {active.length > rows.length ? `Hiện 8/${active.length} sản phẩm có phát sinh trong kỳ. ` : ''}
-        {items.length > active.length ? `${items.length - active.length} sản phẩm chưa phát sinh không hiển thị. ` : ''}
-        <a href="#perf-table">Xem tất cả</a>
-      </p>
+        <div className="legend"><span><i className="dot dot-rev" />Doanh thu</span><span><i className="dot dot-cost" />Chi phí</span></div>
+        {!visible.length ? (
+          <EmptyState compact art="chart" title={filter === 'active' ? 'Chưa có phát sinh trong kỳ' : 'Không có sản phẩm'}
+            text={filter === 'active' ? 'Ghi chi phí, doanh thu ở tab Tài chính của từng sản phẩm để xem hiệu quả tại đây.' : undefined}
+            action={filter === 'active' ? <Link className="btn btn-secondary" to="/products">Mở danh sách sản phẩm</Link> : undefined} />
+        ) : (
+          <div className="table-wrap">
+            <table className="table perf-table">
+              <thead><tr><th>Sản phẩm</th><th className="perf-cmp">So sánh</th><th className="num">Doanh thu</th><th className="num">Chi phí</th><th className="num">Lợi nhuận</th><th className="num">Biên LN</th></tr></thead>
+              <tbody>
+                {visible.map((r) => (
+                  <tr key={r.productId}>
+                    <td><Link to={`/products/${r.productId}/finance`} className="row perf-name">
+                      <ProductThumb product={byId[r.productId] || { name: r.name }} images={images} size={36} />
+                      <span className="clamp-2" title={r.name}>{r.name}</span></Link></td>
+                    <td className="perf-cmp"><span className="cmp" aria-label={`Doanh thu ${formatVnd(r.totalRevenue)}, chi phí ${formatVnd(r.totalCost)}`}>
+                      <span className="cmp-bar bar-rev" style={{ width: w(r.totalRevenue) }} />
+                      <span className="cmp-bar bar-cost" style={{ width: w(r.totalCost) }} /></span></td>
+                    <td className="num">{formatVnd(r.totalRevenue)}</td>
+                    <td className="num">{formatVnd(r.totalCost)}</td>
+                    <td className={`num strong ${profitTone(r.profit)}`}>{formatVnd(r.profit)}</td>
+                    <td className="num">{formatPercent(r.profitMargin)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {filter !== 'active' && list.length > shown && (
+          <Button variant="secondary" className="perf-more" onClick={() => setShown(shown + PAGE)}>Xem thêm ({list.length - shown})</Button>
+        )}
+      </section>
+      <aside className="card perf-sum" aria-label="Tóm tắt">
+        <h2>Tóm tắt</h2>
+        <div className="sum-row"><span className="muted">Có phát sinh</span><strong>{formatInt(active.length)}</strong></div>
+        <div className="sum-row"><span className="muted">Chưa phát sinh</span><strong>{formatInt(idle.length)}</strong></div>
+        <Link to="/products" className="btn btn-secondary">Xem toàn bộ sản phẩm</Link>
+      </aside>
     </div>
   );
 }
 
 export default function DashboardPage() {
   const [range, setRange] = useState(presetRange(30));
-  const [sort, setSort] = useState('profit');
+  const prevRange = useMemo(() => previousRange(range), [range]);
 
   const overview = useAsync(() => dashboardApi.overview(range), [range.from, range.to]);
-  const products = useAsync(() => dashboardApi.products(range, sort), [range.from, range.to, sort]);
+  const prev = useAsync(() => dashboardApi.overview(prevRange), [prevRange.from, prevRange.to]);
+  const perf = useAsync(() => dashboardApi.products(range, 'profit'), [range.from, range.to]);
   const alerts = useAsync(() => dashboardApi.alerts(range), [range.from, range.to]);
+  const products = useAsync(() => productApi.list(), []);
   const onRange = useCallback((r) => setRange(r), []);
 
   const o = overview.data;
-  const perfItems = products.data?.items;
-  const revenueCount = perfItems ? perfItems.filter((r) => Number(r.totalRevenue) > 0).length : null;
-  const costCount = perfItems ? perfItems.filter((r) => Number(r.totalCost) > 0).length : null;
+  const hasCatalogProducts = (products.data || []).some((p) => p.referenceId);
+  const images = useCatalogImages(hasCatalogProducts);
+
+  if (products.data && products.data.length === 0) {
+    return (
+      <div className="page">
+        <PageHeader title="Trang chủ" description="Bắt đầu bằng sản phẩm đầu tiên của bạn." />
+        <EmptyState art="store" title="Chưa có sản phẩm" text="Chọn một sản phẩm đã được AI chấm điểm trong kho, hoặc tự thêm sản phẩm của bạn."
+          action={<Link className="btn btn-primary" to="/catalog">Chọn từ kho</Link>}
+          secondaryAction={<Link className="btn btn-secondary" to="/products?new=1">Tự thêm sản phẩm</Link>} />
+        <CatalogSuggest />
+      </div>
+    );
+  }
+
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <h1>Trang chủ</h1>
-          <p className="muted">Hiệu quả kinh doanh {o ? `từ ${formatDate(o.from)} đến ${formatDate(o.to)}` : 'trong khoảng thời gian đã chọn'}</p>
-        </div>
-        <RangePicker onChange={onRange} />
-      </header>
+      <PageHeader title="Trang chủ"
+        description={`Hiệu quả kinh doanh từ ${formatDate(range.from)} đến ${formatDate(range.to)}`}
+        actions={<RangePicker onChange={onRange} />} />
 
-      <TodoBlock alerts={alerts.data?.items} />
-      <CatalogSuggest />
+      {overview.loading && !o ? <SkeletonStats /> : overview.error ? <ErrorState error={overview.error} onRetry={overview.reload} />
+        : <Kpis cur={o} prev={prev.error ? null : prev.data} />}
 
-      <h2 className="section-title">Hiệu quả kinh doanh</h2>
-      {overview.loading && !o ? <LoadingState /> : overview.error ? <ErrorState error={overview.error} onRetry={overview.reload} /> : (
-        <section className="grid-4" aria-label="Chỉ số chính">
-          <StatCard label="Doanh thu" value={formatVnd(o.totalRevenue)} sub={revenueCount == null ? '' : `từ ${revenueCount} sản phẩm có doanh thu`} />
-          <StatCard label="Chi phí" value={formatVnd(o.totalCost)} sub={costCount == null ? '' : `từ ${costCount} sản phẩm có chi phí`} />
-          <StatCard label="Lợi nhuận" value={formatVnd(o.profit)} tone={profitTone(o.profit)} sub="Doanh thu − chi phí" />
-          <StatCard label="Biên lợi nhuận" value={formatPercent(o.profitMargin)} sub={o.profitMargin == null ? 'Chưa có doanh thu trong kỳ' : 'Lợi nhuận / doanh thu'} />
-        </section>
-      )}
-
-      <div className="split">
-        <section className="card grow" aria-labelledby="perf">
-          <div className="card-head">
-            <h2 id="perf">Hiệu quả theo sản phẩm</h2>
-            <label className="inline-select">Sắp xếp
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="profit">Lợi nhuận</option>
-                <option value="name">Tên</option>
-              </select>
-            </label>
-          </div>
-          {products.loading && !products.data ? <LoadingState /> : products.error ? <ErrorState error={products.error} onRetry={products.reload} /> :
-            !products.data.items.length ? (
-              <EmptyState icon="chart" title="Chưa có sản phẩm" text="Thêm sản phẩm và ghi chi phí, doanh thu để xem hiệu quả."
-                action={<Link className="btn btn-primary" to="/products?new=1">Thêm sản phẩm</Link>} />
-            ) : <BarChart items={products.data.items} />}
-        </section>
-
-        <section className="card side-card" aria-labelledby="alerts">
-          <h2 id="alerts">Cảnh báo</h2>
-          {alerts.loading && !alerts.data ? <LoadingState /> : alerts.error ? <ErrorState error={alerts.error} onRetry={alerts.reload} /> :
-            !alerts.data.items.length ? <EmptyState icon="check" title="Không có cảnh báo" text="Chưa có sản phẩm lỗ hoặc biên lợi nhuận thấp trong kỳ." /> : (
-              <ul className="alert-list">
-                {alerts.data.items.map((a) => {
-                  const t = labelOf(ALERT_TYPE, a.type);
-                  return (
-                    <li key={`${a.productId}-${a.type}`} className={`alert-item alert-item-${t.tone}`}>
-                      <Badge tone={t.tone}>{t.label}</Badge>
-                      <Link to={`/products/${a.productId}/finance`} className="strong">{a.productName}</Link>
-                      <span className="muted small">{a.message}</span>
-                      <span className="small">Lợi nhuận {formatVnd(a.profit)} · Biên {formatPercent(a.profitMargin)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          <p className="muted small">Cảnh báo chỉ mang tính hỗ trợ quyết định.</p>
-        </section>
+      <div className="home-cols">
+        {products.error ? <ErrorState error={products.error} onRetry={products.reload} title="Không tải được việc cần làm" />
+          : products.data ? <PriorityTasks products={products.data} /> : <SkeletonList rows={3} />}
+        {alerts.error ? <ErrorState error={alerts.error} onRetry={alerts.reload} />
+          : alerts.data ? <Attention alerts={alerts.data.items} products={products.data} images={images} /> : <SkeletonList rows={2} />}
       </div>
 
-      {products.data?.items?.length > 0 && (
-        <section className="card table-wrap" aria-labelledby="perf-table">
-          <h2 id="perf-table" className="card-title table-caption">Chi tiết theo sản phẩm</h2>
-          <table className="table">
-            <thead><tr><th>Sản phẩm</th><th className="num">Doanh thu</th><th className="num">Chi phí</th><th className="num">Lợi nhuận</th><th className="num">Biên LN</th></tr></thead>
-            <tbody>
-              {products.data.items.map((r) => (
-                <tr key={r.productId}>
-                  <td><Link to={`/products/${r.productId}/finance`}>{r.name}</Link></td>
-                  <td className="num">{formatVnd(r.totalRevenue)}</td>
-                  <td className="num">{formatVnd(r.totalCost)}</td>
-                  <td className={`num strong text-${profitTone(r.profit) || 'body'}`}>{formatVnd(r.profit)}</td>
-                  <td className="num">{formatPercent(r.profitMargin)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+      <CatalogSuggest />
+
+      {perf.loading && !perf.data ? <SkeletonTable rows={4} cols={6} /> : perf.error ? <ErrorState error={perf.error} onRetry={perf.reload} />
+        : <Performance items={perf.data.items} products={products.data} images={images} />}
     </div>
   );
 }

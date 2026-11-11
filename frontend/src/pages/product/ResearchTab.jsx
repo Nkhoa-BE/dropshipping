@@ -7,9 +7,9 @@ import Button from '../../components/Button';
 import Spinner from '../../components/Spinner';
 import AiNote from '../../components/AiNote';
 import Icon from '../../components/Icon';
-import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import { formatDateTime, formatPercent, formatScore } from '../../utils/format';
 
 /** Vòng điểm 0–100 bằng conic-gradient (không cần thư viện biểu đồ). */
@@ -50,7 +50,7 @@ export default function ResearchTab({ product, productId, onChanged }) {
   };
 
   const notAnalyzed = error?.status === 404;
-  if (loading && !data) return <LoadingState />;
+  if (loading && !data) return <SkeletonPanels count={3} className="grid-3" />;
   if (error && !notAnalyzed && !data) return <ErrorState error={error} onRetry={reload} />;
 
   const runBox = (
@@ -68,7 +68,7 @@ export default function ResearchTab({ product, productId, onChanged }) {
   if (notAnalyzed && !data) {
     return (
       <div className="stack">
-        <EmptyState icon="sparkle" title="Sản phẩm chưa được phân tích"
+        <EmptyState art="chart" title="Sản phẩm chưa được phân tích"
           text="AI so sánh sản phẩm với bộ dữ liệu tham chiếu để ước lượng mức cạnh tranh và xếp hạng trong các sản phẩm của bạn."
           action={<Button onClick={analyze} loading={busy}><Icon name="sparkle" size={16} />Phân tích bằng AI</Button>} />
         {runBox}

@@ -4,11 +4,12 @@ import { errorMessage } from '../../api/client';
 import { useAsync } from '../../hooks/useAsync';
 import { useToast } from '../../components/Toast';
 import Button from '../../components/Button';
+import EmptyState from '../../components/EmptyState';
 import MoneyInput from '../../components/MoneyInput';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import StatCard from '../../components/StatCard';
-import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
+import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import { formatDate, formatPercent, formatVnd, marginOf, todayIso } from '../../utils/format';
 
 /** Bảng chi phí hoặc doanh thu, có dòng thêm nhanh ở đầu. Không có sửa: nhập sai thì xóa rồi nhập lại (đúng Contract). */
@@ -69,8 +70,8 @@ function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
         <div className="field field-btn"><Button type="submit" loading={busy}>Thêm</Button></div>
       </form>
       {formError && <div className="alert alert-red" role="alert">{formError}</div>}
-      {list.loading && !list.data ? <LoadingState /> : list.error ? <ErrorState error={list.error} onRetry={list.reload} /> :
-        !list.data.length ? <p className="muted">Chưa có khoản nào.</p> : (
+      {list.loading && !list.data ? <SkeletonList rows={3} title={false} /> : list.error ? <ErrorState error={list.error} onRetry={list.reload} /> :
+        !list.data.length ? <EmptyState compact art="chart" title={`Chưa có khoản ${title.toLowerCase()} nào`} text="Nhập ngày, số tiền và mô tả ở ô phía trên rồi bấm Thêm." /> : (
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Ngày</th><th>Mô tả</th><th className="num">Số tiền</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
@@ -108,10 +109,10 @@ export default function FinanceTab({ productId, onChanged }) {
     <div className="stack">
       {eff.error ? <ErrorState error={eff.error} onRetry={eff.reload} /> : (
         <div className="grid-4">
-          <StatCard label="Tổng doanh thu" value={e ? formatVnd(e.totalRevenue) : '…'} />
-          <StatCard label="Tổng chi phí" value={e ? formatVnd(e.totalCost) : '…'} />
-          <StatCard label="Lợi nhuận" value={e ? formatVnd(e.profit) : '…'} tone={tone} />
-          <StatCard label="Biên lợi nhuận" value={e ? formatPercent(margin) : '…'} sub="Toàn thời gian" />
+          <StatCard label="Tổng doanh thu" icon="wallet" iconTone="blue" value={e ? formatVnd(e.totalRevenue) : '…'} sub="Toàn thời gian" />
+          <StatCard label="Tổng chi phí" icon="receipt" iconTone="slate" value={e ? formatVnd(e.totalCost) : '…'} sub="Toàn thời gian" />
+          <StatCard label="Lợi nhuận" icon="trendUp" iconTone={tone === 'red' ? 'red' : 'green'} value={e ? formatVnd(e.profit) : '…'} tone={tone} sub="Doanh thu − chi phí" />
+          <StatCard label="Biên lợi nhuận" icon="percent" iconTone="amber" value={e ? formatPercent(margin) : '…'} sub={margin == null ? 'Chưa có doanh thu' : 'Lợi nhuận / doanh thu'} />
         </div>
       )}
       <div className="grid-2">

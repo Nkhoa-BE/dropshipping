@@ -8,7 +8,8 @@ import Button from '../../components/Button';
 import Modal from '../../components/Modal';
 import RuleForm from '../../components/RuleForm';
 import Icon from '../../components/Icon';
-import LoadingState from '../../components/LoadingState';
+import PageHeader from '../../components/PageHeader';
+import { SkeletonTable } from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { FIELD_LABEL, SEVERITY, labelOf } from '../../utils/labels';
@@ -49,10 +50,8 @@ export default function AdminRulesPage() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div><h1>Quy tắc tuân thủ</h1><p className="muted">Quy tắc đang bật được áp dụng ngay ở lần kiểm tra tiếp theo. Quy tắc không xóa được, chỉ tắt.</p></div>
-        <Button onClick={() => setEditing({})}><Icon name="plus" size={16} />Thêm quy tắc</Button>
-      </header>
+      <PageHeader title="Quy tắc tuân thủ" description="Quy tắc đang bật được áp dụng ngay ở lần kiểm tra tiếp theo. Quy tắc không xóa được, chỉ tắt."
+        actions={<Button onClick={() => setEditing({})}><Icon name="plus" size={16} />Thêm quy tắc</Button>} />
       <div className="toolbar">
         <label className="inline-select">Trạng thái
           <select value={active} onChange={(e) => setActive(e.target.value)}>
@@ -60,8 +59,9 @@ export default function AdminRulesPage() {
           </select>
         </label>
       </div>
-      {loading && !data ? <LoadingState /> : error ? <ErrorState error={error} onRetry={reload} /> :
-        !items.length ? <EmptyState icon="shield" title="Không có quy tắc phù hợp" /> : (
+      {loading && !data ? <SkeletonTable rows={6} cols={6} /> : error ? <ErrorState error={error} onRetry={reload} /> :
+        !items.length ? <EmptyState art="search" title="Không có quy tắc phù hợp" text="Thử đổi bộ lọc trạng thái."
+          action={<button type="button" className="btn btn-secondary" onClick={() => setActive('')}>Xem tất cả</button>} /> : (
           <div className="card table-wrap">
             <table className="table">
               <thead><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Mức</th><th>Trường</th><th>Mẫu</th><th>Bật</th><th className="num">Thao tác</th></tr></thead>

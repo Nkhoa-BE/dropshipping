@@ -10,9 +10,9 @@ import Button from '../../components/Button';
 import Field from '../../components/Field';
 import MoneyInput from '../../components/MoneyInput';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import { formatVnd } from '../../utils/format';
 
 function AddSourceForm({ productId, linkedIds, onAdded }) {
@@ -128,7 +128,7 @@ export default function SourcesTab({ product, productId, onChanged }) {
   const { data, loading, error, reload } = useAsync(() => sourceApi.list(productId), [productId]);
   const [unlinking, setUnlinking] = useState(null);
 
-  if (loading && !data) return <LoadingState />;
+  if (loading && !data) return <SkeletonPanels count={3} />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
 
   const sorted = [...data].sort((a, b) => Number(a.sourcePrice) - Number(b.sourcePrice));
@@ -140,7 +140,8 @@ export default function SourcesTab({ product, productId, onChanged }) {
     <div className="stack">
       <div className="alert alert-blue">Sửa giá nguồn không tự đổi giá vốn. Bấm “Áp dụng làm giá vốn” để dùng giá nguồn đó làm giá vốn của sản phẩm.</div>
       <AddSourceForm productId={productId} linkedIds={linkedIds} onAdded={() => { toast('Đã gắn nguồn hàng', 'success'); changed(); }} />
-      {!sorted.length ? <EmptyState icon="truck" title="Chưa có nguồn hàng" text="Gắn ít nhất một nhà cung cấp để chọn giá vốn." /> : (
+      {!sorted.length ? <EmptyState compact art="list" title="Chưa có nguồn hàng" text="Gắn ít nhất một nhà cung cấp ở ô phía trên để chọn giá vốn."
+          action={<Link className="btn btn-secondary" to="/suppliers">Quản lý nhà cung cấp</Link>} /> : (
         <ul className="grid-cards">
           {sorted.map((s) => (
             <SourceCard key={s.id} s={s} product={product} lowest={Number(s.sourcePrice) === min}

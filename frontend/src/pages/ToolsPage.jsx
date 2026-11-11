@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { productApi } from '../api/products';
+import Icon from '../components/Icon';
 import { useAsync } from '../hooks/useAsync';
-import LoadingState from '../components/LoadingState';
+import PageHeader from '../components/PageHeader';
+import { SkeletonPanels } from '../components/Skeleton';
+import { useCatalogImages } from '../hooks/useCatalogImages';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
-import CategoryThumb from '../components/CategoryThumb';
+import ProductThumb from '../components/ProductThumb';
 import ScoreBar from '../components/ScoreBar';
 import { ContentCell, matchQuery } from './ProductsPage';
 
@@ -45,24 +48,27 @@ export default function ToolsPage() {
   const cfg = TOOLS[tool];
   const { data, loading, error, reload } = useAsync(() => productApi.list(), []);
   const [q, setQ] = useState('');
+  const images = useCatalogImages((data || []).some((p) => p.referenceId));
   const items = useMemo(() => (cfg ? (data || []).filter((p) => matchQuery(p, q)).sort(cfg.sort) : []), [data, q, cfg]);
   if (!cfg) return <Navigate to="/tools/research" replace />;
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div><h1>{cfg.title}</h1><p className="muted">{cfg.text}</p></div>
-        <label className="inline-select">Lọc<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên sản phẩm" /></label>
-      </header>
-      {loading && !data ? <LoadingState /> : error ? <ErrorState error={error} onRetry={reload} /> :
-        !data.length ? <EmptyState icon={cfg.icon} title="Chưa có sản phẩm" action={<Link className="btn btn-primary" to="/products?new=1">Thêm sản phẩm</Link>} /> : (
+      <PageHeader title={cfg.title} description={cfg.text}
+        actions={<label className="inline-select">Lọc<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên sản phẩm" /></label>} />
+      <p className="ai-note"><Icon name="info" size={16} />AI chỉ gợi ý để bạn tham khảo; quyết định cuối cùng là của bạn.</p>
+      {loading && !data ? <SkeletonPanels count={4} className="tool-list" /> : error ? <ErrorState error={error} onRetry={reload} /> :
+        !data.length ? <EmptyState art="box" title="Chưa có sản phẩm" text="Thêm sản phẩm hoặc chọn từ kho để dùng công cụ AI."
+          action={<Link className="btn btn-primary" to="/catalog">Chọn từ kho</Link>}
+          secondaryAction={<Link className="btn btn-secondary" to="/products?new=1">Tự thêm sản phẩm</Link>} /> :
+        !items.length ? <EmptyState art="search" title="Không có sản phẩm phù hợp" action={<button type="button" className="btn btn-secondary" onClick={() => setQ('')}>Xóa bộ lọc</button>} /> : (
           <ul className="tool-list">
             {items.map((p) => {
               const [label, primary] = cfg.action(p);
               return (
                 <li key={p.id}>
-                  <Link to={`/products/${p.id}/${cfg.tabFor ? cfg.tabFor(p) : cfg.tab}`} className="card tool-row">
-                    <CategoryThumb category={p.category} name={p.name} size={40} />
+                  <Link to={`/products/${p.id}/${cfg.tabFor ? cfg.tabFor(p) : cfg.tab}`} className="card card-link tool-row">
+                    <ProductThumb product={p} images={images} size={44} />
                     <span className="grow"><strong>{p.name}</strong><span className="muted small block">{p.category || 'Chưa phân loại'}</span></span>
                     <span className="tool-meta">{cfg.meta(p)}</span>
                     <span className={`btn ${primary ? 'btn-primary' : 'btn-secondary'}`}>{label}</span>

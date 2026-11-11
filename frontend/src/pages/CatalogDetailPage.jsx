@@ -4,7 +4,7 @@ import { catalogApi } from '../api/catalog';
 import { useAsync } from '../hooks/useAsync';
 import ProductVisual from '../components/ProductVisual';
 import AdoptDialog from '../components/AdoptDialog';
-import LoadingState from '../components/LoadingState';
+import { SkeletonDetail } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { AdoptAction, RateNote } from './CatalogPage';
@@ -16,10 +16,10 @@ export default function CatalogDetailPage() {
   const item = useAsync(() => catalogApi.get(id), [id]);
   const [adopting, setAdopting] = useState(null);
 
-  if (item.loading && !item.data) return <LoadingState />;
+  if (item.loading && !item.data) return <SkeletonDetail />;
   if (item.error) {
     if (item.error.status === 404) {
-      return <EmptyState title="Không tìm thấy sản phẩm trong kho" text="Sản phẩm không tồn tại hoặc kho đã được nạp lại."
+      return <EmptyState art="store" title="Không tìm thấy sản phẩm trong kho" text="Sản phẩm không tồn tại hoặc kho đã được nạp lại."
         action={<Link className="btn btn-primary" to="/catalog">Về kho sản phẩm</Link>} />;
     }
     return <ErrorState error={item.error} onRetry={item.reload} />;

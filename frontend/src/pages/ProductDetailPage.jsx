@@ -8,10 +8,11 @@ import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ProductForm from '../components/ProductForm';
 import Button from '../components/Button';
-import CategoryThumb from '../components/CategoryThumb';
+import ProductThumb from '../components/ProductThumb';
+import { SkeletonDetail } from '../components/Skeleton';
+import { useCatalogImages } from '../hooks/useCatalogImages';
 import CjBadge from '../components/CjBadge';
 import ProgressSteps, { productSteps } from '../components/ProgressSteps';
-import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { ContentCell } from './ProductsPage';
@@ -40,14 +41,15 @@ export default function ProductDetailPage() {
   const eff = useAsync(() => financeApi.effectiveness(id), [id]);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const images = useCatalogImages(!!product.data?.referenceId);
 
   const current = TABS.find((t) => t.key === tab);
   if (!current) return <Navigate to={`/products/${id}/research`} replace />;
 
-  if (product.loading && !product.data) return <LoadingState />;
+  if (product.loading && !product.data) return <SkeletonDetail />;
   if (product.error) {
     if (product.error.status === 404) {
-      return <EmptyState title="Không tìm thấy sản phẩm" text="Sản phẩm không tồn tại hoặc không thuộc tài khoản của bạn."
+      return <EmptyState art="search" title="Không tìm thấy sản phẩm" text="Sản phẩm không tồn tại hoặc không thuộc tài khoản của bạn."
         action={<Link className="btn btn-primary" to="/products">Về danh sách</Link>} />;
     }
     return <ErrorState error={product.error} onRetry={product.reload} />;
@@ -76,7 +78,7 @@ export default function ProductDetailPage() {
       <nav className="crumbs" aria-label="Đường dẫn"><Link to="/products">Sản phẩm</Link><span>/</span><span>{p.name}</span></nav>
       <header className="card product-head">
         <div className="ph-main row">
-          <CategoryThumb category={p.category} name={p.name} size={56} />
+          <ProductThumb product={p} images={images} size={64} />
           <div><h1>{p.name}</h1><p className="muted row">{p.category || 'Chưa phân loại'}<CjBadge referenceId={p.referenceId} /></p></div>
         </div>
         <div className="ph-actions">

@@ -12,10 +12,10 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import CopyButton from '../../components/CopyButton';
 import AiNote from '../../components/AiNote';
 import Icon from '../../components/Icon';
-import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { formatDateTime } from '../../utils/format';
+import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import { CONTENT_STATUS, labelOf } from '../../utils/labels';
 
 // Không có API xóa (Contract V2.4 dòng 16): bản không dùng thì Lưu trữ; mặc định chỉ hiện bản "Đang dùng" (Nháp + Sẵn sàng)
@@ -237,7 +237,7 @@ export default function ContentTab({ product, productId, onChanged }) {
     onChanged?.();
   };
 
-  if (loading && !data) return <LoadingState />;
+  if (loading && !data) return <SkeletonList rows={3} />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
 
   return (
@@ -268,7 +268,8 @@ export default function ContentTab({ product, productId, onChanged }) {
       )}
 
       {!data.length ? (
-        <EmptyState icon="pen" title="Chưa có nội dung" text="Bấm “Tạo nội dung bằng AI” để có bản nháp đầu tiên." />
+        <EmptyState art="list" title="Chưa có nội dung" text="Bấm “Tạo nội dung bằng AI” để có bản nháp đầu tiên."
+          action={<Button onClick={generate} loading={busy}><Icon name="sparkle" size={16} />Tạo nội dung bằng AI</Button>} />
       ) : (
         <div className="content-layout">
           <aside className="card version-list" aria-label="Danh sách phiên bản">

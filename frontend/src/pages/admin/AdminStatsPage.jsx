@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { adminApi } from '../../api/admin';
 import { useAsync } from '../../hooks/useAsync';
 import StatCard from '../../components/StatCard';
-import LoadingState from '../../components/LoadingState';
+import PageHeader from '../../components/PageHeader';
+import { SkeletonStats } from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
 import { DASH, formatDate, formatInt, formatPercent } from '../../utils/format';
 import { AI_FEATURE } from '../../utils/labels';
@@ -26,28 +27,24 @@ export default function AdminStatsPage() {
   const byFeature = Object.fromEntries((data?.aiUsage || []).map((a) => [a.feature, a]));
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <h1>Thống kê hệ thống</h1>
-          <p className="muted">{data && (data.from || data.to) ? `Từ ${formatDate(data.from)} đến ${formatDate(data.to)}` : 'Để trống khoảng ngày để xem toàn bộ thời gian'}</p>
-        </div>
-        <form className="range-custom" onSubmit={apply}>
+      <PageHeader title="Thống kê hệ thống"
+        description={data && (data.from || data.to) ? `Tài khoản và lượt dùng AI từ ${formatDate(data.from)} đến ${formatDate(data.to)}` : 'Tài khoản và lượt dùng AI. Để trống khoảng ngày để xem toàn bộ thời gian.'}
+        actions={<form className="range-custom" onSubmit={apply}>
           <label>Từ ngày<input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>
           <label>Đến ngày<input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
           <button type="submit" className="btn btn-primary">Xem</button>
           {(range.from || range.to) && <button type="button" className="btn btn-ghost" onClick={() => { setDraft({ from: '', to: '' }); setRange({}); }}>Bỏ lọc</button>}
           {err && <span className="field-error" role="alert">{err}</span>}
-        </form>
-      </header>
-      {loading && !data ? <LoadingState /> : error ? <ErrorState error={error} onRetry={reload} /> : (
+        </form>} />
+      {loading && !data ? <SkeletonStats /> : error ? <ErrorState error={error} onRetry={reload} /> : (
         <>
           <section className="stack" aria-labelledby="u">
             <h2 id="u">Tài khoản</h2>
             <div className="grid-4">
-              <StatCard label="Tổng tài khoản" value={formatInt(data.users.total)} />
-              <StatCard label="Đang hoạt động" value={formatInt(data.users.active)} />
-              <StatCard label="Bị khóa" value={formatInt(data.users.locked)} tone="red" />
-              <StatCard label="Mới trong khoảng" value={formatInt(data.users.newInPeriod)} />
+              <StatCard label="Tổng tài khoản" icon="users" iconTone="blue" value={formatInt(data.users.total)} />
+              <StatCard label="Đang hoạt động" icon="userCheck" iconTone="green" value={formatInt(data.users.active)} />
+              <StatCard label="Bị khóa" icon="lock" iconTone="red" value={formatInt(data.users.locked)} tone="red" />
+              <StatCard label="Mới trong khoảng" icon="userPlus" iconTone="purple" value={formatInt(data.users.newInPeriod)} />
             </div>
           </section>
           <section className="stack" aria-labelledby="ai">

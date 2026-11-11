@@ -10,10 +10,10 @@ import Button from '../../components/Button';
 import AiNote from '../../components/AiNote';
 import Icon from '../../components/Icon';
 import Spinner from '../../components/Spinner';
-import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { DASH, formatDateTime } from '../../utils/format';
+import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import { COMPLIANCE_STATUS, CONTENT_STATUS, FIELD_LABEL, SEVERITY, SOURCE, labelOf } from '../../utils/labels';
 
 /**
@@ -99,10 +99,10 @@ export default function ComplianceTab({ product, productId }) {
     }
   };
 
-  if (contents.loading && !contents.data) return <LoadingState />;
+  if (contents.loading && !contents.data) return <SkeletonList rows={3} />;
   if (contents.error) return <ErrorState error={contents.error} onRetry={contents.reload} />;
   if (!contents.data.length) {
-    return <EmptyState icon="shield" title="Chưa có nội dung để kiểm tra"
+    return <EmptyState art="list" title="Chưa có nội dung để kiểm tra"
       text="Tạo nội dung ở tab Nội dung trước." action={<Link className="btn btn-primary" to={`/products/${productId}/content`}>Sang tab Nội dung</Link>} />;
   }
 
@@ -125,11 +125,11 @@ export default function ComplianceTab({ product, productId }) {
         </div>
       )}
 
-      {history.loading && !history.data ? <LoadingState /> : history.error ? <ErrorState error={history.error} onRetry={history.reload} /> : (
+      {history.loading && !history.data ? <SkeletonList rows={3} /> : history.error ? <ErrorState error={history.error} onRetry={history.reload} /> : (
         <div className="compliance-layout">
           <div className="stack grow">
             {!check ? (
-              <EmptyState icon="shield" title="Nội dung này chưa được kiểm tra" text="Bấm “Kiểm tra tuân thủ” để rà soát theo các quy tắc đang bật." />
+              <EmptyState compact art="check" title="Nội dung này chưa được kiểm tra" text="Bấm “Kiểm tra tuân thủ” để rà soát theo các quy tắc đang bật." />
             ) : (
               <>
                 <div className={`card verdict verdict-${st.tone}`}>

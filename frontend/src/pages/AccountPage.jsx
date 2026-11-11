@@ -8,6 +8,7 @@ import { useToast } from '../components/Toast';
 import { useFeatures } from '../hooks/useFeatures';
 import Button from '../components/Button';
 import Field from '../components/Field';
+import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';
 
 /**
@@ -46,7 +47,7 @@ export default function AccountPage() {
 
   return (
     <div className="page narrow-page">
-      <header className="page-head"><div><h1>Tài khoản của tôi</h1><p className="muted">Thông tin đăng nhập và quyền đối với dữ liệu của bạn.</p></div></header>
+      <PageHeader title="Tài khoản của tôi" description="Thông tin đăng nhập và quyền đối với dữ liệu của bạn." />
 
       <section className="card stack-sm" aria-labelledby="acc-info">
         <h2 id="acc-info" className="card-title">Thông tin đăng nhập</h2>

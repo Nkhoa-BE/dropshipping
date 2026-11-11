@@ -7,7 +7,8 @@ import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import StatCard from '../../components/StatCard';
-import LoadingState from '../../components/LoadingState';
+import PageHeader from '../../components/PageHeader';
+import { SkeletonTable } from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { formatDate } from '../../utils/format';
@@ -33,12 +34,12 @@ export default function AdminUsersPage() {
 
   return (
     <div className="page">
-      <header className="page-head"><div><h1>Người dùng</h1><p className="muted">Khóa tài khoản có hiệu lực ngay ở request kế tiếp của người dùng.</p></div></header>
+      <PageHeader title="Người dùng" description="Khóa tài khoản có hiệu lực ngay ở request kế tiếp của người dùng." />
       {data && (
         <div className="grid-3">
-          <StatCard label="Tổng tài khoản" value={data.length} />
-          <StatCard label="Đang hoạt động" value={count('ACTIVE')} />
-          <StatCard label="Bị khóa" value={count('LOCKED')} tone="red" />
+          <StatCard label="Tổng tài khoản" icon="users" iconTone="blue" value={data.length} />
+          <StatCard label="Đang hoạt động" icon="userCheck" iconTone="green" value={count('ACTIVE')} />
+          <StatCard label="Bị khóa" icon="lock" iconTone="red" value={count('LOCKED')} tone="red" />
         </div>
       )}
       <div className="toolbar">
@@ -48,8 +49,9 @@ export default function AdminUsersPage() {
           </select>
         </label>
       </div>
-      {loading && !data ? <LoadingState /> : error ? <ErrorState error={error} onRetry={reload} /> :
-        !items.length ? <EmptyState icon="users" title="Không có tài khoản phù hợp" /> : (
+      {loading && !data ? <SkeletonTable rows={5} cols={5} /> : error ? <ErrorState error={error} onRetry={reload} /> :
+        !items.length ? <EmptyState art="search" title="Không có tài khoản phù hợp" text="Thử đổi bộ lọc trạng thái."
+          action={<button type="button" className="btn btn-secondary" onClick={() => setStatus('')}>Xem tất cả</button>} /> : (
           <div className="card table-wrap">
             <table className="table">
               <thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th className="num">Thao tác</th></tr></thead>

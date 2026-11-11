@@ -8,11 +8,13 @@ import ProductForm from '../components/ProductForm';
 import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Icon from '../components/Icon';
-import CategoryThumb from '../components/CategoryThumb';
+import ProductThumb from '../components/ProductThumb';
+import PageHeader from '../components/PageHeader';
+import { SkeletonPanels } from '../components/Skeleton';
+import { useCatalogImages } from '../hooks/useCatalogImages';
 import CjBadge from '../components/CjBadge';
 import ProgressSteps, { productSteps } from '../components/ProgressSteps';
 import ScoreBar from '../components/ScoreBar';
-import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { DASH, formatScore, formatVnd } from '../utils/format';
@@ -72,6 +74,7 @@ export default function ProductsPage() {
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState('newest');
   const { data, loading, error, reload } = useAsync(() => productApi.list(), []);
+  const images = useCatalogImages((data || []).some((p) => p.referenceId));
 
   const statusTest = (STATUS_FILTERS.find((f) => f.key === filter) || STATUS_FILTERS[0]).test;
   const categories = useMemo(() => [...new Set((data || []).map((p) => p.category).filter(Boolean))].sort(), [data]);
@@ -95,12 +98,12 @@ export default function ProductsPage() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <h1>Sản phẩm</h1>
-          <p className="muted">{data ? `${items.length === data.length ? data.length : `${items.length}/${data.length}`} sản phẩm` : 'Danh sách sản phẩm của bạn'}</p>
-        </div>
-      </header>
+      <PageHeader title="Sản phẩm"
+        description={data ? `${items.length === data.length ? data.length : `${items.length}/${data.length}`} sản phẩm · theo dõi nguồn hàng, phân tích AI và nội dung của từng sản phẩm` : 'Danh sách sản phẩm của bạn'}
+        actions={<>
+          <Link className="btn btn-secondary" to="/catalog"><Icon name="store" size={16} />Chọn từ kho</Link>
+          <Button onClick={() => setParam('new', '1')}><Icon name="plus" size={16} />Thêm sản phẩm</Button>
+        </>} />
 
       <div className="toolbar">
         <label className="inline-select">Trạng thái
@@ -130,19 +133,20 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {loading && !data ? <LoadingState /> : error ? <ErrorState error={error} onRetry={reload} /> :
+      {loading && !data ? (view === 'grid' ? <SkeletonPanels count={6} /> : <SkeletonPanels count={4} className="sk-list" />) : error ? <ErrorState error={error} onRetry={reload} /> :
         !data.length ? (
-          <EmptyState title="Chưa có sản phẩm" text="Chọn một sản phẩm đã được AI chấm điểm trong kho, hoặc tự thêm sản phẩm của bạn."
-            action={<div className="row"><Link className="btn btn-primary" to="/catalog">Chọn từ kho</Link>
-              <Button variant="secondary" onClick={() => setParam('new', '1')}>Tự thêm sản phẩm</Button></div>} />
+          <EmptyState art="box" title="Chưa có sản phẩm" text="Chọn một sản phẩm đã được AI chấm điểm trong kho, hoặc tự thêm sản phẩm của bạn."
+            action={<Link className="btn btn-primary" to="/catalog">Chọn từ kho</Link>}
+            secondaryAction={<Button variant="secondary" onClick={() => setParam('new', '1')}>Tự thêm sản phẩm</Button>} />
         ) : !items.length ? (
-          <EmptyState icon="search" title="Không có sản phẩm phù hợp" text="Thử bộ lọc hoặc từ khóa khác." />
+          <EmptyState art="search" title="Không có sản phẩm phù hợp" text="Thử bộ lọc hoặc từ khóa khác."
+            action={<Button variant="secondary" onClick={() => { setCategory(''); setParams(new URLSearchParams(), { replace: true }); }}>Xóa bộ lọc</Button>} />
         ) : view === 'grid' ? (
           <div className="grid-cards">
             {items.map((p) => (
-              <Link key={p.id} to={`/products/${p.id}/research`} className="card product-card">
+              <Link key={p.id} to={`/products/${p.id}/research`} className="card card-link product-card">
                 <div className="pc-top">
-                  <span className="row"><CategoryThumb category={p.category} name={p.name} />
+                  <span className="row"><ProductThumb product={p} images={images} />
                     <span className={`small ${p.category ? 'muted' : 'faint'}`}>{p.category || 'Chưa phân loại'}</span></span>
                   <ContentCell status={p.latestContentStatus} readyId={p.readyContentId} prefix />
                 </div>
@@ -164,7 +168,7 @@ export default function ProductsPage() {
               <tbody>
                 {items.map((p) => (
                   <tr key={p.id}>
-                    <td><span className="row"><CategoryThumb category={p.category} name={p.name} size={30} /><Link to={`/products/${p.id}/research`} className="strong">{p.name}</Link><CjBadge referenceId={p.referenceId} /></span></td>
+                    <td><span className="row"><ProductThumb product={p} images={images} size={32} /><Link to={`/products/${p.id}/research`} className="strong">{p.name}</Link><CjBadge referenceId={p.referenceId} /></span></td>
                     <td>{p.category || <span className="faint">Chưa phân loại</span>}</td>
                     <td className="num">{formatVnd(p.price)}</td>
                     <td className="num">{p.cost == null ? <span className="muted">Chưa chọn</span> : formatVnd(p.cost)}</td>

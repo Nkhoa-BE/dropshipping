@@ -9,7 +9,8 @@ import SupplierForm from '../components/SupplierForm';
 import Button from '../components/Button';
 import Badge from '../components/Badge';
 import Icon from '../components/Icon';
-import LoadingState from '../components/LoadingState';
+import PageHeader from '../components/PageHeader';
+import { SkeletonPanels } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 
@@ -34,22 +35,23 @@ export default function SuppliersPage() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div><h1>Nhà cung cấp</h1><p className="muted">{data ? `${data.length} nhà cung cấp` : 'Danh bạ nguồn hàng'}</p></div>
-        <Button onClick={() => setEditing({})}><Icon name="plus" size={16} />Thêm nhà cung cấp</Button>
-      </header>
+      <PageHeader title="Nhà cung cấp"
+        description={`${data ? `${data.length} nhà cung cấp · ` : ''}Danh bạ nguồn hàng: gắn vào sản phẩm để so giá và chọn giá vốn.`}
+        actions={<Button onClick={() => setEditing({})}><Icon name="plus" size={16} />Thêm nhà cung cấp</Button>} />
       {q && (
         <div className="toolbar"><span className="filter-chip">Tìm: “{q}”<button type="button" aria-label="Bỏ lọc" onClick={() => setParams({}, { replace: true })}>×</button></span></div>
       )}
-      {loading && !data ? <LoadingState /> : error ? <ErrorState error={error} onRetry={reload} /> :
-        !data.length ? <EmptyState icon="truck" title="Chưa có nhà cung cấp" text="Thêm nhà cung cấp để gắn nguồn hàng và chọn giá vốn."
+      {loading && !data ? <SkeletonPanels count={6} /> : error ? <ErrorState error={error} onRetry={reload} /> :
+        !data.length ? <EmptyState art="list" title="Chưa có nhà cung cấp" text="Thêm nhà cung cấp để gắn nguồn hàng và chọn giá vốn."
           action={<Button onClick={() => setEditing({})}>Thêm nhà cung cấp</Button>} /> :
-        !items.length ? <EmptyState icon="search" title="Không có nhà cung cấp phù hợp" /> : (
+        !items.length ? <EmptyState art="search" title="Không có nhà cung cấp phù hợp" text="Thử từ khóa khác."
+          action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Xóa tìm kiếm</Button>} /> : (
           <ul className="grid-cards">
             {items.map((s) => (
               <li key={s.id} className="card supplier-card">
                 <div className="row-between">
-                  <h2 className="card-title">{s.name}</h2>
+                  <span className="row sup-name"><span className="sup-avatar" aria-hidden="true">{s.name.trim()[0]?.toUpperCase()}</span>
+                    <h2 className="card-title">{s.name}</h2></span>
                   {s.productCount ? <Badge tone="blue">{s.productCount} sản phẩm</Badge> : <Badge tone="gray">Chưa gắn sản phẩm</Badge>}
                 </div>
                 <dl className="contact">
