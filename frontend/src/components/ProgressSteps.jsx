@@ -16,16 +16,36 @@ export function productSteps(p, effectiveness) {
   return steps;
 }
 
+/**
+ * compact (thẻ sản phẩm): thanh chia đoạn + "x/y bước · Tiếp: …".
+ * Đầy đủ (đầu trang chi tiết): các bước nối bằng đường kẻ, bước tiếp theo được làm nổi.
+ * Trạng thái không chỉ dựa vào màu: có dấu ✓, số thứ tự và chữ cho trình đọc màn hình.
+ */
 export default function ProgressSteps({ steps, compact = false }) {
   const done = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done);
+  if (compact) {
+    return (
+      <div className="steps-bar" role="img" aria-label={`Đã xong ${done}/${steps.length} bước${next ? `, tiếp theo: ${next.label}` : ''}`}>
+        <div className="steps-seg" aria-hidden="true">{steps.map((s) => <span key={s.label} className={s.done ? 'on' : ''} title={s.label} />)}</div>
+        <span className="steps-text" aria-hidden="true">
+          <strong>{done}/{steps.length}</strong> bước{next ? <> · Tiếp: <span className="steps-next">{next.label}</span></> : ' · Hoàn tất'}
+        </span>
+      </div>
+    );
+  }
   return (
-    <ol className={`steps ${compact ? 'steps-compact' : ''}`} aria-label={`Đã xong ${done}/${steps.length} bước`}>
-      {steps.map((s) => (
-        <li key={s.label} className={s.done ? 'step-done' : ''}>
-          <span className="step-dot" aria-hidden="true">{s.done && <Icon name="check" size={compact ? 10 : 12} />}</span>
-          <span className="step-label">{s.label}<span className="sr-only">{s.done ? ': đã xong' : ': chưa'}</span></span>
-        </li>
-      ))}
+    <ol className="stepper" aria-label={`Đã xong ${done}/${steps.length} bước`}>
+      {steps.map((s, i) => {
+        const state = s.done ? 'done' : s === next ? 'next' : 'todo';
+        return (
+          <li key={s.label} className={`stepper-item stepper-${state}`}>
+            <span className="stepper-dot" aria-hidden="true">{s.done ? <Icon name="check" size={14} /> : i + 1}</span>
+            <span className="stepper-label">{s.label}
+              <span className="sr-only">{s.done ? ': đã xong' : s === next ? ': bước tiếp theo' : ': chưa'}</span></span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
