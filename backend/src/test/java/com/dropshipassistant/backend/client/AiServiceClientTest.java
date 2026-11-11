@@ -177,12 +177,26 @@ class AiServiceClientTest {
                 });
     }
 
+    /** V2.5 dòng 12: /research/score dùng chung bộ luật cấm → cũng 422 PRODUCT_PROHIBITED. */
     @Test
-    void research422ProductProhibited_notInContract_staysAiServiceError_502() {
+    void research422ProductProhibited_maps422() {
         wireMock.stubFor(post(urlEqualTo("/research/score")).willReturn(aResponse().withStatus(422)
                 .withHeader("Content-Type", "application/json").withBody(PROHIBITED_BODY)));
 
         assertThatThrownBy(() -> client.post(AiEndpoint.RESEARCH_SCORE, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("PRODUCT_PROHIBITED");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(422);
+                });
+    }
+
+    /** /compliance/check không nằm trong phạm vi: 422 kể cả PRODUCT_PROHIBITED vẫn là lỗi hợp đồng (502). */
+    @Test
+    void compliance422ProductProhibited_staysAiServiceError_502() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/check")).willReturn(aResponse().withStatus(422)
+                .withHeader("Content-Type", "application/json").withBody(PROHIBITED_BODY)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
                 .isInstanceOfSatisfying(AiServiceException.class,
                         ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR"));
     }

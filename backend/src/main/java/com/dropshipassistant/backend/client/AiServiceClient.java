@@ -91,7 +91,8 @@ public class AiServiceClient {
             if (ex.getStatusCode().value() == 401) {
                 throw AiServiceException.unauthorized(ex);
             }
-            if (ex.getStatusCode().value() == 422 && endpoint == AiEndpoint.CONTENT_GENERATE) {
+            if (ex.getStatusCode().value() == 422
+                    && (endpoint == AiEndpoint.CONTENT_GENERATE || endpoint == AiEndpoint.RESEARCH_SCORE)) {
                 String message = prohibitedMessage(ex.getResponseBodyAsString());
                 if (message != null) {
                     throw AiServiceException.productProhibited(message, ex);
@@ -114,8 +115,8 @@ public class AiServiceClient {
 
     /**
      * Trả message nếu body đúng dạng { "error": "PRODUCT_PROHIBITED", "message": "..." }; ngược lại null.
-     * Chỉ áp cho /content/generate (Contract C.2): commit 24c93bd của AI Service chỉ trả mã này ở đó;
-     * /research/score và /compliance/check có trả 422 thì vẫn là lỗi hợp đồng (502).
+     * Áp cho /content/generate (C.2) và /research/score (C.1, V2.5 dòng 12): AI Service dùng chung một bộ luật cấm
+     * cho cả hai. /compliance/check có trả 422 thì vẫn là lỗi hợp đồng (502).
      * Không trả ruleCode ra ngoài: message đã nêu luật, giao diện chỉ hiện message.
      */
     static String prohibitedMessage(String body) {

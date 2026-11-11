@@ -149,6 +149,43 @@ class ResearchServiceTest {
         assertThat(req.getValue().sources()).isEmpty();
     }
 
+    /** V2.5 dòng 12: sản phẩm cấm → xóa kết quả cũ, không lưu mới, log PRODUCT_PROHIBITED, ném tiếp 422. */
+    @Test
+    void analyze_productProhibited_deletesOldResult_logs_andRethrows422() {
+        when(client.post(eq(AiEndpoint.RESEARCH_SCORE), any(), eq(AiResearchResponse.class)))
+                .thenThrow(AiServiceException.productProhibited("Sản phẩm thuộc nhóm cấm đăng bán", null));
+        when(analysisRepository.deleteByProductId(PRODUCT_ID)).thenReturn(1);
+
+        assertThatThrownBy(() -> service.analyze(USER_ID, PRODUCT_ID))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.PRODUCT_PROHIBITED);
+                    assertThat(ex.getMessage()).isEqualTo("Sản phẩm thuộc nhóm cấm đăng bán");
+                });
+        verify(analysisRepository).deleteByProductId(PRODUCT_ID);
+        verify(analysisRepository, never()).upsert(any(), any(), anyString(), any(), any());
+        verify(logger).record(eq(USER_ID), eq(AiFeature.PRODUCT_RESEARCH), eq(false), eq("PRODUCT_PROHIBITED"), anyInt());
+    }
+
+    /** Lỗi AI khác (502/503) vẫn giữ nguyên kết quả cũ như trước V2.5. */
+    @Test
+    void analyze_otherAiError_keepsOldResult() {
+        when(client.post(eq(AiEndpoint.RESEARCH_SCORE), any(), eq(AiResearchResponse.class)))
+                .thenThrow(AiServiceException.unavailable(null));
+
+        assertThatThrownBy(() -> service.analyze(USER_ID, PRODUCT_ID))
+                .extracting("errorCode").isEqualTo(ErrorCode.AI_SERVICE_UNAVAILABLE);
+        verify(analysisRepository, never()).deleteByProductId(any());
+    }
+
+    /** Sau khi bị xóa, #18 trả 404 như sản phẩm chưa phân tích. */
+    @Test
+    void getAnalysis_afterProhibitedDeletion_404() {
+        when(analysisRepository.findByProductId(PRODUCT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getAnalysis(USER_ID, PRODUCT_ID))
+                .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
     @Test
     void analyze_notOwned_404_withoutCallingAi() {
         assertThatThrownBy(() -> service.analyze(99L, PRODUCT_ID))

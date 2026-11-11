@@ -9,6 +9,7 @@ import com.dropshipassistant.backend.dto.research.ai.AiResearchResponse;
 import com.dropshipassistant.backend.entity.Product;
 import com.dropshipassistant.backend.entity.ProductAnalysis;
 import com.dropshipassistant.backend.exception.BusinessException;
+import com.dropshipassistant.backend.exception.ErrorCode;
 import com.dropshipassistant.backend.repository.ProductAnalysisRepository;
 import com.dropshipassistant.backend.repository.ProductRepository;
 import com.dropshipassistant.backend.repository.ProductSupplierRepository;
@@ -44,8 +45,9 @@ public class ResearchService {
     private final JsonMapper jsonMapper;
 
     /**
-     * #17. Không đặt @Transactional: gọi AI (tới 15 giây) nằm ngoài transaction; chỉ câu UPSERT
-     * mở transaction riêng (khai báo trên repository). AI lỗi → exception trước khi lưu, kết quả cũ giữ nguyên.
+     * #17. Không đặt @Transactional: gọi AI (tới 15 giây) nằm ngoài transaction; chỉ câu UPSERT/DELETE
+     * mở transaction riêng (khai báo trên repository). AI lỗi → exception trước khi lưu, kết quả cũ giữ nguyên;
+     * riêng 422 PRODUCT_PROHIBITED thì xóa kết quả cũ rồi mới ném lỗi (V2.5 dòng 12).
      * Luôn trả 200 vì là UPSERT (controller).
      */
     public ProductAnalysisResponse analyze(Long userId, Long productId) {
@@ -58,8 +60,20 @@ public class ResearchService {
         AiResearchRequest request = new AiResearchRequest(product.getId(), product.getName(), product.getCategory(),
                 product.getPrice(), product.getCost(), product.getDescription(), sources, product.getReferenceId());
 
-        AiResearchResponse ai = aiGateway.call(userId, AiEndpoint.RESEARCH_SCORE, request,
-                AiResearchResponse.class, r -> validateResponse(productId, r));
+        AiResearchResponse ai;
+        try {
+            ai = aiGateway.call(userId, AiEndpoint.RESEARCH_SCORE, request,
+                    AiResearchResponse.class, r -> validateResponse(productId, r));
+        } catch (AiServiceException ex) {
+            // V2.5 dòng 12: sản phẩm thuộc nhóm cấm → xóa kết quả cũ (transaction riêng, sau khi lời gọi AI đã xong
+            // và AiGateway đã ghi ai_usage_logs với error_code=PRODUCT_PROHIBITED), để sản phẩm không còn điểm
+            // và không còn nằm trong bảng xếp hạng. Các lỗi AI khác giữ nguyên kết quả cũ như trước.
+            if (ex.getErrorCode() == ErrorCode.PRODUCT_PROHIBITED) {
+                int removed = productAnalysisRepository.deleteByProductId(productId);
+                log.info("Sản phẩm {} thuộc nhóm cấm, đã xóa {} kết quả phân tích cũ", productId, removed);
+            }
+            throw ex;
+        }
 
         productAnalysisRepository.upsert(productId,
                 toColumnScale(ai.competitivenessScore()),

@@ -101,6 +101,40 @@ class ProductSummaryServiceTest {
         assertThat(unanalyzed.readyContentId()).isNull();
     }
 
+    /**
+     * V2.5 dòng 12: sau khi kết quả của sản phẩm cấm (p2, điểm cao nhất) bị xóa, repository chỉ còn trả p1, p3.
+     * Hạng của sản phẩm khác dịch lên, analyzedCount giảm, p2 thành "chưa phân tích".
+     */
+    @Test
+    void findAll_afterProhibitedAnalysisDeleted_ranksShiftAndCountDrops() {
+        Product p1 = product(1), p2 = product(2), p3 = product(3);
+        when(productRepository.findByUserIdOrderByCreatedAtDescIdDesc(USER_ID)).thenReturn(List.of(p3, p2, p1));
+        when(psRepository.countPerProduct(USER_ID)).thenReturn(List.of());
+        when(contentRepository.findLatestStatusByUser(USER_ID)).thenReturn(List.of());
+        when(contentRepository.findLatestByUserAndStatus(USER_ID, ContentStatus.READY)).thenReturn(List.of());
+
+        // Trước khi xóa: p2 hạng 1, p1 hạng 2, p3 hạng 3, analyzedCount 3
+        when(analysisRepository.findByProductUserIdOrderByOverallScoreDesc(USER_ID)).thenReturn(List.of(
+                analysis(p2, "90.00"), analysis(p1, "80.00"), analysis(p3, "70.00")));
+        Map<Long, ProductSummaryResponse> before = new HashMap<>();
+        service.findAll(USER_ID).forEach(r -> before.put(r.id(), r));
+        assertThat(before.get(1L).rank()).isEqualTo(2);
+        assertThat(before.get(1L).analyzedCount()).isEqualTo(3);
+
+        // Sau khi xóa kết quả của p2
+        when(analysisRepository.findByProductUserIdOrderByOverallScoreDesc(USER_ID)).thenReturn(List.of(
+                analysis(p1, "80.00"), analysis(p3, "70.00")));
+        Map<Long, ProductSummaryResponse> after = new HashMap<>();
+        service.findAll(USER_ID).forEach(r -> after.put(r.id(), r));
+
+        assertThat(after.get(1L).rank()).isEqualTo(1);
+        assertThat(after.get(3L).rank()).isEqualTo(2);
+        assertThat(after.get(1L).analyzedCount()).isEqualTo(2);
+        assertThat(after.get(2L).overallScore()).isNull();
+        assertThat(after.get(2L).rank()).isNull();
+        assertThat(after.get(2L).analyzedCount()).isNull();
+    }
+
     /** Tình huống Khoa báo: #26 SẴN SÀNG rồi tạo #27 NHÁP → mới nhất là NHÁP nhưng vẫn còn bản sẵn sàng #26. */
     @Test
     void findAll_newDraftAfterReady_keepsReadyContentId() {

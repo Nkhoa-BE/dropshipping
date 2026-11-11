@@ -45,6 +45,16 @@ public interface ProductAnalysisRepository extends JpaRepository<ProductAnalysis
                @Param("overallScore") BigDecimal overallScore,
                @Param("analyzedAt") LocalDateTime analyzedAt);
 
+    /**
+     * V2.5 dòng 12: AI Service từ chối chấm điểm sản phẩm thuộc nhóm cấm (422 PRODUCT_PROHIBITED) → xóa kết quả cũ
+     * để sản phẩm rời bảng xếp hạng. Một câu DELETE trong transaction riêng, tương tự upsert (không bao lời gọi AI).
+     * Trả số dòng đã xóa (0 nếu sản phẩm chưa từng được phân tích).
+     */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM ProductAnalysis a WHERE a.product.id = :productId")
+    int deleteByProductId(@Param("productId") Long productId);
+
     /** rank = 1 + số sản phẩm đã phân tích của cùng tài khoản có overallScore lớn hơn (A.3). */
     long countByProductUserIdAndOverallScoreGreaterThan(Long userId, BigDecimal overallScore);
 
