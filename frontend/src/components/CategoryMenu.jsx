@@ -10,11 +10,11 @@ import { catalogApi, CATALOG_CATEGORIES } from '../api/catalog';
  * danh mục con. Kho hiện chỉ có trang sức (F.8) nên chỉ "Trang sức & Đồng hồ" có 5 danh mục con dẫn tới
  * /catalog?category=…; các ngành khác để trống (chưa có sản phẩm). Thêm ngành mới chỉ cần sửa mảng GROUPS.
  * Số lượng mỗi danh mục đếm từ #49, chỉ gọi khi mở menu.
- * Mở bằng rê chuột (như sàn sỉ), rời chuột khỏi cả nút lẫn khung thì đóng sau 200 ms (đủ để kéo chuột
- * qua khe giữa nút và khung). Bấm nút cũng mở (màn cảm ứng, bàn phím); bấm ra ngoài hoặc Esc thì đóng.
+ * Mở bằng rê chuột (như sàn sỉ), rời chuột khỏi cả nút lẫn khung thì đóng sau 100 ms (đủ để kéo chuột
+ * qua khe giữa nút và khung; khe này được lớp bọc trong suốt .cat-menu-hold phủ kín). Bấm nút cũng mở (màn cảm ứng, bàn phím); bấm ra ngoài hoặc Esc thì đóng.
  * Không dùng bấm để đóng: rê chuột đã mở sẵn, bấm thêm sẽ vô tình đóng lại.
  */
-const CLOSE_DELAY_MS = 200;
+const CLOSE_DELAY_MS = 100;
 const JEWELRY = 'Trang sức & Đồng hồ';
 const GROUPS = [
   { name: 'Quần áo nữ', icon: 'shirt', h: 330 },
@@ -59,6 +59,9 @@ function CategoryPanel({ group, setActive }) {
   const { data } = useAsync(() => catalogApi.list({}), []);
   const count = (c) => (data ? data.items.filter((i) => i.category === c).length : null);
   return (
+    // Lớp bọc trong suốt bắt đầu ngay sát đáy nút (top: 100%) và đệm 8px phía trên khung:
+    // khe hở thuộc về lớp bọc nên chuột đi qua vẫn đang "ở trong" menu, không kích hoạt đóng.
+    <div className="cat-menu-hold">
     <div className="pop cat-menu" role="menu" aria-label="Danh mục sản phẩm">
       <ul className="cat-menu-list">
         {GROUPS.map((g) => (
@@ -86,6 +89,7 @@ function CategoryPanel({ group, setActive }) {
           </>
         ) : <p className="muted small">Chưa có sản phẩm trong ngành hàng này.</p>}
       </div>
+    </div>
     </div>
   );
 }
