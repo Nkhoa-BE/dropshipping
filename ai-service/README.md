@@ -71,7 +71,7 @@ Lỗi luôn có dạng `{ "error": "...", "message": "...", "ruleCode": ... }`:
 | 401 | `UNAUTHORIZED` | Thiếu hoặc sai khóa |
 | 422 | `INVALID_INPUT` | Request hoặc quy tắc không hợp lệ (`ruleCode` chỉ quy tắc lỗi) |
 | 400 | `UNSUPPORTED_CONTENT_TYPE` | `contentType` khác `generate` |
-| 422 | `PRODUCT_PROHIBITED` | `/content/generate` từ chối sản phẩm thuộc nhóm cấm đăng bán: tên, danh mục hoặc mô tả chứa từ khóa nguyên văn của luật ERROR nhóm `BANNED-*` hoặc `COUNTERFEIT-*` (`ruleCode` là luật trúng). Không gọi Gemini. Mã này chưa có trong Contract, cần Backend ghi nhận |
+| 422 | `PRODUCT_PROHIBITED` | `/content/generate` (trước khi gọi Gemini) và `/research/score` (trước khi chấm điểm) từ chối sản phẩm thuộc nhóm cấm đăng bán: tên, danh mục hoặc mô tả chứa từ khóa nguyên văn của luật ERROR nhóm `BANNED-*` hoặc `COUNTERFEIT-*` (`ruleCode` là luật trúng). Không gọi Gemini. Mã này chưa có trong Contract, cần Backend ghi nhận |
 | 502 | `CONTENT_GENERATION_FAILED` | Gemini trả nội dung nhưng sau 3 lần thử vẫn không đạt kiểm tra |
 | 503 | `LLM_UNAVAILABLE` | Không gọi được Gemini (hết hạn mức, quá tải, thiếu khóa, quá thời gian) |
 
@@ -102,7 +102,7 @@ python export_catalog.py                  # gọi CJ cho sản phẩm còn thi�
 python export_catalog.py --skip-images    # không gọi CJ, dùng data/processed/product_images.json
 ```
 - File chỉ được ghi khi qua các điều kiện seeder của Backend (pid là chuỗi 19 chữ số, không trùng; danh mục thuộc 5 tên tiếng Việt; điểm 0–100; giá > 0; `imageUrl` bắt đầu bằng `https://`).
-- Điểm tính sẵn dùng đúng hàm của `/research/score`, kèm `referenceId` để **loại chính sản phẩm đó** khỏi tập so sánh. Công tắc `CATALOG_SCORE_USES_SOURCE_COST` trong `src/config.py`: `True` tính lợi nhuận bằng giá nguồn CJ; `False` coi như chưa có giá vốn (khớp điểm sau khi người dùng chọn sản phẩm, thấp hơn khoảng 9 điểm).
+- Điểm tính sẵn dùng đúng hàm của `/research/score`, kèm `referenceId` để **loại chính sản phẩm đó** khỏi tập so sánh. Công tắc `CATALOG_SCORE_USES_SOURCE_COST` trong `src/config.py`: `True` tính lợi nhuận bằng giá nguồn CJ; `False` coi như chưa có giá vốn (khớp điểm sau khi người dùng chọn sản phẩm, thấp hơn khoảng 9 điểm). **Đang dùng `False` từ 13/11/2026**: giá "bán gợi ý" của CJ chỉ là giá nhập nhân khoảng 10–26 lần nên phần lợi nhuận gần như bằng nhau ở mọi sản phẩm. Đổi công tắc rồi chạy `python export_catalog.py --skip-images`, sau đó Backend nạp lại bảng kho.
 - **pid CJ thường kết thúc bằng `00`** (48/49 sản phẩm; năm sản phẩm mới đăng ngày 10/11/2026 cũng vậy) vì đó là định dạng của CJ, không phải do làm tròn. CJ trả pid dạng chuỗi nên dữ liệu của ta không đi qua kiểu số. Bộ xuất chỉ báo thông tin này, không coi là lỗi.
 
 ## 7. Bộ luật Compliance
@@ -128,7 +128,7 @@ python export_catalog.py --skip-images    # không gọi CJ, dùng data/processe
 - **Gemini gói miễn phí** giới hạn 15 yêu cầu/phút và thỉnh thoảng quá tải. Dịch vụ thử lại một lần với lỗi tạm thời (500/503/504/quá thời gian), trong ngân sách 50 giây cho mỗi request; hỏng kéo dài thì trả 503.
 - **Chất lượng chưa được đánh giá bằng nhãn người** (dự kiến làm ở giai đoạn đánh giá): Research chỉ đúng loại khoảng 20/30 trên câu hỏi trang sức; Content và Compliance chưa đo tỷ lệ sai.
 - **Compliance** chưa có nhóm quảng cáo so sánh và chưa có phần LLM. Luật Admin thêm sau qua Backend không có trong file seed nên Content không biết khi tự kiểm.
-- **Chặn sản phẩm cấm chỉ bắt từ khóa nguyên văn** và chỉ ở `/content/generate`. Tên như "bột trắng" hay "chất cấm" vẫn qua; `/research/score` vẫn chấm điểm sản phẩm cấm. Từ cấm dùng cho phụ kiện hợp lệ (ví dụ "gạt tàn thuốc lá") bị chặn oan, vì chưa có ngoại lệ cho cụm đó. Nhóm luật bị chặn đặt ở `CONTENT_GUARD_RULE_PREFIXES` trong `src/config.py`.
+- **Chặn sản phẩm cấm chỉ bắt từ khóa nguyên văn** ở `/content/generate` và `/research/score`. Tên như "bột trắng" hay "chất cấm" vẫn qua. Từ cấm dùng cho phụ kiện hợp lệ (ví dụ "gạt tàn thuốc lá") bị chặn oan, vì chưa có ngoại lệ cho cụm đó. Nhóm luật bị chặn đặt ở `PRODUCT_GUARD_RULE_PREFIXES` trong `src/config.py`.
 - `similarProducts` chưa có trường `source` để phân biệt sản phẩm CJ với dữ liệu bổ sung.
 
 ## 10. Xử lý sự cố

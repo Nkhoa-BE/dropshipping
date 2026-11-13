@@ -133,12 +133,12 @@ CONTENT_HASHTAGS_RANGE = (3, 5)
 CONTENT_PROMPT_PATH = BASE_DIR / "prompts" / "content_system.txt"
 CONTENT_INPUT_FIELDS = [NAME_FIELD, CATEGORY_NAME_FIELD, CLEAN_DESCRIPTION_KEY]
 CONTENT_TEMPERATURE = 0.4
-# Chặn sản phẩm thuộc nhóm cấm TRƯỚC khi gọi Gemini (content_input_guard.py): chỉ luật ERROR có mã bắt đầu bằng một tiền tố này
-CONTENT_GUARD_RULE_PREFIXES = ("BANNED-", "COUNTERFEIT-")
+# Chặn sản phẩm thuộc nhóm cấm TRƯỚC khi gọi Gemini (product_guard.py): chỉ luật ERROR có mã bắt đầu bằng một tiền tố này
+PRODUCT_GUARD_RULE_PREFIXES = ("BANNED-", "COUNTERFEIT-")
 # Trường của sản phẩm -> trường Compliance dùng để so khớp (category là một phần tử của keywords)
-CONTENT_GUARD_FIELD_MAP = {NAME_FIELD: "title", CLEAN_DESCRIPTION_KEY: "description", CATEGORY_NAME_FIELD: "keywords"}
+PRODUCT_GUARD_FIELD_MAP = {NAME_FIELD: "title", CLEAN_DESCRIPTION_KEY: "description", CATEGORY_NAME_FIELD: "keywords"}
 # Tên trường bằng tiếng Việt: Backend chuyển nguyên message lỗi này cho người dùng
-CONTENT_GUARD_FIELD_LABELS = {NAME_FIELD: "tên sản phẩm", CATEGORY_NAME_FIELD: "danh mục", CLEAN_DESCRIPTION_KEY: "mô tả"}
+PRODUCT_GUARD_FIELD_LABELS = {NAME_FIELD: "tên sản phẩm", CATEGORY_NAME_FIELD: "danh mục", CLEAN_DESCRIPTION_KEY: "mô tả"}
 CONTENT_BANNED_PHRASES = [
     "hot nhất", "bán chạy nhất", "giảm giá", "freeship", "miễn phí vận chuyển",
     "nguyên chất", "cao cấp", "chính hãng", "dành cho nữ", "dành cho nam",
@@ -264,9 +264,10 @@ CATALOG_IMAGE_URL_PREFIX = "https://"
 CATALOG_ALLOWED_CATEGORIES = ("Nhẫn", "Bông tai", "Dây chuyền & mặt dây", "Vòng tay", "Bộ trang sức")   # Contract F.8
 CATALOG_PID_LENGTH = 19                              # pid CJ gồm 19 chữ số
 CATALOG_PRICE_DECIMALS = 2                           # cột DECIMAL(10,2) của Backend
-# True: điểm tính sẵn dùng giá nguồn CJ làm giá vốn (phần lợi nhuận ~93%). False: coi như chưa có giá vốn (cost = null),
+# True: điểm tính sẵn dùng giá nguồn CJ làm giá vốn (phần lợi nhuận ~93%, do giá gợi ý CJ chỉ là giá nhập nhân ~10-26 lần).
+# False (đang dùng, chọn 13/11/2026): coi như chưa có giá vốn (cost = null),
 # khớp điểm Backend gửi sau khi người dùng chọn sản phẩm (#51 để cost = null). Hai cách chênh nhau khoảng 9 điểm.
-CATALOG_SCORE_USES_SOURCE_COST = True
+CATALOG_SCORE_USES_SOURCE_COST = False
 CATALOG_ZERO_SUFFIX = "00"                           # đuôi pid CJ: chỉ để báo thông tin, không phải lỗi
 CATALOG_FIELDS = ("referenceId", "name", "description", "category", "sourceCostUsd", "suggestedPriceUsd",
                   "listedNum", "overallScore", "competitivenessScore", "imageUrl")

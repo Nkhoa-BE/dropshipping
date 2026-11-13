@@ -12,7 +12,7 @@ from src import config
 from src.api_auth import UnauthorizedError, require_api_key
 from src.compliance_checker import ComplianceInputError, check_content
 from src.content_generator import LLMUnavailableError
-from src.content_input_guard import ProductProhibitedError
+from src.product_guard import ProductProhibitedError
 from src.content_service import ContentGenerationError, ContentInputError, ContentTypeError, generate
 from src.research_scorer import ResearchInputError, ResearchScorer
 

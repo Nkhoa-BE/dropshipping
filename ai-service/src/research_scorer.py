@@ -4,6 +4,7 @@ import numpy as np
 
 from src import config
 from src.data_loader import load_reference_products
+from src.product_guard import ensure_product_allowed
 from src.embedder import embed_products, load_embeddings, load_model
 from src.scoring import margin, profit_score, raw_competition, total_scores
 from src.request_fields import read_number, read_text
@@ -21,7 +22,7 @@ class ResearchDataError(Exception):
 
 def parse_request(request):
     """Kiểm tra request của POST /research/score (Contract V2.3) và trả về các giá trị đã làm sạch.
-    category và sources không tham gia tính điểm nên chỉ kiểm kiểu của category."""
+    category và sources không tham gia tính điểm; category chỉ được kiểm kiểu và đưa vào bộ chặn sản phẩm cấm."""
     if not isinstance(request, dict):
         raise ResearchInputError("body phải là một đối tượng JSON")
     if request.get("productId") is None:
@@ -32,6 +33,7 @@ def parse_request(request):
         raise ResearchInputError("referenceId phải là chuỗi hoặc null")
     return {
         "referenceId": request.get("referenceId"),
+        "category": (request.get("category") or "").strip(),
         "productId": request["productId"],
         "name": read_text(request, "name", True, ResearchInputError),
         "description": read_text(request, "description", False, ResearchInputError),
@@ -92,6 +94,8 @@ class ResearchScorer:
         (Contract V2.5: sản phẩm lấy từ kho không tự so với chính nó). referenceId lạ thì bỏ qua, không báo lỗi.
         exclude_index (vị trí trực tiếp) dùng để đối chiếu điểm của bộ tham chiếu và được ưu tiên hơn referenceId."""
         item = parse_request(request)
+        ensure_product_allowed({config.NAME_FIELD: item["name"], config.CATEGORY_NAME_FIELD: item["category"],
+                                config.CLEAN_DESCRIPTION_KEY: item["description"]})   # sản phẩm cấm thì không chấm điểm
         if exclude_index is None:
             exclude_index = self._index_by_pid.get(item["referenceId"])
         neighbors = most_similar_to(

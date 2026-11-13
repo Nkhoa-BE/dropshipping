@@ -128,8 +128,8 @@ class Smoke:
                 return f"vị trí start/end của {w['ruleCode']} không khớp văn bản gốc"
         return None
 
-    def check_content_prohibited(self, case):
-        resp = self.post(config.API_CONTENT_PATH, case["request"])
+    def check_prohibited(self, path, case):
+        resp = self.post(path, case["request"])
         body = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
         if resp.status_code != config.API_PRODUCT_PROHIBITED_STATUS or body.get("error") != config.API_PRODUCT_PROHIBITED_ERROR:
             return f"sản phẩm cấm phải bị từ chối {config.API_PRODUCT_PROHIBITED_STATUS} {config.API_PRODUCT_PROHIBITED_ERROR}, nhưng nhận {describe(resp)}"
@@ -188,8 +188,10 @@ def main():
         smoke.step(f"Research: {case['label']}", lambda c=case: smoke.check_research(c))
     for case in cases["compliance"]:
         smoke.step(f"Compliance: {case['label']}", lambda c=case: smoke.check_compliance(c))
-    for case in cases["contentProhibited"]:      # không gọi Gemini nên chạy cả khi --skip-content
-        smoke.step(f"Content: {case['label']}", lambda c=case: smoke.check_content_prohibited(c))
+    for path, key, name in ((config.API_RESEARCH_PATH, "researchProhibited", "Research"),
+                            (config.API_CONTENT_PATH, "contentProhibited", "Content")):
+        for case in cases[key]:      # không gọi Gemini nên chạy cả khi --skip-content
+            smoke.step(f"{name}: {case['label']}", lambda c=case, p=path: smoke.check_prohibited(p, c))
     if args.skip_content:
         print("(bỏ qua bước Content theo --skip-content)")
     else:

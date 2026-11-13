@@ -1,6 +1,6 @@
 from src import config
 from src.content_generator import generate_validated
-from src.content_input_guard import ensure_product_allowed
+from src.product_guard import ensure_product_allowed
 from src.request_fields import read_text
 
 
@@ -35,7 +35,7 @@ def parse_request(request):
 
 def generate(request):
     """Sinh nội dung đăng bán cho một sản phẩm người dùng và trả về response của POST /content/generate.
-    Ném ProductProhibitedError (từ content_input_guard) khi sản phẩm thuộc nhóm cấm,
+    Ném ProductProhibitedError (từ product_guard) khi sản phẩm thuộc nhóm cấm,
     LLMUnavailableError (từ content_generator) khi không gọi được Gemini."""
     product = parse_request(request)
     ensure_product_allowed(product)          # sản phẩm cấm thì từ chối ngay, không gọi Gemini

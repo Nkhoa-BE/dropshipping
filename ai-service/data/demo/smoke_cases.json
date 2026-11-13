@@ -54,6 +54,13 @@
       "expectRuleCodes": []
     }
   ],
+  "researchProhibited": [
+    {
+      "label": "sản phẩm cấm \"ma túy\" bị từ chối, không chấm điểm",
+      "request": {"productId": 98, "name": "ma túy", "category": "chất cấm", "price": 100000},
+      "expectRuleCode": "BANNED-DRUG-KEYWORD"
+    }
+  ],
   "contentProhibited": [
     {
       "label": "sản phẩm cấm \"ma túy\" bị từ chối, không gọi Gemini",
