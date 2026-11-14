@@ -11,37 +11,40 @@ import EmptyState from '../components/EmptyState';
 import ProductThumb from '../components/ProductThumb';
 import ScoreBar from '../components/ScoreBar';
 import { ContentCell, matchQuery } from './ProductsPage';
+import { PROHIBITED_TEXT, STEP_DONE, flowState } from '../utils/productSteps';
 
 /**
- * Lối tắt cho 3 công cụ AI: danh sách sản phẩm (#4), bấm mở đúng tab chi tiết.
- * Nút đổi theo trạng thái để người bán biết việc tiếp theo; thứ tự đưa sản phẩm cần xử lý lên trước.
+ * Lối tắt cho 3 công cụ AI: danh sách MỌI sản phẩm (#4). Sản phẩm đủ điều kiện (bước của công cụ đã mở khóa theo
+ * utils/productSteps.js) bấm mở đúng bước; chưa đủ thì làm mờ, không chọn được, ghi "Cần xong bước: …" kèm liên kết
+ * tới bước còn thiếu. Không tự chuyển trang. Sản phẩm dùng được đưa lên trước, sau đó theo thứ tự riêng của từng công cụ.
  */
 const TOOLS = {
   research: {
-    tab: 'research', icon: 'search', title: 'Phân tích sản phẩm',
-    text: 'Xếp theo điểm AI giảm dần; sản phẩm chưa phân tích ở cuối danh sách.',
+    step: 'research', icon: 'search', title: 'Phân tích sản phẩm',
+    text: 'Dùng được khi sản phẩm đã có nguồn hàng và giá vốn. Xếp theo điểm AI giảm dần.',
     sort: (a, b) => (b.overallScore ?? -1) - (a.overallScore ?? -1),
     meta: (p) => <ScoreBar p={p} />,
     action: (p) => (p.overallScore == null ? ['Phân tích', true] : ['Xem kết quả', false]),
   },
   content: {
-    tab: 'content', icon: 'pen', title: 'Nội dung AI',
-    text: 'Sản phẩm chưa có nội dung hoặc chưa có bản sẵn sàng được đưa lên đầu.',
+    step: 'content', icon: 'pen', title: 'Nội dung AI',
+    text: 'Dùng được khi sản phẩm đã có giá vốn và đã phân tích AI. Sản phẩm chưa có nội dung được đưa lên đầu.',
     sort: (a, b) => rankContent(a) - rankContent(b),
     meta: (p) => <ContentCell status={p.latestContentStatus} readyId={p.readyContentId} prefix />,
-    action: (p) => (!p.latestContentStatus ? ['Tạo nội dung', true] : ['Mở nội dung', false]),
+    action: (p) => (!STEP_DONE.content(p) ? ['Tạo nội dung', true] : ['Mở nội dung', false]),
   },
   compliance: {
-    tab: 'compliance', icon: 'shield', title: 'Kiểm tra tuân thủ',
-    text: 'Chỉ kiểm tra được sản phẩm đã có nội dung; sản phẩm chưa có nội dung ở cuối danh sách.',
-    sort: (a, b) => (a.latestContentStatus ? 0 : 1) - (b.latestContentStatus ? 0 : 1),
+    step: 'compliance', icon: 'shield', title: 'Kiểm tra tuân thủ',
+    text: 'Dùng được khi sản phẩm đã có nội dung (các bước trước đã xong). Sản phẩm chưa có bản sẵn sàng được đưa lên đầu.',
+    sort: (a, b) => (a.readyContentId ? 1 : 0) - (b.readyContentId ? 1 : 0),
     meta: (p) => <ContentCell status={p.latestContentStatus} readyId={p.readyContentId} prefix />,
-    action: (p) => (p.latestContentStatus ? ['Kiểm tra', true] : ['Tạo nội dung trước', false]),
-    tabFor: (p) => (p.latestContentStatus ? 'compliance' : 'content'),
+    action: (p) => (p.readyContentId ? ['Xem kết quả', false] : ['Kiểm tra', true]),
   },
 };
 // Chưa có nội dung → có nội dung nhưng chưa có bản sẵn sàng → đã có bản sẵn sàng
-function rankContent(p) { return !p.latestContentStatus ? 0 : p.readyContentId ? 2 : 1; }
+function rankContent(p) { return !STEP_DONE.content(p) ? 0 : p.readyContentId ? 2 : 1; }
+/** Bước của công cụ trong luồng sản phẩm: unlocked = dùng được; blockedBy = bước còn thiếu. */
+const stepFor = (p, key) => flowState(p).steps.find((s) => s.key === key);
 
 export default function ToolsPage() {
   const { tool } = useParams();
@@ -49,7 +52,9 @@ export default function ToolsPage() {
   const { data, loading, error, reload } = useAsync(() => productApi.list(), []);
   const [q, setQ] = useState('');
   const images = useCatalogImages((data || []).some((p) => p.referenceId));
-  const items = useMemo(() => (cfg ? (data || []).filter((p) => matchQuery(p, q)).sort(cfg.sort) : []), [data, q, cfg]);
+  const items = useMemo(() => (cfg ? (data || []).filter((p) => matchQuery(p, q))
+    .map((p) => ({ p, st: stepFor(p, cfg.step) }))
+    .sort((a, b) => (b.st.unlocked - a.st.unlocked) || cfg.sort(a.p, b.p)) : []), [data, q, cfg]);
   if (!cfg) return <Navigate to="/tools/research" replace />;
 
   return (
@@ -63,14 +68,35 @@ export default function ToolsPage() {
           secondaryAction={<Link className="btn btn-secondary" to="/products?new=1">Tự thêm sản phẩm</Link>} /> :
         !items.length ? <EmptyState art="search" title="Không có sản phẩm phù hợp" action={<button type="button" className="btn btn-secondary" onClick={() => setQ('')}>Xóa bộ lọc</button>} /> : (
           <ul className="tool-list">
-            {items.map((p) => {
+            {items.map(({ p, st }) => {
+              const body = (
+                <>
+                  <ProductThumb product={p} images={images} size={44} />
+                  <span className="grow tool-name"><strong>{p.name}</strong><span className="muted small block">{p.category || 'Chưa phân loại'}</span></span>
+                  <span className="tool-meta">{cfg.meta(p)}</span>
+                </>
+              );
+              if (!st.unlocked) {
+                const b = st.blockedBy;
+                const banned = b.checks.some((c) => c.danger);
+                return (
+                  <li key={p.id}>
+                    <div className="card tool-row tool-locked">
+                      {body}
+                      <span className="tool-need">
+                        <span className="tool-need-text"><Icon name="lock" size={14} />{banned ? PROHIBITED_TEXT : <>Cần xong bước: <strong>{b.label}</strong></>}</span>
+                        <Link to={`/products/${p.id}/${b.key}`} aria-label={`${banned ? 'Xem' : 'Mở'} Bước ${b.no} – ${b.label} của ${p.name}`}>
+                          {banned ? 'Xem phân tích' : `Mở Bước ${b.no}`}<Icon name="arrowRight" size={14} /></Link>
+                      </span>
+                    </div>
+                  </li>
+                );
+              }
               const [label, primary] = cfg.action(p);
               return (
                 <li key={p.id}>
-                  <Link to={`/products/${p.id}/${cfg.tabFor ? cfg.tabFor(p) : cfg.tab}`} className="card card-link tool-row">
-                    <ProductThumb product={p} images={images} size={44} />
-                    <span className="grow"><strong>{p.name}</strong><span className="muted small block">{p.category || 'Chưa phân loại'}</span></span>
-                    <span className="tool-meta">{cfg.meta(p)}</span>
+                  <Link to={`/products/${p.id}/${cfg.step}`} className="card card-link tool-row">
+                    {body}
                     <span className={`btn ${primary ? 'btn-primary' : 'btn-secondary'}`}>{label}</span>
                   </Link>
                 </li>

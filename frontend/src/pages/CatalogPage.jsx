@@ -35,7 +35,7 @@ export function RateNote({ data }) {
 /** Nút hành động của một món kho: đã chọn → mở sản phẩm của mình; chưa → mở hộp xác nhận giá. */
 export function AdoptAction({ item, onAdopt, size }) {
   if (item.adoptedProductId) {
-    return <Link className={`btn btn-secondary ${size || ''}`} to={`/products/${item.adoptedProductId}/research`}>{size ? 'Đã chọn' : 'Đã chọn · Mở sản phẩm'}</Link>;
+    return <Link className={`btn btn-secondary ${size || ''}`} to={`/products/${item.adoptedProductId}`}>{size ? 'Đã chọn' : 'Đã chọn · Mở sản phẩm'}</Link>;
   }
   return <Button className={size} onClick={() => onAdopt(item)}>Chọn bán</Button>;
 }

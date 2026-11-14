@@ -1,32 +1,23 @@
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon';
 
-/**
- * Các bước chuẩn bị một sản phẩm, chỉ đánh dấu từ dữ liệu API có thật (không suy đoán).
- * Thẻ sản phẩm (#4) dùng 4 bước đầu; trang chi tiết thêm bước Doanh thu từ #33.
- * Không có bước "Tuân thủ" vì #4/#5 không trả kết quả kiểm tra (muốn có phải gọi thêm API cho từng nội dung).
- */
-export function productSteps(p, effectiveness) {
-  const steps = [
-    { label: 'Nguồn hàng', tab: 'sources', cta: 'Gắn nguồn hàng', done: (p.sourceCount || 0) > 0 },
-    { label: 'Phân tích AI', tab: 'research', cta: 'Phân tích bằng AI', done: p.overallScore != null },
-    { label: 'Nội dung', tab: 'content', cta: 'Tạo nội dung', done: !!p.latestContentStatus },
-    { label: 'Sẵn sàng', tab: 'content', cta: 'Đánh dấu một bản nội dung là sẵn sàng', done: p.readyContentId != null }, // V2.4 dòng 16: có bản sẵn sàng, không chỉ bản mới nhất
-  ];
-  if (effectiveness) steps.push({ label: 'Doanh thu', tab: 'finance', cta: 'Ghi doanh thu', done: Number(effectiveness.totalRevenue) > 0 });
-  return steps;
-}
+// Điều kiện các bước nằm ở utils/productSteps.js (productSteps cho thẻ, flowState cho trang chi tiết).
+
+const STATE_TEXT = { done: 'đã xong', todo: 'chưa xong', locked: 'đang khóa', open: 'luôn mở' };
 
 /**
  * compact (thẻ sản phẩm): thanh chia đoạn + "x/y bước · Tiếp: …".
- * Đầy đủ (đầu trang chi tiết): các bước nối bằng đường kẻ, bước tiếp theo được làm nổi.
- * Có basePath (vd /products/12) thì mỗi bước là liên kết tới tab tương ứng, kèm nút "Tiếp theo: …" cho bước chưa làm đầu tiên.
- * Trạng thái không chỉ dựa vào màu: có dấu ✓, số thứ tự và chữ cho trình đọc màn hình.
+ * Đầy đủ (thanh bước đầu trang chi tiết): mỗi bước { label, to, state: done | todo | locked | open, current, lockReason }.
+ * - Bước mở được là liên kết (bấm quay lại để sửa); bước hiện tại có aria-current="step".
+ * - Bước khóa: aria-disabled, vẫn nhận Tab để đọc được lý do; tooltip hiện khi rê chuột/focus (aria-describedby).
+ * Trạng thái không chỉ dựa vào màu: dấu ✓ / ổ khóa / số thứ tự + chữ cho trình đọc màn hình.
  */
-export default function ProgressSteps({ steps, compact = false, basePath }) {
-  const done = steps.filter((s) => s.done).length;
-  const next = steps.find((s) => !s.done);
+export default function ProgressSteps({ steps, compact = false }) {
+  const uid = useId();
+  const done = steps.filter((s) => s.done || s.state === 'done').length;
   if (compact) {
+    const next = steps.find((s) => !s.done);
     return (
       <div className="steps-bar" role="img" aria-label={`Đã xong ${done}/${steps.length} bước${next ? `, tiếp theo: ${next.label}` : ''}`}>
         <div className="steps-seg" aria-hidden="true">{steps.map((s) => <span key={s.label} className={s.done ? 'on' : ''} title={s.label} />)}</div>
@@ -37,27 +28,34 @@ export default function ProgressSteps({ steps, compact = false, basePath }) {
     );
   }
   return (
-    <div className="stepper-wrap">
-      <ol className="stepper" aria-label={`Đã xong ${done}/${steps.length} bước`}>
-        {steps.map((s, i) => {
-          const state = s.done ? 'done' : s === next ? 'next' : 'todo';
-          const body = (
-            <>
-              <span className="stepper-dot" aria-hidden="true">{s.done ? <Icon name="check" size={14} /> : i + 1}</span>
-              <span className="stepper-label">{s.label}
-                <span className="sr-only">{s.done ? ': đã xong' : s === next ? ': bước tiếp theo' : ': chưa'}</span></span>
-            </>
-          );
-          return (
-            <li key={s.label} className={`stepper-item stepper-${state}`}>
-              {basePath && s.tab ? <Link className="stepper-link" to={`${basePath}/${s.tab}`}>{body}</Link> : body}
-            </li>
-          );
-        })}
-      </ol>
-      {basePath && next?.tab && (
-        <Link className="btn btn-secondary btn-sm stepper-cta" to={`${basePath}/${next.tab}`}>Tiếp theo: {next.cta}<Icon name="arrowRight" size={14} /></Link>
-      )}
-    </div>
+    <ol className="flow-stepper" aria-label="Các bước chuẩn bị sản phẩm">
+      {steps.map((s, i) => {
+        const tipId = `${uid}-tip-${i}`;
+        const body = (
+          <>
+            <span className="fs-dot" aria-hidden="true">
+              {s.state === 'done' ? <Icon name="check" size={14} /> : s.state === 'locked' ? <Icon name="lock" size={13} /> : i + 1}
+            </span>
+            <span className="fs-text">
+              <span className="fs-no">Bước {i + 1}</span>
+              <span className="fs-label">{s.label}</span>
+              <span className="sr-only">: {STATE_TEXT[s.state]}{s.current ? ', đang xem' : ''}</span>
+            </span>
+          </>
+        );
+        return (
+          <li key={s.label} className={`fs-item fs-${s.state} ${s.current ? 'fs-current' : ''} ${i === 0 ? 'fs-first' : ''} ${i === steps.length - 1 ? 'fs-last' : ''}`}>
+            {s.state === 'locked' ? (
+              <>
+                <span className="fs-link fs-disabled" role="link" tabIndex={0} aria-disabled="true" aria-describedby={tipId}>{body}</span>
+                <span role="tooltip" id={tipId} className="fs-tip">{s.lockReason}</span>
+              </>
+            ) : (
+              <Link className="fs-link" to={s.to} aria-current={s.current ? 'step' : undefined}>{body}</Link>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

@@ -66,8 +66,8 @@ export default function App() {
         <Route path="/catalog/:id" element={<CatalogDetailPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/products" element={<ProductsPage />} />
-        <Route path="/products/:id" element={<Navigate to="research" replace />} />
-        <Route path="/products/:id/:tab" element={<ProductDetailPage />} />
+        {/* :tab tùy chọn: /products/:id (không có bước) tự mở bước đầu tiên chưa xong */}
+        <Route path="/products/:id/:tab?" element={<ProductDetailPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/tools/:tool" element={<ToolsPage />} />
         <Route path="/account" element={<AccountPage />} />

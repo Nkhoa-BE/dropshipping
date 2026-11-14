@@ -13,7 +13,8 @@ import PageHeader from '../components/PageHeader';
 import { SkeletonPanels } from '../components/Skeleton';
 import { useCatalogImages } from '../hooks/useCatalogImages';
 import CjBadge from '../components/CjBadge';
-import ProgressSteps, { productSteps } from '../components/ProgressSteps';
+import ProgressSteps from '../components/ProgressSteps';
+import { STATUS_FILTERS, productSteps } from '../utils/productSteps';
 import ScoreBar from '../components/ScoreBar';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
@@ -49,16 +50,6 @@ export function matchQuery(p, q) {
   return [p.name, p.category, p.description].some((v) => v && v.toLowerCase().includes(s));
 }
 
-
-// Bộ lọc trạng thái: chỉ dùng 5 trường tóm tắt của #4. Khối "Việc cần làm" ở Tổng quan dẫn tới đây bằng ?filter=
-export const STATUS_FILTERS = [
-  { key: '', label: 'Tất cả', test: () => true },
-  { key: 'unanalyzed', label: 'Chưa phân tích', test: (p) => p.overallScore == null },
-  { key: 'nocontent', label: 'Chưa có nội dung', test: (p) => !p.latestContentStatus },
-  { key: 'notready', label: 'Có nội dung, chưa sẵn sàng', test: (p) => !!p.latestContentStatus && !p.readyContentId },
-  { key: 'ready', label: 'Có bản sẵn sàng', test: (p) => !!p.readyContentId },
-  { key: 'nosource', label: 'Chưa có nguồn hàng', test: (p) => !p.sourceCount },
-];
 
 const SORTS = {
   newest: { label: 'Mới nhất', fn: (a, b) => String(b.createdAt).localeCompare(String(a.createdAt)) || b.id - a.id },
@@ -155,7 +146,7 @@ export default function ProductsPage() {
         ) : view === 'grid' ? (
           <div className="grid-cards">
             {paged.pageItems.map((p) => (
-              <Link key={p.id} to={`/products/${p.id}/research`} className="card card-link product-card">
+              <Link key={p.id} to={`/products/${p.id}`} className="card card-link product-card">
                 <div className="pc-top">
                   <ProductThumb product={p} images={images} size={48} />
                   <div className="pc-id">
@@ -179,7 +170,7 @@ export default function ProductsPage() {
               <tbody>
                 {paged.pageItems.map((p) => (
                   <tr key={p.id}>
-                    <td><span className="row"><ProductThumb product={p} images={images} size={32} /><Link to={`/products/${p.id}/research`} className="strong">{p.name}</Link><CjBadge referenceId={p.referenceId} /></span></td>
+                    <td><span className="row"><ProductThumb product={p} images={images} size={32} /><Link to={`/products/${p.id}`} className="strong">{p.name}</Link><CjBadge referenceId={p.referenceId} /></span></td>
                     <td>{p.category || <span className="faint">Chưa phân loại</span>}</td>
                     <td className="num">{formatVnd(p.price)}</td>
                     <td className="num">{p.cost == null ? <span className="muted">Chưa chọn</span> : formatVnd(p.cost)}</td>

@@ -1,7 +1,7 @@
-import { Suspense, lazy, useState } from 'react';
-import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { productApi } from '../api/products';
-import { financeApi } from '../api/finance';
+import { contentApi } from '../api/contents';
 import { useAsync } from '../hooks/useAsync';
 import { useToast } from '../components/Toast';
 import Modal from '../components/Modal';
@@ -9,31 +9,25 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import ProductForm from '../components/ProductForm';
 import Button from '../components/Button';
 import ProductThumb from '../components/ProductThumb';
-import { SkeletonDetail } from '../components/Skeleton';
+import { SkeletonDetail, SkeletonPanels } from '../components/Skeleton';
 import { useCatalogImages } from '../hooks/useCatalogImages';
 import CjBadge from '../components/CjBadge';
-import ProgressSteps, { productSteps } from '../components/ProgressSteps';
+import ProgressSteps from '../components/ProgressSteps';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
 import { usePopover } from '../hooks/usePopover';
 import { DASH, formatScore, formatVnd } from '../utils/format';
-import { SkeletonPanels } from '../components/Skeleton';
+import { FLOW, flowState, readBlocked } from '../utils/productSteps';
 
-// Mỗi tab là một gói riêng, chỉ tải khi mở tab
-const ResearchTab = lazy(() => import('./product/ResearchTab'));
-const SourcesTab = lazy(() => import('./product/SourcesTab'));
-const ContentTab = lazy(() => import('./product/ContentTab'));
-const ComplianceTab = lazy(() => import('./product/ComplianceTab'));
-const FinanceTab = lazy(() => import('./product/FinanceTab'));
-
-export const TABS = [
-  { key: 'research', label: 'Phân tích AI', Comp: ResearchTab },
-  { key: 'sources', label: 'Nguồn hàng', Comp: SourcesTab },
-  { key: 'content', label: 'Nội dung', Comp: ContentTab },
-  { key: 'compliance', label: 'Tuân thủ', Comp: ComplianceTab },
-  { key: 'finance', label: 'Tài chính', Comp: FinanceTab },
-];
+// Mỗi bước là một gói riêng, chỉ tải khi mở bước đó
+const COMPONENTS = {
+  sources: lazy(() => import('./product/SourcesTab')),
+  research: lazy(() => import('./product/ResearchTab')),
+  content: lazy(() => import('./product/ContentTab')),
+  compliance: lazy(() => import('./product/ComplianceTab')),
+  finance: lazy(() => import('./product/FinanceTab')),
+};
 
 /** Menu "…" cho thao tác ít dùng và khó hoàn tác (Xóa), tách khỏi nút Sửa để khó bấm nhầm. */
 function MoreMenu({ onDelete }) {
@@ -52,20 +46,93 @@ function MoreMenu({ onDelete }) {
 
 const tone = (v) => (v == null ? '' : Number(v) < 0 ? 'text-red' : Number(v) > 0 ? 'text-green' : '');
 
+/** Đầu khung bước: "Bước n/5 – …", mục đích, điều kiện hoàn thành (✓ / ○). */
+function StepHead({ step, headingRef }) {
+  return (
+    <header className="flow-head">
+      <div className="flow-title">
+        <h2 id="flow-step-title" ref={headingRef} tabIndex={-1}>Bước {step.no}/{FLOW.length} – {step.title}</h2>
+        <p className="muted">{step.purpose}</p>
+      </div>
+      {step.checks.length > 0 && (
+        <div className="flow-checks">
+          <span className={`flow-status ${step.done ? 'is-done' : ''}`}>{step.done ? <><Icon name="check" size={14} />Đã xong</> : 'Chưa xong'}</span>
+          <ul aria-label="Điều kiện hoàn thành">
+            {step.checks.map((c) => (
+              <li key={c.text} className={c.ok ? 'is-ok' : c.danger ? 'is-bad' : ''}>
+                <span className="flow-check-ico" aria-hidden="true">{c.ok ? <Icon name="check" size={12} /> : c.danger ? <Icon name="close" size={12} /> : null}</span>
+                {c.text}<span className="sr-only">{c.ok ? ': đạt' : ': chưa đạt'}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </header>
+  );
+}
+
+/** Chân khung bước: ← Bước trước | Tiếp tục → (vô hiệu kèm lý do khi bước hiện tại chưa xong). */
+function StepFoot({ step, prev, next, base }) {
+  const missing = step.checks.filter((c) => !c.ok);
+  const why = missing.some((c) => c.danger)
+    ? `${missing.find((c) => c.danger).text}. Sửa tên, danh mục hoặc mô tả rồi phân tích lại.`
+    : `Chưa thể tiếp tục: ${missing.map((c) => c.miss).join(', ')}.`;
+  return (
+    <footer className="flow-foot">
+      {prev ? <Link className="btn btn-secondary" to={`${base}/${prev.key}`}><Icon name="arrowRight" size={16} className="flip" />Bước trước</Link> : <span />}
+      {next ? (
+        <div className="flow-next">
+          {!step.done && <p id="flow-why" className="flow-why">{why}</p>}
+          {step.done ? (
+            <Link className="btn btn-primary" to={`${base}/${next.key}`}>Tiếp tục: {next.label}<Icon name="arrowRight" size={16} /></Link>
+          ) : (
+            <button type="button" className="btn btn-primary" aria-disabled="true" aria-describedby="flow-why">Tiếp tục<Icon name="arrowRight" size={16} /></button>
+          )}
+        </div>
+      ) : (
+        <Link className="btn btn-secondary" to="/products">Về danh sách sản phẩm</Link>
+      )}
+    </footer>
+  );
+}
+
 export default function ProductDetailPage() {
   const { id, tab } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const product = useAsync(() => productApi.get(id), [id]);
-  const eff = useAsync(() => financeApi.effectiveness(id), [id]);
+  const contents = useAsync(() => contentApi.list(id), [id]); // #20: điều kiện bước 3 (nội dung chưa lưu trữ)
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [noticeKey, setNoticeKey] = useState(null); // đóng thông báo "bước đang khóa"
+  const headingRef = useRef(null);
+  const firstStep = useRef(true);
   const images = useCatalogImages(!!product.data?.referenceId);
 
-  const current = TABS.find((t) => t.key === tab);
-  if (!current) return <Navigate to={`/products/${id}/research`} replace />;
+  const p = product.data;
+  const flow = p && contents.data ? flowState(p, { contents: contents.data, blocked: !!readBlocked(id) }) : null;
+  const current = flow?.steps.find((s) => s.key === tab) || null;
+  const base = `/products/${id}`;
 
-  if (product.loading && !product.data) return <SkeletonDetail />;
+  // Không có bước trên URL (hoặc sai) → bước đầu tiên chưa xong. Bước đang khóa → về bước đó, kèm thông báo ngắn.
+  const target = !flow ? null : !current ? flow.firstOpen.key : !current.unlocked ? flow.firstOpen.key : null;
+  useEffect(() => {
+    if (!target) return;
+    const state = current && !current.unlocked ? { locked: { no: current.no, label: current.label, reason: current.lockReason } } : undefined;
+    navigate(`${base}/${target}${location.search}`, { replace: true, state });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, base]);
+
+  // Đổi bước: về đầu trang để thấy thanh bước, đưa focus vào tiêu đề bước (trình đọc màn hình đọc "Bước n/5 – …")
+  useEffect(() => {
+    if (!current) return;
+    if (firstStep.current) { firstStep.current = false; return; }
+    window.scrollTo({ top: 0 });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [current?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if ((product.loading && !p) || (contents.loading && !contents.data)) return <SkeletonDetail />;
   if (product.error) {
     if (product.error.status === 404) {
       return <EmptyState art="search" title="Không tìm thấy sản phẩm" text="Sản phẩm không tồn tại hoặc không thuộc tài khoản của bạn."
@@ -73,11 +140,12 @@ export default function ProductDetailPage() {
     }
     return <ErrorState error={product.error} onRetry={product.reload} />;
   }
+  if (contents.error) return <ErrorState error={contents.error} onRetry={contents.reload} />;
+  if (!current || !current.unlocked) return <SkeletonDetail />; // đang chuyển hướng
 
-  const p = product.data;
   const gap = p.cost == null ? null : Number(p.price) - Number(p.cost);
-  // Tab con gọi lại khi dữ liệu tóm tắt thay đổi (giá vốn, điểm, trạng thái nội dung, lợi nhuận)
-  const refresh = () => { product.reload(); eff.reload(); };
+  // Sau mỗi thao tác đổi điều kiện (gắn nguồn, áp giá vốn, phân tích, tạo/sửa nội dung, sẵn sàng) → tải lại để thanh bước cập nhật
+  const refresh = () => { product.reload(); contents.reload(); };
 
   const save = async (body) => {
     await productApi.update(id, body);
@@ -91,7 +159,16 @@ export default function ProductDetailPage() {
     navigate('/products', { replace: true });
   };
 
-  const Comp = current.Comp;
+  const idx = flow.steps.indexOf(current);
+  const prev = flow.steps[idx - 1] || null;
+  const next = flow.steps[idx + 1] || null;
+  const stepperItems = flow.steps.map((s) => ({
+    label: s.label, to: `${base}/${s.key}`, current: s === current, lockReason: s.lockReason,
+    state: !s.unlocked ? 'locked' : s.done ? 'done' : s.open ? 'open' : 'todo',
+  }));
+  const locked = location.state?.locked;
+  const Comp = COMPONENTS[current.key];
+
   return (
     <div className="page">
       <nav className="crumbs" aria-label="Đường dẫn"><Link to="/products">Sản phẩm</Link><span>/</span><span aria-current="page">{p.name}</span></nav>
@@ -110,22 +187,25 @@ export default function ProductDetailPage() {
           <div><dt>Chênh lệch giá</dt><dd className={tone(gap)}>{gap == null ? DASH : formatVnd(gap)}</dd></div>
           <div><dt>Điểm AI</dt><dd>{p.overallScore == null ? <span className="muted">Chưa phân tích</span> : formatScore(p.overallScore)}</dd></div>
         </dl>
-        <div className="ph-steps">
-          <ProgressSteps steps={productSteps(p, eff.data || { totalRevenue: 0 })} basePath={`/products/${id}`} />
-        </div>
+        <div className="ph-steps"><ProgressSteps steps={stepperItems} /></div>
       </header>
 
-      <nav className="tabs" aria-label="Chức năng sản phẩm">
-        {TABS.map((t) => (
-          <NavLink key={t.key} to={`/products/${id}/${t.key}`} aria-current={t.key === tab ? 'page' : undefined}
-            className={({ isActive }) => `tab ${isActive ? 'tab-on' : ''}`}>{t.label}</NavLink>
-        ))}
-      </nav>
+      {locked && noticeKey !== location.key && (
+        <div className="alert alert-blue flow-notice" role="status">
+          <Icon name="lock" size={18} />
+          <span><strong>Bước {locked.no} – {locked.label} đang khóa.</strong> {locked.reason} Đã chuyển bạn về Bước {current.no} – {current.label}.</span>
+          <button type="button" className="icon-btn" aria-label="Đóng thông báo" onClick={() => setNoticeKey(location.key)}><Icon name="close" size={16} /></button>
+        </div>
+      )}
 
-      <section aria-label={current.label}>
-        <Suspense fallback={<SkeletonPanels count={3} className="grid-3" />}>
-          <Comp key={`${id}-${tab}`} product={p} productId={Number(id)} onChanged={refresh} />
-        </Suspense>
+      <section className="flow-step" aria-labelledby="flow-step-title">
+        <StepHead step={current} headingRef={headingRef} />
+        <div className="flow-body" key={current.key}>
+          <Suspense fallback={<SkeletonPanels count={3} className="grid-3" />}>
+            <Comp key={`${id}-${current.key}`} product={p} productId={Number(id)} onChanged={refresh} onEdit={() => setEditing(true)} />
+          </Suspense>
+        </div>
+        <StepFoot step={current} prev={prev} next={next} base={base} />
       </section>
 
       <Modal open={editing} variant="drawer" title="Sửa sản phẩm" onClose={() => setEditing(false)}>

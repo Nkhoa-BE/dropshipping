@@ -11,6 +11,7 @@ import './styles/shell.css';
 import './styles/auth.css';
 import './styles/dashboard.css';
 import './styles/products.css';
+import './styles/flow.css';
 import './styles/catalog.css';
 
 function Root() {

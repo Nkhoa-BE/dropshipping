@@ -121,7 +121,7 @@ export default function CatalogDetailPage() {
           <div className="pd-actions">
             {c.adoptedProductId ? (
               <>
-                <Link className="btn btn-primary pd-btn" to={`/products/${c.adoptedProductId}/research`}><Icon name="box" size={18} />Mở sản phẩm của tôi</Link>
+                <Link className="btn btn-primary pd-btn" to={`/products/${c.adoptedProductId}`}><Icon name="box" size={18} />Mở sản phẩm của tôi</Link>
                 <Link className="btn btn-secondary pd-btn" to="/catalog">Xem tiếp kho</Link>
               </>
             ) : (

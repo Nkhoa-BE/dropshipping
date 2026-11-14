@@ -62,14 +62,22 @@ function ContentPreview({ content, warnings }) {
   );
 }
 
-export default function ComplianceTab({ product, productId }) {
+/**
+ * Bước 4 – Tuân thủ & sẵn sàng: ① chọn nội dung → ② kiểm tra tuân thủ (#25) → xem cảnh báo → ③ đánh dấu sẵn sàng (#22).
+ * Không đặt thêm quy tắc "phải hết cảnh báo mới được sẵn sàng" (Backend không có); chỉ nhắc khi bản này chưa được kiểm tra.
+ */
+export default function ComplianceTab({ product, productId, onChanged }) {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const contents = useAsync(() => contentApi.list(productId), [productId]);
   const readyId = product?.readyContentId ?? null;
+  // Mặc định: bản trên URL → bản sẵn sàng đang dùng → bản chưa lưu trữ mới nhất → bản đầu tiên
   const contentId = Number(params.get('content'))
     || (readyId && contents.data?.some((c) => c.id === readyId) ? readyId : null)
+    || contents.data?.find((c) => c.status !== 'ARCHIVED')?.id
     || contents.data?.[0]?.id || null;
+  const [readyBusy, setReadyBusy] = useState(false);
+  const [readyError, setReadyError] = useState('');
   const history = useAsync(() => (contentId ? complianceApi.history(contentId) : Promise.resolve([])), [contentId]);
   const [checkId, setCheckId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -99,24 +107,54 @@ export default function ComplianceTab({ product, productId }) {
     }
   };
 
+  /** #22: đánh dấu bản đang chọn là sẵn sàng, rồi tải lại để thanh bước cập nhật (readyContentId). */
+  const markReady = async () => {
+    setReadyBusy(true);
+    setReadyError('');
+    try {
+      const saved = await contentApi.ready(contentId);
+      contents.setData((old) => old.map((c) => (c.id === saved.id ? saved : c)));
+      contents.reload(); // trạng thái các bản khác (nếu Backend đổi) cũng được cập nhật
+      toast('Đã đánh dấu sẵn sàng', 'success');
+      onChanged?.();
+    } catch (e) {
+      setReadyError(errorMessage(e)); // 400 INVALID_STATE: hiện message Backend
+    } finally {
+      setReadyBusy(false);
+    }
+  };
+
   if (contents.loading && !contents.data) return <SkeletonList rows={3} />;
   if (contents.error) return <ErrorState error={contents.error} onRetry={contents.reload} />;
   if (!contents.data.length) {
     return <EmptyState art="list" title="Chưa có nội dung để kiểm tra"
-      text="Tạo nội dung ở tab Nội dung trước." action={<Link className="btn btn-primary" to={`/products/${productId}/content`}>Sang tab Nội dung</Link>} />;
+      text="Tạo nội dung ở Bước 3 trước." action={<Link className="btn btn-primary" to={`/products/${productId}/content`}>Về Bước 3 – Nội dung</Link>} />;
   }
 
   const st = check ? labelOf(COMPLIANCE_STATUS, check.status) : null;
+  const cst = content ? labelOf(CONTENT_STATUS, content.status) : null;
   return (
     <div className="stack">
-      <div className="toolbar">
-        <label className="inline-select">Nội dung
-          <select value={contentId || ''} onChange={(e) => { setCheckId(null); setRunError(null); setParams({ content: e.target.value }, { replace: true }); }}>
-            {contents.data.map((c) => <option key={c.id} value={c.id}>#{c.id} · {labelOf(CONTENT_STATUS, c.status).label} · {c.title.slice(0, 50)}</option>)}
-          </select>
-        </label>
-        <Button onClick={run} loading={busy} disabled={!contentId}><Icon name="shield" size={16} />Kiểm tra tuân thủ</Button>
-      </div>
+      <ol className="card cc-steps">
+        <li>
+          <span className="cc-no" aria-hidden="true">1</span>
+          <label className="cc-field">Chọn nội dung
+            <select value={contentId || ''} onChange={(e) => { setCheckId(null); setRunError(null); setReadyError(''); setParams({ content: e.target.value }, { replace: true }); }}>
+              {contents.data.map((c) => <option key={c.id} value={c.id}>#{c.id} · {labelOf(CONTENT_STATUS, c.status).label} · {c.title.slice(0, 50)}</option>)}
+            </select>
+          </label>
+        </li>
+        <li>
+          <span className="cc-no" aria-hidden="true">2</span>
+          <div className="cc-field"><span>Kiểm tra tuân thủ</span>
+            <Button onClick={run} loading={busy} disabled={!contentId}><Icon name="shield" size={16} />Kiểm tra tuân thủ</Button></div>
+        </li>
+        <li>
+          <span className="cc-no" aria-hidden="true">3</span>
+          <div className="cc-field"><span>Xem cảnh báo, rồi đánh dấu sẵn sàng</span>
+            <a className="btn btn-secondary" href="#cc-ready">Tới mục đánh dấu<Icon name="chevronDown" size={16} /></a></div>
+        </li>
+      </ol>
       {busy && <div className="progress-note"><Spinner small />Đang rà soát nội dung theo các quy tắc đang bật…</div>}
       {runError && (
         <div className="alert alert-amber" role="alert">
@@ -184,6 +222,29 @@ export default function ComplianceTab({ product, productId }) {
             )}
           </aside>
         </div>
+      )}
+      {content && (
+        <section id="cc-ready" className={`card cc-ready ${content.id === readyId ? 'is-ready' : ''}`} aria-labelledby="cc-ready-title" tabIndex={-1}>
+          <div className="cc-ready-text">
+            <h2 id="cc-ready-title" className="card-title">Đánh dấu sẵn sàng · bản #{content.id} <Badge tone={cst.tone}>{cst.label}</Badge></h2>
+            {content.id === readyId ? (
+              <p className="text-green strong"><Icon name="check" size={16} /> Đây là bản dùng để đăng của sản phẩm.</p>
+            ) : content.status === 'ARCHIVED' ? (
+              <p className="muted">Bản này đã lưu trữ. <Link to={`/products/${productId}/content?content=${content.id}`}>Khôi phục ở Bước 3</Link> nếu muốn dùng lại.</p>
+            ) : content.status === 'READY' ? (
+              <p className="muted">Bản này đang ở trạng thái Sẵn sàng.</p>
+            ) : !check ? (
+              <p className="cc-hint"><Icon name="alert" size={16} />Bản này chưa được kiểm tra tuân thủ. Nên kiểm tra (mục 2) trước khi đánh dấu.</p>
+            ) : (
+              <p className="muted">Đã xem {warnings.length} cảnh báo của lần kiểm tra gần nhất. Bạn là người quyết định cuối cùng.</p>
+            )}
+            <p className="muted small">“Sẵn sàng” là xác nhận của người bán, không phải kết luận tuân thủ pháp luật.</p>
+            {readyError && <div className="alert alert-red" role="alert">{readyError}</div>}
+          </div>
+          {content.status === 'DRAFT' && (
+            <Button onClick={markReady} loading={readyBusy}><Icon name="check" size={16} />Đánh dấu sẵn sàng</Button>
+          )}
+        </section>
       )}
       <AiNote>Kết quả kiểm tra chỉ mang tính hỗ trợ, không phải ý kiến pháp lý. “Chưa phát hiện dấu hiệu rủi ro” không có nghĩa là nội dung chắc chắn hợp lệ; bạn là người quyết định cuối cùng.</AiNote>
     </div>

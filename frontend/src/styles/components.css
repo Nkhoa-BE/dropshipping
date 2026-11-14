@@ -250,16 +250,6 @@ input, select, textarea { transition: border-color var(--dur) var(--ease), box-s
 .steps-text { font-size: var(--fs-xs); color: var(--text-2); }
 .steps-text strong { color: var(--text); }
 .steps-next { color: var(--accent-text); font-weight: 600; }
-.stepper { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 0; }
-.stepper-item { display: flex; align-items: center; gap: 8px; font-size: var(--fs-base); color: var(--text-2); }
-.stepper-item:not(:last-child)::after { content: ''; width: 36px; height: 2px; margin: 0 10px; background: var(--border-strong); border-radius: 2px; }
-.stepper-done:not(:last-child)::after { background: var(--profit); }
-.stepper-dot { width: 28px; height: 28px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-sm); font-weight: 700; border: 2px solid var(--border-strong); background: var(--surface); color: var(--text-2); }
-.stepper-done .stepper-dot { background: var(--profit); border-color: var(--profit); color: #fff; }
-.stepper-done { color: var(--text); }
-.stepper-next .stepper-dot { border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 4px var(--accent-soft); }
-.stepper-next { color: var(--accent-text); font-weight: 700; }
-:root[data-theme="dark"] .stepper-done .stepper-dot { color: #0B1020; }
 
 /* ---------- Ảnh nhỏ sản phẩm từ kho ---------- */
 .thumb-img { flex: none; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--soft); }

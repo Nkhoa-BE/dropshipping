@@ -43,7 +43,7 @@ export default function AdoptDialog({ item, onClose, onAlreadyAdopted }) {
     try {
       const product = await catalogApi.adopt(item.id, value);
       toast('Đã thêm vào sản phẩm của bạn, kèm nguồn hàng. Hãy chọn giá vốn.', 'success');
-      navigate(`/products/${product.id}/sources`);
+      navigate(`/products/${product.id}`); // vào bước đầu tiên chưa xong (hàng từ kho đã có nguồn + giá vốn)
     } catch (err) {
       if (err.status === 400 && err.fieldMap().price) setFieldError(err.fieldMap().price);
       else {

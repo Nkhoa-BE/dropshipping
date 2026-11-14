@@ -146,12 +146,11 @@ function Editor({ content, onSaved }) {
         <div className="row-between">
           <span className="row"><Badge tone={status.tone}>{status.label}</Badge><span className="muted small">Phiên bản #{content.id} · tạo {formatDateTime(content.createdAt)}</span></span>
           <div className="row wrap">
-            {content.status === 'DRAFT' && <Button variant="secondary" loading={busy === 'ready'} disabled={dirty} title={dirty ? 'Lưu thay đổi trước' : undefined} onClick={() => move('ready', 'Đã đánh dấu sẵn sàng')}>Đánh dấu sẵn sàng</Button>}
             {content.status !== 'ARCHIVED' && <Button variant="ghost" loading={busy === 'archive'} onClick={() => move('archive', 'Đã ẩn bản này (lưu trữ). Xem lại ở mục Lưu trữ.')} title="Không xóa để giữ lịch sử kiểm tra tuân thủ; khôi phục được">Ẩn bản này (lưu trữ)</Button>}
             {content.status === 'ARCHIVED' && <Button variant="secondary" loading={busy === 'restore'} onClick={() => move('restore', 'Đã khôi phục về nháp')}>Khôi phục</Button>}
           </div>
         </div>
-        <p className="muted small">“Sẵn sàng” là xác nhận của người bán, không phải kết luận tuân thủ pháp luật.</p>
+        <p className="muted small">Nội dung ổn rồi? Sang Bước 4 để kiểm tra tuân thủ và đánh dấu bản dùng để đăng.</p>
         {formError && <div className="alert alert-red" role="alert">{formError}</div>}
         <Field id="c-title" label="Tiêu đề" required error={errors.title} counter={`${form.title.length}/255`}>
           <input id="c-title" maxLength={255} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -166,7 +165,7 @@ function Editor({ content, onSaved }) {
           <ChipInput id="c-tag" value={form.hashtags} onChange={(v) => setForm({ ...form, hashtags: v })} forbidComma placeholder="#hashtag rồi Enter" />
         </Field>
         <div className="row-between wrap">
-          <Button variant="ghost" onClick={goCheck} disabled={busy === 'save'}><Icon name="shield" size={16} />Kiểm tra tuân thủ</Button>
+          <Button variant="ghost" onClick={goCheck} disabled={busy === 'save'}><Icon name="shield" size={16} />Kiểm tra tuân thủ bản này (Bước 4)</Button>
           {dirty ? (
             <Button onClick={() => save()} loading={busy === 'save'}>Lưu thay đổi</Button>
           ) : (
