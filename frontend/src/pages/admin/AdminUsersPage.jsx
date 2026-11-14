@@ -13,6 +13,7 @@ import { SkeletonStats, SkeletonTable } from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
+import SearchInput from '../../components/SearchInput';
 import { formatDate, formatInt } from '../../utils/format';
 import { USER_STATUS, labelOf } from '../../utils/labels';
 import { createdWithin, daysAgo } from './adminData';
@@ -64,8 +65,7 @@ export default function AdminUsersPage() {
       )}
 
       <div className="toolbar adm-toolbar" ref={listRef}>
-        <label className="inline-select adm-search"><Icon name="search" size={16} /><span className="sr-only">Tìm theo email</span>
-          <input type="search" value={q} placeholder="Tìm theo email" onChange={(e) => setParam('q', e.target.value)} /></label>
+        <SearchInput className="adm-search" label="Tìm theo email" value={q} placeholder="Tìm theo email" onChange={(e) => setParam('q', e.target.value)} />
         <label className="inline-select">Trạng thái
           <select value={status} onChange={(e) => setParam('status', e.target.value)}>
             <option value="">Tất cả</option><option value="ACTIVE">Hoạt động</option><option value="LOCKED">Bị khóa</option>

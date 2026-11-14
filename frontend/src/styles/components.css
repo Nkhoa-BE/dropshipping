@@ -217,7 +217,8 @@
 
 /* ---------- Ô mật khẩu có nút xem ---------- */
 .pw { position: relative; }
-.pw input { padding-right: 46px; }
+/* Viết đủ :not() để mạnh hơn quy tắc ô nhập gốc ở base.css (0,2,1), nếu không padding-right bị bỏ qua và chữ chạy dưới nút con mắt */
+.pw input:not([type=checkbox]):not([type=radio]) { padding-right: 46px; }
 .pw-toggle { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 40px; height: 36px; border: 0; background: none;
   color: var(--text-2); cursor: pointer; border-radius: var(--radius-xs); display: inline-flex; align-items: center; justify-content: center; }
 .pw-toggle:hover { color: var(--text); background: var(--soft); }
@@ -306,3 +307,11 @@ input, select, textarea { transition: border-color var(--dur) var(--ease), box-s
 .tc-tip-row { display: flex; justify-content: space-between; gap: 12px; color: var(--text-2); }
 .tc-tip-row > span:first-child { display: inline-flex; align-items: center; }
 .tc-tip-row > :last-child { color: var(--text); font-weight: 600; }
+
+/* ---------- Ô nhập có icon bên trái (SearchInput): MỘT chỗ duy nhất ---------- */
+/* Icon 16px cách lề trái 12px, ô nhập đệm trái 12 + 16 + 8 = 36px… làm tròn 40px cho thoáng.
+   Bộ chọn viết đủ :not() để mạnh hơn quy tắc ô nhập gốc ở base.css (0,2,1). */
+.input-icon { position: relative; display: block; min-width: 0; }
+.input-icon > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-2); pointer-events: none; }
+.input-icon > input:not([type=checkbox]):not([type=radio]) { width: 100%; min-width: 0; padding-left: 40px; }
+

@@ -11,6 +11,7 @@ import RuleForm from '../../components/RuleForm';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import StatCard from '../../components/StatCard';
 import Icon from '../../components/Icon';
+import SearchInput from '../../components/SearchInput';
 import PageHeader from '../../components/PageHeader';
 import Pagination, { usePaged } from '../../components/Pagination';
 import { SkeletonStats, SkeletonTable } from '../../components/Skeleton';
@@ -101,8 +102,7 @@ export default function AdminRulesPage() {
       )}
 
       <div className="toolbar adm-toolbar" ref={listRef}>
-        <label className="inline-select adm-search"><Icon name="search" size={16} /><span className="sr-only">Tìm theo mã hoặc tên quy tắc</span>
-          <input type="search" value={f.q} placeholder="Tìm theo mã hoặc tên" onChange={(e) => setParam('q', e.target.value)} /></label>
+        <SearchInput className="adm-search" label="Tìm theo mã hoặc tên quy tắc" value={f.q} placeholder="Tìm theo mã hoặc tên" onChange={(e) => setParam('q', e.target.value)} />
         {FILTERS.map((x) => (
           <label key={x.key} className="inline-select">{x.label}
             <select value={f[x.key]} onChange={(e) => setParam(x.key, e.target.value)}>

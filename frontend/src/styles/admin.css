@@ -58,8 +58,6 @@
 /* Người dùng, Quy tắc: ô tìm + bộ lọc */
 .adm-toolbar { gap: 10px 16px; }
 .adm-search { position: relative; flex: 1 1 240px; max-width: 360px; }
-.adm-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-2); pointer-events: none; }
-.adm-search input { width: 100%; min-width: 0; padding-left: 36px; }
 .adm-date { display: flex; flex-direction: column; gap: 1px; white-space: nowrap; }
 .adm-nolock { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 
