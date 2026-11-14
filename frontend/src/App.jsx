@@ -21,6 +21,7 @@ const ToolsPage = lazy(() => import('./pages/ToolsPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const CatalogPage = lazy(() => import('./pages/CatalogPage'));
 const CatalogDetailPage = lazy(() => import('./pages/CatalogDetailPage'));
+const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
 const AdminRulesPage = lazy(() => import('./pages/admin/AdminRulesPage'));
 const AdminStatsPage = lazy(() => import('./pages/admin/AdminStatsPage'));
@@ -74,7 +75,7 @@ export default function App() {
       </Route>
 
       <Route element={<RequireRole role="ADMIN"><Layout admin /></RequireRole>}>
-        <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
+        <Route path="/admin" element={<AdminOverviewPage />} />
         <Route path="/admin/users" element={<AdminUsersPage />} />
         <Route path="/admin/rules" element={<AdminRulesPage />} />
         <Route path="/admin/stats" element={<AdminStatsPage />} />

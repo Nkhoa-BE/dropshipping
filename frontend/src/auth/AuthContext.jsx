@@ -6,7 +6,8 @@ import { useToast } from '../components/Toast';
 
 const AuthContext = createContext(null);
 
-export const homeFor = (role) => (role === 'ADMIN' ? '/admin/users' : '/dashboard');
+// Quản trị viên vào trang Tổng quan hệ thống sau khi đăng nhập
+export const homeFor = (role) => (role === 'ADMIN' ? '/admin' : '/dashboard');
 
 export function AuthProvider({ children }) {
   const navigate = useNavigate();

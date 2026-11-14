@@ -1,0 +1,84 @@
+/* Khu quản trị: Tổng quan, Người dùng, Quy tắc tuân thủ, Thống kê AI. Màu nhấn xanh dương lấy từ .theme-admin (--accent). */
+
+/* Menu chia nhóm Quản lý / Theo dõi */
+.side-section { display: flex; flex-direction: column; gap: 2px; }
+
+.adm-h2 { font-size: var(--fs-xl); font-weight: 700; }
+.adm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.adm-kpis .stat { min-width: 0; }
+.adm-kpis .stat-value { overflow-wrap: anywhere; }
+
+/* Hàng biểu đồ chính 2/3 + cột phải 1/3; hàng dưới chia đôi */
+.adm-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.adm-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.adm-chart { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* Tỷ lệ thành công theo chức năng: thanh ngang + vạch ngưỡng hiển thị */
+.adm-rates { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.adm-rate-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.adm-rate-list li { display: flex; flex-direction: column; gap: 6px; }
+.adm-rate-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.adm-rate-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-rate-val.is-low, .adm-low-text { color: var(--warn); }
+.adm-rate-track { position: relative; display: block; height: 10px; border-radius: var(--radius-pill); background: var(--soft); border: 1px solid var(--border); }
+.adm-rate-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--accent); min-width: 2px; }
+.adm-rate-fill.is-low { background: var(--status-warn); }
+.adm-rate-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-2); border-radius: 1px; }
+.adm-rate-note { margin: auto 0 0; display: flex; align-items: center; gap: 8px; }
+.adm-mark-key { display: inline-block; width: 2px; height: 14px; background: var(--text-2); border-radius: 1px; }
+
+/* Bộ quy tắc tuân thủ */
+.adm-rules { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.adm-rules .card-head { margin-bottom: 0; }
+.adm-fill { background: var(--accent); }
+.adm-rule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.adm-rule-grid > div { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--soft); min-width: 0; }
+.adm-rule-grid dt { font-size: var(--fs-xs); color: var(--text-2); font-weight: 600; }
+.adm-rule-grid dd { margin: 2px 0 0; }
+.adm-rule-grid dd a strong { font-size: var(--fs-2xl); color: var(--accent-text); font-variant-numeric: tabular-nums; }
+
+/* Cần chú ý */
+.adm-attn { display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
+.adm-attn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.adm-attn-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px;
+  border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: var(--fs-sm);
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.adm-attn-row:hover { text-decoration: none; color: var(--text); border-top-color: var(--accent); border-right-color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-soft); }
+.adm-attn-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.adm-attn-row:hover .step-action svg { transform: translateX(3px); }
+.adm-edge-red { border-left-color: var(--loss); }
+.adm-edge-amber { border-left-color: var(--status-warn); }
+.adm-edge-gray { border-left-color: var(--text-3); }
+.adm-attn-text { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 560px) {
+  .adm-attn-row { grid-template-columns: auto minmax(0, 1fr); }
+  .adm-attn-row .step-action { grid-column: 2; }
+}
+
+/* Người dùng, Quy tắc: ô tìm + bộ lọc */
+.adm-toolbar { gap: 10px 16px; }
+.adm-search { position: relative; flex: 1 1 240px; max-width: 360px; }
+.adm-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-2); pointer-events: none; }
+.adm-search input { width: 100%; min-width: 0; padding-left: 36px; }
+.adm-date { display: flex; flex-direction: column; gap: 1px; white-space: nowrap; }
+.adm-nolock { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+
+/* Thống kê AI: 3 thẻ chức năng, mỗi thẻ có biểu đồ nhỏ */
+.adm-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.adm-feature { min-width: 0; }
+.adm-feature h3 { font-size: var(--fs-md); }
+.adm-feature-chart { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 4px; }
+.adm-chart-sk { display: block; width: 100%; height: 150px; border-radius: var(--radius-sm); }
+
+@media (max-width: 1200px) {
+  .adm-features { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1100px) {
+  .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-main, .adm-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .adm-kpis { grid-template-columns: minmax(0, 1fr); }
+  .adm-rule-grid { grid-template-columns: minmax(0, 1fr); }
+  .adm-search { max-width: none; }
+}
