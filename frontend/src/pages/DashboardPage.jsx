@@ -5,132 +5,203 @@ import { productApi } from '../api/products';
 import { catalogApi } from '../api/catalog';
 import { useAsync } from '../hooks/useAsync';
 import RangePicker, { presetRange } from '../components/RangePicker';
-import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Icon from '../components/Icon';
 import StatCard from '../components/StatCard';
 import PageHeader from '../components/PageHeader';
 import ProductThumb from '../components/ProductThumb';
-import { SkeletonCards, SkeletonList, SkeletonStats, SkeletonTable } from '../components/Skeleton';
+import RevenueChart from '../components/RevenueChart';
+import { SkeletonCards, SkeletonHero, SkeletonList, SkeletonTable } from '../components/Skeleton';
 import { useCatalogImages } from '../hooks/useCatalogImages';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { CatalogCard } from './CatalogPage';
 import { formatDate, formatInt, formatPercent, formatVnd } from '../utils/format';
-import { ALERT_TYPE, labelOf } from '../utils/labels';
+import { filterTest } from '../utils/productSteps';
+import { bucketLabel, changeOf, dayMonth, marginChangeOf, previousRange, splitRange } from '../utils/periods';
 
 /**
- * Trang chủ – phương án A "bảng điều hành" (bản thiết kế đã chốt):
- * 1. 4 chỉ số tiền + so với kỳ trước → 2. Việc cần ưu tiên | Cần chú ý → 3. Gợi ý từ kho →
- * 4. Hiệu quả theo sản phẩm (biểu đồ trong bảng, lọc Có phát sinh / Chưa phát sinh / Tất cả) + Tóm tắt.
- * Chỉ dùng API có sẵn: #34 (gọi 2 lần: kỳ đang chọn và kỳ liền trước), #35, #36, #4, #49. Không sửa Backend.
+ * Trang chủ – bố cục sau góp ý: doanh thu là thông tin nổi bật nhất.
+ * 1. Khối Doanh thu (số lớn + % so với kỳ trước, 3 chỉ số phụ, biểu đồ đường theo tuần/ngày)
+ * 2. Sản phẩm cần hoàn thiện | Cảnh báo hiệu quả kinh doanh
+ * 3. Hiệu quả theo sản phẩm → 4. Gợi ý từ kho.
+ * Chỉ dùng API có sẵn: #34 (kỳ đang chọn, kỳ liền trước, và 1 lần cho mỗi điểm biểu đồ), #35, #36, #4, #49.
  */
-
-/** Kỳ liền trước cùng độ dài: [from − n, from − 1]. Tính theo UTC để không lệch ngày do múi giờ. */
-export function previousRange({ from, to }) {
-  const d = (s) => { const [y, m, dd] = s.split('-').map(Number); return Date.UTC(y, m - 1, dd); };
-  const iso = (t) => new Date(t).toISOString().slice(0, 10);
-  const day = 86400000;
-  const days = Math.round((d(to) - d(from)) / day) + 1;
-  const prevTo = d(from) - day;
-  return { from: iso(prevTo - (days - 1) * day), to: iso(prevTo) };
-}
-
-const fmtPct1 = (v) => `${Math.abs(v).toFixed(1).replace('.', ',')}%`;
-
-/** Chênh lệch so với kỳ trước. higherIsBetter=false cho Chi phí (tăng là xấu). */
-function delta(cur, prev, higherIsBetter = true) {
-  const c = Number(cur);
-  const p = Number(prev);
-  if (prev == null || !p) return { text: 'Kỳ trước chưa có số liệu', tone: '' };
-  const pct = ((c - p) / Math.abs(p)) * 100;
-  if (Math.abs(pct) < 0.05) return { text: 'Không đổi so với kỳ trước', tone: '' };
-  const up = pct > 0;
-  return { text: `${up ? '▲' : '▼'} ${fmtPct1(pct)} so với kỳ trước`, tone: up === higherIsBetter ? 'text-green' : 'text-red' };
-}
-
-function marginDelta(cur, prev) {
-  if (cur == null || prev == null) return { text: 'Kỳ trước chưa có số liệu', tone: '' };
-  const d = Number(cur) - Number(prev);
-  if (Math.abs(d) < 0.005) return { text: 'Không đổi so với kỳ trước', tone: '' };
-  return { text: `${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2).replace('.', ',')} điểm % so với kỳ trước`, tone: d > 0 ? 'text-green' : 'text-red' };
-}
 
 const profitTone = (v) => (v == null ? '' : Number(v) < 0 ? 'text-red' : Number(v) > 0 ? 'text-green' : '');
 
-function Kpis({ cur, prev }) {
-  const profitNeg = Number(cur.profit) < 0;
-  const cards = [
-    { label: 'Doanh thu', icon: 'wallet', iconTone: 'blue', value: formatVnd(cur.totalRevenue), d: delta(cur.totalRevenue, prev?.totalRevenue) },
-    { label: 'Chi phí', icon: 'receipt', iconTone: 'slate', value: formatVnd(cur.totalCost), d: delta(cur.totalCost, prev?.totalCost, false) },
-    { label: 'Lợi nhuận', icon: 'trendUp', iconTone: profitNeg ? 'red' : 'green', value: formatVnd(cur.profit), tone: profitTone(cur.profit).replace('text-', ''), d: delta(cur.profit, prev?.profit) },
-    { label: 'Biên lợi nhuận', icon: 'percent', iconTone: 'amber', value: formatPercent(cur.profitMargin), d: cur.profitMargin == null ? { text: 'Chưa có doanh thu trong kỳ', tone: '' } : marginDelta(cur.profitMargin, prev?.profitMargin) },
-  ];
+/** Viên % so với kỳ trước: mũi tên + màu + chữ cho trình đọc màn hình (không chỉ dựa vào màu). */
+function ChangePill({ change, big = false }) {
+  if (!change) return null;
   return (
-    <section className="kpis" aria-label="Chỉ số chính">
-      {cards.map((c) => (
-        <StatCard key={c.label} label={c.label} value={c.value} tone={c.tone || undefined} icon={c.icon} iconTone={c.iconTone}
-          sub={c.d.text} subTone={c.d.tone || 'muted'} />
-      ))}
+    <span className={`chg chg-${change.tone} ${big ? 'chg-big' : ''}`}>
+      {change.dir !== 0 && <span aria-hidden="true">{change.dir > 0 ? '▲' : '▼'}</span>}
+      {change.sr ? <><span className="sr-only">{change.sr}</span><span aria-hidden="true">{change.text}</span></> : change.text}
+    </span>
+  );
+}
+
+const subText = (change) => (!change ? undefined : change.noBase ? change.text : `${change.dir > 0 ? '▲' : change.dir < 0 ? '▼' : ''} ${change.text} so với kỳ trước`.trim());
+const subTone = (change) => (!change || change.tone === 'neutral' ? 'muted' : change.tone === 'good' ? 'text-green' : 'text-red');
+
+/** Khối Doanh thu: số lớn nhất trang, so sánh kỳ trước, 3 chỉ số phụ (StatCard), biểu đồ đường. */
+function RevenueHero({ range, cur, prev, prevRange, series, split }) {
+  const p = prev || null;
+  const revChange = changeOf(cur.totalRevenue, p?.totalRevenue);
+  const costChange = changeOf(cur.totalCost, p?.totalCost, false);
+  const profitChange = changeOf(cur.profit, p?.profit);
+  const marginChange = cur.profitMargin == null ? null : marginChangeOf(cur.profitMargin, p?.profitMargin, !!p);
+  const caption = `Doanh thu ${bucketLabel(split.size)} từ ${formatDate(range.from)} đến ${formatDate(range.to)}`;
+
+  return (
+    <section className="card rev-hero" aria-labelledby="rev-title">
+      <div className="rev-top">
+        <div className="rev-main">
+          <div className="rev-label">
+            <span className="stat-icon tint-blue" aria-hidden="true"><Icon name="wallet" size={20} /></span>
+            <h2 id="rev-title">Doanh thu</h2>
+            <span className="rev-period">{dayMonth(range.from)} – {formatDate(range.to)}</span>
+          </div>
+          <p className="rev-value">{formatVnd(cur.totalRevenue)}</p>
+          <p className="rev-compare">
+            <ChangePill change={revChange} big />
+            {revChange && !revChange.noBase && <span className="muted">so với kỳ trước ({dayMonth(prevRange.from)} – {formatDate(prevRange.to)})</span>}
+          </p>
+        </div>
+        <div className="rev-side" aria-label="Chỉ số phụ">
+          <StatCard label="Chi phí" icon="receipt" iconTone="slate" value={formatVnd(cur.totalCost)} sub={subText(costChange)} subTone={subTone(costChange)} />
+          <StatCard label="Lợi nhuận" icon="trendUp" iconTone={Number(cur.profit) < 0 ? 'red' : 'green'} value={formatVnd(cur.profit)}
+            tone={profitTone(cur.profit).replace('text-', '') || undefined} sub={subText(profitChange)} subTone={subTone(profitChange)} />
+          <StatCard label="Biên lợi nhuận" icon="percent" iconTone="amber" value={formatPercent(cur.profitMargin)}
+            sub={cur.profitMargin == null ? 'Chưa có doanh thu trong kỳ' : subText(marginChange)} subTone={subTone(marginChange)} />
+        </div>
+      </div>
+
+      <div className="rev-chart">
+        <div className="rev-chart-head">
+          <h3>Xu hướng doanh thu {bucketLabel(split.size)}</h3>
+          <span className="muted small">Đơn vị: ₫ · {split.buckets.length} điểm</span>
+        </div>
+        {series.error ? (
+          <div className="rev-chart-msg" role="alert">
+            <span>Không tải được dữ liệu biểu đồ.</span>
+            <Button variant="secondary" onClick={series.reload}>Thử lại</Button>
+          </div>
+        ) : !series.data ? (
+          <div className="rev-chart-msg" role="status"><span className="sk rev-chart-sk" aria-hidden="true" /><span className="sr-only">Đang tải biểu đồ…</span></div>
+        ) : (
+          <RevenueChart points={series.data} caption={caption} size={split.size} />
+        )}
+      </div>
     </section>
   );
 }
 
-const TASKS = [
-  { key: 'unanalyzed', label: 'Chưa phân tích AI', icon: 'search', tone: 'blue', test: (p) => p.overallScore == null },
-  { key: 'nosource', label: 'Chưa có nguồn hàng', icon: 'truck', tone: 'orange', test: (p) => !p.sourceCount },
-  { key: 'nocontent', label: 'Chưa có nội dung', icon: 'pen', tone: 'purple', test: (p) => !p.latestContentStatus },
-  { key: 'notready', label: 'Có nội dung, chưa sẵn sàng', icon: 'info', tone: 'amber', test: (p) => !!p.latestContentStatus && !p.readyContentId },
+/** Các bước theo đúng thứ tự quy trình. key = tham số ?filter= của trang Sản phẩm; điều kiện lấy từ utils/productSteps.js. */
+const STEPS = [
+  { key: 'nosource', step: 'Nguồn hàng', icon: 'truck', tone: 'orange', text: 'chưa có nguồn hàng hoặc giá vốn', action: 'Gắn nguồn' },
+  { key: 'unanalyzed', step: 'Phân tích AI', icon: 'sparkle', tone: 'blue', text: 'chưa phân tích AI', action: 'Phân tích ngay' },
+  { key: 'nocontent', step: 'Nội dung', icon: 'pen', tone: 'purple', text: 'chưa có nội dung', action: 'Tạo nội dung' },
+  { key: 'notready', step: 'Sẵn sàng', icon: 'check', tone: 'amber', text: 'có nội dung nhưng chưa sẵn sàng', action: 'Duyệt nội dung' },
 ];
 
-/** "Việc cần ưu tiên": đếm từ #4 (trạng thái hiện tại, không theo khoảng ngày). Dòng 0 thì ẩn. */
-function PriorityTasks({ products }) {
-  const rows = TASKS.map((t) => ({ ...t, n: products.filter(t.test).length })).filter((t) => t.n > 0);
+/** "Sản phẩm cần hoàn thiện": đếm từ #4 (trạng thái hiện tại, không theo khoảng ngày). Dòng 0 thì ẩn. */
+function ProductReadiness({ products }) {
+  const total = products.length;
+  const ready = products.filter(filterTest('ready')).length;
+  const rows = STEPS.map((s, i) => ({ ...s, no: i + 1, n: products.filter(filterTest(s.key)).length })).filter((s) => s.n > 0);
+  const pct = total ? Math.round((ready / total) * 100) : 0;
   return (
-    <section className="card home-col" aria-labelledby="tasks">
-      <div className="card-head"><h2 id="tasks">Việc cần ưu tiên</h2>
-        <span className="muted small">{products.length} sản phẩm · {products.filter((p) => p.readyContentId).length} sẵn sàng đăng</span></div>
-      {!rows.length ? <EmptyState compact art="check" title="Không có việc tồn đọng" text="Mọi sản phẩm đã có nguồn hàng, phân tích AI và nội dung sẵn sàng." /> : (
-        <ul className="task-list">
-          {rows.map((t) => (
-            <li key={t.key}>
-              <Link to={`/products?filter=${t.key}`} className="task-row card-link">
-                <span className={`task-ico tint-${t.tone}`}><Icon name={t.icon} size={16} /></span>
-                <span className="grow clamp-1">{t.label}</span>
-                <span className="task-count">{formatInt(t.n)}</span>
+    <section className="card home-col" aria-labelledby="readiness">
+      <div className="block-head">
+        <h2 id="readiness">Sản phẩm cần hoàn thiện</h2>
+        <p className="muted">Các bước còn thiếu để sản phẩm sẵn sàng đăng bán</p>
+      </div>
+      <div className="ready-meter">
+        <span className="small"><strong>{formatInt(ready)}/{formatInt(total)}</strong> sản phẩm đã sẵn sàng đăng bán</span>
+        <span className="ready-track" aria-hidden="true"><span className="ready-fill" style={{ width: `${pct}%` }} /></span>
+      </div>
+      {!rows.length ? (
+        <EmptyState compact art="check" title="Tất cả sản phẩm đã sẵn sàng đăng bán"
+          text="Mọi sản phẩm đã có nguồn hàng và giá vốn, đã phân tích AI và có nội dung sẵn sàng." />
+      ) : (
+        <ol className="step-list">
+          {rows.map((s) => (
+            <li key={s.key}>
+              <Link to={`/products?filter=${s.key}`} className="step-row">
+                <span className={`step-ico tint-${s.tone}`} aria-hidden="true"><Icon name={s.icon} size={18} /></span>
+                <span className="step-body">
+                  <span className="step-name">Bước {s.no} · {s.step}</span>
+                  <span className="step-text"><strong>{formatInt(s.n)}</strong> sản phẩm {s.text}</span>
+                </span>
+                <span className="step-action">{s.action}<Icon name="arrowRight" size={16} /></span>
               </Link>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
+      {rows.length > 1 && <p className="muted small home-note">Một sản phẩm có thể thiếu nhiều bước nên được đếm ở nhiều dòng.</p>}
     </section>
   );
 }
 
-/** "Cần chú ý": cảnh báo tài chính #36 theo khoảng ngày đang chọn. */
-function Attention({ alerts, products, images }) {
+const pct2 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+const signedPct = (v) => `${Number(v) < 0 ? '−' : ''}${pct2.format(Math.abs(Number(v)))}%`;
+
+/** Lý do cảnh báo bằng lời, dựng từ type + số liệu của #36 (không tự đặt ngưỡng). Loại lạ → dùng message của API. */
+function reasonOf(a) {
+  switch (a.type) {
+    case 'LOSS': return `Đang lỗ ${formatVnd(Math.abs(Number(a.profit)))}${a.profitMargin != null ? ` (biên ${signedPct(a.profitMargin)})` : ''}`;
+    case 'LOW_MARGIN': return `Biên lợi nhuận ${signedPct(a.profitMargin)}, thấp hơn ngưỡng`;
+    case 'NO_REVENUE': return `Đã có chi phí ${formatVnd(a.totalCost)} nhưng chưa có doanh thu`;
+    default: return a.message;
+  }
+}
+const ALERT_STYLE = { LOSS: { tone: 'red', group: 'đang lỗ' }, NO_REVENUE: { tone: 'gray', group: 'chưa có doanh thu' }, LOW_MARGIN: { tone: 'amber', group: 'biên thấp' } };
+const ALERT_LIMIT = 5;
+
+/** "Cảnh báo hiệu quả kinh doanh": #36 theo khoảng ngày đang chọn, mỗi dòng dẫn tới tab Tài chính. */
+function BusinessAlerts({ alerts, products, images, range }) {
+  const [all, setAll] = useState(false);
   const byId = Object.fromEntries((products || []).map((p) => [p.id, p]));
+  const shown = all ? alerts : alerts.slice(0, ALERT_LIMIT);
+  const groups = Object.entries(ALERT_STYLE).map(([type, s]) => ({ ...s, type, n: alerts.filter((a) => a.type === type).length })).filter((g) => g.n);
   return (
-    <section className="card home-col" aria-labelledby="attention">
-      <div className="card-head"><h2 id="attention">Cần chú ý</h2>
-        {alerts.length > 0 && <Badge tone="red">{alerts.length}</Badge>}</div>
-      {!alerts.length ? <EmptyState compact art="check" title="Không có gì cần chú ý" text="Chưa có sản phẩm lỗ hoặc biên lợi nhuận thấp trong kỳ." /> : (
-        <ul className="task-list">
-          {alerts.map((a) => {
-            const t = labelOf(ALERT_TYPE, a.type);
+    <section className="card home-col" aria-labelledby="alerts">
+      <div className="block-head">
+        <h2 id="alerts">Cảnh báo hiệu quả kinh doanh</h2>
+        <p className="muted">Sản phẩm đang lỗ hoặc có biên lợi nhuận thấp trong khoảng thời gian đã chọn</p>
+      </div>
+      {groups.length > 0 && (
+        <p className="alert-sum small">{groups.map((g) => <span key={g.type} className={`alert-chip chip-${g.tone}`}>{g.n} {g.group}</span>)}</p>
+      )}
+      {!alerts.length ? (
+        <EmptyState compact art="check" title="Kinh doanh ổn định"
+          text={`Không có sản phẩm nào đang lỗ hoặc có biên lợi nhuận thấp từ ${formatDate(range.from)} đến ${formatDate(range.to)}.`} />
+      ) : (
+        <ul className="alert-rows">
+          {shown.map((a) => {
+            const s = ALERT_STYLE[a.type] || { tone: 'gray' };
             return (
               <li key={`${a.productId}-${a.type}`}>
-                <Link to={`/products/${a.productId}/finance`} className={`task-row card-link attn attn-${t.tone}`}>
+                <Link to={`/products/${a.productId}/finance`} className={`alert-row alert-${s.tone}-edge`}>
                   <ProductThumb product={byId[a.productId] || { name: a.productName }} images={images} size={40} />
-                  <span className="grow attn-body">
-                    <span className="attn-top"><strong className="clamp-1">{a.productName}</strong><Badge tone={t.tone}>{t.label}</Badge></span>
-                    <span className="muted small">Lợi nhuận <strong className={profitTone(a.profit)}>{formatVnd(a.profit)}</strong> · Biên {formatPercent(a.profitMargin)}</span>
+                  <span className="alert-body">
+                    <strong className="clamp-1">{a.productName}</strong>
+                    <span className={`alert-reason reason-${s.tone}`} title={a.message}>{reasonOf(a)}</span>
+                    <span className="muted small">Doanh thu {formatVnd(a.totalRevenue)} · Chi phí {formatVnd(a.totalCost)}</span>
                   </span>
+                  <span className="step-action">Xem tài chính<Icon name="arrowRight" size={16} /></span>
                 </Link>
               </li>
             );
           })}
         </ul>
+      )}
+      {alerts.length > ALERT_LIMIT && (
+        <button type="button" className="link-btn alert-more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Thu gọn' : `Xem thêm ${alerts.length - ALERT_LIMIT} cảnh báo`}
+        </button>
       )}
       <p className="muted small home-note">Cảnh báo chỉ mang tính hỗ trợ quyết định.</p>
     </section>
@@ -253,9 +324,17 @@ function Performance({ items, products, images }) {
 export default function DashboardPage() {
   const [range, setRange] = useState(presetRange(30));
   const prevRange = useMemo(() => previousRange(range), [range]);
+  const split = useMemo(() => splitRange(range), [range]);
 
   const overview = useAsync(() => dashboardApi.overview(range), [range.from, range.to]);
   const prev = useAsync(() => dashboardApi.overview(prevRange), [prevRange.from, prevRange.to]);
+  // Biểu đồ: 1 lần gọi #34 cho mỗi nhóm ngày (tối đa 13), chạy song song
+  const series = useAsync(async () => {
+    const res = await Promise.all(split.buckets.map((b) => dashboardApi.overview(b)));
+    return split.buckets.map((b, i) => ({
+      ...b, revenue: Number(res[i].totalRevenue) || 0, cost: Number(res[i].totalCost) || 0, profit: Number(res[i].profit) || 0,
+    }));
+  }, [range.from, range.to]);
   const perf = useAsync(() => dashboardApi.products(range, 'profit'), [range.from, range.to]);
   const alerts = useAsync(() => dashboardApi.alerts(range), [range.from, range.to]);
   const products = useAsync(() => productApi.list(), []);
@@ -283,20 +362,20 @@ export default function DashboardPage() {
         description={`Hiệu quả kinh doanh từ ${formatDate(range.from)} đến ${formatDate(range.to)}`}
         actions={<RangePicker onChange={onRange} />} />
 
-      {overview.loading && !o ? <SkeletonStats /> : overview.error ? <ErrorState error={overview.error} onRetry={overview.reload} />
-        : <Kpis cur={o} prev={prev.error ? null : prev.data} />}
+      {overview.loading && !o ? <SkeletonHero /> : overview.error ? <ErrorState error={overview.error} onRetry={overview.reload} />
+        : <RevenueHero range={range} cur={o} prev={prev.error || prev.loading ? null : prev.data} prevRange={prevRange} series={series} split={split} />}
 
       <div className="home-cols">
-        {products.error ? <ErrorState error={products.error} onRetry={products.reload} title="Không tải được việc cần làm" />
-          : products.data ? <PriorityTasks products={products.data} /> : <SkeletonList rows={3} />}
+        {products.error ? <ErrorState error={products.error} onRetry={products.reload} title="Không tải được danh sách sản phẩm" />
+          : products.data ? <ProductReadiness products={products.data} /> : <SkeletonList rows={3} />}
         {alerts.error ? <ErrorState error={alerts.error} onRetry={alerts.reload} />
-          : alerts.data ? <Attention alerts={alerts.data.items} products={products.data} images={images} /> : <SkeletonList rows={2} />}
+          : alerts.data ? <BusinessAlerts alerts={alerts.data.items} products={products.data} images={images} range={range} /> : <SkeletonList rows={2} />}
       </div>
-
-      <CatalogSuggest />
 
       {perf.loading && !perf.data ? <SkeletonTable rows={4} cols={6} /> : perf.error ? <ErrorState error={perf.error} onRetry={perf.reload} />
         : <Performance items={perf.data.items} products={products.data} images={images} />}
+
+      <CatalogSuggest />
     </div>
   );
 }

@@ -275,3 +275,34 @@ input, select, textarea { transition: border-color var(--dur) var(--ease), box-s
   .pager-btn { min-width: 44px; height: 44px; }
   .toast-close { width: 44px; height: 44px; }
 }
+
+/* ---------- Biểu đồ theo thời gian dùng chung (TrendChart): Trang chủ người bán + khu quản trị ---------- */
+.tc { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+.tc-plot { position: relative; width: 100%; }
+.tc-svg { display: block; overflow: visible; }
+.tc-legend { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--text-2); }
+.tc-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.tc-legend i, .tc-tip-row i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; flex: none; }
+.tc-grid { stroke: var(--row-line); stroke-width: 1; }
+.tc-base { stroke: var(--border-strong); stroke-width: 1; }
+.tc-ylabel, .tc-xlabel { fill: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tc-area { animation: tc-in 450ms var(--ease) both; }
+.tc-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.tc-dot { stroke-width: 2; }
+.tc-bar { animation: tc-in 300ms var(--ease) both; }
+.tc-bar-partial { opacity: .55; }
+.tc-guide { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 4; }
+.tc-empty { fill: var(--text-2); font-size: 14px; }
+.tc-pt { cursor: pointer; }
+.tc-pt:focus { outline: none; } /* thay bằng vòng .tc-ring vẽ trong SVG (outline không bám đúng hình) */
+.tc-ring { fill: none; stroke: var(--focus); stroke-width: 2.5; }
+.tc-note { margin: 0; font-size: var(--fs-xs); }
+@keyframes tc-in { from { opacity: 0; } to { opacity: 1; } }
+.tc-tip { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 14px)); min-width: 176px; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-hover); pointer-events: none; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.tc-tip.below { transform: translate(-50%, 14px); }
+.tc-tip-date { color: var(--text-2); font-size: var(--fs-xs); font-weight: 600; }
+.tc-tip-main { font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+.tc-tip-row { display: flex; justify-content: space-between; gap: 12px; color: var(--text-2); }
+.tc-tip-row > span:first-child { display: inline-flex; align-items: center; }
+.tc-tip-row > :last-child { color: var(--text); font-weight: 600; }

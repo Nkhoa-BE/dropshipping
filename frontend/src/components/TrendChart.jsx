@@ -1,0 +1,213 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { formatDate, formatInt } from '../utils/format';
+import { dayMonth, shortVnd } from '../utils/periods';
+
+/**
+ * Biểu đồ theo thời gian dùng chung (SVG thuần, không thư viện): Trang chủ người bán (doanh thu) và khu quản trị (lượt gọi AI, người bán mới).
+ * points: [{ from, to, days, <giá trị theo key của series> }] – mỗi điểm là một khoảng ngày (utils/periods.splitRange).
+ * series: [{ key, label, color }] – kind="line": mỗi series một đường; kind="bar": các series xếp chồng trong một cột.
+ * - Rê chuột: điểm gần nhất hiện tooltip + đường dóng.
+ * - Bàn phím: 1 điểm dừng Tab (roving tabindex), ←/→/Home/End chuyển điểm, Esc ẩn tooltip.
+ * - Trình đọc màn hình: mỗi điểm có aria-label đầy đủ + bảng dữ liệu ẩn (sr-only). Nhiều series có chú giải bằng chữ.
+ */
+const INSET = 14; // điểm đầu/cuối không dính mép
+
+/** Bước chia trục tròn: 1 / 2 / 2,5 / 5 × 10^n; integer=true thì không có bước lẻ (đếm lượt, đếm tài khoản). */
+function niceStep(raw, integer) {
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const f = raw / mag;
+  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  return integer ? Math.max(1, Math.ceil(step)) : step;
+}
+
+function useWidth(ref) {
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    setW(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w;
+}
+
+export const rangeText = (p) => (p.from === p.to ? formatDate(p.from) : `${dayMonth(p.from)} – ${formatDate(p.to)}`);
+
+export default function TrendChart({
+  points, series, kind = 'line', caption, size = 1, compact = false, integer = false, area = false,
+  axisFormat = shortVnd, valueFormat = formatInt, tipMain, tipExtra, emptyText = 'Chưa có dữ liệu trong khoảng đã chọn',
+}) {
+  const wrapRef = useRef(null);
+  const ptRefs = useRef([]);
+  const width = useWidth(wrapRef);
+  const gid = useId().replace(/:/g, '');
+  const n = points.length;
+  const [active, setActive] = useState(null); // điểm đang hiện tooltip
+  const [focusIdx, setFocusIdx] = useState(n - 1); // điểm nhận Tab (mặc định điểm mới nhất)
+  const [kbd, setKbd] = useState(false); // đang focus bằng bàn phím → vẽ vòng focus
+
+  useEffect(() => { setFocusIdx(n - 1); setActive(null); }, [n, points[0]?.from]);
+
+  const PAD = { top: compact ? 12 : 18, right: compact ? 8 : 16, bottom: compact ? 28 : 34, left: compact ? 40 : 56 };
+  const height = compact ? 150 : width && width < 520 ? 200 : 240;
+  const stackTotal = (p) => series.reduce((s, x) => s + (Number(p[x.key]) || 0), 0);
+  const max = Math.max(0, ...points.map((p) => (kind === 'bar' ? stackTotal(p) : Math.max(...series.map((x) => Number(p[x.key]) || 0)))));
+  const step = max > 0 ? niceStep(max / (compact ? 3 : 4), integer) : 1;
+  const yMax = max > 0 ? Math.ceil(max / step) * step : 1;
+  const ticks = max > 0 ? Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step) : [0];
+
+  const x0 = PAD.left + INSET;
+  const x1 = Math.max(x0, width - PAD.right - INSET);
+  const yTop = PAD.top;
+  const yBot = height - PAD.bottom;
+  const xAt = (i) => (n === 1 ? (x0 + x1) / 2 : x0 + (i * (x1 - x0)) / (n - 1));
+  const yAt = (v) => yBot - (v / yMax) * (yBot - yTop);
+  const barW = Math.max(6, Math.min(compact ? 22 : 36, ((x1 - x0 + 2 * INSET) / Math.max(n, 1)) * 0.56));
+  // Điểm neo của tooltip/vòng focus: đỉnh cột (bar) hoặc điểm của series đầu (line)
+  const anchorY = (p) => yAt(kind === 'bar' ? stackTotal(p) : Number(p[series[0].key]) || 0);
+
+  // Nhãn trục X: đủ chỗ thì hiện hết, chật thì cách quãng (luôn giữ điểm mới nhất)
+  const maxLabels = Math.max(2, Math.floor((x1 - x0) / 52) + 1);
+  const every = Math.ceil(n / maxLabels);
+  const showLabel = (i) => (n - 1 - i) % every === 0;
+  const isPartial = (p) => size > 1 && p.days < size;
+  const hasPartial = points.some(isPartial);
+
+  const nearest = (clientX) => {
+    const r = wrapRef.current.getBoundingClientRect();
+    if (n === 1) return 0;
+    return Math.min(n - 1, Math.max(0, Math.round(((clientX - r.left - x0) / (x1 - x0)) * (n - 1))));
+  };
+  const move = (i) => { setFocusIdx(i); setActive(i); ptRefs.current[i]?.focus(); };
+  const onKey = (e, i) => {
+    if (e.key === 'Escape') { setActive(null); return; }
+    const to = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    move(Math.min(n - 1, Math.max(0, to)));
+  };
+
+  const pointLabel = (p) => `${rangeText(p)}${isPartial(p) ? ` (${p.days} ngày)` : ''}: ${[
+    ...series.map((x) => `${x.label} ${valueFormat(p[x.key])}`),
+    ...(tipExtra ? tipExtra(p).map(([l, v]) => `${l} ${v}`) : []),
+  ].join(', ')}`;
+  // Một series: giá trị là số lớn của tooltip (không lặp lại thành một dòng)
+  const single = series.length === 1;
+
+  const a = active != null ? points[active] : null;
+  const tipLeft = a ? Math.min(Math.max(xAt(active), 92), Math.max(92, width - 92)) : 0;
+  const tipTop = a ? anchorY(a) : 0;
+  const tipBelow = a && tipTop < 110;
+
+  return (
+    <div className="tc">
+      {series.length > 1 && (
+        <ul className="tc-legend" aria-hidden="true">
+          {series.map((x) => <li key={x.key}><i style={{ background: x.color }} />{x.label}</li>)}
+        </ul>
+      )}
+      <div className="tc-plot" ref={wrapRef}>
+        {width > 0 && n > 0 && (
+          <svg className="tc-svg" width={width} height={height} role="group"
+            aria-label={`${caption}. Dùng phím mũi tên trái phải để xem từng điểm.`}
+            onMouseMove={(e) => setActive(nearest(e.clientX))} onMouseLeave={() => { if (!kbd) setActive(null); }}>
+            {area && kind === 'line' && (
+              <defs>
+                <linearGradient id={`tc-fill-${gid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={series[0].color} stopOpacity="0.22" />
+                  <stop offset="100%" stopColor={series[0].color} stopOpacity="0" />
+                </linearGradient>
+              </defs>
+            )}
+            <g aria-hidden="true">
+              {ticks.map((t) => (
+                <g key={t}>
+                  <line className={t === 0 ? 'tc-base' : 'tc-grid'} x1={PAD.left} x2={width - PAD.right} y1={yAt(t)} y2={yAt(t)} />
+                  <text className="tc-ylabel" x={PAD.left - 8} y={yAt(t)} dy="0.32em" textAnchor="end">{axisFormat(t)}</text>
+                </g>
+              ))}
+              {points.map((p, i) => showLabel(i) && (
+                <text key={p.from} className="tc-xlabel" x={xAt(i)} y={yBot + 20}
+                  textAnchor={kind === 'line' && n > 1 && i === 0 ? 'start' : kind === 'line' && n > 1 && i === n - 1 ? 'end' : 'middle'}
+                  dx={kind === 'line' && n > 1 && i === 0 ? -INSET / 2 : kind === 'line' && n > 1 && i === n - 1 ? INSET / 2 : 0}>{dayMonth(p.from)}</text>
+              ))}
+              {a && <line className="tc-guide" x1={xAt(active)} x2={xAt(active)} y1={yTop} y2={yBot} />}
+              {kind === 'bar' && points.map((p, i) => {
+                let acc = 0;
+                return series.map((x) => {
+                  const v = Number(p[x.key]) || 0;
+                  const yA = yAt(acc + v);
+                  const yB = yAt(acc);
+                  acc += v;
+                  return v > 0 && (
+                    <rect key={`${p.from}-${x.key}`} className={`tc-bar ${isPartial(p) ? 'tc-bar-partial' : ''}`} x={xAt(i) - barW / 2} y={yA}
+                      width={barW} height={Math.max(1, yB - yA)} fill={x.color} />
+                  );
+                });
+              })}
+              {kind === 'line' && series.map((x, si) => {
+                const xy = points.map((p, i) => [xAt(i), yAt(Number(p[x.key]) || 0)]);
+                const d = xy.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join(' ');
+                return (
+                  <g key={x.key}>
+                    {area && si === 0 && n > 0 && (
+                      <path className="tc-area" fill={`url(#tc-fill-${gid})`}
+                        d={`${d} L${xy[n - 1][0].toFixed(1)},${yBot} L${xy[0][0].toFixed(1)},${yBot} Z`} />
+                    )}
+                    <path className="tc-line" d={d} stroke={x.color} />
+                    {points.map((p, i) => (
+                      <circle key={p.from} className="tc-dot" cx={xy[i][0]} cy={xy[i][1]} r={active === i ? 6 : 4.5}
+                        fill={isPartial(p) ? 'var(--surface)' : x.color} stroke={isPartial(p) ? x.color : 'var(--surface)'} />
+                    ))}
+                  </g>
+                );
+              })}
+              {max === 0 && <text className="tc-empty" x={(x0 + x1) / 2} y={(yTop + yBot) / 2} textAnchor="middle">{emptyText}</text>}
+            </g>
+            {points.map((p, i) => (
+              <g key={p.from} ref={(el) => { ptRefs.current[i] = el; }} className="tc-pt" tabIndex={i === focusIdx ? 0 : -1}
+                role="img" aria-label={pointLabel(p)}
+                onFocus={(e) => { setKbd(e.currentTarget.matches(':focus-visible')); setFocusIdx(i); setActive(i); }}
+                onBlur={() => { setKbd(false); setActive(null); }} onKeyDown={(e) => onKey(e, i)}>
+                {/* vùng trong suốt để focus/rê có kích thước; vòng focus vẽ riêng vì outline không bám hình SVG */}
+                <rect x={xAt(i) - Math.max(barW, 16) / 2 - 4} y={yTop} width={Math.max(barW, 16) + 8} height={yBot - yTop} fill="transparent" />
+                {kbd && i === focusIdx && (kind === 'bar'
+                  ? <rect className="tc-ring" x={xAt(i) - barW / 2 - 4} y={Math.min(anchorY(p), yBot - 4) - 4} width={barW + 8} height={yBot - Math.min(anchorY(p), yBot - 4) + 8} rx="6" />
+                  : <circle className="tc-ring" cx={xAt(i)} cy={anchorY(p)} r="10" />)}
+              </g>
+            ))}
+          </svg>
+        )}
+        {a && (
+          <div className={`tc-tip ${tipBelow ? 'below' : ''}`} style={{ left: tipLeft, top: tipTop }} aria-hidden="true">
+            <span className="tc-tip-date">{rangeText(a)}{isPartial(a) ? ` · ${a.days} ngày` : ''}</span>
+            {(tipMain || single) && <span className="tc-tip-main">{tipMain ? tipMain(a) : valueFormat(a[series[0].key])}</span>}
+            {!single && series.map((x) => (
+              <span key={x.key} className="tc-tip-row"><span>{series.length > 1 && <i style={{ background: x.color }} />}{x.label}</span><span>{valueFormat(a[x.key])}</span></span>
+            ))}
+            {tipExtra && tipExtra(a).map(([l, v, cls]) => (
+              <span key={l} className="tc-tip-row"><span>{l}</span><span className={cls || ''}>{v}</span></span>
+            ))}
+          </div>
+        )}
+      </div>
+      {hasPartial && <p className="tc-note muted">{kind === 'bar' ? 'Cột nhạt' : 'Điểm rỗng'}: nhóm chưa đủ {size} ngày (đầu khoảng thời gian).</p>}
+      {/* sr-only đặt ở div bọc: <table> bỏ qua width 1px nên tự nó vẫn đẩy rộng trang */}
+      <div className="sr-only">
+        <table>
+          <caption>{caption}</caption>
+          <thead><tr><th scope="col">Khoảng ngày</th>{series.map((x) => <th key={x.key} scope="col">{x.label}</th>)}
+            {tipExtra && n > 0 && tipExtra(points[0]).map(([l]) => <th key={l} scope="col">{l}</th>)}</tr></thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.from}><th scope="row">{rangeText(p)}</th>{series.map((x) => <td key={x.key}>{valueFormat(p[x.key])}</td>)}
+                {tipExtra && tipExtra(p).map(([l, v]) => <td key={l}>{v}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -7,8 +7,13 @@ const int = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 
 const isEmpty = (v) => v === null || v === undefined || v === '';
 
+/**
+ * Khoảng trắng trước ₫ là khoảng trắng KHÔNG NGẮT (U+00A0): số tiền không bao giờ bị tách xuống dòng
+ * kiểu "-100.000 / ₫" ở mọi nơi dùng hàm này (bảng, thẻ, khối Tóm tắt…). Dấu "-" đứng trước chữ số vốn không bị ngắt.
+ */
+const NBSP = ' ';
 export function formatVnd(v) {
-  return isEmpty(v) ? DASH : `${vnd.format(Number(v))} ₫`;
+  return isEmpty(v) ? DASH : `${vnd.format(Number(v))}${NBSP}₫`;
 }
 
 export function formatPercent(v) {
