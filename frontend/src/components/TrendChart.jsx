@@ -36,7 +36,7 @@ function useWidth(ref) {
 export const rangeText = (p) => (p.from === p.to ? formatDate(p.from) : `${dayMonth(p.from)} – ${formatDate(p.to)}`);
 
 export default function TrendChart({
-  points, series, kind = 'line', caption, size = 1, compact = false, integer = false, area = false,
+  points, series, kind = 'line', caption, size = 1, compact = false, integer = false, area = false, height: fixedHeight,
   axisFormat = shortVnd, valueFormat = formatInt, tipMain, tipExtra, emptyText = 'Chưa có dữ liệu trong khoảng đã chọn',
 }) {
   const wrapRef = useRef(null);
@@ -51,7 +51,8 @@ export default function TrendChart({
   useEffect(() => { setFocusIdx(n - 1); setActive(null); }, [n, points[0]?.from]);
 
   const PAD = { top: compact ? 12 : 18, right: compact ? 8 : 16, bottom: compact ? 28 : 34, left: compact ? 40 : 56 };
-  const height = compact ? 150 : width && width < 520 ? 200 : 240;
+  // height truyền vào thì dùng cố định (vd khối Thống kê AI cần ≥ 220px cả trên điện thoại)
+  const height = fixedHeight || (compact ? 150 : width && width < 520 ? 200 : 240);
   const stackTotal = (p) => series.reduce((s, x) => s + (Number(p[x.key]) || 0), 0);
   const max = Math.max(0, ...points.map((p) => (kind === 'bar' ? stackTotal(p) : Math.max(...series.map((x) => Number(p[x.key]) || 0)))));
   const step = max > 0 ? niceStep(max / (compact ? 3 : 4), integer) : 1;

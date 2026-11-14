@@ -315,3 +315,28 @@ input, select, textarea { transition: border-color var(--dur) var(--ease), box-s
 .input-icon > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-2); pointer-events: none; }
 .input-icon > input:not([type=checkbox]):not([type=radio]) { width: 100%; min-width: 0; padding-left: 40px; }
 
+/* ---------- Ô số liệu (MetricTile) ---------- */
+.metric { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--soft); }
+.metric-value { font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.metric-unit { margin-left: 4px; font-size: var(--fs-md); font-weight: 600; color: var(--text-2); }
+.metric-label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.metric-note { font-size: var(--fs-xs); color: var(--text-2); }
+.metric-bar { display: block; height: 6px; margin-top: 4px; border-radius: var(--radius-pill); background: var(--border); overflow: hidden; }
+.metric-bar > span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+.metric-flag { border-color: var(--status-warn); }
+.metric-flag .metric-bar > span { background: var(--status-warn); }
+.metric-flag-text { align-self: flex-start; }
+/* Hàng 5 ô số liệu: ≥1200px một dòng 5 ô; 768–1199px 3 + 2; <768px mỗi dòng 2 ô, ô cuối chiếm cả dòng */
+.metric-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1199px) {
+  .metric-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .metric-grid > :nth-child(-n+3) { grid-column: span 2; }
+  .metric-grid > :nth-child(n+4) { grid-column: span 3; }
+}
+@media (max-width: 767px) {
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metric-grid > :nth-child(n) { grid-column: auto; }
+  .metric-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .metric { padding: 12px; }
+}
+
