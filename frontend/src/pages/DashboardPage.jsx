@@ -176,6 +176,11 @@ function Performance({ items, products, images }) {
   const max = Math.max(1, ...items.map((r) => Math.max(Number(r.totalRevenue), Number(r.totalCost))));
   const w = (v) => `${Math.max(0, (Number(v) / max) * 100)}%`;
   const counts = { active: active.length, idle: idle.length, all: items.length };
+  // Tóm tắt: chỉ tính trên sản phẩm có phát sinh; "thấp nhất" là lỗ nếu có sản phẩm lỗ
+  const byProfit = [...active].sort((a, b) => Number(b.profit) - Number(a.profit));
+  const best = byProfit[0];
+  const worst = byProfit.length > 1 ? byProfit[byProfit.length - 1] : null;
+  const totalProfit = active.reduce((s, r) => s + Number(r.profit), 0);
 
   return (
     <div className="perf-wrap">
@@ -189,7 +194,8 @@ function Performance({ items, products, images }) {
             ))}
           </div>
         </div>
-        <div className="legend"><span><i className="dot dot-rev" />Doanh thu</span><span><i className="dot dot-cost" />Chi phí</span></div>
+        <div className="legend"><span><i className="dot dot-rev" />Doanh thu</span><span><i className="dot dot-cost" />Chi phí</span>
+          <span className="muted">Thanh dài = so với giá trị lớn nhất trong bảng</span></div>
         {!visible.length ? (
           <EmptyState compact art="chart" title={filter === 'active' ? 'Chưa có phát sinh trong kỳ' : 'Không có sản phẩm'}
             text={filter === 'active' ? 'Ghi chi phí, doanh thu ở tab Tài chính của từng sản phẩm để xem hiệu quả tại đây.' : undefined}
@@ -225,6 +231,19 @@ function Performance({ items, products, images }) {
         <h2>Tóm tắt</h2>
         <div className="sum-row"><span className="muted">Có phát sinh</span><strong>{formatInt(active.length)}</strong></div>
         <div className="sum-row"><span className="muted">Chưa phát sinh</span><strong>{formatInt(idle.length)}</strong></div>
+        {active.length > 0 && (
+          <>
+            <div className="sum-row"><span className="muted">Lợi nhuận các sản phẩm này</span><strong className={profitTone(totalProfit)}>{formatVnd(totalProfit)}</strong></div>
+            <div className="sum-pick"><span className="muted small">Lợi nhuận cao nhất</span>
+              <Link to={`/products/${best.productId}/finance`} className="clamp-1" title={best.name}>{best.name}</Link>
+              <span className={`small strong ${profitTone(best.profit)}`}>{formatVnd(best.profit)}</span></div>
+            {worst && (
+              <div className="sum-pick"><span className="muted small">{Number(worst.profit) < 0 ? 'Lỗ nhiều nhất' : 'Lợi nhuận thấp nhất'}</span>
+                <Link to={`/products/${worst.productId}/finance`} className="clamp-1" title={worst.name}>{worst.name}</Link>
+                <span className={`small strong ${profitTone(worst.profit)}`}>{formatVnd(worst.profit)}</span></div>
+            )}
+          </>
+        )}
         <Link to="/products" className="btn btn-secondary">Xem toàn bộ sản phẩm</Link>
       </aside>
     </div>

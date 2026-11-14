@@ -39,7 +39,7 @@ export default function SuppliersPage() {
         description={`${data ? `${data.length} nhà cung cấp · ` : ''}Danh bạ nguồn hàng: gắn vào sản phẩm để so giá và chọn giá vốn.`}
         actions={<Button onClick={() => setEditing({})}><Icon name="plus" size={16} />Thêm nhà cung cấp</Button>} />
       {q && (
-        <div className="toolbar"><span className="filter-chip">Tìm: “{q}”<button type="button" aria-label="Bỏ lọc" onClick={() => setParams({}, { replace: true })}>×</button></span></div>
+        <div className="toolbar"><span className="filter-chip">Tìm: “{q}”<button type="button" aria-label="Bỏ lọc" onClick={() => setParams({}, { replace: true })}><Icon name="close" size={12} /></button></span></div>
       )}
       {loading && !data ? <SkeletonPanels count={6} /> : error ? <ErrorState error={error} onRetry={reload} /> :
         !data.length ? <EmptyState art="list" title="Chưa có nhà cung cấp" text="Thêm nhà cung cấp để gắn nguồn hàng và chọn giá vốn."

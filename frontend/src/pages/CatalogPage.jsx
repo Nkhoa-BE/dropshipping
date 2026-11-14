@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { catalogApi, CATALOG_CATEGORIES } from '../api/catalog';
+import { productApi } from '../api/products';
 import { useAsync } from '../hooks/useAsync';
 import Button from '../components/Button';
 import ProductVisual from '../components/ProductVisual';
@@ -70,9 +71,26 @@ const SIZES = [12, 24, 48];
 /**
  * Hero: slogan + giới thiệu, bên phải ghép 3 món điểm cao nhất (ảnh thật nếu có) với thẻ điểm AI nổi.
  * Mọi con số lấy từ #49 (không minh họa số giả).
+ * Bản đầy đủ chỉ dành cho người chưa có sản phẩm nào (lần đầu vào kho). Người đã có sản phẩm thấy bản gọn
+ * (một dải thấp: tiêu đề, số liệu, một nút) để danh sách sản phẩm lên cao hơn.
  */
-function Hero({ top, size }) {
+function Hero({ top, size, compact }) {
   const best = top.slice(0, 3);
+  if (compact) {
+    return (
+      <section className="hero hero-slim" aria-labelledby="hero-title">
+        <h1 id="hero-title" className="hero-eyebrow"><Icon name="store" size={16} />Kho sản phẩm</h1>
+        {size > 0 && (
+          <ul className="hero-stats">
+            <li><strong>{formatInt(size)}</strong><span>sản phẩm</span></li>
+            <li><strong>{CATALOG_CATEGORIES.length}</strong><span>danh mục</span></li>
+            {best[0] && <li><strong>{formatScore(best[0].overallScore)}</strong><span>điểm AI cao nhất</span></li>}
+          </ul>
+        )}
+        <Link className="btn hero-btn hero-btn-ghost hero-slim-cta" to="/products?new=1"><Icon name="plus" size={16} />Tự thêm sản phẩm</Link>
+      </section>
+    );
+  }
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-text">
@@ -143,6 +161,7 @@ export default function CatalogPage() {
 
   const list = useAsync(() => catalogApi.list({ category, q, sort }), [category, q, sort]);
   const top = useAsync(() => catalogApi.list({ sort: 'score' }), []);
+  const mine = useAsync(() => productApi.list(), []);
 
   // Đổi bộ lọc/sắp xếp/tìm kiếm thì về trang 1 (xóa page)
   const setFilter = (key, value, scroll = false) => {
@@ -164,7 +183,7 @@ export default function CatalogPage() {
 
   return (
     <div className="page">
-      <Hero top={topItems} size={size} />
+      <Hero top={topItems} size={size} compact={!(mine.data && mine.data.length === 0)} />
 
       <CategoryTiles category={category} counts={counts} size={size} onPick={(c) => setFilter('category', c, true)} />
 
@@ -189,12 +208,12 @@ export default function CatalogPage() {
         <div className="toolbar">
           {q && (
             <span className="filter-chip">Tìm: “{q}”
-              <button type="button" aria-label="Bỏ lọc tìm kiếm" onClick={() => setFilter('q', '')}>×</button>
+              <button type="button" aria-label="Bỏ lọc tìm kiếm" onClick={() => setFilter('q', '')}><Icon name="close" size={12} /></button>
             </span>
           )}
           {category && (
             <span className="filter-chip">Danh mục: {category}
-              <button type="button" aria-label="Bỏ lọc danh mục" onClick={() => setFilter('category', '')}>×</button>
+              <button type="button" aria-label="Bỏ lọc danh mục" onClick={() => setFilter('category', '')}><Icon name="close" size={12} /></button>
             </span>
           )}
           <label className="inline-select toolbar-end">Sắp xếp

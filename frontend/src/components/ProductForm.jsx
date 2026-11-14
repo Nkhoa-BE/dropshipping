@@ -1,29 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Field from './Field';
 import Button from './Button';
 import MoneyInput from './MoneyInput';
 import DescriptionEditor from './DescriptionEditor';
 import { errorMessage } from '../api/client';
+import { useModalGuard } from './Modal';
 
 const EMPTY = { name: '', price: '', category: '', description: '' };
+const toForm = (i) => (i ? { name: i.name || '', price: i.price ?? '', category: i.category || '', description: i.description || '' } : EMPTY);
+const snapshot = (f) => JSON.stringify({ ...f, price: String(f.price) });
 
 /**
  * Form thêm/sửa sản phẩm (#3/#6). KHÔNG có ô giá vốn: giá vốn chỉ đổi qua "Áp dụng làm giá vốn" (#16).
  * Trả { name, price, description, category } đúng ProductRequest.
  */
 export default function ProductForm({ initial, onSubmit, onCancel, submitLabel = 'Lưu' }) {
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(() => toForm(initial));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setForm(initial ? {
-      name: initial.name || '', price: initial.price ?? '', category: initial.category || '', description: initial.description || '',
-    } : EMPTY);
+    setForm(toForm(initial));
     setErrors({});
     setFormError('');
   }, [initial]);
+
+  const baseline = useMemo(() => snapshot(toForm(initial)), [initial]);
+  const close = useModalGuard(snapshot(form) !== baseline) || onCancel;
 
   const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setErrors({ ...errors, [k]: '' }); };
 
@@ -73,7 +77,7 @@ export default function ProductForm({ initial, onSubmit, onCancel, submitLabel =
       </Field>
       <p className="muted small">Giá vốn được chọn từ tab Nguồn hàng sau khi tạo.</p>
       <div className="form-actions">
-        <Button variant="secondary" onClick={onCancel} disabled={busy}>Hủy</Button>
+        <Button variant="secondary" onClick={close} disabled={busy}>Hủy</Button>
         <Button type="submit" loading={busy}>{submitLabel}</Button>
       </div>
     </form>

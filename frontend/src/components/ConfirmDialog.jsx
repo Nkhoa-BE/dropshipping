@@ -4,7 +4,7 @@ import Button from './Button';
 import { errorMessage } from '../api/client';
 
 /** Xác nhận thao tác khó hoàn tác (xóa, khóa). onConfirm có thể là async; lỗi hiện ngay trong hộp. */
-export default function ConfirmDialog({ open, title, message, confirmLabel = 'Xác nhận', danger = true, onConfirm, onCancel }) {
+export default function ConfirmDialog({ open, title, message, confirmLabel = 'Xác nhận', cancelLabel = 'Hủy', danger = true, onConfirm, onCancel }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -22,9 +22,9 @@ export default function ConfirmDialog({ open, title, message, confirmLabel = 'X�
   };
 
   return (
-    <Modal open={open} title={title} onClose={close} width={460}
+    <Modal open={open} title={title} onClose={close} width={460} dismissible={!busy}
       footer={<>
-        <Button variant="secondary" onClick={close} disabled={busy}>Hủy</Button>
+        <Button variant="secondary" onClick={close} disabled={busy}>{cancelLabel}</Button>
         <Button variant={danger ? 'danger' : 'primary'} onClick={confirm} loading={busy}>{confirmLabel}</Button>
       </>}>
       <p>{message}</p>

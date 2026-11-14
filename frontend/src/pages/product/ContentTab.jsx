@@ -9,6 +9,8 @@ import Button from '../../components/Button';
 import Field from '../../components/Field';
 import ChipInput from '../../components/ChipInput';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import UnsavedDialog from '../../components/UnsavedDialog';
+import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 import CopyButton from '../../components/CopyButton';
 import AiNote from '../../components/AiNote';
 import Icon from '../../components/Icon';
@@ -64,10 +66,12 @@ function Editor({ content, onSaved }) {
     setFormError('');
   }, [content]);
 
-  if (!form) return null;
-  const dirty = form.title !== (content.title || '') || form.description !== (content.description || '')
+  // Còn thay đổi chưa lưu thì chặn chuyển trang/tab/phiên bản và cảnh báo khi tải lại (hook phải gọi trước return sớm)
+  const dirty = !!form && (form.title !== (content.title || '') || form.description !== (content.description || '')
     || JSON.stringify(form.keywords) !== JSON.stringify(content.keywords || [])
-    || JSON.stringify(form.hashtags) !== JSON.stringify(content.hashtags || []);
+    || JSON.stringify(form.hashtags) !== JSON.stringify(content.hashtags || []));
+  const { blocker, allowNext } = useUnsavedGuard(dirty);
+  if (!form) return null;
   const status = labelOf(CONTENT_STATUS, content.status);
   // Định dạng dán thẳng lên sàn: tiêu đề, mô tả, rồi dòng hashtag (từ khóa dùng cho ô tìm kiếm của sàn, chép riêng)
   const hashtagLine = form.hashtags.map((h) => (h.startsWith('#') ? h : `#${h}`)).join(' ');
@@ -119,7 +123,7 @@ function Editor({ content, onSaved }) {
   const saveThenCheck = async () => {
     const ok = await persist();
     setConfirmCheck(false);
-    if (ok) navigate(complianceUrl); // lỗi: ở lại trang sửa, thông báo lỗi đã hiện trên form
+    if (ok) { allowNext(); navigate(complianceUrl); } // lỗi: ở lại trang sửa, thông báo lỗi đã hiện trên form
   };
 
   const move = async (action, msg) => {
@@ -185,6 +189,7 @@ function Editor({ content, onSaved }) {
       <ConfirmDialog open={confirmCheck} danger={false} title="Lưu trước rồi kiểm tra?" confirmLabel="Lưu và kiểm tra"
         message={`Kiểm tra tuân thủ chạy trên bản đã lưu. Thay đổi hiện tại sẽ được lưu trước${content.status !== 'DRAFT' ? `, và phiên bản đang ${status.label} sẽ trở về NHÁP` : ''}. Nếu lưu không thành công, bạn sẽ ở lại trang này để sửa.`}
         onCancel={() => setConfirmCheck(false)} onConfirm={saveThenCheck} />
+      <UnsavedDialog blocker={blocker} message="Tiêu đề, mô tả, từ khóa hoặc hashtag bạn vừa sửa chưa được lưu và sẽ mất nếu rời đi." />
     </div>
   );
 }

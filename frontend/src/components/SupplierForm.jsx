@@ -1,23 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Field from './Field';
 import Button from './Button';
 import { errorMessage } from '../api/client';
+import { useModalGuard } from './Modal';
 
 const EMPTY = { name: '', phone: '', email: '', link: '', address: '' };
+const toForm = (i) => (i ? Object.fromEntries(Object.keys(EMPTY).map((k) => [k, i[k] || ''])) : EMPTY);
 const CONTACT_MSG = 'Cần nhập ít nhất một thông tin liên hệ: số điện thoại, email, link hoặc địa chỉ';
 
 /** Form nhà cung cấp (#8/#10). Lỗi contactProvided hiện ở đầu form; 409 tên trùng hiện dưới ô Tên. */
 export default function SupplierForm({ initial, onSubmit, onCancel }) {
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(() => toForm(initial));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setForm(initial ? Object.fromEntries(Object.keys(EMPTY).map((k) => [k, initial[k] || ''])) : EMPTY);
+    setForm(toForm(initial));
     setErrors({});
     setFormError('');
   }, [initial]);
+
+  const baseline = useMemo(() => JSON.stringify(toForm(initial)), [initial]);
+  const close = useModalGuard(JSON.stringify(form) !== baseline) || onCancel;
 
   const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setErrors({ ...errors, [k]: '' }); setFormError(''); };
 
@@ -68,7 +73,7 @@ export default function SupplierForm({ initial, onSubmit, onCancel }) {
         <input id="s-addr" maxLength={500} value={form.address} onChange={set('address')} />
       </Field>
       <div className="form-actions">
-        <Button variant="secondary" onClick={onCancel} disabled={busy}>Hủy</Button>
+        <Button variant="secondary" onClick={close} disabled={busy}>Hủy</Button>
         <Button type="submit" loading={busy}>Lưu</Button>
       </div>
     </form>

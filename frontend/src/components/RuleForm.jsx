@@ -1,12 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Field from './Field';
 import Button from './Button';
 import ChipInput from './ChipInput';
 import { errorMessage } from '../api/client';
 import { FIELD_LABEL } from '../utils/labels';
+import { useModalGuard } from './Modal';
 
 const FIELDS = ['title', 'description', 'keywords', 'hashtags'];
 const EMPTY = { ruleCode: '', name: '', ruleType: 'KEYWORD', keywords: [], fields: [], exceptions: [], severity: 'WARNING', message: '', legalReference: '' };
+
+const toForm = (initial) => (initial?.id ? {
+  ...EMPTY, ...initial,
+  keywords: initial.keywords || [], fields: initial.fields || [], exceptions: initial.exceptions || [],
+  message: initial.message || '', legalReference: initial.legalReference || '',
+} : EMPTY);
 
 /**
  * Form quy tắc tuân thủ (#41/#42). ruleCode chỉ nhập khi tạo. fields bỏ trống → gửi null
@@ -14,19 +21,18 @@ const EMPTY = { ruleCode: '', name: '', ruleType: 'KEYWORD', keywords: [], field
  * Backend trả lỗi kiểm tra dạng message (không có fieldErrors) → hiện ở đầu form.
  */
 export default function RuleForm({ initial, onSubmit, onCancel }) {
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(() => toForm(initial));
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
   const editing = !!initial?.id;
 
   useEffect(() => {
-    setForm(initial?.id ? {
-      ...EMPTY, ...initial,
-      keywords: initial.keywords || [], fields: initial.fields || [], exceptions: initial.exceptions || [],
-      message: initial.message || '', legalReference: initial.legalReference || '',
-    } : EMPTY);
+    setForm(toForm(initial));
     setFormError('');
   }, [initial]);
+
+  const baseline = useMemo(() => JSON.stringify(Object.keys(EMPTY).map((k) => toForm(initial)[k])), [initial]);
+  const close = useModalGuard(JSON.stringify(Object.keys(EMPTY).map((k) => form[k])) !== baseline) || onCancel;
 
   const set = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setFormError(''); };
   const toggleField = (f) => set('fields', form.fields.includes(f) ? form.fields.filter((x) => x !== f) : [...form.fields, f]);
@@ -109,7 +115,7 @@ export default function RuleForm({ initial, onSubmit, onCancel }) {
         <input id="r-legal" maxLength={500} value={form.legalReference} onChange={(e) => set('legalReference', e.target.value)} />
       </Field>
       <div className="form-actions">
-        <Button variant="secondary" onClick={onCancel} disabled={busy}>Hủy</Button>
+        <Button variant="secondary" onClick={close} disabled={busy}>Hủy</Button>
         <Button type="submit" loading={busy}>{editing ? 'Lưu' : 'Tạo quy tắc'}</Button>
       </div>
     </form>

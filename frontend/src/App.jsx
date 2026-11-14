@@ -1,24 +1,29 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { homeFor, useAuth } from './auth/AuthContext';
-import Layout from './components/Layout';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
-import ProductsPage from './pages/ProductsPage';
-import ProductDetailPage from './pages/ProductDetailPage';
-import SuppliersPage from './pages/SuppliersPage';
-import ToolsPage from './pages/ToolsPage';
-import AdminUsersPage from './pages/admin/AdminUsersPage';
-import AdminRulesPage from './pages/admin/AdminRulesPage';
-import AdminStatsPage from './pages/admin/AdminStatsPage';
-import NotFoundPage from './pages/NotFoundPage';
-import PrivacyPage from './pages/legal/PrivacyPage';
-import TermsPage from './pages/legal/TermsPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import AccountPage from './pages/AccountPage';
-import CatalogPage from './pages/CatalogPage';
-import CatalogDetailPage from './pages/CatalogDetailPage';
+import { Suspense, lazy } from 'react';
+import LoadingState from './components/LoadingState';
+
+// Mỗi trang là một gói riêng, chỉ tải khi vào trang đó (trang đăng nhập không phải tải trang quản trị, tab sản phẩm...).
+// Khung (Layout) giữ nguyên trong lúc tải gói của trang, nên menu và thanh trên không bị nháy.
+const Layout = lazy(() => import('./components/Layout'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage'));
+const TermsPage = lazy(() => import('./pages/legal/TermsPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const ProductsPage = lazy(() => import('./pages/ProductsPage'));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
+const SuppliersPage = lazy(() => import('./pages/SuppliersPage'));
+const ToolsPage = lazy(() => import('./pages/ToolsPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const CatalogPage = lazy(() => import('./pages/CatalogPage'));
+const CatalogDetailPage = lazy(() => import('./pages/CatalogDetailPage'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const AdminRulesPage = lazy(() => import('./pages/admin/AdminRulesPage'));
+const AdminStatsPage = lazy(() => import('./pages/admin/AdminStatsPage'));
 
 /**
  * Chặn route theo vai trò. Chưa đăng nhập → /login (nhớ trang định vào);
@@ -44,6 +49,7 @@ function Home() {
 
 export default function App() {
   return (
+    <Suspense fallback={<div className="center-page"><LoadingState /></div>}>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
@@ -76,5 +82,6 @@ export default function App() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </Suspense>
   );
 }

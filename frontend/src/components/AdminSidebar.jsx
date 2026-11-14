@@ -8,10 +8,11 @@ const ITEMS = [
   { to: '/admin/stats', icon: 'chart', label: 'Thống kê' },
 ];
 
-export default function AdminSidebar({ onLogout }) {
+export default function AdminSidebar({ onLogout, open = false, onClose, sideRef }) {
   return (
-    <aside className="side side-admin">
-      <div className="brand"><span className="brand-logo"><Icon name="shield" /></span>Dropship Assistant</div>
+    <aside className={`side side-admin ${open ? 'is-open' : ''}`} id="app-sidebar" ref={sideRef} tabIndex={-1}>
+      <div className="brand"><span className="brand-logo"><Icon name="shield" /></span>Dropship Assistant
+        <button type="button" className="icon-btn side-close" onClick={onClose} aria-label="Đóng menu"><Icon name="close" /></button></div>
       <p className="side-sub">Khu vực quản trị</p>
       <nav aria-label="Điều hướng quản trị" className="side-nav">
         {ITEMS.map((item) => (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from './Icon';
 
 /**
  * Nhập danh sách dạng thẻ (từ khóa, hashtag, mẫu quy tắc). Enter để thêm, Backspace ở ô trống để xóa thẻ cuối.
@@ -34,7 +35,7 @@ export default function ChipInput({ id, value = [], onChange, maxItems = 30, max
             {item}
             {!disabled && (
               <button type="button" className="chip-x" aria-label={`Xóa ${item}`}
-                onClick={() => onChange(value.filter((_, j) => j !== i))}>×</button>
+                onClick={() => onChange(value.filter((_, j) => j !== i))}><Icon name="close" size={12} /></button>
             )}
           </span>
         ))}

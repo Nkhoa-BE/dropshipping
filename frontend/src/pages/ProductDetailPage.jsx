@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { productApi } from '../api/products';
 import { financeApi } from '../api/finance';
@@ -15,13 +15,17 @@ import CjBadge from '../components/CjBadge';
 import ProgressSteps, { productSteps } from '../components/ProgressSteps';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
-import { ContentCell } from './ProductsPage';
+import Icon from '../components/Icon';
+import { usePopover } from '../hooks/usePopover';
 import { DASH, formatScore, formatVnd } from '../utils/format';
-import ResearchTab from './product/ResearchTab';
-import SourcesTab from './product/SourcesTab';
-import ContentTab from './product/ContentTab';
-import ComplianceTab from './product/ComplianceTab';
-import FinanceTab from './product/FinanceTab';
+import { SkeletonPanels } from '../components/Skeleton';
+
+// Mỗi tab là một gói riêng, chỉ tải khi mở tab
+const ResearchTab = lazy(() => import('./product/ResearchTab'));
+const SourcesTab = lazy(() => import('./product/SourcesTab'));
+const ContentTab = lazy(() => import('./product/ContentTab'));
+const ComplianceTab = lazy(() => import('./product/ComplianceTab'));
+const FinanceTab = lazy(() => import('./product/FinanceTab'));
 
 export const TABS = [
   { key: 'research', label: 'Phân tích AI', Comp: ResearchTab },
@@ -30,6 +34,21 @@ export const TABS = [
   { key: 'compliance', label: 'Tuân thủ', Comp: ComplianceTab },
   { key: 'finance', label: 'Tài chính', Comp: FinanceTab },
 ];
+
+/** Menu "…" cho thao tác ít dùng và khó hoàn tác (Xóa), tách khỏi nút Sửa để khó bấm nhầm. */
+function MoreMenu({ onDelete }) {
+  const { open, setOpen, toggle, ref } = usePopover();
+  return (
+    <div className="pop-wrap" ref={ref}>
+      <button type="button" className="icon-btn more-btn" aria-label="Thao tác khác" aria-expanded={open} aria-controls="more-menu" onClick={toggle}><Icon name="more" /></button>
+      {open && (
+        <div className="pop more-menu" id="more-menu">
+          <button type="button" className="more-item" onClick={() => { setOpen(false); onDelete(); }}><Icon name="trash" size={16} />Xóa sản phẩm</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const tone = (v) => (v == null ? '' : Number(v) < 0 ? 'text-red' : Number(v) > 0 ? 'text-green' : '');
 
@@ -75,41 +94,38 @@ export default function ProductDetailPage() {
   const Comp = current.Comp;
   return (
     <div className="page">
-      <nav className="crumbs" aria-label="Đường dẫn"><Link to="/products">Sản phẩm</Link><span>/</span><span>{p.name}</span></nav>
+      <nav className="crumbs" aria-label="Đường dẫn"><Link to="/products">Sản phẩm</Link><span>/</span><span aria-current="page">{p.name}</span></nav>
       <header className="card product-head">
         <div className="ph-main row">
           <ProductThumb product={p} images={images} size={64} />
           <div><h1>{p.name}</h1><p className="muted row">{p.category || 'Chưa phân loại'}<CjBadge referenceId={p.referenceId} /></p></div>
         </div>
         <div className="ph-actions">
-          <Button variant="secondary" onClick={() => setEditing(true)}>Sửa</Button>
-          <Button variant="ghost" className="text-red" onClick={() => setDeleting(true)}>Xóa</Button>
+          <Button variant="secondary" onClick={() => setEditing(true)}><Icon name="pen" size={16} />Sửa</Button>
+          <MoreMenu onDelete={() => setDeleting(true)} />
         </div>
         <dl className="ph-stats">
           <div><dt>Giá bán</dt><dd>{formatVnd(p.price)}</dd></div>
           <div><dt>Giá vốn</dt><dd>{p.cost == null ? <span className="muted">Chưa chọn</span> : formatVnd(p.cost)}</dd></div>
           <div><dt>Chênh lệch giá</dt><dd className={tone(gap)}>{gap == null ? DASH : formatVnd(gap)}</dd></div>
           <div><dt>Điểm AI</dt><dd>{p.overallScore == null ? <span className="muted">Chưa phân tích</span> : formatScore(p.overallScore)}</dd></div>
-          <div><dt>Thứ hạng</dt><dd>{p.rank == null ? DASH : `${p.rank}/${p.analyzedCount}`}</dd></div>
-          <div><dt>Bản sẵn sàng</dt><dd>{p.readyContentId
-            ? <Link to={`/products/${id}/content?content=${p.readyContentId}`}>#{p.readyContentId}</Link>
-            : <ContentCell status={p.latestContentStatus} />}</dd></div>
-          <div><dt>Lợi nhuận</dt><dd className={tone(eff.data?.profit)}>{eff.data ? formatVnd(eff.data.profit) : DASH}</dd></div>
         </dl>
         <div className="ph-steps">
-          <ProgressSteps steps={productSteps(p, eff.data || { totalRevenue: 0 })} />
+          <ProgressSteps steps={productSteps(p, eff.data || { totalRevenue: 0 })} basePath={`/products/${id}`} />
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Chức năng sản phẩm">
+      <nav className="tabs" aria-label="Chức năng sản phẩm">
         {TABS.map((t) => (
-          <NavLink key={t.key} to={`/products/${id}/${t.key}`} role="tab" aria-selected={t.key === tab}
+          <NavLink key={t.key} to={`/products/${id}/${t.key}`} aria-current={t.key === tab ? 'page' : undefined}
             className={({ isActive }) => `tab ${isActive ? 'tab-on' : ''}`}>{t.label}</NavLink>
         ))}
-      </div>
+      </nav>
 
-      <section role="tabpanel" aria-label={current.label}>
-        <Comp key={`${id}-${tab}`} product={p} productId={Number(id)} onChanged={refresh} />
+      <section aria-label={current.label}>
+        <Suspense fallback={<SkeletonPanels count={3} className="grid-3" />}>
+          <Comp key={`${id}-${tab}`} product={p} productId={Number(id)} onChanged={refresh} />
+        </Suspense>
       </section>
 
       <Modal open={editing} variant="drawer" title="Sửa sản phẩm" onClose={() => setEditing(false)}>

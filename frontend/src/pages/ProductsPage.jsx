@@ -22,7 +22,9 @@ import { DASH, formatScore, formatVnd } from '../utils/format';
 import { CONTENT_STATUS, labelOf } from '../utils/labels';
 
 const VIEW_KEY = 'da.productsView';
-const readView = () => { try { return localStorage.getItem(VIEW_KEY) || 'grid'; } catch { return 'grid'; } };
+// null = người dùng chưa chọn: tự dùng dạng bảng khi danh sách dài (dễ so sánh), dạng lưới khi ngắn
+const readView = () => { try { return localStorage.getItem(VIEW_KEY); } catch { return null; } };
+const TABLE_ABOVE = 12;
 
 export function ScoreCell({ p }) {
   if (p.overallScore == null) return <span className="muted">Chưa phân tích</span>;
@@ -46,6 +48,7 @@ export function matchQuery(p, q) {
   const s = q.toLowerCase();
   return [p.name, p.category, p.description].some((v) => v && v.toLowerCase().includes(s));
 }
+
 
 // Bộ lọc trạng thái: chỉ dùng 5 trường tóm tắt của #4. Khối "Việc cần làm" ở Tổng quan dẫn tới đây bằng ?filter=
 export const STATUS_FILTERS = [
@@ -71,13 +74,14 @@ export default function ProductsPage() {
   const q = params.get('q') || '';
   const filter = params.get('filter') || '';
   const creating = params.get('new') === '1';
-  const [view, setView] = useState(readView);
+  const [chosenView, setView] = useState(readView);
   // Bộ lọc, sắp xếp, trang đều nằm trên URL (giữ khi quay lại, gửi liên kết)
   const category = params.get('category') || '';
   const sort = SORTS[params.get('sort')] ? params.get('sort') : 'newest';
   const listRef = useRef(null);
   const { data, loading, error, reload } = useAsync(() => productApi.list(), []);
   const images = useCatalogImages((data || []).some((p) => p.referenceId));
+  const view = chosenView || ((data?.length || 0) > TABLE_ABOVE ? 'table' : 'grid');
 
   const statusTest = (STATUS_FILTERS.find((f) => f.key === filter) || STATUS_FILTERS[0]).test;
   const categories = useMemo(() => [...new Set((data || []).map((p) => p.category).filter(Boolean))].sort(), [data]);
@@ -131,7 +135,7 @@ export default function ProductsPage() {
         </label>
         {q && (
           <span className="filter-chip">Tìm: “{q}”
-            <button type="button" aria-label="Bỏ lọc tìm kiếm" onClick={() => setParam('q', '')}>×</button>
+            <button type="button" aria-label="Bỏ lọc tìm kiếm" onClick={() => setParam('q', '')}><Icon name="close" size={12} /></button>
           </span>
         )}
         <div className="seg seg-icons" role="group" aria-label="Kiểu hiển thị">
@@ -153,12 +157,12 @@ export default function ProductsPage() {
             {paged.pageItems.map((p) => (
               <Link key={p.id} to={`/products/${p.id}/research`} className="card card-link product-card">
                 <div className="pc-top">
-                  <span className="row"><ProductThumb product={p} images={images} />
-                    <span className={`small ${p.category ? 'muted' : 'faint'}`}>{p.category || 'Chưa phân loại'}</span></span>
-                  <ContentCell status={p.latestContentStatus} readyId={p.readyContentId} prefix />
+                  <ProductThumb product={p} images={images} size={48} />
+                  <div className="pc-id">
+                    <h2 className="pc-name clamp-2">{p.name}</h2>
+                    <p className="pc-meta small"><span className={p.category ? 'muted' : 'faint'}>{p.category || 'Chưa phân loại'}</span><CjBadge referenceId={p.referenceId} /></p>
+                  </div>
                 </div>
-                <h2 className="pc-name">{p.name}</h2>
-                {p.referenceId && <span><CjBadge referenceId={p.referenceId} /></span>}
                 <div className="pc-price">
                   <strong>{formatVnd(p.price)}</strong>
                   <span className="muted small">Giá vốn: {p.cost == null ? 'chưa chọn' : formatVnd(p.cost)} · {p.sourceCount ?? 0} nguồn</span>

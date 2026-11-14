@@ -15,15 +15,16 @@ const TOOLS = [
   { to: '/tools/compliance', icon: 'shield', label: 'Kiểm tra tuân thủ' },
 ];
 
-export default function SellerSidebar() {
+export default function SellerSidebar({ open = false, onClose, sideRef }) {
   const link = (item) => (
     <NavLink key={item.to} to={item.to} className={({ isActive }) => `nav ${isActive ? 'nav-on' : ''}`}>
       <Icon name={item.icon} />{item.label}
     </NavLink>
   );
   return (
-    <aside className="side side-seller">
-      <div className="brand"><span className="brand-logo"><Icon name="box" /></span>Dropship Assistant</div>
+    <aside className={`side side-seller ${open ? 'is-open' : ''}`} id="app-sidebar" ref={sideRef} tabIndex={-1}>
+      <div className="brand"><span className="brand-logo"><Icon name="box" /></span>Dropship Assistant
+        <button type="button" className="icon-btn side-close" onClick={onClose} aria-label="Đóng menu"><Icon name="close" /></button></div>
       <nav aria-label="Điều hướng chính" className="side-nav">
         {MAIN.map(link)}
         <p className="side-group">Công cụ AI</p>

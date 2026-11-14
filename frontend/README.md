@@ -32,5 +32,5 @@ src/
   hooks/        useAsync.js
   pages/        mỗi màn một file; pages/product/ là 5 tab chi tiết; pages/admin/ là 3 màn Admin
   utils/        format.js (tiền, ngày, %), labels.js (nhãn tiếng Việt + màu badge)
-  styles/       tokens.css, base.css, components.css, pages.css
+  styles/       tokens.css, base.css, components.css, then one file per area: shell, auth, dashboard, products, catalog
 ```

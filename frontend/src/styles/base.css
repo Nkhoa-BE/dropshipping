@@ -1,10 +1,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; font-family: var(--font); font-size: 15px; line-height: 1.5; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+body { margin: 0; font-family: var(--font); font-size: var(--fs-md); line-height: 1.5; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { margin: 0; line-height: 1.25; }
 h1 { font-size: 26px; font-weight: 700; }
 h2 { font-size: 17px; font-weight: 600; }
-h3 { font-size: 15px; font-weight: 600; }
+h3 { font-size: var(--fs-md); font-weight: 600; }
 p { margin: 0; }
 a { color: var(--accent-text); text-decoration: none; }
 a:hover { color: var(--accent-text-hover); text-decoration: underline; }
@@ -16,14 +16,14 @@ mark { background: none; color: inherit; }
 
 input:not([type=checkbox]):not([type=radio]), select, textarea {
   width: 100%; min-height: var(--control-h); padding: 8px 12px; background: var(--field-bg);
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  border: 1px solid var(--field-border); border-radius: var(--radius-sm);
 }
 textarea { resize: vertical; line-height: 1.55; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent); }
 input:disabled, select:disabled, textarea:disabled { background: var(--soft); color: var(--text-2); }
 
 .muted { color: var(--text-2); }
-.small { font-size: 13px; }
+.small { font-size: var(--fs-sm); }
 .strong { font-weight: 600; }
 .block { display: block; }
 .mono { font-family: var(--mono); }
