@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { niceStep, useWidth } from './chartUtils';
 import { formatDate, formatInt } from '../utils/format';
 import { dayMonth, shortVnd } from '../utils/periods';
 
@@ -11,27 +12,6 @@ import { dayMonth, shortVnd } from '../utils/periods';
  * - Trình đọc màn hình: mỗi điểm có aria-label đầy đủ + bảng dữ liệu ẩn (sr-only). Nhiều series có chú giải bằng chữ.
  */
 const INSET = 14; // điểm đầu/cuối không dính mép
-
-/** Bước chia trục tròn: 1 / 2 / 2,5 / 5 × 10^n; integer=true thì không có bước lẻ (đếm lượt, đếm tài khoản). */
-function niceStep(raw, integer) {
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const f = raw / mag;
-  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
-  return integer ? Math.max(1, Math.ceil(step)) : step;
-}
-
-function useWidth(ref) {
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    setW(el.clientWidth);
-    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ref]);
-  return w;
-}
 
 export const rangeText = (p) => (p.from === p.to ? formatDate(p.from) : `${dayMonth(p.from)} – ${formatDate(p.to)}`);
 

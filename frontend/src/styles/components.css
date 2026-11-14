@@ -340,3 +340,25 @@ input, select, textarea { transition: border-color var(--dur) var(--ease), box-s
   .metric { padding: 12px; }
 }
 
+/* ---------- Biểu đồ thanh nhỏ (MiniBars): số ghi ngay trên thanh ---------- */
+.mb { list-style: none; margin: 0; padding: 0; }
+.mb-h { display: flex; flex-direction: column; gap: 12px; }
+.mb-h li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mb-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--fs-sm); }
+.mb-label { min-width: 0; overflow-wrap: anywhere; }
+.mb-sub { display: block; font-family: var(--mono); font-size: var(--fs-2xs); color: var(--text-2); }
+.mb-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mb-h .mb-track { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--soft); border: 1px solid var(--border); overflow: hidden; }
+.mb-h .mb-fill { display: block; height: 100%; min-width: 2px; border-radius: var(--radius-pill); }
+.mb-v { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; align-items: end; height: 190px; }
+.mb-v li { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; min-width: 0; }
+.mb-v .mb-val { order: 1; font-size: var(--fs-sm); }
+.mb-v .mb-track { order: 2; flex: 1; width: 100%; max-width: 56px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--border-strong); }
+.mb-v .mb-fill { display: block; width: 100%; min-height: 2px; border-radius: 6px 6px 0 0; }
+.mb-v .mb-label { order: 3; font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; text-align: center; }
+.mb-accent { background: var(--tool, var(--accent)); }
+.mb-red { background: var(--loss); }
+.mb-amber { background: var(--status-warn); }
+.mb-green { background: var(--ok-bar); }
+.mb-purple { background: var(--purple-fg); }
+.mb-gray { background: var(--text-3); }

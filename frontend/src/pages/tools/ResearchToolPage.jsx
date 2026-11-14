@@ -1,0 +1,247 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { researchApi } from '../../api/research';
+import { errorMessage, isRetryable } from '../../api/client';
+import { useAsync } from '../../hooks/useAsync';
+import { useCatalogIndex } from '../../hooks/useCatalogImages';
+import { useToast } from '../../components/Toast';
+import StatCard from '../../components/StatCard';
+import Button from '../../components/Button';
+import EmptyState from '../../components/EmptyState';
+import ErrorState from '../../components/ErrorState';
+import ProductVisual from '../../components/ProductVisual';
+import ScatterChart from '../../components/ScatterChart';
+import MiniBars from '../../components/MiniBars';
+import Icon from '../../components/Icon';
+import { SkeletonList, SkeletonStats } from '../../components/Skeleton';
+import { formatInt, formatScore } from '../../utils/format';
+import { flowState, readBlocked, writeBlocked } from '../../utils/productSteps';
+import { scoreBreakdown } from '../../utils/scoreBreakdown';
+import { BlockTitle, NeedStep, NoProducts, ProductMini, ToolHeader, matchName, useToolProducts } from './shared';
+
+/**
+ * Phân tích sản phẩm — "Nên ưu tiên bán sản phẩm nào?". Dữ liệu: #4 (điểm, hạng, giá, giá vốn), #18 chỉ cho Top 3
+ * (cần competitivenessScore + analyzedAt để chia nhỏ điểm bằng utils/scoreBreakdown — không viết công thức lần hai), #17 khi bấm "Phân tích ngay".
+ */
+const pct1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const signedPct = (v) => (v == null ? '—' : `${v < 0 ? '−' : ''}${pct1.format(Math.abs(v))}%`);
+/** Biên lợi nhuận % từ price, cost của #4 (null khi chưa có giá vốn). */
+const marginOf = (p) => (p.cost == null || !(Number(p.price) > 0) ? null : ((Number(p.price) - Number(p.cost)) * 100) / Number(p.price));
+const median = (arr) => { const s = [...arr].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const BINS = [[0, 40], [40, 60], [60, 80], [80, 100]];
+const PART_LABEL = { profit: 'Lợi nhuận', demand: 'Nhu cầu', competition: 'Ít cạnh tranh' };
+const SORTS = {
+  rank: { label: 'Hạng', fn: (a, b) => (a.p.rank ?? 1e9) - (b.p.rank ?? 1e9) },
+  score: { label: 'Điểm tổng', fn: (a, b) => Number(b.p.overallScore) - Number(a.p.overallScore) },
+  margin: { label: 'Biên lợi nhuận', fn: (a, b) => (b.margin ?? -1e9) - (a.margin ?? -1e9) },
+};
+
+/** Thẻ Top 3: ảnh, huy hiệu hạng, điểm tổng, 3 thanh chia nhỏ điểm (hàm dùng chung của bước Phân tích AI). */
+function TopCard({ row, place, analysis, loading, imageUrl }) {
+  const { p } = row;
+  const b = analysis ? scoreBreakdown(p, analysis) : null;
+  return (
+    <article className="card top-card" aria-labelledby={`top-${p.id}`}>
+      <div className="top-media">
+        <ProductVisual imageUrl={imageUrl} category={p.category} name={p.name} seed={p.id} />
+        <span className={`top-badge top-badge-${place}`}>#{place}<span className="sr-only"> trong 3 sản phẩm nên ưu tiên</span></span>
+      </div>
+      <div className="top-body">
+        <h3 id={`top-${p.id}`} className="clamp-2" title={p.name}>{p.name}</h3>
+        <p className="top-score"><strong>{formatScore(p.overallScore)}</strong><span>/100 · Hạng {p.rank}/{p.analyzedCount}</span></p>
+        {loading ? <span className="sk top-sk" aria-hidden="true" />
+          : !b ? <p className="muted small">Không tải được phần chia nhỏ điểm.</p>
+            : !b.ok ? <p className="muted small">Giá bán/giá vốn đã đổi sau lần phân tích, mở để xem lại.</p> : (
+              <ul className="top-parts" aria-label="Chia nhỏ điểm">
+                {b.parts.map((x) => (
+                  <li key={x.key}>
+                    <span className="top-part-row"><span>{PART_LABEL[x.key]}</span><span>{x.score.toFixed(1)}</span></span>
+                    <span className="top-track" aria-hidden="true"><span style={{ width: `${x.score}%` }} /></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+        <Link className="btn btn-secondary top-btn" to={`/products/${p.id}/research`}>Xem phân tích<Icon name="arrowRight" size={16} /></Link>
+      </div>
+    </article>
+  );
+}
+
+export default function ResearchToolPage() {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { products, images } = useToolProducts();
+  const index = useCatalogIndex((products.data || []).some((p) => p.referenceId));
+  const [q, setQ] = useState('');
+  const [tab, setTab] = useState('done');
+  const [sort, setSort] = useState('rank');
+  const [rowState, setRowState] = useState({}); // id → { busy, error }
+
+  // Chia nhóm: đã phân tích · chờ phân tích (bước Phân tích AI đã mở khóa) · chưa đủ điều kiện (thiếu bước trước hoặc thuộc nhóm cấm)
+  const rows = useMemo(() => (products.data || []).map((p) => {
+    const step = flowState(p).steps.find((s) => s.key === 'research');
+    const banned = !!readBlocked(p.id);
+    const group = p.overallScore != null ? 'done' : banned || !step.unlocked ? 'blocked' : 'pending';
+    return { p, step, banned, group, margin: marginOf(p) };
+  }), [products.data]);
+  const done = rows.filter((r) => r.group === 'done');
+  const pending = rows.filter((r) => r.group === 'pending');
+  const blocked = rows.filter((r) => r.group === 'blocked');
+  const top = [...done].sort(SORTS.rank.fn).slice(0, 3);
+  const topKey = top.map((r) => r.p.id).join(',');
+  const topAnalyses = useAsync(() => Promise.all(top.map((r) => researchApi.get(r.p.id).catch(() => null))), [topKey]);
+
+  const avg = done.length ? done.reduce((s, r) => s + Number(r.p.overallScore), 0) / done.length : null;
+  const best = [...done].sort(SORTS.score.fn)[0];
+  const plotted = done.filter((r) => r.margin != null);
+  const dist = BINS.map(([lo, hi], i) => ({
+    key: `${lo}`, label: `${lo}–${hi}`,
+    value: done.filter((r) => { const s = Number(r.p.overallScore); return s >= lo && (i === BINS.length - 1 ? s <= hi : s < hi); }).length,
+  }));
+
+  const analyze = async (p) => {
+    setRowState((s) => ({ ...s, [p.id]: { busy: true } }));
+    try {
+      await researchApi.analyze(p.id);
+      writeBlocked(p.id, null);
+      setRowState((s) => ({ ...s, [p.id]: {} }));
+      toast(`Đã phân tích ${p.name}`, 'success');
+      products.reload();
+    } catch (e) {
+      if (e.error === 'PRODUCT_PROHIBITED') { writeBlocked(p.id, e.message); setRowState((s) => ({ ...s, [p.id]: {} })); products.reload(); }
+      else setRowState((s) => ({ ...s, [p.id]: { error: e } }));
+    }
+  };
+
+  const header = <ToolHeader icon="search" title="Phân tích sản phẩm" question="Nên ưu tiên bán sản phẩm nào?"
+    description="AI so sánh sản phẩm của bạn với 99 sản phẩm tham chiếu và chấm điểm theo lợi nhuận, nhu cầu, mức cạnh tranh." q={q} onQ={setQ} />;
+  if (products.loading && !products.data) return <div className="page tool-research">{header}<SkeletonStats /><SkeletonList rows={4} /></div>;
+  if (products.error) return <div className="page tool-research">{header}<ErrorState error={products.error} onRetry={products.reload} /></div>;
+  if (!products.data.length) return <div className="page tool-research">{header}<NoProducts /></div>;
+
+  const TABS = [['done', 'Đã phân tích', done], ['pending', 'Chờ phân tích', pending], ['blocked', 'Chưa đủ điều kiện', blocked]];
+  const list = (tab === 'done' ? [...done].sort(SORTS[sort].fn) : tab === 'pending' ? pending : blocked).filter((r) => matchName(r.p, q));
+  const sortBtn = (key) => (
+    <button type="button" className={`th-sort ${sort === key ? 'on' : ''}`} onClick={() => setSort(key)}>
+      {SORTS[key].label}{sort === key && <Icon name="chevronDown" size={14} />}
+    </button>
+  );
+
+  return (
+    <div className="page tool-research">
+      {header}
+      <section className="tool-kpis" aria-label="Chỉ số phân tích">
+        <StatCard label="Đã phân tích" icon="check" iconTone="orange" value={`${formatInt(done.length)}/${formatInt(rows.length)}`} sub="Sản phẩm có điểm AI" />
+        <StatCard label="Điểm tổng trung bình" icon="chart" iconTone="orange" value={avg == null ? '—' : formatScore(avg)} sub="Thang 0–100, trên các sản phẩm đã phân tích" />
+        <StatCard label="Điểm cao nhất" icon="trophy" iconTone="orange" value={best ? formatScore(best.p.overallScore) : '—'} sub={best ? best.p.name : 'Chưa có sản phẩm được phân tích'} />
+        <StatCard label="Chờ phân tích" icon="sparkle" iconTone="orange" value={formatInt(pending.length)} sub="Đủ điều kiện nhưng chưa phân tích" />
+      </section>
+
+      <section aria-labelledby="top3">
+        <BlockTitle id="top3" extra={<span className="muted small">Theo hạng điểm tổng trong các sản phẩm của bạn</span>}>Top 3 nên ưu tiên</BlockTitle>
+        {!top.length ? (
+          <EmptyState compact art="chart" title="Chưa có sản phẩm được phân tích"
+            text={pending.length ? `Có ${pending.length} sản phẩm đủ điều kiện, bấm "Phân tích ngay" ở bảng bên dưới.` : 'Hoàn thành bước Nguồn hàng (có nguồn và giá vốn) để phân tích.'} />
+        ) : (
+          <div className="top-grid">
+            {top.map((r, i) => (
+              <TopCard key={r.p.id} row={r} place={i + 1} loading={topAnalyses.loading && !topAnalyses.data}
+                analysis={topAnalyses.data?.[i]} imageUrl={r.p.referenceId ? index[r.p.referenceId]?.imageUrl : null} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="tool-charts">
+        <section className="card" aria-labelledby="scatter">
+          <BlockTitle id="scatter">Điểm AI và biên lợi nhuận</BlockTitle>
+          {plotted.length < 2 ? (
+            <EmptyState compact art="chart" title="Chưa đủ dữ liệu để vẽ" text="Cần ít nhất 2 sản phẩm đã phân tích và có giá vốn." />
+          ) : (
+            <>
+              <ScatterChart caption="Điểm tổng theo biên lợi nhuận của các sản phẩm đã phân tích"
+                points={plotted.map((r) => ({ id: r.p.id, x: r.margin, y: Number(r.p.overallScore), label: r.p.name }))}
+                xLabel="Biên lợi nhuận" yLabel="Điểm tổng" xFormat={(v) => signedPct(v)} yFormat={(v) => formatScore(v)}
+                xDomain={[Math.min(0, Math.floor(Math.min(...plotted.map((r) => r.margin)) / 10) * 10), 100]} yDomain={[0, 100]}
+                splitX={median(plotted.map((r) => r.margin))} splitY={median(plotted.map((r) => Number(r.p.overallScore)))}
+                quadrants={['Điểm cao – lãi thấp', 'Điểm cao – lãi cao', 'Điểm thấp – lãi thấp', 'Điểm thấp – lãi cao']}
+                onSelect={(pt) => navigate(`/products/${pt.id}/research`)} />
+              <p className="muted small">Đường chia là trung vị của chính các sản phẩm của bạn, nên "cao/thấp" là so sánh nội bộ, không phải ngưỡng chuẩn.
+                {done.length > plotted.length && ` ${done.length - plotted.length} sản phẩm đã phân tích nhưng chưa có giá vốn không có trên biểu đồ.`}</p>
+            </>
+          )}
+        </section>
+        <section className="card" aria-labelledby="dist">
+          <BlockTitle id="dist">Phân bố điểm</BlockTitle>
+          {!done.length ? <p className="muted small">Chưa có sản phẩm được phân tích.</p>
+            : <MiniBars vertical items={dist} label="Số sản phẩm theo khoảng điểm tổng" format={formatInt} unit=" sản phẩm" />}
+          <p className="muted small">Số sản phẩm theo khoảng điểm tổng.</p>
+        </section>
+      </div>
+
+      <section className="card tool-table" aria-labelledby="rank">
+        <BlockTitle id="rank">Bảng xếp hạng</BlockTitle>
+        <div className="seg tool-tabs" role="group" aria-label="Nhóm sản phẩm">
+          {TABS.map(([key, label, arr]) => (
+            <button key={key} type="button" className={tab === key ? 'on' : ''} aria-pressed={tab === key} onClick={() => setTab(key)}>{label} ({arr.length})</button>
+          ))}
+        </div>
+        {!list.length ? (
+          <EmptyState compact art={q ? 'search' : 'check'} title={q ? 'Không có sản phẩm khớp bộ lọc' : tab === 'pending' ? 'Không có sản phẩm chờ phân tích' : tab === 'blocked' ? 'Mọi sản phẩm đều đủ điều kiện' : 'Chưa có sản phẩm được phân tích'}
+            action={q ? <button type="button" className="btn btn-secondary" onClick={() => setQ('')}>Xóa bộ lọc</button> : undefined} />
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                {tab === 'done' ? (
+                  <tr>
+                    <th aria-sort={sort === 'rank' ? 'ascending' : 'none'}>{sortBtn('rank')}</th><th>Sản phẩm</th><th>Danh mục</th>
+                    <th aria-sort={sort === 'score' ? 'descending' : 'none'}>{sortBtn('score')}</th>
+                    <th className="num" aria-sort={sort === 'margin' ? 'descending' : 'none'}>{sortBtn('margin')}</th><th className="num"><span className="sr-only">Thao tác</span></th>
+                  </tr>
+                ) : (
+                  <tr><th>Sản phẩm</th><th>Danh mục</th><th className="num">Biên lợi nhuận</th><th className="num">{tab === 'pending' ? <span className="sr-only">Thao tác</span> : 'Còn thiếu'}</th></tr>
+                )}
+              </thead>
+              <tbody>
+                {list.map((r) => {
+                  const st = rowState[r.p.id] || {};
+                  if (tab === 'done') {
+                    return (
+                      <tr key={r.p.id}>
+                        <td className="rank-cell">#{r.p.rank}</td>
+                        <td><ProductMini p={r.p} images={images} to={`/products/${r.p.id}/research`} size={36} showCategory={false} /></td>
+                        <td className="small">{r.p.category || 'Chưa phân loại'}</td>
+                        <td><span className="score-cell"><strong>{formatScore(r.p.overallScore)}</strong><span className="meter" aria-hidden="true"><span style={{ width: `${Number(r.p.overallScore)}%` }} /></span></span></td>
+                        <td className="num">{signedPct(r.margin)}</td>
+                        <td className="num"><Link className="btn btn-secondary btn-sm" to={`/products/${r.p.id}/research`} aria-label={`Xem phân tích ${r.p.name}`}>Xem phân tích</Link></td>
+                      </tr>
+                    );
+                  }
+                  return (
+                    <tr key={r.p.id}>
+                      <td><ProductMini p={r.p} images={images} size={36} showCategory={false} /></td>
+                      <td className="small">{r.p.category || 'Chưa phân loại'}</td>
+                      <td className="num">{signedPct(r.margin)}</td>
+                      <td className="num">
+                        {tab === 'blocked' ? <NeedStep productId={r.p.id} step={r.step} banned={r.banned} /> : (
+                          <span className="row-action">
+                            <Button onClick={() => analyze(r.p)} loading={st.busy} aria-label={`Phân tích ngay ${r.p.name}`}><Icon name="sparkle" size={16} />Phân tích ngay</Button>
+                            {st.error && (
+                              <span className="row-error" role="alert">{st.error.status ? `(${st.error.status}) ` : ''}{errorMessage(st.error)}
+                                {isRetryable(st.error) && <button type="button" className="link-btn" onClick={() => analyze(r.p)}>Thử lại</button>}</span>
+                            )}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
