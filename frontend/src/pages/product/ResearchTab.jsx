@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { researchApi } from '../../api/research';
 import { errorMessage, isRetryable } from '../../api/client';
 import { useAsync } from '../../hooks/useAsync';
@@ -13,28 +12,22 @@ import ProductVisual from '../../components/ProductVisual';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { SkeletonPanels } from '../../components/Skeleton';
-import { formatDateTime, formatPercent, formatScore } from '../../utils/format';
+import { formatDateTime, formatPercent, formatScore, formatVnd } from '../../utils/format';
+import { scoreBreakdown } from '../../utils/scoreBreakdown';
+import { PROHIBITED_TEXT, readBlocked, writeBlocked } from '../../utils/productSteps';
 
 /**
- * Tab Phân tích AI (#17 phân tích, #18 xem kết quả). Chỉ hiện số liệu API trả về: overallScore,
- * competitivenessScore, rank, analyzedAt, similarProducts; mẫu số thứ hạng lấy từ analyzedCount của #5.
- * Không hiện điểm thành phần P, D (API không trả) và không có nhận định "điểm mạnh/rủi ro" (AI không sinh ra).
+ * Bước Phân tích AI (#17 phân tích, #18 xem kết quả): overallScore, competitivenessScore, rank, analyzedAt, similarProducts;
+ * mẫu số thứ hạng lấy từ analyzedCount của #5. API không trả P (lợi nhuận) và D (nhu cầu): khối "Điểm được tính thế nào"
+ * tính lại P từ giá của sản phẩm và suy ngược D theo đúng công thức của AI Service (utils/scoreBreakdown.js).
+ * Không có nhận định "điểm mạnh/rủi ro" (AI không sinh ra).
  */
 const LOW_SIMILARITY = 0.5;
 
-/**
- * V2.5 dòng 12: lần phân tích gần nhất bị chặn vì sản phẩm thuộc nhóm cấm. Backend đã xóa kết quả cũ (#18 trả 404),
- * nên Frontend tự nhớ câu báo trong phiên (sessionStorage) để sau khi tải lại vẫn ưu tiên hiện khung đỏ,
- * thay vì ô "chưa phân tích" như sản phẩm bình thường. Phân tích thành công thì xóa.
- */
-const blockKey = (id) => `da.researchBlocked.${id}`;
-const readBlocked = (id) => { try { return sessionStorage.getItem(blockKey(id)); } catch { return null; } };
-const writeBlocked = (id, msg) => {
-  try { if (msg) sessionStorage.setItem(blockKey(id), msg); else sessionStorage.removeItem(blockKey(id)); } catch { /* bỏ qua */ }
-};
+// V2.5 dòng 12: ghi nhớ "bị chặn vì nhóm cấm" nằm ở utils/productSteps.js, dùng chung với thanh bước để bước 3–4 khóa theo.
 
 /** Thẻ điểm có ô biểu tượng và nút "?" mở/đóng một câu giải thích (dùng được bằng bàn phím). */
-function ScoreCard({ icon, tone, label, value, of, help, featured, children }) {
+function ScoreCard({ icon, tone, label, value, of, sub, help, featured, children }) {
   const [open, setOpen] = useState(false);
   const id = `help-${label.replace(/\s+/g, '-')}`;
   return (
@@ -47,13 +40,74 @@ function ScoreCard({ icon, tone, label, value, of, help, featured, children }) {
         </button>
       </div>
       <p className="rs-value">{value}<span className="rs-of">{of}</span></p>
+      {sub && <p className="rs-sub">{sub}</p>}
       {open && <p id={id} className="rs-explain">{help}</p>}
       {children}
     </div>
   );
 }
 
-export default function ResearchTab({ product, productId, onChanged }) {
+// Điểm hiện bằng dấu chấm như formatScore (thiết kế: 78.40); phần trăm dùng dấu phẩy như formatPercent
+const fmt1 = (v) => Number(v).toFixed(1);
+const pct1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const signedPct = (v) => `${v < 0 ? '−' : ''}${pct1.format(Math.abs(v))}%`;
+const PART = {
+  profit: {
+    label: 'Lợi nhuận',
+    explain: (x, p) => (x.margin == null
+      ? 'Sản phẩm chưa có giá vốn nên phần lợi nhuận được tính bằng 0.'
+      : `Giá bán ${formatVnd(p.price)}, giá vốn ${formatVnd(p.cost)}: biên lợi nhuận ${signedPct(x.margin * 100)}${x.margin < 0 ? ' (đang lỗ nên tính bằng 0)' : ''}. Biên càng cao, phần này càng cao.`),
+  },
+  demand: {
+    label: 'Nhu cầu thị trường',
+    explain: () => 'Dựa trên số lượt niêm yết của 5 sản phẩm tham chiếu giống nhất: càng nhiều cửa hàng đang bán, nhu cầu càng rõ.',
+  },
+  competition: {
+    label: 'Ít cạnh tranh',
+    explain: () => 'Càng ít sản phẩm tham chiếu giống sản phẩm của bạn, phần này càng cao. Chính là Điểm cạnh tranh ở trên.',
+  },
+};
+
+/** "Điểm được tính thế nào": 3 thanh có trọng số; tổng đóng góp = (≈) Điểm tổng. Dữ liệu không còn khớp thì chỉ hiện công thức. */
+function ScoreBreakdown({ product, data, onReanalyze, busy }) {
+  const b = scoreBreakdown(product, data);
+  return (
+    <section className="card rs-break" aria-labelledby="rs-break-title">
+      <div className="rs-break-head">
+        <h2 id="rs-break-title">Điểm được tính thế nào</h2>
+        <p className="rs-formula">Điểm tổng = 10% × Lợi nhuận + 45% × Nhu cầu thị trường + 45% × Ít cạnh tranh</p>
+      </div>
+      {!b.ok ? (
+        <div className="alert alert-amber rs-stale" role="note">
+          <span className="rs-stale-text"><Icon name="alert" size={18} />Giá bán/giá vốn đã thay đổi sau lần phân tích – bấm Phân tích lại để xem chi tiết.</span>
+          <Button variant="secondary" onClick={onReanalyze} loading={busy}><Icon name="refresh" size={16} />Phân tích lại</Button>
+        </div>
+      ) : (
+        <>
+          <ul className="rs-parts">
+            {b.parts.map((x) => (
+              <li key={x.key}>
+                <div className="rs-part-top">
+                  <span className="rs-part-name">{PART[x.key].label}<span className="rs-weight">{Math.round(x.weight * 100)}%</span>
+                    {x.derived && <span className="rs-derived">Nhu cầu được suy ra từ công thức</span>}</span>
+                  <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt1(x.points)}</strong> điểm</span>
+                </div>
+                <span className="rs-track" aria-hidden="true"><span className="rs-fill" style={{ width: `${x.score}%` }} /></span>
+                <p className="muted small">{PART[x.key].explain(x, product)}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="rs-sum">
+            {b.parts.map((x) => fmt1(x.points)).join(' + ')} {b.exact ? '=' : '≈'} <strong>{formatScore(b.overall)}</strong> (Điểm tổng)
+            {!b.exact && <span className="muted small"> · lệch do làm tròn</span>}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function ResearchTab({ product, productId, onChanged, onEdit }) {
   const toast = useToast();
   const { data, loading, error, reload, setData } = useAsync(() => researchApi.get(productId), [productId]);
   const [busy, setBusy] = useState(false);
@@ -95,10 +149,19 @@ export default function ResearchTab({ product, productId, onChanged }) {
         <div className="alert alert-red rs-blocked" role="alert">
           <Icon name="shield" size={22} />
           <div>
-            <strong>Không phân tích được sản phẩm này.</strong> {blocked}
-            <p className="muted small">Sản phẩm thuộc nhóm cấm đăng bán nên không được chấm điểm và không nằm trong bảng xếp hạng. Hãy kiểm tra lại tên, danh mục, mô tả của sản phẩm (nút “Sửa” ở đầu trang).</p>
+            <strong>{PROHIBITED_TEXT}.</strong> {blocked}
+            <p className="muted small">Sản phẩm thuộc nhóm cấm đăng bán nên không được chấm điểm, không nằm trong bảng xếp hạng và không thể sang bước Nội dung. Nếu thông tin bị nhập nhầm, hãy sửa tên, danh mục hoặc mô tả rồi phân tích lại.</p>
+            <div className="row wrap rs-blocked-actions">
+              {onEdit && <Button variant="secondary" onClick={onEdit}><Icon name="pen" size={16} />Sửa thông tin sản phẩm</Button>}
+              <Button variant="secondary" onClick={analyze} loading={busy}><Icon name="refresh" size={16} />Phân tích lại</Button>
+            </div>
           </div>
         </div>
+        {runError && (
+          <div className="alert alert-amber" role="alert">
+            <span>{runError.status ? `(${runError.status}) ` : ''}{errorMessage(runError)}</span>
+          </div>
+        )}
         <AiNote>Cảnh báo dựa trên bộ quy tắc tuân thủ của hệ thống, không phải kết luận pháp lý.</AiNote>
       </div>
     );
@@ -123,8 +186,7 @@ export default function ResearchTab({ product, productId, onChanged }) {
       <div className="stack">
         <EmptyState art="chart" title="Sản phẩm chưa được phân tích"
           text="AI so sánh sản phẩm với bộ dữ liệu tham chiếu để ước lượng mức cạnh tranh và xếp hạng trong các sản phẩm của bạn."
-          action={<Button onClick={analyze} loading={busy}><Icon name="sparkle" size={16} />Phân tích bằng AI</Button>}
-          secondaryAction={<Link className="btn btn-secondary" to={`/products/${productId}/sources`}>Xem nguồn hàng</Link>} />
+          action={<Button onClick={analyze} loading={busy}><Icon name="sparkle" size={16} />Phân tích bằng AI</Button>} />
         {runBox}
       </div>
     );
@@ -150,8 +212,6 @@ export default function ResearchTab({ product, productId, onChanged }) {
       <div className="row-between rs-bar">
         <span className="muted small">Phân tích lúc {formatDateTime(data.analyzedAt)} · mỗi sản phẩm chỉ giữ kết quả mới nhất</span>
         <div className="rs-actions">
-          <Link className="btn btn-secondary" to={`/products/${productId}/sources`}><Icon name="truck" size={16} />Xem nguồn hàng</Link>
-          <Link className="btn btn-secondary" to={`/products/${productId}/content`}><Icon name="pen" size={16} />Tạo nội dung</Link>
           <Button onClick={analyze} loading={busy}><Icon name="refresh" size={16} />Phân tích lại</Button>
         </div>
       </div>
@@ -165,18 +225,23 @@ export default function ResearchTab({ product, productId, onChanged }) {
           {product?.description && <p className="muted rs-desc clamp-2">{product.description}</p>}
           <div className="rs-cards">
             <ScoreCard featured icon="trophy" tone="orange" label="Điểm tổng" value={formatScore(data.overallScore)} of="/100"
-              help="Điểm dùng để xếp hạng các sản phẩm của bạn với nhau, kết hợp biên lợi nhuận, mức độ phổ biến và độ cạnh tranh." />
+              sub="Gộp lợi nhuận, nhu cầu và mức cạnh tranh, xem cách tính bên dưới"
+              help="Điểm tổng = 10% Lợi nhuận + 45% Nhu cầu thị trường + 45% Ít cạnh tranh, dùng để xếp hạng các sản phẩm của bạn với nhau." />
             <ScoreCard icon="chart" tone="blue" label="Điểm cạnh tranh" value={formatScore(data.competitivenessScore)} of="/100"
-              help="Càng cao nghĩa là càng ít sản phẩm giống sản phẩm của bạn trong bộ tham chiếu.">
+              sub="Càng cao càng ít đối thủ tương tự"
+              help="Bằng 100 × (1 − C), với C là độ giống trung bình (đã chuẩn hóa) với 5 sản phẩm tham chiếu giống nhất.">
               {lowSimilarity && (
-                <p className="rs-warn" role="note"><Icon name="alert" size={14} />Chưa tìm thấy sản phẩm đủ tương tự trong bộ tham chiếu. Điểm cạnh tranh chỉ mang tính tham khảo.</p>
+                <p className="rs-warn" role="note"><Icon name="alert" size={14} />Điểm cao vì không tìm thấy sản phẩm đủ giống để so sánh, không có nghĩa là thị trường ít cạnh tranh.</p>
               )}
             </ScoreCard>
             <ScoreCard icon="award" tone="purple" label="Thứ hạng" value={rank ?? '—'} of={total ? `/${total}` : ''}
-              help="Vị trí theo điểm tổng trong các sản phẩm đã phân tích của bạn; bằng điểm thì cùng hạng." />
+              sub={total ? `Trong ${total} sản phẩm đã phân tích của bạn, xếp theo điểm tổng` : 'Trong các sản phẩm đã phân tích của bạn, xếp theo điểm tổng'}
+              help="Bằng điểm tổng thì cùng hạng." />
           </div>
         </div>
       </section>
+
+      <ScoreBreakdown product={product} data={data} onReanalyze={analyze} busy={busy} />
 
       <section className="card rs-summary" aria-labelledby="rs-sum">
         <span className="stat-icon tint-orange" aria-hidden="true"><Icon name="sparkle" size={18} /></span>
@@ -186,8 +251,30 @@ export default function ResearchTab({ product, productId, onChanged }) {
       <details className="card rs-method">
         <summary><Icon name="info" size={18} /><span>Phương pháp đánh giá</span><Icon name="chevronDown" size={18} className="rs-chev" /></summary>
         <div className="rs-method-body">
-          <p><strong>Cách tính:</strong> điểm tổng kết hợp ba yếu tố theo trọng số khởi tạo: biên lợi nhuận 10%, mức độ phổ biến 45% và độ khác biệt so với sản phẩm tương tự 45%.
-            Điểm cạnh tranh bằng 100 trừ đi độ tương đồng trung bình (tính theo %) của 5 sản phẩm tham chiếu giống nhất.</p>
+          <p><strong>Công thức:</strong> Điểm tổng = (0,10 × P + 0,45 × D + 0,45 × (1 − C)) × 100</p>
+          <div className="rs-table-wrap">
+            <table className="rs-table">
+              <caption className="sr-only">Ba tiêu chí chấm điểm</caption>
+              <thead><tr><th scope="col">Tiêu chí</th><th scope="col">Trọng số</th><th scope="col">Cách tính</th><th scope="col">Nguồn dữ liệu</th></tr></thead>
+              <tbody>
+                <tr>
+                  <th scope="row">P · Lợi nhuận</th><td data-label="Trọng số">10%</td>
+                  <td data-label="Cách tính">(Giá bán − giá vốn) / giá bán, giới hạn 0–1; chưa có giá vốn thì P = 0.</td>
+                  <td data-label="Nguồn dữ liệu">Giá bán và giá vốn của sản phẩm (Bước 1).</td>
+                </tr>
+                <tr>
+                  <th scope="row">D · Nhu cầu thị trường</th><td data-label="Trọng số">45%</td>
+                  <td data-label="Cách tính">Trung bình số lượt niêm yết (listedNum) của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa 0–1 theo bộ tham chiếu.</td>
+                  <td data-label="Nguồn dữ liệu">Bộ tham chiếu 99 sản phẩm.</td>
+                </tr>
+                <tr>
+                  <th scope="row">C · Mức cạnh tranh</th><td data-label="Trọng số">45% (tính 1 − C)</td>
+                  <td data-label="Cách tính">Độ giống trung bình với 5 sản phẩm đó, chuẩn hóa 0–1. Điểm cạnh tranh = (1 − C) × 100.</td>
+                  <td data-label="Nguồn dữ liệu">Tên và mô tả sản phẩm, so với bộ tham chiếu.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <div>
             <p className="strong">Sản phẩm tham chiếu gần nhất{avgSim != null ? ` · tương đồng trung bình ${formatPercent(avgSim * 100)}` : ''}</p>
             {!nearest.length ? <p className="muted">Không tìm thấy sản phẩm tương tự.</p> : (
@@ -203,7 +290,11 @@ export default function ResearchTab({ product, productId, onChanged }) {
               </ul>
             )}
           </div>
-          <p className="muted small">Nguồn dữ liệu: bộ tham chiếu 99 sản phẩm (49 sản phẩm trang sức thật từ CJdropshipping và 50 sản phẩm tổng hợp); trọng số chưa được kiểm chứng thực nghiệm, điểm không phải dự báo doanh số.</p>
+          <ul className="rs-notes">
+            <li>Bộ tham chiếu gồm 99 sản phẩm: 49 sản phẩm thu thập từ CJ Dropshipping và 50 sản phẩm bổ sung do nhóm xây dựng; số lượt niêm yết của sản phẩm bổ sung do nhóm đặt, nên điểm Nhu cầu ở các ngành ngoài trang sức mang tính minh họa.</li>
+            <li>Sản phẩm thuộc nhóm hàng cấm không được chấm điểm.</li>
+            <li>Trọng số là giá trị khởi tạo, chưa được kiểm chứng thực nghiệm; điểm không phải dự báo doanh số.</li>
+          </ul>
         </div>
       </details>
 
