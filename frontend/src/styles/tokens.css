@@ -85,6 +85,18 @@
   --control-h: 40px;
   --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 3px rgba(15, 23, 42, .06);
   --shadow-lg: 0 20px 40px rgba(17, 24, 39, .18);
+
+  /* Nền phong cảnh trang đăng nhập (AuthScene): lấy từ PA1 navy → cam, KHÔNG đổi theo sáng/tối */
+  --scene-sky-top: #0F172A; --scene-sky-mid: #172554; --scene-sky-low: #9A3412; --scene-horizon: #FB923C;
+  --scene-sun-core: #FFEDD5; --scene-sun-mid: #FDBA74; --scene-sun-edge: #EA580C;
+  --scene-ridge-far: #7C2D12; --scene-ridge-mid: #1E293B; --scene-ridge-near: #0F172A;
+  --scene-water-top: #1E293B; --scene-water-deep: #0B1020;
+  --on-scene: #F8FAFC; /* chữ trên nền phong cảnh (chân trang): nằm trên vùng nước tối */
+  /* Khung kính mờ: độ đục chọn để chữ trong khung vẫn ≥ 4.5:1 cả khi phía sau là vùng tối nhất/sáng nhất của nền */
+  --auth-glass: rgba(255, 255, 255, .90);
+  --auth-glass-line: rgba(255, 255, 255, .65);
+  --auth-cta: linear-gradient(135deg, var(--seller-accent) 0%, var(--seller-accent-hover) 100%);
+  --auth-cta-hover: linear-gradient(135deg, var(--seller-accent-hover) 0%, #7C2D12 100%);
 }
 
 /* Biến --accent đổi theo khu vực: mọi nút/tab/link dùng chung một biến */
@@ -148,6 +160,8 @@
   --shadow-lg: 0 20px 40px rgba(0, 0, 0, .55);
   --shadow-hover: 0 4px 14px rgba(0, 0, 0, .45);
   --toast-bg: #2A313C;
+  --auth-glass: rgba(18, 24, 41, .86);
+  --auth-glass-line: rgba(148, 163, 184, .28);
 }
 :root[data-theme="dark"] .btn-danger { background: #B91C1C; }
 :root[data-theme="dark"] .cat-thumb { filter: brightness(.82) saturate(.9); }

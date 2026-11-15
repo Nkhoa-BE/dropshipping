@@ -6,9 +6,7 @@ import { errorMessage } from '../api/client';
 import { useToast } from '../components/Toast';
 import Button from '../components/Button';
 import Field from '../components/Field';
-import { AuthAside } from './LoginPage';
-import { LegalLinks } from './legal/LegalLayout';
-import ThemeToggle from '../components/ThemeToggle';
+import AuthLayout, { IconField, SubmitLabel } from '../components/AuthLayout';
 
 // Cùng quy tắc với Backend: 8–64 ký tự, có chữ, có số, chỉ ký tự ASCII in được, không khoảng trắng
 export const PASSWORD_CHECKS = [
@@ -56,42 +54,43 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="auth">
-      <AuthAside />
-      <main className="auth-main">
-        <ThemeToggle className="auth-theme" />
-        <form className="auth-card" onSubmit={submit} noValidate>
+    <AuthLayout>
+      <form className="auth-form" onSubmit={submit} noValidate aria-busy={busy}>
+        <div className="auth-head">
           <h1>Tạo tài khoản</h1>
           <p className="muted">Tài khoản mới có vai trò Người kinh doanh.</p>
-          {formError && <div className="alert alert-red" role="alert">{formError}</div>}
-          <Field id="email" label="Email" error={errors.email}>
-            <input id="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} />
-          </Field>
-          <Field id="password" label="Mật khẩu" error={errors.password}>
-            <PasswordInput id="password" autoComplete="new-password" value={form.password} onChange={set('password')}
-              aria-describedby="pw-checks" />
-          </Field>
-          <ul id="pw-checks" className="checklist">
-            {PASSWORD_CHECKS.map((c) => {
-              const ok = c.test(form.password);
-              return <li key={c.label} className={ok ? 'ok' : ''}><span aria-hidden="true">{ok ? '✓' : '○'}</span>{c.label}</li>;
-            })}
-          </ul>
-          <Field id="confirm" label="Nhập lại mật khẩu" error={errors.confirm}>
-            <PasswordInput id="confirm" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
-          </Field>
-          <div className={`field ${errors.agreed ? 'field-invalid' : ''}`}>
-            <label className="check consent">
-              <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setErrors({ ...errors, agreed: '' }); }} aria-describedby="consent-err" />
-              <span>Tôi đã đọc và đồng ý <a href="/terms" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>, bao gồm việc gửi tên, danh mục, mô tả sản phẩm tới Google Gemini khi dùng chức năng tạo nội dung.</span>
-            </label>
-            {errors.agreed && <span id="consent-err" className="field-error" role="alert">{errors.agreed}</span>}
-          </div>
-          <Button type="submit" loading={busy} className="btn-block">Đăng ký</Button>
-          <p className="muted text-center">Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
-          <LegalLinks className="text-center" />
-        </form>
-      </main>
-    </div>
+        </div>
+        {formError && <div className="alert alert-red" role="alert">{formError}</div>}
+        <Field id="email" label="Email" error={errors.email}>
+          <IconField icon="mail">
+            <input id="email" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={set('email')} />
+          </IconField>
+        </Field>
+        <Field id="password" label="Mật khẩu" error={errors.password}>
+          <PasswordInput id="password" icon="lock" autoComplete="new-password" value={form.password} onChange={set('password')}
+            aria-describedby="pw-checks" />
+        </Field>
+        <ul id="pw-checks" className="checklist">
+          {PASSWORD_CHECKS.map((c) => {
+            const ok = c.test(form.password);
+            return <li key={c.label} className={ok ? 'ok' : ''}><span aria-hidden="true">{ok ? '✓' : '○'}</span>{c.label}</li>;
+          })}
+        </ul>
+        <Field id="confirm" label="Nhập lại mật khẩu" error={errors.confirm}>
+          <PasswordInput id="confirm" icon="lock" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
+        </Field>
+        <div className={`field ${errors.agreed ? 'field-invalid' : ''}`}>
+          <label className="check consent">
+            <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setErrors({ ...errors, agreed: '' }); }} aria-describedby="consent-err" />
+            <span>Tôi đã đọc và đồng ý <a href="/terms" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>, bao gồm việc gửi tên, danh mục, mô tả sản phẩm tới Google Gemini khi dùng chức năng tạo nội dung.</span>
+          </label>
+          {errors.agreed && <span id="consent-err" className="field-error" role="alert">{errors.agreed}</span>}
+        </div>
+        <Button type="submit" loading={busy} className="btn-block auth-submit">
+          <SubmitLabel busy={busy} busyText="Đang tạo tài khoản…">Đăng ký</SubmitLabel>
+        </Button>
+        <p className="auth-switch">Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
+      </form>
+    </AuthLayout>
   );
 }
