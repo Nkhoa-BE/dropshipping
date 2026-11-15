@@ -16,30 +16,28 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Nhà cung cấp dùng chung toàn hệ thống (Contract V2.6): ADMIN tạo/sửa/ngừng sử dụng, USER chỉ xem và chọn.
+ * Nhà cung cấp dùng chung toàn hệ thống (Contract V2.6, rút gọn ở V2.7): ADMIN tạo/sửa/ngừng sử dụng,
+ * USER chỉ xem và chọn.
  *
  * Quyết định kỹ thuật:
- * - Bỏ khóa ngoại {@code user_id}: một nhà cung cấp thật (một pháp nhân) chỉ có một dòng, thông tin pháp lý
- *   do Admin kiểm soát. Phương án giữ user_id + cờ "dùng chung" bị loại vì vẫn sinh nhiều bản sao cùng pháp nhân.
- * - UNIQUE(name) và UNIQUE(tax_code): MySQL cho phép nhiều NULL trong cột UNIQUE nên "UNIQUE khi có" mã số thuế
- *   không cần cột phụ hay trigger. Collation mặc định utf8mb4_0900_ai_ci không phân biệt hoa thường VÀ dấu,
- *   nên "Xưởng A" trùng "Xuong A"; service kiểm tra trước bằng truy vấn cùng collation để trả 409 rõ ràng.
+ * - V2.7 chỉ giữ các trường đồ án thực sự dùng (định danh, liên hệ, ngân hàng, năng lực cung ứng). Các trường
+ *   pháp lý/tài chính chi tiết của V2.6 (mã số thuế, người đại diện, hạn mức công nợ...) bỏ hẳn: không có chức
+ *   năng nào đọc chúng, giữ lại chỉ thêm ô nhập và quy tắc kiểm tra phải bảo trì. Cột cũ trong CSDL do
+ *   scripts/v27_supplier_cleanup.sql xóa (ddl-auto=update không xóa cột).
+ * - Một số điện thoại duy nhất ({@code phone}): gộp số bàn vào, vì giao diện chỉ cần một số để gọi.
+ * - Không user_id, UNIQUE(name): collation utf8mb4_0900_ai_ci không phân biệt hoa thường VÀ dấu, nên
+ *   "Xưởng A" trùng "Xuong A"; service kiểm tra trước để trả 409 rõ ràng.
  * - Không xóa cứng: {@code active} = false là "ngừng sử dụng"; liên kết Product Source cũ vẫn trỏ tới được.
- * - Ba danh sách (paymentMethods, productCategories, certifications) lưu cột JSON dạng chuỗi, cùng cách
- *   ComplianceRule.keywords: chỉ đọc/ghi nguyên mảng, không truy vấn theo phần tử, nên không cần bảng con.
- * - Các cột cũ phone, email, link, address giữ nguyên tên để dữ liệu V2.5 không phải chép sang cột mới.
+ * - Hai danh sách (paymentMethods, productCategories) lưu cột JSON dạng chuỗi như ComplianceRule.keywords:
+ *   chỉ đọc/ghi nguyên mảng, không truy vấn theo phần tử, nên không cần bảng con.
  */
 @Entity
 @Table(
         name = "suppliers",
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_suppliers_name", columnNames = "name"),
-                @UniqueConstraint(name = "uk_suppliers_tax_code", columnNames = "tax_code")
-        }
+        uniqueConstraints = @UniqueConstraint(name = "uk_suppliers_name", columnNames = "name")
 )
 @Getter
 @Setter
@@ -52,21 +50,11 @@ public class Supplier {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // ---------- Định danh & pháp lý ----------
+    // ---------- Định danh ----------
 
-    /** Tên đầy đủ tiếng Việt (theo giấy ĐKKD). */
+    /** Tên đầy đủ (theo giấy ĐKKD nếu có). */
     @Column(name = "name", nullable = false, length = 255)
     private String name;
-
-    @Column(name = "english_name", length = 255)
-    private String englishName;
-
-    @Column(name = "short_name", length = 100)
-    private String shortName;
-
-    /** Mã số thuế 10 số, hoặc 10 số + "-" + 3 số (chi nhánh). */
-    @Column(name = "tax_code", length = 14)
-    private String taxCode;
 
     /** Địa chỉ đăng ký kinh doanh. */
     @Column(name = "registered_address", length = 500)
@@ -76,16 +64,6 @@ public class Supplier {
     @Column(name = "address", length = 500)
     private String address;
 
-    @Column(name = "legal_rep_name", length = 150)
-    private String legalRepName;
-
-    @Column(name = "legal_rep_title", length = 100)
-    private String legalRepTitle;
-
-    /** Chỉ lưu URL tài liệu, không upload tệp. */
-    @Column(name = "business_license_url", length = 1000)
-    private String businessLicenseUrl;
-
     // ---------- Liên hệ ----------
 
     @Column(name = "contact_name", length = 150)
@@ -94,12 +72,9 @@ public class Supplier {
     @Column(name = "contact_title", length = 100)
     private String contactTitle;
 
-    /** Di động (cột cũ V2.5). */
+    /** Số điện thoại duy nhất (di động hoặc số bàn; V2.7 gộp landline vào đây). */
     @Column(name = "phone", length = 20)
     private String phone;
-
-    @Column(name = "landline", length = 20)
-    private String landline;
 
     @Column(name = "email", length = 150)
     private String email;
@@ -108,7 +83,7 @@ public class Supplier {
     @Column(name = "link", length = 1000)
     private String link;
 
-    // ---------- Tài chính & thanh toán ----------
+    // ---------- Ngân hàng & thanh toán ----------
 
     @Column(name = "bank_account_number", length = 30)
     private String bankAccountNumber;
@@ -126,18 +101,6 @@ public class Supplier {
     @Column(name = "payment_methods", columnDefinition = "JSON")
     private String paymentMethods;
 
-    @Column(name = "payment_terms", length = 255)
-    private String paymentTerms;
-
-    @Column(name = "credit_limit", precision = 15, scale = 2)
-    private BigDecimal creditLimit;
-
-    @Column(name = "invoice_email", length = 150)
-    private String invoiceEmail;
-
-    @Column(name = "tax_note", length = 500)
-    private String taxNote;
-
     // ---------- Năng lực cung ứng ----------
 
     /** Mảng JSON chuỗi (≤ 20 phần tử); null khi không có. */
@@ -152,13 +115,6 @@ public class Supplier {
 
     @Column(name = "moq")
     private Integer moq;
-
-    /** Mảng JSON chuỗi (ISO 9001, HACCP, VietGAP, đại lý chính hãng...); null khi không có. */
-    @Column(name = "certifications", columnDefinition = "JSON")
-    private String certifications;
-
-    @Column(name = "after_sales_policy", columnDefinition = "TEXT")
-    private String afterSalesPolicy;
 
     // ---------- Hệ thống ----------
 

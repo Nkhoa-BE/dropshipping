@@ -10,7 +10,7 @@ import java.util.Optional;
 
 /**
  * Nhà cung cấp dùng chung (V2.6): không còn truy vấn theo userId.
- * Các so sánh theo name/taxCode chạy trong MySQL nên dùng đúng collation của cột (không phân biệt hoa thường
+ * Các so sánh theo name chạy trong MySQL nên dùng đúng collation của cột (không phân biệt hoa thường
  * và dấu), khớp với UNIQUE: kiểm tra trước trả 409 rõ ràng, UNIQUE chặn trường hợp hai request cùng lúc.
  */
 public interface SupplierRepository extends JpaRepository<Supplier, Long> {
@@ -19,13 +19,13 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long> {
     List<Supplier> findByActiveTrueOrderByNameAscIdAsc();
 
     /**
-     * #53: lọc tùy chọn theo active và từ khóa (tên hoặc mã số thuế). Mới nhất trước, cùng cách #37, #40.
+     * #53: lọc tùy chọn theo active và từ khóa trong TÊN (V2.7 bỏ mã số thuế). Mới nhất trước, cùng cách #37, #40.
      * pattern đã thoát ký tự đại diện LIKE bằng '!' (CatalogService.toLikePattern).
      */
     @Query("""
             SELECT s FROM Supplier s
             WHERE (:active IS NULL OR s.active = :active)
-              AND (:pattern IS NULL OR s.name LIKE :pattern ESCAPE '!' OR s.taxCode LIKE :pattern ESCAPE '!')
+              AND (:pattern IS NULL OR s.name LIKE :pattern ESCAPE '!')
             ORDER BY s.createdAt DESC, s.id DESC
             """)
     List<Supplier> search(@Param("active") Boolean active, @Param("pattern") String pattern);
@@ -36,8 +36,4 @@ public interface SupplierRepository extends JpaRepository<Supplier, Long> {
     boolean existsByName(String name);
 
     boolean existsByNameAndIdNot(String name, Long id);
-
-    boolean existsByTaxCode(String taxCode);
-
-    boolean existsByTaxCodeAndIdNot(String taxCode, Long id);
 }

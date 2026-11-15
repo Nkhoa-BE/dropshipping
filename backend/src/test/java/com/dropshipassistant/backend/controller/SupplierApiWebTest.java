@@ -80,7 +80,7 @@ class SupplierApiWebTest {
     }
 
     private static final String VALID_BODY = """
-            {"name":"Xưởng Á Châu","taxCode":"0101234567","phone":"0901234567"}
+            {"name":"Xưởng Á Châu","phone":"0901234567"}
             """;
 
     // ---------- Phân quyền ----------
@@ -136,15 +136,17 @@ class SupplierApiWebTest {
                 .andExpect(jsonPath("$[0].productCount").value(2))
                 .andExpect(jsonPath("$[0].linkedProductCount").doesNotExist())
                 .andExpect(jsonPath("$[0].productCategories[1]").value("Bông tai"))
-                .andExpect(jsonPath("$[0].shortName").isEmpty());
+                .andExpect(jsonPath("$[0].address").isEmpty())
+                .andExpect(jsonPath("$[0].shortName").doesNotExist())
+                .andExpect(jsonPath("$[0].taxCode").doesNotExist());
     }
 
     @Test
     void admin_list_hasLinkedProductCount_noProductCount_passesFilters() throws Exception {
         Supplier s = Supplier.builder().id(5L).name("Xưởng Á Châu").active(false).build();
-        when(adminSupplierService.findAll(false, "0101")).thenReturn(List.of(SupplierSummaryResponse.forAdmin(s, 9)));
+        when(adminSupplierService.findAll(false, "Á Châu")).thenReturn(List.of(SupplierSummaryResponse.forAdmin(s, 9)));
 
-        mvc.perform(get("/api/admin/suppliers").param("active", "false").param("q", "0101").with(asAdmin()))
+        mvc.perform(get("/api/admin/suppliers").param("active", "false").param("q", "Á Châu").with(asAdmin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].linkedProductCount").value(9))
                 .andExpect(jsonPath("$[0].productCount").doesNotExist())
@@ -168,26 +170,11 @@ class SupplierApiWebTest {
     }
 
     @Test
-    void create_invalidTaxCode_400() throws Exception {
+    void create_invalidPhoneEmailUrl_400() throws Exception {
         expect400(post("/api/admin/suppliers"),
-                "{\"name\":\"A\",\"phone\":\"0901234567\",\"taxCode\":\"01012345\"}", "taxCode");
-        expect400(post("/api/admin/suppliers"),
-                "{\"name\":\"A\",\"phone\":\"0901234567\",\"taxCode\":\"0101234567-01\"}", "taxCode");
-    }
-
-    @Test
-    void create_invalidEmails_400() throws Exception {
+                "{\"name\":\"A\",\"phone\":\"09-abc\"}", "phone");
         expect400(post("/api/admin/suppliers"),
                 "{\"name\":\"A\",\"phone\":\"0901234567\",\"email\":\"khong-phai-email\"}", "email");
-        expect400(post("/api/admin/suppliers"),
-                "{\"name\":\"A\",\"phone\":\"0901234567\",\"invoiceEmail\":\"a@\"}", "invoiceEmail");
-    }
-
-    @Test
-    void create_invalidUrls_400() throws Exception {
-        expect400(post("/api/admin/suppliers"),
-                "{\"name\":\"A\",\"phone\":\"0901234567\",\"businessLicenseUrl\":\"ftp://x/gpkd.pdf\"}",
-                "businessLicenseUrl");
         expect400(post("/api/admin/suppliers"),
                 "{\"name\":\"A\",\"phone\":\"0901234567\",\"link\":\"achau.vn\"}", "link");
     }
@@ -195,23 +182,35 @@ class SupplierApiWebTest {
     @Test
     void create_negativeNumbers_400() throws Exception {
         expect400(post("/api/admin/suppliers"),
-                "{\"name\":\"A\",\"phone\":\"0901234567\",\"creditLimit\":-1}", "creditLimit");
-        expect400(post("/api/admin/suppliers"),
                 "{\"name\":\"A\",\"phone\":\"0901234567\",\"leadTimeDays\":-3}", "leadTimeDays");
         expect400(post("/api/admin/suppliers"),
                 "{\"name\":\"A\",\"phone\":\"0901234567\",\"moq\":-10}", "moq");
     }
 
     @Test
-    void create_bankAccountNotDigits_tooManyCategories_noContact_400() throws Exception {
+    void create_bankAccountNotDigits_tooManyCategories_400() throws Exception {
         expect400(post("/api/admin/suppliers"),
                 "{\"name\":\"A\",\"phone\":\"0901234567\",\"bankAccountNumber\":\"0123-456\"}", "bankAccountNumber");
         String categories = "[" + "\"x\",".repeat(20) + "\"y\"]";
         expect400(post("/api/admin/suppliers"),
                 "{\"name\":\"A\",\"phone\":\"0901234567\",\"productCategories\":" + categories + "}",
                 "productCategories");
-        expect400(post("/api/admin/suppliers"), "{\"name\":\"A\"}", "contactProvided");
         verify(adminSupplierService, never()).create(any());
+    }
+
+    /** V2.7: liên hệ chỉ còn phone, email, link — có địa chỉ (hoặc chỉ gửi landline cũ) vẫn 400. */
+    @Test
+    void create_missingPhoneEmailLink_400_evenWithAddress() throws Exception {
+        expect400(post("/api/admin/suppliers"), "{\"name\":\"A\"}", "contactProvided");
+        expect400(post("/api/admin/suppliers"),
+                "{\"name\":\"A\",\"address\":\"Kho 5, KCN Tân Bình\",\"registeredAddress\":\"12 Lê Lợi\"}",
+                "contactProvided");
+        expect400(post("/api/admin/suppliers"),
+                "{\"name\":\"A\",\"phone\":\" \",\"email\":\"\",\"link\":\"\",\"landline\":\"028 3823 4567\"}",
+                "contactProvided");
+        expect400(put("/api/admin/suppliers/3"), "{\"name\":\"A\",\"address\":\"Kho 5\"}", "contactProvided");
+        verify(adminSupplierService, never()).create(any());
+        verify(adminSupplierService, never()).update(anyLong(), any());
     }
 
     @Test
@@ -223,17 +222,21 @@ class SupplierApiWebTest {
     }
 
     @Test
-    void update_invalidTaxCode_400_serviceNotCalled() throws Exception {
-        expect400(put("/api/admin/suppliers/3"),
-                "{\"name\":\"A\",\"phone\":\"0901234567\",\"taxCode\":\"ABC1234567\"}", "taxCode");
-        verify(adminSupplierService, never()).update(anyLong(), any());
-    }
-
-    @Test
     void create_valid_201_blankOptionalFieldsAccepted() throws Exception {
         mvc.perform(json(post("/api/admin/suppliers"),
-                        "{\"name\":\"A\",\"phone\":\"\",\"email\":\"\",\"link\":\"https://a.vn\",\"taxCode\":\"\","
-                                + "\"businessLicenseUrl\":\"\",\"creditLimit\":0,\"leadTimeDays\":0,\"moq\":0}")
+                        "{\"name\":\"A\",\"phone\":\"\",\"email\":\"\",\"link\":\"https://a.vn\",\"address\":\"\","
+                                + "\"bankAccountNumber\":\"\",\"leadTimeDays\":0,\"moq\":0}")
+                        .with(asAdmin()))
+                .andExpect(status().isCreated());
+        verify(adminSupplierService).create(any());
+    }
+
+    /** Frontend V2.6 còn gửi các trường đã bỏ: bị bỏ qua, không 400 (kể cả giá trị sai quy tắc V2.6 cũ). */
+    @Test
+    void create_withRemovedV26Fields_ignored_201() throws Exception {
+        mvc.perform(json(post("/api/admin/suppliers"),
+                        "{\"name\":\"A\",\"phone\":\"0901234567\",\"taxCode\":\"123\",\"landline\":\"x\","
+                                + "\"creditLimit\":-1,\"certifications\":[\"ISO 9001\"]}")
                         .with(asAdmin()))
                 .andExpect(status().isCreated());
         verify(adminSupplierService).create(any());

@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
@@ -36,9 +37,13 @@ import java.util.regex.Pattern;
  * vẫn tự nhập sản phẩm (#3) và mọi chức năng khác chạy bình thường; còn thiếu bộ quy tắc tuân thủ thì
  * kết quả kiểm tra sai. Phương án dừng khởi động an toàn hơn về dữ liệu nhưng một file seed lỗi sẽ làm
  * hỏng cả buổi demo.
+ *
+ * @Order(1) (V2.7): phải chạy trước SupplierSeeder (@Order(2)), vì seeder đó lấy danh mục thật của Kho làm
+ * productCategories tham khảo của CJ Dropshipping.
  */
 @Slf4j
 @Component
+@Order(1)
 @RequiredArgsConstructor
 public class CatalogSeeder implements ApplicationRunner {
 

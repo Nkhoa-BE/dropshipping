@@ -3,8 +3,6 @@ package com.dropshipassistant.backend.dto.supplier;
 import com.dropshipassistant.backend.entity.enums.PaymentMethod;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -12,11 +10,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Request #55 (POST) và #56 (PUT thay thế toàn bộ) của Admin (Contract V2.6, A.5).
+ * Request #55 (POST) và #56 (PUT thay thế toàn bộ) của Admin (Contract V2.7, A.5).
  *
  * Quyết định kỹ thuật:
  * - Bean Validation như request cũ (lỗi → 400 VALIDATION_ERROR kèm fieldErrors), không dùng validator thủ công
@@ -24,42 +21,21 @@ import java.util.List;
  * - Trường không bắt buộc nhận chuỗi rỗng (regex có nhánh {@code ^\s*$}), service lưu null: Frontend gửi
  *   nguyên form mà không phải xóa key rỗng.
  * - Không có {@code active}: bật/tắt chỉ qua #57/#58 để PUT không vô tình kích hoạt lại nhà cung cấp đã ngừng.
- * - Giới hạn mỗi phần tử danh sách (100/150 ký tự) và afterSalesPolicy 5000 ký tự là lựa chọn của Backend
- *   (yêu cầu chỉ chốt số phần tử), cùng mức với Product.category/description.
+ * - V2.7: bỏ 12 trường pháp lý/tài chính chi tiết và landline (gộp vào phone). JSON gửi kèm các key đã bỏ bị
+ *   Jackson bỏ qua (Spring Boot mặc định không báo lỗi thuộc tính lạ), nên Frontend cũ không bị 400.
  */
 public record SupplierRequest(
 
-        // ---------- Định danh & pháp lý ----------
+        // ---------- Định danh ----------
         @NotBlank(message = "Tên nhà cung cấp không được để trống")
         @Size(max = 255, message = "Tên nhà cung cấp tối đa 255 ký tự")
         String name,
-
-        @Size(max = 255, message = "Tên tiếng Anh tối đa 255 ký tự")
-        String englishName,
-
-        @Size(max = 100, message = "Tên viết tắt tối đa 100 ký tự")
-        String shortName,
-
-        @Pattern(regexp = "^\\s*$|^\\d{10}(-\\d{3})?$",
-                message = "Mã số thuế gồm 10 chữ số, hoặc 10 chữ số + '-' + 3 chữ số (chi nhánh)")
-        String taxCode,
 
         @Size(max = 500, message = "Địa chỉ đăng ký kinh doanh tối đa 500 ký tự")
         String registeredAddress,
 
         @Size(max = 500, message = "Địa chỉ văn phòng/kho tối đa 500 ký tự")
         String address,
-
-        @Size(max = 150, message = "Tên người đại diện pháp luật tối đa 150 ký tự")
-        String legalRepName,
-
-        @Size(max = 100, message = "Chức danh người đại diện tối đa 100 ký tự")
-        String legalRepTitle,
-
-        @Pattern(regexp = "^\\s*$|^https?://\\S+$",
-                message = "Link giấy phép kinh doanh phải bắt đầu bằng http:// hoặc https://")
-        @Size(max = 1000, message = "Link giấy phép kinh doanh tối đa 1000 ký tự")
-        String businessLicenseUrl,
 
         // ---------- Liên hệ ----------
         @Size(max = 150, message = "Tên người phụ trách tối đa 150 ký tự")
@@ -69,12 +45,8 @@ public record SupplierRequest(
         String contactTitle,
 
         @Pattern(regexp = "^\\s*$|^[0-9+()\\-\\s]{8,20}$",
-                message = "Số di động chỉ gồm chữ số, dấu +, -, (), khoảng trắng và dài 8–20 ký tự")
+                message = "Số điện thoại chỉ gồm chữ số, dấu +, -, (), khoảng trắng và dài 8–20 ký tự")
         String phone,
-
-        @Pattern(regexp = "^\\s*$|^[0-9+()\\-\\s]{8,20}$",
-                message = "Số điện thoại bàn chỉ gồm chữ số, dấu +, -, (), khoảng trắng và dài 8–20 ký tự")
-        String landline,
 
         @Email(message = "Email không đúng định dạng")
         @Size(max = 150, message = "Email tối đa 150 ký tự")
@@ -84,7 +56,7 @@ public record SupplierRequest(
         @Size(max = 1000, message = "Website tối đa 1000 ký tự")
         String link,
 
-        // ---------- Tài chính & thanh toán ----------
+        // ---------- Ngân hàng & thanh toán ----------
         @Pattern(regexp = "^\\s*$|^\\d{1,30}$", message = "Số tài khoản chỉ gồm chữ số, tối đa 30 chữ số")
         String bankAccountNumber,
 
@@ -99,20 +71,6 @@ public record SupplierRequest(
 
         List<@NotNull(message = "Phương thức thanh toán không được rỗng") PaymentMethod> paymentMethods,
 
-        @Size(max = 255, message = "Điều khoản thanh toán tối đa 255 ký tự")
-        String paymentTerms,
-
-        @DecimalMin(value = "0", message = "Hạn mức công nợ không được âm")
-        @Digits(integer = 13, fraction = 2, message = "Hạn mức công nợ tối đa 13 chữ số phần nguyên và 2 chữ số lẻ")
-        BigDecimal creditLimit,
-
-        @Email(message = "Email nhận hóa đơn không đúng định dạng")
-        @Size(max = 150, message = "Email nhận hóa đơn tối đa 150 ký tự")
-        String invoiceEmail,
-
-        @Size(max = 500, message = "Ghi chú thuế tối đa 500 ký tự")
-        String taxNote,
-
         // ---------- Năng lực cung ứng ----------
         @Size(max = 20, message = "Tối đa 20 nhóm sản phẩm")
         List<@NotBlank(message = "Nhóm sản phẩm không được để trống")
@@ -125,21 +83,17 @@ public record SupplierRequest(
         Integer leadTimeDays,
 
         @Min(value = 0, message = "MOQ không được âm")
-        Integer moq,
-
-        @Size(max = 20, message = "Tối đa 20 chứng nhận")
-        List<@NotBlank(message = "Chứng nhận không được để trống")
-             @Size(max = 150, message = "Mỗi chứng nhận tối đa 150 ký tự") String> certifications,
-
-        @Size(max = 5000, message = "Chính sách hậu mãi tối đa 5000 ký tự")
-        String afterSalesPolicy
+        Integer moq
 ) {
 
-    /** Giữ quy tắc V2.0 "ít nhất một thông tin liên hệ", thêm số bàn: nhà cung cấp phải liên lạc được. */
+    /**
+     * V2.7: liên hệ = phone, email hoặc link. Địa chỉ không còn tính vì không liên lạc ngay được; số bàn đã gộp
+     * vào phone.
+     */
     @JsonIgnore
-    @AssertTrue(message = "Cần nhập ít nhất một thông tin liên hệ: số di động, số bàn, email, website hoặc địa chỉ")
+    @AssertTrue(message = "Cần nhập ít nhất một thông tin liên hệ: số điện thoại, email hoặc website")
     public boolean isContactProvided() {
-        return hasText(phone) || hasText(landline) || hasText(email) || hasText(link) || hasText(address);
+        return hasText(phone) || hasText(email) || hasText(link);
     }
 
     private static boolean hasText(String value) {

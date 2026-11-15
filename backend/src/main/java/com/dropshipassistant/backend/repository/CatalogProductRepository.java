@@ -33,6 +33,13 @@ public interface CatalogProductRepository extends JpaRepository<CatalogProduct, 
     @Query("SELECT c.overallScore FROM CatalogProduct c ORDER BY c.overallScore DESC")
     List<BigDecimal> findAllScoresDesc();
 
+    /**
+     * V2.7: danh mục thật của Kho (5 tên tiếng Việt), SupplierSeeder ghi làm productCategories tham khảo của CJ.
+     * Sắp theo tên để danh sách lưu ra giống nhau giữa các lần nạp.
+     */
+    @Query("SELECT DISTINCT c.category FROM CatalogProduct c ORDER BY c.category")
+    List<String> findDistinctCategories();
+
     /** #50: rank một sản phẩm = 1 + số sản phẩm điểm lớn hơn (cùng định nghĩa với #49). */
     long countByOverallScoreGreaterThan(BigDecimal score);
 }

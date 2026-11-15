@@ -32,7 +32,7 @@ public class AdminSupplierController {
 
     private final AdminSupplierService adminSupplierService;
 
-    /** #53: ?active=true|false, ?q=tên hoặc mã số thuế (đều tùy chọn). */
+    /** #53: ?active=true|false, ?q=một phần tên (đều tùy chọn; V2.7 không tìm theo mã số thuế). */
     @GetMapping
     public List<SupplierSummaryResponse> findAll(@RequestParam(required = false) Boolean active,
                                                  @RequestParam(required = false) String q) {
@@ -45,7 +45,7 @@ public class AdminSupplierController {
         return adminSupplierService.findById(id);
     }
 
-    /** #55: 201; 409 trùng tên hoặc mã số thuế. */
+    /** #55: 201; 409 trùng tên. */
     @PostMapping
     public ResponseEntity<SupplierDetailResponse> create(@Valid @RequestBody SupplierRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(adminSupplierService.create(request));

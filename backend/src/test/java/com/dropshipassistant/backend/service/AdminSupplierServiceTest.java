@@ -15,7 +15,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -32,9 +30,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * #53–#58 (V2.6): 409 trùng tên/mã số thuế (kể cả hai request cùng lúc), chuẩn hóa dữ liệu, CJ không ngừng
- * sử dụng/không đổi tên được, deactivate/activate idempotent, 404. Lỗi 400 của Bean Validation (mã số thuế,
- * email, URL, số âm) kiểm tra ở SupplierApiWebTest vì chỉ chạy khi đi qua controller.
+ * #53–#58 (V2.6, rút gọn V2.7): 409 trùng tên (kể cả hai request cùng lúc), chuẩn hóa dữ liệu, CJ không ngừng
+ * sử dụng/không đổi tên được, deactivate/activate idempotent, 404. Lỗi 400 của Bean Validation (email, URL,
+ * số âm, thiếu liên hệ) kiểm tra ở SupplierApiWebTest vì chỉ chạy khi đi qua controller.
  */
 class AdminSupplierServiceTest {
 
@@ -58,12 +56,10 @@ class AdminSupplierServiceTest {
         });
     }
 
-    /** Request tối thiểu hợp lệ: tên, mã số thuế, số di động (thỏa "ít nhất một liên hệ"). */
-    static SupplierRequest req(String name, String taxCode) {
-        return new SupplierRequest(name, null, null, taxCode, null, null, null, null, null,
-                null, null, "0901234567", null, null, null,
-                null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null);
+    /** Request tối thiểu hợp lệ: tên, số điện thoại (thỏa "ít nhất một liên hệ"). */
+    static SupplierRequest req(String name) {
+        return new SupplierRequest(name, null, null, null, null, "0901234567", null, null,
+                null, null, null, null, null, null, null, null, null);
     }
 
     private static Supplier existing(long id, String name, boolean active) {
@@ -73,14 +69,12 @@ class AdminSupplierServiceTest {
     // ---------- #55 ----------
 
     @Test
-    void create_normalizes_blankToNull_lowercaseEmails_jsonListsDedupedInOrder() {
-        SupplierRequest r = new SupplierRequest("  Công ty TNHH Trang Sức Á Châu ", " ", "Á Châu", "0101234567",
-                "12 Lê Lợi, Q.1, TP.HCM", "", "Nguyễn Văn A", "Giám đốc", "https://drive.example.com/gpkd.pdf",
-                "Trần Thị B", "Trưởng phòng KD", "0901 234 567", "", "Sales@AChau.VN", "https://achau.vn",
-                "0123456789", "CONG TY TNHH TRANG SUC A CHAU", "Vietcombank", "CN Sài Gòn",
+    void create_normalizes_blankToNull_lowercaseEmail_jsonListsDedupedInOrder() {
+        SupplierRequest r = new SupplierRequest("  Công ty TNHH Trang Sức Á Châu ", "12 Lê Lợi, Q.1, TP.HCM", "",
+                "Trần Thị Bình", "Trưởng phòng KD", "0901 234 567", "Sales@AChau.VN", "https://achau.vn",
+                "0071001234567", "CONG TY TNHH TRANG SUC A CHAU", "Vietcombank", " ",
                 List.of(PaymentMethod.BANK_TRANSFER, PaymentMethod.COD, PaymentMethod.BANK_TRANSFER),
-                "Công nợ 30 ngày", new BigDecimal("50000000.00"), "Invoice@AChau.VN", "",
-                List.of("Nhẫn", " Bông tai ", "Nhẫn"), "5.000 sản phẩm/tháng", 3, 10, List.of(), "Đổi trả 7 ngày");
+                List.of("Nhẫn", " Bông tai ", "Nhẫn"), "5.000 sản phẩm/tháng", 3, 10);
 
         SupplierDetailResponse res = service.create(r);
 
@@ -88,27 +82,35 @@ class AdminSupplierServiceTest {
         verify(supplierRepository).saveAndFlush(saved.capture());
         Supplier s = saved.getValue();
         assertThat(s.getName()).isEqualTo("Công ty TNHH Trang Sức Á Châu");
-        assertThat(s.getEnglishName()).isNull();
         assertThat(s.getAddress()).isNull();
+        assertThat(s.getBankBranch()).isNull();
+        assertThat(s.getPhone()).isEqualTo("0901 234 567");
         assertThat(s.getEmail()).isEqualTo("sales@achau.vn");
-        assertThat(s.getInvoiceEmail()).isEqualTo("invoice@achau.vn");
-        assertThat(s.getTaxNote()).isNull();
         assertThat(s.getPaymentMethods()).isEqualTo("[\"BANK_TRANSFER\",\"COD\"]");
         assertThat(s.getProductCategories()).isEqualTo("[\"Nhẫn\",\"Bông tai\"]");
-        assertThat(s.getCertifications()).isNull();     // [] lưu null
         assertThat(s.getActive()).isTrue();
 
         assertThat(res.id()).isEqualTo(50L);
-        assertThat(res.certifications()).isEqualTo("[]"); // trả mảng rỗng, không null
         assertThat(res.linkedProductCount()).isZero();
         assertThat(res.productCount()).isNull();
+    }
+
+    @Test
+    void create_emptyLists_storedNull_returnedAsEmptyArray() {
+        SupplierRequest r = new SupplierRequest("Kho mới", null, null, null, null, null, null, "https://kho.vn",
+                null, null, null, null, List.of(), List.of(), null, null, null);
+
+        SupplierDetailResponse res = service.create(r);
+
+        assertThat(res.paymentMethods()).isEqualTo("[]");
+        assertThat(res.productCategories()).isEqualTo("[]");
     }
 
     @Test
     void create_duplicateName_409_withAccentInsensitiveHint() {
         when(supplierRepository.existsByName("Xuong A")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.create(req("Xuong A", null)))
+        assertThatThrownBy(() -> service.create(req("Xuong A")))
                 .extracting("errorCode", "message")
                 .containsExactly(ErrorCode.CONFLICT, AdminSupplierService.DUPLICATE_NAME);
         assertThat(AdminSupplierService.DUPLICATE_NAME).contains("Xưởng A").contains("Xuong A");
@@ -116,31 +118,13 @@ class AdminSupplierServiceTest {
     }
 
     @Test
-    void create_duplicateTaxCode_409() {
-        when(supplierRepository.existsByTaxCode("0101234567-001")).thenReturn(true);
-
-        assertThatThrownBy(() -> service.create(req("Kho mới", "0101234567-001")))
-                .extracting("errorCode", "message")
-                .containsExactly(ErrorCode.CONFLICT, AdminSupplierService.DUPLICATE_TAX_CODE);
-    }
-
-    @Test
-    void create_blankTaxCode_storedNull_noTaxCodeCheck() {
-        service.create(req("Kho mới", "  "));
-
-        verify(supplierRepository, never()).existsByTaxCode(anyString());
-        ArgumentCaptor<Supplier> saved = ArgumentCaptor.forClass(Supplier.class);
-        verify(supplierRepository).saveAndFlush(saved.capture());
-        assertThat(saved.getValue().getTaxCode()).isNull();
-    }
-
-    @Test
-    void create_concurrentRequestHitsUnique_409() {
+    void create_concurrentRequestHitsUnique_409_sameMessage() {
         when(supplierRepository.saveAndFlush(any(Supplier.class)))
                 .thenThrow(new DataIntegrityViolationException("uk_suppliers_name"));
 
-        assertThatThrownBy(() -> service.create(req("Kho mới", null)))
-                .extracting("errorCode").isEqualTo(ErrorCode.CONFLICT);
+        assertThatThrownBy(() -> service.create(req("Kho mới")))
+                .extracting("errorCode", "message")
+                .containsExactly(ErrorCode.CONFLICT, AdminSupplierService.DUPLICATE_NAME);
     }
 
     // ---------- #56 ----------
@@ -150,18 +134,8 @@ class AdminSupplierServiceTest {
         when(supplierRepository.findById(3L)).thenReturn(Optional.of(existing(3L, "Kho A", true)));
         when(supplierRepository.existsByNameAndIdNot("Kho B", 3L)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.update(3L, req("Kho B", null)))
+        assertThatThrownBy(() -> service.update(3L, req("Kho B")))
                 .extracting("errorCode").isEqualTo(ErrorCode.CONFLICT);
-    }
-
-    @Test
-    void update_duplicateTaxCodeOfOtherSupplier_409() {
-        when(supplierRepository.findById(3L)).thenReturn(Optional.of(existing(3L, "Kho A", true)));
-        when(supplierRepository.existsByTaxCodeAndIdNot("0101234567", 3L)).thenReturn(true);
-
-        assertThatThrownBy(() -> service.update(3L, req("Kho A", "0101234567")))
-                .extracting("errorCode", "message")
-                .containsExactly(ErrorCode.CONFLICT, AdminSupplierService.DUPLICATE_TAX_CODE);
     }
 
     @Test
@@ -170,9 +144,9 @@ class AdminSupplierServiceTest {
         when(supplierRepository.findById(3L)).thenReturn(Optional.of(s));
         when(psRepository.countBySupplierId(3L)).thenReturn(4L);
 
-        SupplierDetailResponse res = service.update(3L, req("Kho A", "0101234567"));
+        SupplierDetailResponse res = service.update(3L, req("Kho A"));
 
-        assertThat(res.taxCode()).isEqualTo("0101234567");
+        assertThat(res.phone()).isEqualTo("0901234567");
         assertThat(res.active()).isFalse();            // PUT không đổi active
         assertThat(res.linkedProductCount()).isEqualTo(4L);
     }
@@ -181,7 +155,7 @@ class AdminSupplierServiceTest {
     void update_renameCj_400InvalidState() {
         when(supplierRepository.findById(1L)).thenReturn(Optional.of(existing(1L, CjSupplier.NAME, true)));
 
-        assertThatThrownBy(() -> service.update(1L, req("CJ Global", null)))
+        assertThatThrownBy(() -> service.update(1L, req("CJ Global")))
                 .extracting("errorCode").isEqualTo(ErrorCode.INVALID_STATE);
         verify(supplierRepository, never()).saveAndFlush(any());
     }
@@ -190,7 +164,7 @@ class AdminSupplierServiceTest {
     void update_notFound_404() {
         when(supplierRepository.findById(anyLong())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.update(99L, req("Kho A", null)))
+        assertThatThrownBy(() -> service.update(99L, req("Kho A")))
                 .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
     }
 
@@ -217,8 +191,6 @@ class AdminSupplierServiceTest {
         assertThat(service.deactivate(3L).active()).isFalse();   // gọi lặp lại vẫn 200
         assertThat(service.activate(3L).active()).isTrue();
         assertThat(service.activate(3L).active()).isTrue();
-        // Không đụng tới liên kết nguồn hàng
-        verify(psRepository, never()).deleteAll();
     }
 
     @Test

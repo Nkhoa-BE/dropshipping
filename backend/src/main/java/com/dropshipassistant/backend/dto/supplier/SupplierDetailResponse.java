@@ -4,53 +4,39 @@ import com.dropshipassistant.backend.entity.Supplier;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import static com.dropshipassistant.backend.dto.supplier.SupplierSummaryResponse.orEmpty;
 
 /**
- * Chi tiết nhà cung cấp: #52 (USER) và #54–#58 (ADMIN) — Contract V2.6, A.5.
- * Toàn bộ trường của entity theo thứ tự nhóm (định danh, liên hệ, tài chính, năng lực, hệ thống).
+ * Chi tiết nhà cung cấp: #52 (USER) và #54–#58 (ADMIN) — Contract V2.7, A.5.
+ * Toàn bộ trường của entity theo thứ tự nhóm (định danh, liên hệ, ngân hàng & thanh toán, năng lực, hệ thống).
  * productCount/linkedProductCount: cùng cách SupplierSummaryResponse (mỗi vai trò chỉ thấy trường của mình).
- * Ba mảng JSON trả thẳng chuỗi đã lưu (@JsonRawValue), null → "[]".
+ * Hai mảng JSON trả thẳng chuỗi đã lưu (@JsonRawValue), null → "[]".
  */
 public record SupplierDetailResponse(
         Long id,
-        // Định danh & pháp lý
+        // Định danh
         String name,
-        String englishName,
-        String shortName,
-        String taxCode,
         String registeredAddress,
         String address,
-        String legalRepName,
-        String legalRepTitle,
-        String businessLicenseUrl,
         // Liên hệ
         String contactName,
         String contactTitle,
         String phone,
-        String landline,
         String email,
         String link,
-        // Tài chính & thanh toán
+        // Ngân hàng & thanh toán
         String bankAccountNumber,
         String bankAccountName,
         String bankName,
         String bankBranch,
         @JsonRawValue String paymentMethods,
-        String paymentTerms,
-        BigDecimal creditLimit,
-        String invoiceEmail,
-        String taxNote,
         // Năng lực cung ứng
         @JsonRawValue String productCategories,
         String supplyCapacity,
         Integer leadTimeDays,
         Integer moq,
-        @JsonRawValue String certifications,
-        String afterSalesPolicy,
         // Hệ thống
         Boolean active,
         LocalDateTime createdAt,
@@ -71,14 +57,11 @@ public record SupplierDetailResponse(
 
     private static SupplierDetailResponse of(Supplier s, Long productCount, Long linkedProductCount) {
         return new SupplierDetailResponse(s.getId(),
-                s.getName(), s.getEnglishName(), s.getShortName(), s.getTaxCode(), s.getRegisteredAddress(),
-                s.getAddress(), s.getLegalRepName(), s.getLegalRepTitle(), s.getBusinessLicenseUrl(),
-                s.getContactName(), s.getContactTitle(), s.getPhone(), s.getLandline(), s.getEmail(), s.getLink(),
+                s.getName(), s.getRegisteredAddress(), s.getAddress(),
+                s.getContactName(), s.getContactTitle(), s.getPhone(), s.getEmail(), s.getLink(),
                 s.getBankAccountNumber(), s.getBankAccountName(), s.getBankName(), s.getBankBranch(),
-                orEmpty(s.getPaymentMethods()), s.getPaymentTerms(), s.getCreditLimit(), s.getInvoiceEmail(),
-                s.getTaxNote(),
+                orEmpty(s.getPaymentMethods()),
                 orEmpty(s.getProductCategories()), s.getSupplyCapacity(), s.getLeadTimeDays(), s.getMoq(),
-                orEmpty(s.getCertifications()), s.getAfterSalesPolicy(),
                 s.getActive(), s.getCreatedAt(), s.getUpdatedAt(), productCount, linkedProductCount);
     }
 }
