@@ -115,6 +115,12 @@ LLM_API_KEY = os.getenv(LLM_API_KEY_ENV)
 LLM_MODEL_ENV = "GEMINI_MODEL"                      # tên biến trong .env để đổi model mà không sửa code (mỗi khóa Gemini truy cập được các model khác nhau)
 LLM_MODEL_DEFAULT = "gemini-3.5-flash-lite"
 LLM_MODEL = os.getenv(LLM_MODEL_ENV) or LLM_MODEL_DEFAULT
+# Model dự phòng: model chính lỗi (hết hạn mức 429, quá tải 503, quá thời gian 504, không có model) thì chuyển sang model này
+# ngay trong cùng yêu cầu. Trùng với model chính thì coi như không có dự phòng.
+LLM_FALLBACK_MODEL_ENV = "GEMINI_FALLBACK_MODEL"
+LLM_FALLBACK_MODEL_DEFAULT = "gemini-3.5-flash-lite"
+LLM_FALLBACK_MODEL = os.getenv(LLM_FALLBACK_MODEL_ENV) or LLM_FALLBACK_MODEL_DEFAULT
+LLM_FAILOVER_COOLDOWN_SECONDS = 60                  # model vừa lỗi được cho nghỉ từng này giây: các yêu cầu sau thử model còn lại trước
 LLM_TIMEOUT_SECONDS = 20                            # mỗi lần gọi Gemini; tổng các lần gọi của một request bị giới hạn bởi CONTENT_TOTAL_BUDGET_SECONDS
 LLM_TRANSIENT_STATUS_CODES = (500, 503, 504)        # Gemini lỗi tạm thời, quá tải hoặc quá thời hạn: đáng gọi lại (429 thì không, phải chờ cả phút)
 LLM_MAX_CALLS_PER_ATTEMPT = 2                       # một lần gọi và một lần gọi lại khi gặp lỗi tạm thời

@@ -31,6 +31,7 @@ File `.env` (không được đưa lên git):
 | `AI_SERVICE_API_KEY` | có | Khóa dùng chung với Backend, gửi trong header `X-Internal-Api-Key`. Thiếu thì máy chủ **không khởi động**. Tạo: `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `GEMINI_API_KEY` | cho Content | Thiếu thì `/content/generate` trả 503, các endpoint khác vẫn chạy |
 | `GEMINI_MODEL` | không | Đổi model Gemini mà không sửa code; để trống = model mặc định trong `src/config.py`. Mỗi khóa truy cập được các model khác nhau |
+| `GEMINI_FALLBACK_MODEL` | không | Model dự phòng, mặc định `gemini-3.5-flash-lite`. Model chính (`GEMINI_MODEL`) lỗi (hết hạn mức 429, quá tải 503, quá thời gian 504, không có model) thì `/content/generate` chuyển ngay sang model này trong cùng yêu cầu; model vừa lỗi được cho nghỉ 60 giây (`LLM_FAILOVER_COOLDOWN_SECONDS`). Trùng model chính thì coi như không có dự phòng |
 | `CJ_ACCESS_TOKEN` | không | Chỉ để thu thập lại dữ liệu CJ, không cần để chạy dịch vụ |
 
 `embeddings.npz` nằm trong `.gitignore` nên phải tạo lại trên mỗi máy, và **tạo lại mỗi khi sửa file dữ liệu tham chiếu**.
@@ -125,7 +126,7 @@ python export_catalog.py --skip-images    # không gọi CJ, dùng data/processe
 - Khi đo Gemini thật, giãn cách tối thiểu 5 giây giữa các sản phẩm: gói miễn phí giới hạn 15 yêu cầu mỗi phút.
 
 ## 9. Hạn chế đã biết
-- **Gemini gói miễn phí** giới hạn 15 yêu cầu/phút và thỉnh thoảng quá tải. Dịch vụ thử lại một lần với lỗi tạm thời (500/503/504/quá thời gian), trong ngân sách 50 giây cho mỗi request; hỏng kéo dài thì trả 503.
+- **Gemini gói miễn phí** giới hạn 15 yêu cầu/phút và thỉnh thoảng quá tải. Mỗi model có hạn mức riêng và có model bị khóa miễn phí chặn hẳn (`gemini-4-argon`, `gemini-4-carbon`: hạn mức 0, đo 14/11/2026); `gemini-4-hydrogen` dùng được nhưng chậm (trung bình 18 giây, 7/10 qua) nên nên đặt làm model chính kèm dự phòng. Dịch vụ thử lại một lần với lỗi tạm thời (500/503/504/quá thời gian), trong ngân sách 50 giây cho mỗi request; hỏng kéo dài thì trả 503.
 - **Chất lượng chưa được đánh giá bằng nhãn người** (dự kiến làm ở giai đoạn đánh giá): Research chỉ đúng loại khoảng 20/30 trên câu hỏi trang sức; Content và Compliance chưa đo tỷ lệ sai.
 - **Compliance** chưa có nhóm quảng cáo so sánh và chưa có phần LLM. Luật Admin thêm sau qua Backend không có trong file seed nên Content không biết khi tự kiểm.
 - **Chặn sản phẩm cấm chỉ bắt từ khóa nguyên văn** ở `/content/generate` và `/research/score`. Tên như "bột trắng" hay "chất cấm" vẫn qua. Từ cấm dùng cho phụ kiện hợp lệ (ví dụ "gạt tàn thuốc lá") bị chặn oan, vì chưa có ngoại lệ cho cụm đó. Nhóm luật bị chặn đặt ở `PRODUCT_GUARD_RULE_PREFIXES` trong `src/config.py`.

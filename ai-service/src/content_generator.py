@@ -1,3 +1,4 @@
+import logging
 import re
 import time
 
@@ -11,6 +12,8 @@ from src import config
 from src.content_schema import ProductContent
 
 _client = None
+_cooldown_until = {}      # model -> thời điểm (time.monotonic) được thử lại sau khi vừa lỗi
+log = logging.getLogger("uvicorn.error")
 
 
 class LLMUnavailableError(Exception):
@@ -72,9 +75,39 @@ def is_transient(error: Exception) -> bool:
     return isinstance(error, httpx.TimeoutException)
 
 
+class ModelCallFailed(Exception):
+    """Một model Gemini lỗi (hết hạn mức, quá tải, quá thời gian, không có model...): đáng thử model còn lại."""
+
+
+def model_order():
+    """Thứ tự thử: model chính rồi model dự phòng (bỏ trùng). Model vừa lỗi và còn đang nghỉ xếp cuối, vẫn được thử
+    nếu model kia cũng lỗi."""
+    models = list(dict.fromkeys(m for m in (config.LLM_MODEL, config.LLM_FALLBACK_MODEL) if m))
+    now = time.monotonic()
+    ready = [m for m in models if _cooldown_until.get(m, 0) <= now]
+    return ready + [m for m in models if m not in ready]
+
+
 def call_gemini(client, contents: str, deadline: float):
-    """Gọi Gemini, gọi lại khi gặp lỗi tạm thời. Thời hạn mỗi lần gọi không vượt phần ngân sách còn lại đến deadline
-    (time.monotonic), để cả request nằm dưới thời gian chờ của Backend."""
+    """Gọi Gemini bằng model chính; model đó lỗi thì chuyển sang model dự phòng ngay trong cùng yêu cầu. Cả hai cùng lỗi
+    mới ném LLMUnavailableError, kèm lỗi của từng model."""
+    failures = []
+    order = model_order()
+    for i, model in enumerate(order):
+        try:
+            return call_model(client, model, contents, deadline, last_model=(i == len(order) - 1))
+        except ModelCallFailed as e:
+            failures.append(f"{model}: {e}")
+            _cooldown_until[model] = time.monotonic() + config.LLM_FAILOVER_COOLDOWN_SECONDS
+            if i + 1 < len(order):
+                log.warning("Gemini %s lỗi (%s), chuyển sang %s", model, e, order[i + 1])
+    raise LLMUnavailableError("; ".join(failures))
+
+
+def call_model(client, model: str, contents: str, deadline: float, last_model: bool = True):
+    """Gọi một model Gemini. Lỗi tạm thời (503, 504, quá thời gian) được gọi lại một lần nếu đây là model cuối cùng;
+    còn model khác để chuyển sang thì bỏ ngay, không tốn thời gian chờ. Thời hạn mỗi lần gọi không vượt phần ngân sách
+    còn lại đến deadline (time.monotonic), để cả request nằm dưới thời gian chờ của Backend."""
     for call in range(1, config.LLM_MAX_CALLS_PER_ATTEMPT + 1):
         remaining = deadline - time.monotonic()
         if remaining < config.LLM_MIN_CALL_SECONDS:
@@ -82,7 +115,7 @@ def call_gemini(client, contents: str, deadline: float):
         timeout_ms = int(min(config.LLM_TIMEOUT_SECONDS, remaining) * 1000)
         try:
             return client.models.generate_content(
-                model=config.LLM_MODEL,
+                model=model,
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=load_system_prompt(),
@@ -93,8 +126,8 @@ def call_gemini(client, contents: str, deadline: float):
                 ),
             )
         except (errors.APIError, httpx.HTTPError) as e:
-            if call == config.LLM_MAX_CALLS_PER_ATTEMPT or not is_transient(e):
-                raise LLMUnavailableError(f"{type(e).__name__}: {e}") from e
+            if not last_model or call == config.LLM_MAX_CALLS_PER_ATTEMPT or not is_transient(e):
+                raise ModelCallFailed(f"{type(e).__name__}: {str(e)[:200]}") from e
             time.sleep(config.LLM_RETRY_WAIT_SECONDS)
 
 
