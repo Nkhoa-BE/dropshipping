@@ -30,14 +30,31 @@ public interface ProductSupplierRepository extends JpaRepository<ProductSupplier
             """)
     List<IdCount> countPerProduct(@Param("userId") Long userId);
 
-    /** #9: số sản phẩm đang gắn từng nhà cung cấp của tài khoản. */
+    /**
+     * #9 (V2.6): số sản phẩm CỦA NGƯỜI GỌI đang gắn từng nhà cung cấp. Lọc theo chủ sản phẩm (không còn chủ
+     * nhà cung cấp). UNIQUE(product_id, supplier_id) nên COUNT liên kết = số sản phẩm.
+     */
     @Query("""
             SELECT ps.supplier.id AS id, COUNT(ps) AS total
             FROM ProductSupplier ps
-            WHERE ps.supplier.user.id = :userId
+            WHERE ps.product.user.id = :userId
             GROUP BY ps.supplier.id
             """)
     List<IdCount> countPerSupplier(@Param("userId") Long userId);
+
+    /** #52: số sản phẩm của người gọi gắn một nhà cung cấp; > 0 thì được xem cả khi nhà cung cấp đã ngừng. */
+    long countBySupplierIdAndProductUserId(Long supplierId, Long userId);
+
+    /** #53: tổng số liên kết nguồn hàng của từng nhà cung cấp (mọi người bán), chỉ là con số. */
+    @Query("""
+            SELECT ps.supplier.id AS id, COUNT(ps) AS total
+            FROM ProductSupplier ps
+            GROUP BY ps.supplier.id
+            """)
+    List<IdCount> countLinksPerSupplier();
+
+    /** #54–#58: tổng số liên kết nguồn hàng của một nhà cung cấp. */
+    long countBySupplierId(Long supplierId);
 
     /** #5: số nguồn hàng của một sản phẩm. */
     long countByProductId(Long productId);

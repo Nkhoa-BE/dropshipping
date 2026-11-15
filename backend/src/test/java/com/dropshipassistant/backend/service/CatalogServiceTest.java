@@ -151,16 +151,17 @@ class CatalogServiceTest {
                 .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
     }
 
+    /** V2.6: CJ dùng chung do SupplierSeeder tạo sẵn; #51 chỉ tìm theo tên, không tạo theo userId. */
     @Test
-    void adopt_noBody_usesSuggestedPrice_createsCjSupplier_andSource_withoutCost() {
+    void adopt_noBody_usesSuggestedPrice_linksSharedCjSupplier_andSource_withoutCost() {
+        Supplier sharedCj = Supplier.builder().id(1L).name("CJ Dropshipping").active(true).build();
         when(catalogRepository.findById(3L)).thenReturn(Optional.of(item(3, "333", "61.25")));
         when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> {
             Product p = inv.getArgument(0);
             p.setId(100L);
             return p;
         });
-        when(supplierRepository.findByUserIdAndName(USER_ID, "CJ Dropshipping")).thenReturn(Optional.empty());
-        when(supplierRepository.save(any(Supplier.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(supplierRepository.findByName("CJ Dropshipping")).thenReturn(Optional.of(sharedCj));
 
         ProductResponse res = service.adopt(USER_ID, 3L, null);
 
@@ -169,33 +170,50 @@ class CatalogServiceTest {
         assertThat(res.cost()).isNull();
         assertThat(res.referenceId()).isEqualTo("333");
         assertThat(res.category()).isEqualTo("Nhẫn");
-
-        ArgumentCaptor<Supplier> supplier = ArgumentCaptor.forClass(Supplier.class);
-        verify(supplierRepository).save(supplier.capture());
-        assertThat(supplier.getValue().getName()).isEqualTo("CJ Dropshipping");
-        assertThat(supplier.getValue().getLink()).isEqualTo("https://cjdropshipping.com");
-        assertThat(supplier.getValue().getUser().getId()).isEqualTo(USER_ID);
+        verify(supplierRepository, never()).save(any());
+        verify(supplierRepository, never()).saveAndFlush(any());
 
         ArgumentCaptor<ProductSupplier> source = ArgumentCaptor.forClass(ProductSupplier.class);
         verify(productSupplierRepository).save(source.capture());
         assertThat(source.getValue().getSourcePrice()).isEqualTo(new BigDecimal("156000"));
         assertThat(source.getValue().getProduct().getId()).isEqualTo(100L);
+        assertThat(source.getValue().getSupplier()).isSameAs(sharedCj);
     }
 
     @Test
-    void adopt_customPrice_reusesExistingCjSupplier() {
-        Supplier existing = Supplier.builder().id(5L).name("CJ Dropshipping").build();
+    void adopt_twoSellers_linkToSameSharedCjSupplier() {
+        Supplier sharedCj = Supplier.builder().id(1L).name("CJ Dropshipping").active(true).build();
+        long otherUser = 8L;
+        when(userRepository.getReferenceById(otherUser)).thenReturn(User.builder().id(otherUser).build());
         when(catalogRepository.findById(3L)).thenReturn(Optional.of(item(3, "333", "61.25")));
         when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(supplierRepository.findByUserIdAndName(USER_ID, "CJ Dropshipping")).thenReturn(Optional.of(existing));
+        when(supplierRepository.findByName("CJ Dropshipping")).thenReturn(Optional.of(sharedCj));
 
-        ProductResponse res = service.adopt(USER_ID, 3L, new AdoptCatalogRequest(new BigDecimal("450000")));
+        service.adopt(USER_ID, 3L, null);
+        service.adopt(otherUser, 3L, new AdoptCatalogRequest(new BigDecimal("450000")));
 
-        assertThat(res.price()).isEqualByComparingTo("450000");
-        verify(supplierRepository, never()).save(any());
-        ArgumentCaptor<ProductSupplier> source = ArgumentCaptor.forClass(ProductSupplier.class);
-        verify(productSupplierRepository).save(source.capture());
-        assertThat(source.getValue().getSupplier()).isSameAs(existing);
+        ArgumentCaptor<ProductSupplier> sources = ArgumentCaptor.forClass(ProductSupplier.class);
+        verify(productSupplierRepository, org.mockito.Mockito.times(2)).save(sources.capture());
+        assertThat(sources.getAllValues()).extracting(ProductSupplier::getSupplier).containsOnly(sharedCj);
+        assertThat(sources.getAllValues()).extracting(ps -> ps.getProduct().getUser().getId())
+                .containsExactly(USER_ID, otherUser);
+        verify(supplierRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void adopt_cjMissing_createsSharedCjOnce_withoutUser() {
+        when(catalogRepository.findById(3L)).thenReturn(Optional.of(item(3, "333", "61.25")));
+        when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(supplierRepository.findByName("CJ Dropshipping")).thenReturn(Optional.empty());
+        when(supplierRepository.saveAndFlush(any(Supplier.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.adopt(USER_ID, 3L, null);
+
+        ArgumentCaptor<Supplier> created = ArgumentCaptor.forClass(Supplier.class);
+        verify(supplierRepository).saveAndFlush(created.capture());
+        assertThat(created.getValue().getName()).isEqualTo("CJ Dropshipping");
+        assertThat(created.getValue().getLink()).isEqualTo("https://cjdropshipping.com");
+        assertThat(created.getValue().getActive()).isTrue();
     }
 
     @Test

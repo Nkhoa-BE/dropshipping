@@ -60,7 +60,12 @@ class AccountServiceTest {
 
         service.delete(7L, "dung123");
 
-        verify(em, times(9)).createQuery(anyString());   // 9 câu xóa theo thứ tự con → cha
+        // V2.6: 8 câu xóa theo thứ tự con → cha; không còn câu xóa nhà cung cấp (dữ liệu dùng chung)
+        org.mockito.ArgumentCaptor<String> jpql = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(em, times(8)).createQuery(jpql.capture());
+        assertThat(jpql.getAllValues()).noneMatch(q -> q.contains("DELETE FROM Supplier"));
+        assertThat(jpql.getAllValues()).noneMatch(q -> q.contains("ps.supplier"));
+        assertThat(jpql.getAllValues()).anyMatch(q -> q.startsWith("DELETE FROM ProductSupplier"));
         assertThat(u.getEmail()).isEqualTo("deleted-7@local");
         assertThat(u.getPasswordHash()).isEqualTo("random-hash");
         assertThat(u.getStatus()).isEqualTo(UserStatus.DELETED);

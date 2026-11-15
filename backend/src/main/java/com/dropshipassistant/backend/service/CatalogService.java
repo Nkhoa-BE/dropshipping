@@ -36,8 +36,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class CatalogService {
 
-    static final String CJ_SUPPLIER_NAME = "CJ Dropshipping";
-    static final String CJ_SUPPLIER_LINK = "https://cjdropshipping.com";
     static final String ALREADY_ADOPTED = "Sản phẩm này đã có trong danh sách của bạn";
 
     private final CatalogProductRepository catalogProductRepository;
@@ -115,12 +113,11 @@ public class CatalogService {
             throw BusinessException.conflict(ALREADY_ADOPTED);
         }
 
-        Supplier cj = supplierRepository.findByUserIdAndName(userId, CJ_SUPPLIER_NAME)
-                .orElseGet(() -> supplierRepository.save(Supplier.builder()
-                        .user(user)
-                        .name(CJ_SUPPLIER_NAME)
-                        .link(CJ_SUPPLIER_LINK)
-                        .build()));
+        // V2.6: một nhà cung cấp CJ dùng chung cho mọi người bán (SupplierSeeder tạo sẵn khi khởi động).
+        // Vẫn tạo nếu thiếu (ví dụ bảng bị xóa tay khi Backend đang chạy) thay vì báo lỗi cho người bán;
+        // không kiểm tra active vì CJ không ngừng sử dụng được (#57 chặn).
+        Supplier cj = supplierRepository.findByName(CjSupplier.NAME)
+                .orElseGet(() -> supplierRepository.saveAndFlush(CjSupplier.newEntity()));
 
         productSupplierRepository.save(ProductSupplier.builder()
                 .product(product)

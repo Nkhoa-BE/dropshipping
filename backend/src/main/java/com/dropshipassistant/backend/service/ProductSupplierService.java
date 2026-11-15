@@ -25,10 +25,15 @@ public class ProductSupplierService {
     private final ProductService productService;
     private final SupplierService supplierService;
 
+    /**
+     * #12 (V2.6): giữ kiểm tra sở hữu SẢN PHẨM (404); nhà cung cấp dùng chung chỉ cần tồn tại (404) và đang dùng
+     * (400 INVALID_STATE). #13–#16 không kiểm tra active: liên kết cũ tới nhà cung cấp đã ngừng vẫn sửa giá,
+     * gỡ, áp giá vốn được — người bán cần gỡ hoặc dùng nốt nguồn đó, chặn lại thì kẹt dữ liệu.
+     */
     @Transactional
     public ProductSupplierResponse create(Long userId, Long productId, ProductSupplierCreateRequest request) {
         Product product = productService.getOwnedProduct(userId, productId);
-        Supplier supplier = supplierService.getOwnedSupplier(userId, request.supplierId());
+        Supplier supplier = supplierService.getActiveSupplier(request.supplierId());
 
         if (productSupplierRepository.existsByProductIdAndSupplierId(productId, supplier.getId())) {
             throw BusinessException.conflict("Nhà cung cấp này đã được gắn với sản phẩm");

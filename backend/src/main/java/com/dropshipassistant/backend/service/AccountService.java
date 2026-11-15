@@ -19,7 +19,9 @@ import java.util.UUID;
 /**
  * #48 xóa tài khoản bằng ẩn danh hóa (Contract V2.4 dòng 20, quyền xóa dữ liệu theo Nghị định 13/2023).
  * - Xóa hẳn toàn bộ dữ liệu kinh doanh: lịch sử kiểm tra, nội dung, chi phí, doanh thu, kết quả phân tích,
- *   liên kết nguồn, sản phẩm, nhà cung cấp, token đặt lại mật khẩu.
+ *   liên kết nguồn, sản phẩm, token đặt lại mật khẩu.
+ * - V2.6: KHÔNG xóa nhà cung cấp nào: nhà cung cấp là dữ liệu hệ thống dùng chung do Admin quản lý, người bán
+ *   khác vẫn đang gắn. Chỉ xóa liên kết nguồn hàng của sản phẩm thuộc tài khoản này.
  * - Giữ dòng users nhưng xóa thông tin định danh: email → deleted-<id>@local (giải phóng email gốc để đăng ký lại),
  *   mật khẩu → hash của chuỗi ngẫu nhiên, status → DELETED. Nhờ vậy ai_usage_logs (khóa ngoại tới users)
  *   và số liệu #43 aiUsage vẫn đúng mà không còn dữ liệu cá nhân.
@@ -38,10 +40,8 @@ public class AccountService {
             "DELETE FROM Cost x WHERE x.product.id IN (SELECT p.id FROM Product p WHERE p.user.id = :userId)",
             "DELETE FROM Revenue x WHERE x.product.id IN (SELECT p.id FROM Product p WHERE p.user.id = :userId)",
             "DELETE FROM ProductAnalysis a WHERE a.product.id IN (SELECT p.id FROM Product p WHERE p.user.id = :userId)",
-            "DELETE FROM ProductSupplier ps WHERE ps.product.id IN (SELECT p.id FROM Product p WHERE p.user.id = :userId) "
-                    + "OR ps.supplier.id IN (SELECT s.id FROM Supplier s WHERE s.user.id = :userId)",
+            "DELETE FROM ProductSupplier ps WHERE ps.product.id IN (SELECT p.id FROM Product p WHERE p.user.id = :userId)",
             "DELETE FROM Product p WHERE p.user.id = :userId",
-            "DELETE FROM Supplier s WHERE s.user.id = :userId",
             "DELETE FROM PasswordResetToken t WHERE t.user.id = :userId"
     );
 
