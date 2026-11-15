@@ -1,8 +1,23 @@
-# API Contract V2.6 - AI Dropship Assistant
+# API Contract V2.7 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.6): 55 Public API (42 người dùng/công khai + 13 Admin) + 3 Internal API = 58 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp). Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.7): 55 Public API (42 người dùng/công khai + 13 Admin) + 3 Internal API = 58 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint. Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.6 → V2.7 (15/11/2026)
+
+V2.7 **rút gọn hồ sơ nhà cung cấp theo phạm vi đồ án** (danh sách trường của V2.6 chỉ là tham khảo, nhiều trường không có chức năng nào dùng) **và gộp số điện thoại**; dọn các bản "CJ Dropshipping" trùng, bổ sung thông tin tham khảo cho CJ. Không thêm, bớt endpoint.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Supplier | **Bỏ hẳn** 12 trường: `englishName`, `shortName`, `taxCode`, `legalRepName`, `legalRepTitle`, `businessLicenseUrl`, `paymentTerms`, `creditLimit`, `invoiceEmail`, `taxNote`, `certifications`, `afterSalesPolicy`; bỏ `UNIQUE(tax_code)` | Rút gọn hồ sơ nhà cung cấp theo phạm vi đồ án: các trường pháp lý/tài chính chi tiết không có chức năng nào dùng, chỉ thêm ô nhập và quy tắc phải bảo trì |
+| 2 | Supplier | **Gộp** `landline` vào `phone`: một "Số điện thoại" duy nhất (≤ 20 ký tự, cùng quy tắc cũ của `phone`). Quy tắc "ít nhất một thông tin liên hệ" chỉ còn `phone`, `email`, `link` (`address` không còn tính) | Gộp số điện thoại: giao diện chỉ cần một số để gọi; địa chỉ không phải kênh liên lạc ngay |
+| 3 | Supplier, Admin | SupplierSummary bỏ `shortName`, `taxCode`; SupplierDetail còn 21 trường (A.5). #53 `q` **chỉ tìm theo tên** | Theo dòng 1 |
+| 4 | Lỗi | Bỏ 409 trùng mã số thuế ở #55, #56; 409 chỉ còn trùng tên nhà cung cấp (cả khi hai request tạo cùng lúc) | Không còn `taxCode` |
+| 5 | Supplier, Catalog | `SupplierSeeder` (chạy **sau** `CatalogSeeder`): CJ chưa có thì tạo; CJ đã có mà `productCategories` trống thì bổ sung thông tin tham khảo **chỉ vào trường đang trống** — `link` = `https://cjdropshipping.com`, `productCategories` = các `category` DISTINCT của `catalog_products`, `paymentMethods` = `[BANK_TRANSFER]`, `supplyCapacity` = "Nền tảng dropshipping, giao hàng trực tiếp đến khách (thông tin tham khảo)". **Không** tự đặt `leadTimeDays`, `moq`, ngân hàng, người liên hệ | CJ là nguồn của cả Kho nên cần hồ sơ tối thiểu để người bán xem (#52); danh mục lấy từ dữ liệu thật của Kho; thông tin không có nguồn xác thực để Admin nhập |
+| 6 | Dữ liệu | Script `backend/scripts/v27_supplier_cleanup.sql` (dừng Backend, sau script V2.6, chạy lại an toàn, sao lưu `suppliers_backup_v26`): gộp các bản CJ chỉ khác khoảng trắng đầu/cuối hoặc NBSP (giữ `MIN(id)`, chuyển liên kết nguồn hàng, chuẩn hóa tên), chuyển `landline` sang `phone` khi `phone` trống, xóa `UNIQUE(tax_code)` và 13 cột đã bỏ | Collation `utf8mb4_0900_ai_ci` là NO PAD nên "CJ Dropshipping " (dấu cách cuối) không bị `UNIQUE(name)` chặn; `ddl-auto=update` không xóa cột |
 
 ---
 
@@ -13,8 +28,8 @@ V2.6 chuyển **quản lý nhà cung cấp sang Quản trị viên**: nhà cung 
 | # | MODULE | THAY ĐỔI | LÝ DO |
 |--:|---|---|---|
 | 1 | Supplier | Nhà cung cấp **dùng chung**, do ADMIN quản lý; bảng `suppliers` **bỏ** `user_id` (khóa ngoại, `UNIQUE(user_id, name)`), thêm `UNIQUE(name)` | Góp ý GVHD: nhà cung cấp là đối tác thật, cần một nguồn thông tin thống nhất do quản trị viên kiểm soát thay vì mỗi người bán tự nhập một bản |
-| 2 | Supplier | Mở rộng hồ sơ: định danh & pháp lý (`englishName`, `shortName`, `taxCode`, `registeredAddress`, `legalRepName`, `legalRepTitle`, `businessLicenseUrl`), liên hệ (`contactName`, `contactTitle`, `landline`), tài chính & thanh toán (`bankAccountNumber`, `bankAccountName`, `bankName`, `bankBranch`, `paymentMethods[]`, `paymentTerms`, `creditLimit`, `invoiceEmail`, `taxNote`), năng lực cung ứng (`productCategories[]`, `supplyCapacity`, `leadTimeDays`, `moq`, `certifications[]`, `afterSalesPolicy`), hệ thống (`active`). Giữ cột cũ `phone` (di động), `email`, `link` (website), `address` (văn phòng/kho) | Đủ thông tin để đánh giá và giao dịch với nhà cung cấp trong nước; giữ tên cột cũ để không phải chép dữ liệu V2.5 |
-| 3 | Supplier | `taxCode` duy nhất khi có giá trị (`UNIQUE(tax_code)`, nhiều `null` được), định dạng `^\d{10}(-\d{3})?$` | Mã số thuế định danh pháp nhân; dạng `-xxx` là chi nhánh |
+| 2 | Supplier | Mở rộng hồ sơ: định danh & pháp lý (`englishName`, `shortName`, `taxCode`, `registeredAddress`, `legalRepName`, `legalRepTitle`, `businessLicenseUrl`), liên hệ (`contactName`, `contactTitle`, `landline`), tài chính & thanh toán (`bankAccountNumber`, `bankAccountName`, `bankName`, `bankBranch`, `paymentMethods[]`, `paymentTerms`, `creditLimit`, `invoiceEmail`, `taxNote`), năng lực cung ứng (`productCategories[]`, `supplyCapacity`, `leadTimeDays`, `moq`, `certifications[]`, `afterSalesPolicy`), hệ thống (`active`). Giữ cột cũ `phone` (di động), `email`, `link` (website), `address` (văn phòng/kho). *(V2.7 dòng 1–2: rút gọn, gộp `landline` vào `phone`)* | Đủ thông tin để đánh giá và giao dịch với nhà cung cấp trong nước; giữ tên cột cũ để không phải chép dữ liệu V2.5 |
+| 3 | Supplier | `taxCode` duy nhất khi có giá trị (`UNIQUE(tax_code)`, nhiều `null` được), định dạng `^\d{10}(-\d{3})?$`. *(Bỏ ở V2.7 dòng 1)* | Mã số thuế định danh pháp nhân; dạng `-xxx` là chi nhánh |
 | 4 | Supplier | Không xóa cứng: `active = false` là "ngừng sử dụng" (#57), kích hoạt lại bằng #58. Liên kết nguồn hàng cũ tới nhà cung cấp đã ngừng **vẫn giữ** | Xóa cứng sẽ cascade xóa nguồn hàng và lịch sử giá của người bán |
 | 5 | Supplier | **Bỏ** #8 `POST`, #10 `PUT`, #11 `DELETE /api/suppliers` phía User (gọi → 405 `METHOD_NOT_ALLOWED`). **Giữ** đường dẫn #9 `GET /api/suppliers` nhưng chỉ trả nhà cung cấp `active`, dạng SupplierSummary, `productCount` = số sản phẩm **của người gọi** đang gắn | Người bán không còn quyền ghi; Frontend không đổi đường dẫn danh sách |
 | 6 | Supplier | API mới **#52** `GET /api/suppliers/{id}` (User): SupplierDetail của nhà cung cấp `active`, hoặc đã ngừng nhưng người gọi còn sản phẩm gắn; còn lại 404 | Người bán xem hồ sơ đầy đủ trước khi chọn, và vẫn mở được nhà cung cấp cũ từ nguồn hàng đang có |
@@ -161,7 +176,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 6 | Product | PUT | `/api/products/{id}` | name, price, description, category (V2.2) | Product | User |
 | 7 | Product | DELETE | `/api/products/{id}` | — | 204; 409 nếu đã có Cost/Revenue/Content | User |
 | 8 | Supplier | ~~POST~~ | ~~`/api/suppliers`~~ | **Bỏ ở V2.6** (dòng 5): gọi → 405 `METHOD_NOT_ALLOWED`; Admin tạo bằng #55 | — | — |
-| 9 | Supplier | GET | `/api/suppliers` | — | Danh sách SupplierSummary **đang dùng** kèm `productCount` của người gọi (V2.6) | User |
+| 9 | Supplier | GET | `/api/suppliers` | — | Danh sách SupplierSummary **đang dùng** kèm `productCount` của người gọi (V2.6; V2.7 rút gọn trường, A.5) | User |
 | 10 | Supplier | ~~PUT~~ | ~~`/api/suppliers/{id}`~~ | **Bỏ ở V2.6**: gọi → 405; Admin sửa bằng #56 | — | — |
 | 11 | Supplier | ~~DELETE~~ | ~~`/api/suppliers/{id}`~~ | **Bỏ ở V2.6**: gọi → 405; Admin ngừng sử dụng bằng #57 | — | — |
 | 12 | Product Source | POST | `/api/products/{productId}/suppliers` | supplierId, sourcePrice | 201, ProductSupplier; 409 nếu đã liên kết; 400 `INVALID_STATE` nếu nhà cung cấp đã ngừng (V2.6) | User |
@@ -204,13 +219,13 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 49 | Catalog | GET | `/api/catalog` | — (query: `category`, `sort`, `q`, tùy chọn) | Danh sách sản phẩm kho kèm điểm, hạng, `adoptedProductId` (V2.5) | User |
 | 50 | Catalog | GET | `/api/catalog/{id}` | — | Chi tiết sản phẩm kho, thêm `description` (V2.5) | User |
 | 51 | Catalog | POST | `/api/catalog/{id}/adopt` | — | 201, Product (có `referenceId`); 409 nếu đã chọn (V2.5) | User |
-| 52 | Supplier | GET | `/api/suppliers/{id}` | — | SupplierDetail kèm `productCount`; 404 nếu không tồn tại hoặc đã ngừng mà người gọi không gắn (V2.6) | User |
-| 53 | Admin | GET | `/api/admin/suppliers` | — (query: `active`, `q`, tùy chọn) | Danh sách SupplierSummary kèm `linkedProductCount` (V2.6) | Admin |
-| 54 | Admin | GET | `/api/admin/suppliers/{id}` | — | SupplierDetail kèm `linkedProductCount` (V2.6) | Admin |
-| 55 | Admin | POST | `/api/admin/suppliers` | SupplierRequest (A.5) | 201, SupplierDetail; 409 trùng tên hoặc mã số thuế (V2.6) | Admin |
-| 56 | Admin | PUT | `/api/admin/suppliers/{id}` | SupplierRequest (A.5) | SupplierDetail; 409 như #55; 400 nếu đổi tên CJ (V2.6) | Admin |
-| 57 | Admin | PATCH | `/api/admin/suppliers/{id}/deactivate` | — | SupplierDetail (`active: false`); 400 `INVALID_STATE` với CJ Dropshipping (V2.6) | Admin |
-| 58 | Admin | PATCH | `/api/admin/suppliers/{id}/activate` | — | SupplierDetail (`active: true`) (V2.6) | Admin |
+| 52 | Supplier | GET | `/api/suppliers/{id}` | — | SupplierDetail (V2.7, 21 trường) kèm `productCount`; 404 nếu không tồn tại hoặc đã ngừng mà người gọi không gắn (V2.6) | User |
+| 53 | Admin | GET | `/api/admin/suppliers` | — (query: `active`, `q` theo **tên**, tùy chọn) | Danh sách SupplierSummary kèm `linkedProductCount` (V2.6; V2.7 `q` không tìm theo mã số thuế) | Admin |
+| 54 | Admin | GET | `/api/admin/suppliers/{id}` | — | SupplierDetail kèm `linkedProductCount` (V2.6, V2.7) | Admin |
+| 55 | Admin | POST | `/api/admin/suppliers` | SupplierRequest (A.5, V2.7: 17 trường) | 201, SupplierDetail; 409 trùng tên (V2.7) | Admin |
+| 56 | Admin | PUT | `/api/admin/suppliers/{id}` | SupplierRequest (A.5, V2.7) | SupplierDetail; 409 trùng tên; 400 nếu đổi tên CJ (V2.6, V2.7) | Admin |
+| 57 | Admin | PATCH | `/api/admin/suppliers/{id}/deactivate` | — | SupplierDetail (`active: false`); 400 `INVALID_STATE` với CJ Dropshipping (V2.6, V2.7) | Admin |
+| 58 | Admin | PATCH | `/api/admin/suppliers/{id}/activate` | — | SupplierDetail (`active: true`) (V2.6, V2.7) | Admin |
 
 ---
 
@@ -347,7 +362,7 @@ Mọi lỗi của 55 Public API trả về cùng một cấu trúc. `fieldErrors
 | 403 | `ACCOUNT_LOCKED` | Tài khoản đang bị khóa |
 | 405 | `METHOD_NOT_ALLOWED` | Gọi sai phương thức HTTP cho endpoint; (V2.6) gồm `POST /api/suppliers`, `PUT`/`DELETE /api/suppliers/{id}` (#8, #10, #11 đã bỏ) |
 | 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác**; (V2.6) #52 nhà cung cấp đã ngừng mà người gọi không còn sản phẩm gắn |
-| 409 | `CONFLICT` | Trùng email, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan; đã chọn sản phẩm kho (#51); (V2.6) #55/#56 trùng tên nhà cung cấp trong **toàn hệ thống** — so sánh không phân biệt hoa thường **và dấu** ("Xưởng A" trùng "Xuong A"), hoặc trùng mã số thuế |
+| 409 | `CONFLICT` | Trùng email, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan; đã chọn sản phẩm kho (#51); (V2.6) #55/#56 trùng tên nhà cung cấp trong **toàn hệ thống** — so sánh không phân biệt hoa thường **và dấu** ("Xưởng A" trùng "Xuong A"); V2.7 bỏ 409 trùng mã số thuế (không còn `taxCode`) |
 | 422 | `PRODUCT_PROHIBITED` | (V2.5 dòng 10, 12) #17, #19: sản phẩm thuộc nhóm cấm đăng bán, AI Service từ chối chấm điểm hoặc sinh nội dung; `message` nêu luật và cụm từ trúng. Riêng #17: kết quả phân tích cũ bị xóa |
 | 429 | `TOO_MANY_ATTEMPTS` | (V2.4 dòng 18) Thử quá số lần cho phép: đăng nhập sai, yêu cầu quên mật khẩu, nhập sai mật khẩu khi xóa tài khoản |
 | 502 | `AI_SERVICE_ERROR` | AI Service trả dữ liệu sai hợp đồng hoặc báo lỗi |
@@ -509,153 +524,117 @@ Không có API xóa nội dung (V2.4, dòng 16): bản không dùng thì Lưu tr
 
 ---
 
-### A.5 Request/Response JSON — Supplier (viết lại ở V2.6)
+### A.5 Request/Response JSON — Supplier (V2.6, rút gọn ở V2.7)
 
-Nhà cung cấp là dữ liệu **dùng chung toàn hệ thống** do Admin quản lý (#53–#58); User chỉ xem (#9, #52) và chọn khi gắn nguồn hàng (#12). #8, #10, #11 đã bỏ (→ 405).
+Nhà cung cấp là dữ liệu **dùng chung toàn hệ thống** do Admin quản lý (#53–#58); User chỉ xem (#9, #52) và chọn khi gắn nguồn hàng (#12). #8, #10, #11 đã bỏ (→ 405). V2.7 rút gọn hồ sơ theo phạm vi đồ án và gộp số điện thoại (bảng thay đổi V2.6 → V2.7).
 
-**Dữ liệu** — bảng `suppliers` (không còn `user_id`):
+**Dữ liệu** — bảng `suppliers` (không có `user_id`):
 
 | NHÓM | TRƯỜNG (JSON) | CỘT | KIỂU | QUY TẮC |
 |---|---|---|---|---|
-| Định danh & pháp lý | `name` | `name` | VARCHAR(255) NOT NULL, **UNIQUE** | Bắt buộc; tên đầy đủ tiếng Việt theo ĐKKD. Trùng → 409 (không phân biệt hoa thường **và dấu**, xem dưới) |
-| | `englishName` | `english_name` | VARCHAR(255) | Tùy chọn |
-| | `shortName` | `short_name` | VARCHAR(100) | Tùy chọn |
-| | `taxCode` | `tax_code` | VARCHAR(14), **UNIQUE khi có** | Tùy chọn; `^\d{10}(-\d{3})?$` (10 số, hoặc 10 số + `-` + 3 số chi nhánh). Trùng → 409 |
+| Định danh | `name` | `name` | VARCHAR(255) NOT NULL, **UNIQUE** | Bắt buộc; tên đầy đủ. Trùng → 409 (không phân biệt hoa thường **và dấu**, xem dưới) |
 | | `registeredAddress` | `registered_address` | VARCHAR(500) | Địa chỉ đăng ký kinh doanh |
-| | `address` | `address` (cột cũ) | VARCHAR(500) | Văn phòng/kho thực tế |
-| | `legalRepName`, `legalRepTitle` | `legal_rep_name`, `legal_rep_title` | VARCHAR(150), VARCHAR(100) | Người đại diện pháp luật, chức danh |
-| | `businessLicenseUrl` | `business_license_url` | VARCHAR(1000) | `http(s)://…`; **chỉ lưu URL tài liệu**, không upload tệp |
+| | `address` | `address` | VARCHAR(500) | Văn phòng/kho thực tế |
 | Liên hệ | `contactName`, `contactTitle` | `contact_name`, `contact_title` | VARCHAR(150), VARCHAR(100) | Người phụ trách, chức danh |
-| | `phone` | `phone` (cột cũ) | VARCHAR(20) | Di động; chữ số, `+`, `-`, `()`, khoảng trắng; 8–20 ký tự |
-| | `landline` | `landline` | VARCHAR(20) | Số bàn; cùng quy tắc `phone` |
-| | `email` | `email` (cột cũ) | VARCHAR(150) | Đúng định dạng; lưu chữ thường |
-| | `link` | `link` (cột cũ) | VARCHAR(1000) | Website; `http(s)://…` |
-| Tài chính & thanh toán | `bankAccountNumber` | `bank_account_number` | VARCHAR(30) | Chỉ chữ số, 1–30 |
+| | `phone` | `phone` | VARCHAR(20) | **Số điện thoại** duy nhất (di động hoặc số bàn; V2.7 gộp `landline`); chữ số, `+`, `-`, `()`, khoảng trắng; 8–20 ký tự |
+| | `email` | `email` | VARCHAR(150) | Đúng định dạng; lưu chữ thường |
+| | `link` | `link` | VARCHAR(1000) | Website; `http(s)://…` |
+| Ngân hàng & thanh toán | `bankAccountNumber` | `bank_account_number` | VARCHAR(30) | Chỉ chữ số, 1–30 |
 | | `bankAccountName`, `bankName`, `bankBranch` | `bank_account_name`, `bank_name`, `bank_branch` | VARCHAR(255), (150), (150) | |
 | | `paymentMethods` | `payment_methods` | JSON | Mảng enum `BANK_TRANSFER`, `CASH`, `LC`, `COD`; giá trị khác → 400; bỏ trùng |
-| | `paymentTerms` | `payment_terms` | VARCHAR(255) | Ví dụ "Trả trước", "Công nợ 30 ngày" |
-| | `creditLimit` | `credit_limit` | DECIMAL(15,2) | ≥ 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ; `null` được |
-| | `invoiceEmail` | `invoice_email` | VARCHAR(150) | Email nhận hóa đơn; lưu chữ thường |
-| | `taxNote` | `tax_note` | VARCHAR(500) | |
 | Năng lực cung ứng | `productCategories` | `product_categories` | JSON | Mảng chuỗi, ≤ 20 phần tử, mỗi phần tử không rỗng, ≤ 100 ký tự; bỏ trùng |
 | | `supplyCapacity` | `supply_capacity` | VARCHAR(500) | |
 | | `leadTimeDays`, `moq` | `lead_time_days`, `moq` | INT | ≥ 0 |
-| | `certifications` | `certifications` | JSON | Mảng chuỗi (ISO 9001, HACCP, VietGAP, đại lý chính hãng…), ≤ 20 phần tử, mỗi phần tử ≤ 150 ký tự |
-| | `afterSalesPolicy` | `after_sales_policy` | TEXT | ≤ 5000 ký tự |
 | Hệ thống | `active` | `active` | BIT NOT NULL DEFAULT 1 | Chỉ đổi qua #57/#58 |
 | | `createdAt`, `updatedAt` | `created_at`, `updated_at` | DATETIME | |
 
-- **So sánh tên:** cột dùng collation mặc định `utf8mb4_0900_ai_ci`, không phân biệt hoa thường **và dấu**, nên "Xưởng A", "XƯỞNG A", "Xuong A" là cùng một tên → 409 "Tên nhà cung cấp đã tồn tại (so sánh không phân biệt hoa thường và dấu, ví dụ "Xưởng A" trùng "Xuong A")". Trùng mã số thuế → 409 "Mã số thuế đã được dùng cho nhà cung cấp khác". Hai request cùng lúc vượt qua bước kiểm tra vẫn bị `UNIQUE` chặn → 409 "Tên hoặc mã số thuế nhà cung cấp đã tồn tại".
-- **Nhà cung cấp hệ thống "CJ Dropshipping"**: `SupplierSeeder` tạo khi khởi động nếu chưa có tên này (`link` = `https://cjdropshipping.com`); #51 gắn nguồn vào đây. Không ngừng sử dụng được (#57 → 400 `INVALID_STATE`), không đổi tên được (#56 → 400 `INVALID_STATE`); các trường khác Admin sửa bình thường.
+- **Đã bỏ ở V2.7** (không còn trong request/response/CSDL): `englishName`, `shortName`, `taxCode`, `legalRepName`, `legalRepTitle`, `businessLicenseUrl`, `paymentTerms`, `creditLimit`, `invoiceEmail`, `taxNote`, `certifications`, `afterSalesPolicy`, `landline`. Request gửi kèm các key này bị **bỏ qua** (không 400), để Frontend chưa cập nhật vẫn lưu được.
+- **So sánh tên:** cột dùng collation mặc định `utf8mb4_0900_ai_ci`, không phân biệt hoa thường **và dấu**, nên "Xưởng A", "XƯỞNG A", "Xuong A" là cùng một tên → 409 "Tên nhà cung cấp đã tồn tại (so sánh không phân biệt hoa thường và dấu, ví dụ "Xưởng A" trùng "Xuong A")". Hai request tạo cùng lúc vượt qua bước kiểm tra vẫn bị `UNIQUE(name)` chặn → cùng 409.
+- **Nhà cung cấp hệ thống "CJ Dropshipping"** — chỉ có **một** bản ghi:
+  - `SupplierSeeder` chạy khi khởi động, **sau** `CatalogSeeder`. CJ chưa có → tạo. CJ đã có mà `productCategories` trống → bổ sung thông tin tham khảo **chỉ vào trường đang trống** (không ghi đè dữ liệu Admin đã nhập). CJ đã có `productCategories` → không đụng.
+  - Thông tin tham khảo: `link` = `https://cjdropshipping.com`; `productCategories` = các `category` DISTINCT của `catalog_products` (dữ liệu thật của Kho, hiện là 5 danh mục F.8); `paymentMethods` = `["BANK_TRANSFER"]`; `supplyCapacity` = "Nền tảng dropshipping, giao hàng trực tiếp đến khách (thông tin tham khảo)". **Không** tự đặt `leadTimeDays`, `moq`, ngân hàng, người liên hệ — Admin nhập từ nguồn có thật.
+  - #51 gắn nguồn vào CJ. Không ngừng sử dụng được (#57 → 400 `INVALID_STATE`), không đổi tên được (#56 → 400 `INVALID_STATE`); các trường khác Admin sửa bình thường.
 
 #### SupplierRequest — `POST /api/admin/suppliers` (#55), `PUT /api/admin/suppliers/{id}` (#56)
 
 ```json
 {
-  "name": "Công ty TNHH Trang Sức Á Châu",
-  "englishName": "A Chau Jewelry Co., Ltd",
-  "shortName": "Á Châu",
-  "taxCode": "0312345678",
-  "registeredAddress": "12 Lê Lợi, P. Bến Nghé, Q.1, TP.HCM",
-  "address": "Kho 5, KCN Tân Bình, TP.HCM",
-  "legalRepName": "Nguyễn Văn An",
-  "legalRepTitle": "Giám đốc",
-  "businessLicenseUrl": "https://drive.example.com/gpkd-achau.pdf",
-  "contactName": "Trần Thị Bình",
-  "contactTitle": "Trưởng phòng Kinh doanh",
-  "phone": "0901234567",
-  "landline": "028 3823 4567",
-  "email": "sales@achau.vn",
-  "link": "https://achau.vn",
-  "bankAccountNumber": "0071001234567",
-  "bankAccountName": "CONG TY TNHH TRANG SUC A CHAU",
-  "bankName": "Vietcombank",
-  "bankBranch": "CN TP.HCM",
-  "paymentMethods": ["BANK_TRANSFER", "COD"],
-  "paymentTerms": "Công nợ 30 ngày",
-  "creditLimit": 50000000,
-  "invoiceEmail": "ketoan@achau.vn",
-  "taxNote": "Xuất hóa đơn VAT 10%",
-  "productCategories": ["Nhẫn", "Bông tai"],
-  "supplyCapacity": "5.000 sản phẩm/tháng",
-  "leadTimeDays": 3,
-  "moq": 10,
-  "certifications": ["ISO 9001"],
-  "afterSalesPolicy": "Đổi trả trong 7 ngày nếu lỗi sản xuất"
+  "name": "Xưởng Bạc Hà Nội",
+  "registeredAddress": "25 Hàng Bạc, Hoàn Kiếm, Hà Nội",
+  "address": "Kho 2, KCN Thạch Thất, Hà Nội",
+  "contactName": "Lê Văn Cường",
+  "contactTitle": "Quản lý bán sỉ",
+  "phone": "0912345678",
+  "email": "sale@bachn.vn",
+  "link": "https://bachn.vn",
+  "bankAccountNumber": "1903456789012",
+  "bankAccountName": "XUONG BAC HA NOI",
+  "bankName": "Techcombank",
+  "bankBranch": "CN Hoàn Kiếm",
+  "paymentMethods": ["BANK_TRANSFER", "CASH"],
+  "productCategories": ["Nhẫn", "Vòng tay"],
+  "supplyCapacity": "2.000 sản phẩm/tháng",
+  "leadTimeDays": 2,
+  "moq": 20
 }
 ```
 
-- Chỉ `name` bắt buộc, cộng ràng buộc chung: có ít nhất 1 trong `phone`, `landline`, `email`, `link`, `address` (lỗi gắn với trường `contactProvided`).
+- Chỉ `name` bắt buộc, cộng ràng buộc chung: có ít nhất 1 trong **`phone`, `email`, `link`** (V2.7: `address` không còn tính) — thiếu → 400, lỗi gắn với trường `contactProvided` "Cần nhập ít nhất một thông tin liên hệ: số điện thoại, email hoặc website".
 - Chuỗi rỗng hoặc chỉ khoảng trắng được lưu `null`; bỏ khoảng trắng hai đầu. Mảng rỗng hoặc không gửi lưu `null` và trả `[]`.
 - Sai quy tắc → 400 `VALIDATION_ERROR` kèm `fieldErrors[].field` là tên trường (riêng `paymentMethods` có giá trị lạ → 400 "Dữ liệu gửi lên không đúng định dạng JSON", không có `fieldErrors`). Không có `active` trong request (gửi kèm bị bỏ qua).
-- #56 là PUT thay thế toàn bộ các trường trên (trường không gửi thành `null`); không tồn tại → 404; trùng tên/mã số thuế với nhà cung cấp **khác** → 409; trùng với chính nó thì cho qua.
+- #56 là PUT thay thế toàn bộ các trường trên (trường không gửi thành `null`); không tồn tại → 404; trùng tên với nhà cung cấp **khác** → 409; trùng với chính nó thì cho qua.
 
 #### SupplierSummary — phần tử của #9 (User) và #53 (Admin)
 
 ```json
 {
-  "id": 9,
-  "name": "Công ty TNHH Trang Sức Á Châu",
-  "shortName": "Á Châu",
-  "taxCode": "0312345678",
-  "address": "Kho 5, KCN Tân Bình, TP.HCM",
-  "phone": "0901234567",
-  "email": "sales@achau.vn",
-  "link": "https://achau.vn",
-  "productCategories": ["Nhẫn", "Bông tai"],
-  "leadTimeDays": 3,
-  "moq": 10,
+  "id": 27,
+  "name": "Xưởng Bạc Hà Nội",
+  "address": "Kho 2, KCN Thạch Thất, Hà Nội",
+  "phone": "0912345678",
+  "email": "sale@bachn.vn",
+  "link": "https://bachn.vn",
+  "productCategories": ["Nhẫn", "Vòng tay"],
+  "leadTimeDays": 2,
+  "moq": 20,
   "active": true,
-  "productCount": 2
+  "productCount": 1
 }
 ```
 
 - **#9 (User):** chỉ nhà cung cấp `active = true`, sắp xếp `name` A–Z (cùng tên thì `id` tăng dần). `productCount` = số sản phẩm **của người gọi** đang gắn nhà cung cấp đó (`0` khi chưa gắn). Không có `linkedProductCount`.
-- **#53 (Admin):** query `active` (`true`/`false`, tùy chọn; giá trị khác → 400), `q` (tùy chọn, tìm chuỗi con trong `name` hoặc `taxCode`, không phân biệt hoa thường/dấu; `%`, `_` được tìm theo nghĩa đen). Sắp xếp mới nhất trước (`createdAt` giảm dần, trùng thì `id` giảm dần). Thay `productCount` bằng `linkedProductCount` = tổng số liên kết nguồn hàng của **mọi** người bán (chỉ là con số).
+- **#53 (Admin):** query `active` (`true`/`false`, tùy chọn; giá trị khác → 400), `q` (tùy chọn, tìm chuỗi con trong **`name`**, không phân biệt hoa thường/dấu; `%`, `_` được tìm theo nghĩa đen). Sắp xếp mới nhất trước (`createdAt` giảm dần, trùng thì `id` giảm dần). Thay `productCount` bằng `linkedProductCount` = tổng số liên kết nguồn hàng của **mọi** người bán (chỉ là con số).
 
 #### SupplierDetail — #52 (User), #54–#58 (Admin)
 
 ```json
 {
-  "id": 9,
-  "name": "Công ty TNHH Trang Sức Á Châu",
-  "englishName": "A Chau Jewelry Co., Ltd",
-  "shortName": "Á Châu",
-  "taxCode": "0312345678",
-  "registeredAddress": "12 Lê Lợi, P. Bến Nghé, Q.1, TP.HCM",
-  "address": "Kho 5, KCN Tân Bình, TP.HCM",
-  "legalRepName": "Nguyễn Văn An",
-  "legalRepTitle": "Giám đốc",
-  "businessLicenseUrl": "https://drive.example.com/gpkd-achau.pdf",
-  "contactName": "Trần Thị Bình",
-  "contactTitle": "Trưởng phòng Kinh doanh",
-  "phone": "0901234567",
-  "landline": "028 3823 4567",
-  "email": "sales@achau.vn",
-  "link": "https://achau.vn",
-  "bankAccountNumber": "0071001234567",
-  "bankAccountName": "CONG TY TNHH TRANG SUC A CHAU",
-  "bankName": "Vietcombank",
-  "bankBranch": "CN TP.HCM",
-  "paymentMethods": ["BANK_TRANSFER", "COD"],
-  "paymentTerms": "Công nợ 30 ngày",
-  "creditLimit": 50000000.00,
-  "invoiceEmail": "ketoan@achau.vn",
-  "taxNote": "Xuất hóa đơn VAT 10%",
-  "productCategories": ["Nhẫn", "Bông tai"],
-  "supplyCapacity": "5.000 sản phẩm/tháng",
-  "leadTimeDays": 3,
-  "moq": 10,
-  "certifications": ["ISO 9001"],
-  "afterSalesPolicy": "Đổi trả trong 7 ngày nếu lỗi sản xuất",
+  "id": 27,
+  "name": "Xưởng Bạc Hà Nội",
+  "registeredAddress": "25 Hàng Bạc, Hoàn Kiếm, Hà Nội",
+  "address": "Kho 2, KCN Thạch Thất, Hà Nội",
+  "contactName": "Lê Văn Cường",
+  "contactTitle": "Quản lý bán sỉ",
+  "phone": "0912345678",
+  "email": "sale@bachn.vn",
+  "link": "https://bachn.vn",
+  "bankAccountNumber": "1903456789012",
+  "bankAccountName": "XUONG BAC HA NOI",
+  "bankName": "Techcombank",
+  "bankBranch": "CN Hoàn Kiếm",
+  "paymentMethods": ["BANK_TRANSFER", "CASH"],
+  "productCategories": ["Nhẫn", "Vòng tay"],
+  "supplyCapacity": "2.000 sản phẩm/tháng",
+  "leadTimeDays": 2,
+  "moq": 20,
   "active": true,
-  "createdAt": "2026-11-15T14:58:29",
-  "updatedAt": "2026-11-15T14:58:33",
-  "linkedProductCount": 2
+  "createdAt": "2026-11-15T20:22:15",
+  "updatedAt": "2026-11-15T20:22:18",
+  "linkedProductCount": 1
 }
 ```
 
-- Ba mảng `paymentMethods`, `productCategories`, `certifications` luôn là mảng (`[]` khi không có); trường văn bản không có giá trị là `null`.
+- Hai mảng `paymentMethods`, `productCategories` luôn là mảng (`[]` khi không có); trường văn bản không có giá trị là `null`.
 - **#52 (User):** trả `productCount` (số sản phẩm của người gọi gắn nhà cung cấp này) thay cho `linkedProductCount`. Nhà cung cấp `active` → luôn xem được; đã ngừng → chỉ xem được khi người gọi còn ít nhất 1 sản phẩm gắn (để mở từ nguồn hàng cũ); còn lại và không tồn tại → 404 "Không tìm thấy nhà cung cấp".
 - **#54–#58 (Admin):** kèm `linkedProductCount`. #55 → 201.
 
@@ -860,10 +839,10 @@ Công thức theo mục A.7: `profit` = `totalRevenue` − `totalCost`; `profitM
 
 | API | KẾT QUẢ | LỖI |
 |---|---|---|
-| #53 `GET /api/admin/suppliers?active=&q=` | 200, mảng SupplierSummary kèm `linkedProductCount` | 400 nếu `active` không phải `true`/`false` |
+| #53 `GET /api/admin/suppliers?active=&q=` | 200, mảng SupplierSummary kèm `linkedProductCount`; `q` tìm theo tên (V2.7) | 400 nếu `active` không phải `true`/`false` |
 | #54 `GET /api/admin/suppliers/{id}` | 200, SupplierDetail kèm `linkedProductCount` | 404 |
-| #55 `POST /api/admin/suppliers` | 201, SupplierDetail (`active: true`) | 400 `VALIDATION_ERROR`; 409 trùng tên/mã số thuế |
-| #56 `PUT /api/admin/suppliers/{id}` | 200, SupplierDetail (không đổi `active`) | 400; 400 `INVALID_STATE` đổi tên CJ; 404; 409 |
+| #55 `POST /api/admin/suppliers` | 201, SupplierDetail (`active: true`) | 400 `VALIDATION_ERROR`; 409 trùng tên |
+| #56 `PUT /api/admin/suppliers/{id}` | 200, SupplierDetail (không đổi `active`) | 400; 400 `INVALID_STATE` đổi tên CJ; 404; 409 trùng tên |
 | #57 `PATCH /api/admin/suppliers/{id}/deactivate` | 200, `active: false` (gọi lặp lại vẫn 200) | 400 `INVALID_STATE` với CJ Dropshipping; 404 |
 | #58 `PATCH /api/admin/suppliers/{id}/activate` | 200, `active: true` (gọi lặp lại vẫn 200) | 404 |
 
@@ -1147,7 +1126,7 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
 
 Xử lý trong **một giao dịch**:
 1. Tạo Product cho người đang đăng nhập: `name`, `description`, `category` lấy từ kho; `price` như trên; `cost` = `null`; `referenceId` gắn kèm.
-2. (V2.6 dòng 8) Dùng nhà cung cấp hệ thống **"CJ Dropshipping"** dùng chung (tìm theo tên; `SupplierSeeder` đã tạo khi khởi động). Mọi người bán chọn từ kho đều gắn vào **cùng một** nhà cung cấp này. Nếu thiếu (ví dụ bảng bị xóa tay khi Backend đang chạy) thì tạo lại với `link` = `https://cjdropshipping.com`, không gắn với người dùng nào.
+2. (V2.6 dòng 8) Dùng nhà cung cấp hệ thống **"CJ Dropshipping"** dùng chung (tìm theo tên; `SupplierSeeder` đã tạo khi khởi động). Mọi người bán chọn từ kho đều gắn vào **cùng một** nhà cung cấp này. Nếu thiếu (ví dụ bảng bị xóa tay khi Backend đang chạy) thì tạo lại với `link` = `https://cjdropshipping.com`, không gắn với người dùng nào. (V2.7) Thông tin tham khảo của CJ (danh mục, phương thức thanh toán, năng lực) do `SupplierSeeder` điền khi khởi động, xem A.5.
 3. Tạo Product Source (sản phẩm vừa tạo – nhà cung cấp CJ) với `sourcePrice` = `sourceCost`.
 4. **Không** gọi apply-cost: `cost` vẫn `null`, người dùng tự bấm "Áp dụng làm giá vốn" (#16).
 
