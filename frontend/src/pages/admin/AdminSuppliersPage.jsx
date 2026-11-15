@@ -19,7 +19,7 @@ import SupplierStatusDialog from './SupplierStatusDialog';
 
 /**
  * Quản lý nhà cung cấp (#53 danh sách, #57/#58 ngừng/kích hoạt). Tìm và lọc trên URL (?q=&active=&page=&size=).
- * #53 lọc phía Backend (q theo tên hoặc mã số thuế, mới nhất trước). Hàng KPI luôn tính trên toàn bộ danh sách
+ * #53 lọc phía Backend (V2.7: q chỉ tìm theo tên, mới nhất trước). Hàng KPI luôn tính trên toàn bộ danh sách
  * (một lần gọi không lọc); khi có bộ lọc mới gọi thêm #53 kèm tham số.
  */
 const SIZES = [10, 20, 50];
@@ -82,7 +82,7 @@ export default function AdminSuppliersPage() {
       )}
 
       <div className="toolbar adm-toolbar" ref={listRef}>
-        <SearchInput className="adm-search" label="Tìm theo tên hoặc mã số thuế" value={q} placeholder="Tìm theo tên hoặc mã số thuế"
+        <SearchInput className="adm-search" label="Tìm theo tên nhà cung cấp" value={q} placeholder="Tìm theo tên nhà cung cấp"
           onChange={(e) => setParam('q', e.target.value)} />
         <label className="inline-select">Trạng thái
           <select value={active} onChange={(e) => setParam('active', e.target.value)}>
@@ -103,7 +103,7 @@ export default function AdminSuppliersPage() {
               <table className="table sup-table">
                 <thead>
                   <tr>
-                    <th>Tên</th><th>Mã số thuế</th><th>Danh mục hàng</th><th className="num">Lead time</th><th className="num">MOQ</th>
+                    <th>Tên</th><th>Địa chỉ kho</th><th>Danh mục hàng</th><th className="num">Lead time</th><th className="num">MOQ</th>
                     <th className="num">Liên kết</th><th>Trạng thái</th><th className="num">Thao tác</th>
                   </tr>
                 </thead>
@@ -118,11 +118,10 @@ export default function AdminSuppliersPage() {
                             <span className="sup-avatar sup-avatar-sm" aria-hidden="true">{initialOf(s)}</span>
                             <span className="sup-cell-text">
                               <Link to={`/admin/suppliers/${s.id}`} className="strong sup-link">{s.name}</Link>
-                              {s.shortName && <span className="muted small">{s.shortName}</span>}
                             </span>
                           </span>
                         </td>
-                        <td className="mono small">{s.taxCode || <span className="faint">—</span>}</td>
+                        <td className="small sup-addr">{s.address ? <span className="clamp-2" title={s.address}>{s.address}</span> : <span className="faint">Chưa cập nhật</span>}</td>
                         <td>
                           {cats.length ? (
                             <ul className="chips sup-chips">

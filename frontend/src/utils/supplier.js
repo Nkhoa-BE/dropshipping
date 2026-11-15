@@ -1,4 +1,4 @@
-// Nhãn, định dạng và quy tắc kiểm tra dùng chung cho nhà cung cấp (Contract V2.6).
+// Nhãn, định dạng và quy tắc kiểm tra dùng chung cho nhà cung cấp (Contract V2.7).
 import { formatInt } from './format';
 
 export const EMPTY_TEXT = 'Chưa cập nhật';
@@ -12,11 +12,10 @@ export const PAYMENT_METHODS = [
 ];
 export const paymentLabel = (key) => PAYMENT_METHODS.find((m) => m.key === key)?.label || key;
 
-/** 4 phần thông tin, dùng chung cho form và trang chi tiết (cùng thứ tự, cùng tên). */
+/** 3 nhóm thông tin (V2.7), dùng chung cho form và trang chi tiết (cùng thứ tự, cùng tên). */
 export const SUPPLIER_SECTIONS = [
-  { key: 'legal', title: 'Định danh & pháp lý', icon: 'shield' },
-  { key: 'contact', title: 'Liên hệ & giao dịch', icon: 'phone' },
-  { key: 'finance', title: 'Tài chính & thanh toán', icon: 'wallet' },
+  { key: 'general', title: 'Thông tin chung', icon: 'store' },
+  { key: 'contact', title: 'Liên hệ & thanh toán', icon: 'phone' },
   { key: 'capacity', title: 'Năng lực cung ứng', icon: 'truck' },
 ];
 
@@ -37,32 +36,27 @@ export const moqText = (v) => (v == null ? null : `${formatInt(v)} sản phẩm`
 /** Số tài khoản dạng che: "**** 4567". */
 export const maskAccount = (v) => (v ? `**** ${String(v).slice(-4)}` : '');
 
-/** "028 3823 4567" → "02838234567" cho liên kết tel:. */
+/** "0912 345 678" → "tel:0912345678". */
 export const telHref = (v) => `tel:${String(v).replace(/[^\d+]/g, '')}`;
 
-/** Chữ cái đại diện cho ô avatar: ưu tiên tên viết tắt. */
-export const initialOf = (s) => (s.shortName || s.name || '?').trim()[0]?.toUpperCase() || '?';
+/** "https://bachn.vn/" → "bachn.vn" (chữ hiển thị của nút Website). */
+export const siteLabel = (v) => String(v).replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
-/**
- * Độ dài tối đa (ký tự) của từng trường chuỗi, khớp Backend V2.6. Form đọc từ đây cho cả maxLength của ô nhập
- * lẫn kiểm tra trước khi gửi. taxCode không có giới hạn riêng: 14 là độ dài dài nhất khớp regex RE.taxCode.
- */
+/** Chữ cái đại diện cho ô avatar: chữ cái đầu của tên. */
+export const initialOf = (s) => (s?.name || '?').trim()[0]?.toUpperCase() || '?';
+
+/** Độ dài tối đa (ký tự) của từng trường chuỗi, khớp Backend V2.7: form dùng cho cả maxLength lẫn kiểm tra trước khi gửi. */
 export const MAX_LEN = {
-  name: 255, englishName: 255, shortName: 100, taxCode: 14,
-  registeredAddress: 500, address: 500, legalRepName: 150, legalRepTitle: 100, businessLicenseUrl: 1000,
-  contactName: 150, contactTitle: 100, phone: 20, landline: 20, email: 150, link: 1000,
+  name: 255, registeredAddress: 500, address: 500,
+  contactName: 150, contactTitle: 100, phone: 20, email: 150, link: 1000,
   bankAccountNumber: 30, bankAccountName: 255, bankName: 150, bankBranch: 150,
-  paymentTerms: 255, invoiceEmail: 150, taxNote: 500,
-  supplyCapacity: 500, afterSalesPolicy: 5000,
+  supplyCapacity: 500,
 };
 
-/** Giới hạn của các trường dạng mảng (chip), khớp Backend V2.6. */
-export const LIMITS = {
-  categories: 20, categoryItem: 100,
-  certs: 20, certItem: 150,
-};
+/** Giới hạn danh mục hàng (chip), khớp Backend V2.7. */
+export const LIMITS = { categories: 20, categoryItem: 100 };
+
 export const RE = {
-  taxCode: /^\d{10}(-\d{3})?$/,
   email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   url: /^https?:\/\/\S+$/i,
   digits: /^\d+$/,

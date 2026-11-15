@@ -83,7 +83,7 @@ function AddSourceForm({ productId, linkedIds, onAdded }) {
             <option value="">Chọn nhà cung cấp</option>
             {options.map((s) => {
               const hint = supplierHint(s);
-              return <option key={s.id} value={s.id}>{s.shortName && s.shortName !== s.name ? `${s.name} (${s.shortName})` : s.name}{hint ? ` — ${hint}` : ''}</option>;
+              return <option key={s.id} value={s.id}>{s.name}{hint ? ` — ${hint}` : ''}</option>;
             })}
           </select>
         </Field>

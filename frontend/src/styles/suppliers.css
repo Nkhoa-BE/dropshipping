@@ -1,4 +1,4 @@
-/* Nhà cung cấp (V2.6): danh bạ người bán, hồ sơ dùng chung, form 4 phần và bảng quản trị.
+/* Nhà cung cấp (V2.7): danh bạ người bán, hồ sơ dùng chung, form 3 nhóm và bảng quản trị.
    Chỉ dùng token trong tokens.css; màu nhấn lấy từ --accent nên khu quản trị tự thành xanh dương, người bán màu cam. */
 
 .sup-page { max-width: 1200px; }
@@ -13,9 +13,9 @@
 .sp-avatar { width: 56px; height: 56px; font-size: var(--fs-2xl); border-radius: var(--radius-md); }
 .sp-titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .sp-name { font-size: 26px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.sp-en { font-size: var(--fs-md); overflow-wrap: anywhere; }
 .sp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); }
-.sp-meta-item strong { color: var(--text); }
+.sp-meta-item { display: inline-flex; align-items: flex-start; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.sp-meta-item svg { flex: none; margin-top: 2px; }
 .sp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
 .sp-head-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--border); }
 .sp-quick { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
@@ -31,14 +31,28 @@
 .sp-count { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-base); color: var(--text-2); }
 .sp-count strong { color: var(--text); font-variant-numeric: tabular-nums; }
 
-.sp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.sp-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.sp-block-title { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: 700; margin-bottom: 4px; }
-.sp-dl { display: flex; flex-direction: column; }
-.sp-row { display: grid; grid-template-columns: minmax(120px, 38%) minmax(0, 1fr); gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--row-line); }
-.sp-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.sp-row dt { font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; }
-.sp-row dd { font-size: var(--fs-base); min-width: 0; overflow-wrap: anywhere; }
+.sp-quick-icons { display: flex; gap: 6px; flex-wrap: wrap; }
+.sp-quick-icon { border-color: var(--border-strong); color: var(--accent-text); }
+.sp-quick-icon:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+
+/* 3 khối: hàng 1 = Thông tin chung (hẹp) | Liên hệ & thanh toán (rộng, chia 2 cột) cao bằng nhau (stretch);
+   hàng 2 = Năng lực cung ứng trải hết chiều ngang, 4 trường nằm ngang */
+.sp-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: stretch; }
+.sp-wide { grid-column: 1 / -1; }
+.sp-block { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sp-block-title { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: 700; }
+.sp-fields { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.sp-field { min-width: 0; }
+.sp-field dt { font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; }
+.sp-field dd { margin-top: 2px; font-size: var(--fs-base); min-width: 0; overflow-wrap: anywhere; }
+.sp-fields-capacity { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; }
+.sp-subs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+.sp-sub { min-width: 0; }
+.sp-sub + .sp-sub { padding-left: 24px; border-left: 1px solid var(--border); }
+.sp-sub h3 { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+.sp-stamp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.sp-stamp dt { font-size: var(--fs-xs); color: var(--text-2); font-weight: 600; }
+.sp-stamp dd { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .sp-chips { gap: 6px; }
 .sp-ext { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; word-break: break-word; }
 .sp-ext svg { flex: none; }
@@ -46,7 +60,7 @@
 .sp-account-num { font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 .num-plain { font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* ---------- Form 4 phần ---------- */
+/* ---------- Form 3 nhóm ---------- */
 .sf { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 16px 24px; align-items: start; }
 .sf-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .sf-nav { position: sticky; top: 84px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -68,7 +82,8 @@
 .sf-sec-head h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .sf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .sf-wide { grid-column: 1 / -1; min-width: 0; }
-.sf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+.sf-sub { padding-top: 4px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+.sf-sub ~ .sf-sub { padding-top: 12px; border-top: 1px solid var(--border); }
 .sf-checks { gap: 4px 20px; }
 .sf-contact-alert { justify-content: flex-start; flex-wrap: nowrap; }
 .sf-contact-alert svg { flex: none; }
@@ -91,6 +106,7 @@
 .sup-cell-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
 .sup-link { color: var(--text); overflow-wrap: anywhere; }
 .sup-link:hover { color: var(--accent-text); }
+.sup-addr { min-width: 180px; max-width: 260px; }
 .sup-chips { gap: 4px; max-width: 280px; }
 .sup-chips .chip { font-size: var(--fs-xs); padding: 1px 8px; word-break: normal; }
 .chip-more { font-weight: 700; color: var(--text-2); }
@@ -103,6 +119,8 @@
 .sup-cats-label { font-weight: 600; }
 .sup-card-head { display: flex; align-items: flex-start; gap: 12px; }
 .sup-card-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sup-card-addr { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.sup-card-addr svg { flex: none; }
 .sup-card-title .card-title { font-size: var(--fs-lg); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .sup-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sup-facts > div { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--soft); border: 1px solid var(--border); min-width: 0; }
@@ -129,8 +147,9 @@
   .adm-kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sf { grid-template-columns: minmax(0, 1fr); }
   .sf-nav { position: static; }
-  .sf-nav ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .sf-nav ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-fields-capacity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .sp-id { flex-wrap: wrap; }
@@ -144,10 +163,16 @@
 }
 @media (max-width: 600px) {
   .adm-kpis-5 { grid-template-columns: minmax(0, 1fr); }
+  .sp-subs { grid-template-columns: minmax(0, 1fr); }
+  .sp-sub + .sp-sub { padding-left: 0; border-left: 0; }
+  /* Danh mục hàng và Năng lực cung ứng chiếm cả dòng; Lead time | MOQ chung một dòng */
+  .sp-fields-capacity > :nth-child(-n+2) { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
-  .sp-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .sf-nav ol { grid-template-columns: minmax(0, 1fr); }
   .sp-quick li, .sp-quick-btn { width: 100%; }
   .sp-quick-text span { max-width: none; }
+}
+@media (pointer: coarse) {
+  .sp-quick-icon { width: 44px; height: 44px; }
 }

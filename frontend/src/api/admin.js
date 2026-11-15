@@ -12,8 +12,9 @@ export const adminApi = {
 };
 
 /**
- * Nhà cung cấp (V2.6). Quản trị viên gọi /api/suppliers sẽ nhận 403, nên khu quản trị CHỈ dùng các API này.
- * list({ active: 'true' | 'false' | '', q }): q tìm theo tên hoặc mã số thuế, mới nhất trước, kèm linkedProductCount.
+ * Nhà cung cấp (V2.6, rút gọn ở V2.7). Quản trị viên gọi /api/suppliers sẽ nhận 403, nên khu quản trị CHỈ dùng các API này.
+ * list({ active: 'true' | 'false' | '', q }): q tìm theo tên, mới nhất trước, kèm linkedProductCount.
+ * create/update gửi đúng 17 trường của V2.7 (SupplierForm lo phần dựng body).
  * deactivate/activate gọi lặp lại vẫn 200.
  */
 export const adminSupplierApi = {

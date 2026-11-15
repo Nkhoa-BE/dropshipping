@@ -9,15 +9,17 @@ import SearchInput from '../components/SearchInput';
 import { SkeletonPanels } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
+import { QuickContacts } from '../components/SupplierProfile';
 import { formatInt } from '../utils/format';
 import { fold, initialOf } from '../utils/supplier';
 
 /**
  * Danh bạ nhà cung cấp (#9), CHỈ XEM: quản trị viên quản lý, người bán chọn khi gắn nguồn hàng.
  * #9 đã lọc nhà cung cấp đang hoạt động và sắp A–Z. Tìm theo tên (?q=, ô tìm ở thanh trên cũng ghi vào đây)
+ * Thẻ (V2.7): tên, địa chỉ kho 1 dòng, tối đa 3 chip danh mục + "+n", lead time, MOQ, liên hệ nhanh, số sản phẩm đang gắn.
  * và lọc theo danh mục hàng (?cat=) ngay phía Frontend; so khớp không phân biệt hoa thường và dấu.
  */
-const MAX_CHIPS = 4;
+const MAX_CHIPS = 3;
 
 export default function SuppliersPage() {
   const [params, setParams] = useSearchParams();
@@ -40,7 +42,7 @@ export default function SuppliersPage() {
 
   const items = useMemo(() => {
     const k = fold(q);
-    return (data || []).filter((s) => (!k || [s.name, s.shortName, s.englishName].some((v) => fold(v).includes(k)))
+    return (data || []).filter((s) => (!k || fold(s.name).includes(k))
       && (!cat || (s.productCategories || []).includes(cat)));
   }, [data, q, cat]);
   const filtered = !!(q || cat);
@@ -85,7 +87,9 @@ export default function SuppliersPage() {
                     <span className="sup-avatar" aria-hidden="true">{initialOf(s)}</span>
                     <div className="sup-card-title">
                       <h2 className="card-title clamp-2">{s.name}</h2>
-                      {s.shortName && <span className="muted small">{s.shortName}</span>}
+                      {s.address
+                        ? <span className="muted small sup-card-addr" title={s.address}><Icon name="store" size={14} /><span className="clamp-1">{s.address}</span></span>
+                        : <span className="faint small">Chưa cập nhật địa chỉ kho</span>}
                     </div>
                   </div>
                   {cats.length ? (
@@ -98,10 +102,11 @@ export default function SuppliersPage() {
                     <div><dt>Lead time</dt><dd>{s.leadTimeDays == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(s.leadTimeDays)} ngày`}</dd></div>
                     <div><dt>MOQ</dt><dd>{s.moq == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(s.moq)} sản phẩm`}</dd></div>
                   </dl>
+                  <QuickContacts s={s} compact />
                   <div className="sup-card-foot">
                     {s.productCount
                       ? <Badge tone="blue">Bạn đang gắn {formatInt(s.productCount)} sản phẩm</Badge>
-                      : <span className="muted small">Chưa gắn sản phẩm nào</span>}
+                      : <span className="muted small">Bạn đang gắn 0 sản phẩm</span>}
                     <Link to={`/suppliers/${s.id}`} className="btn btn-secondary btn-sm" aria-label={`Xem chi tiết ${s.name}`}>
                       Xem chi tiết<Icon name="arrowRight" size={14} />
                     </Link>
