@@ -2,12 +2,13 @@ import { NavLink } from 'react-router-dom';
 import Icon from './Icon';
 import { LegalLinks } from '../pages/legal/LegalLayout';
 
-/** Menu quản trị chia theo vai trò: Tổng quan → Quản lý (người dùng, quy tắc) → Theo dõi (thống kê AI). */
+/** Menu quản trị chia theo vai trò: Tổng quan → Quản lý (người dùng, quy tắc, nhà cung cấp) → Theo dõi (thống kê AI). */
 const GROUPS = [
   { items: [{ to: '/admin', icon: 'dashboard', label: 'Tổng quan', end: true }] },
   { title: 'Quản lý', items: [
     { to: '/admin/users', icon: 'users', label: 'Người dùng' },
     { to: '/admin/rules', icon: 'shield', label: 'Quy tắc tuân thủ' },
+    { to: '/admin/suppliers', icon: 'truck', label: 'Nhà cung cấp' },
   ] },
   { title: 'Theo dõi', items: [{ to: '/admin/stats', icon: 'chart', label: 'Thống kê AI' }] },
 ];

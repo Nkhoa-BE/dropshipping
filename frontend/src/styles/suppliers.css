@@ -1,0 +1,153 @@
+/* Nhà cung cấp (V2.6): danh bạ người bán, hồ sơ dùng chung, form 4 phần và bảng quản trị.
+   Chỉ dùng token trong tokens.css; màu nhấn lấy từ --accent nên khu quản trị tự thành xanh dương, người bán màu cam. */
+
+.sup-page { max-width: 1200px; }
+
+/* ---------- Bước số trong tiêu đề phần (form + hồ sơ) ---------- */
+.sp-step { width: 26px; height: 26px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------- Hồ sơ nhà cung cấp ---------- */
+.sp-head { display: flex; flex-direction: column; gap: 16px; }
+.sp-id { display: flex; align-items: flex-start; gap: 16px; }
+.sp-avatar { width: 56px; height: 56px; font-size: var(--fs-2xl); border-radius: var(--radius-md); }
+.sp-titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sp-name { font-size: 26px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.sp-en { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.sp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); }
+.sp-meta-item strong { color: var(--text); }
+.sp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.sp-head-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--border); }
+.sp-quick { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.sp-quick li { min-width: 0; max-width: 100%; }
+.sp-quick-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; max-width: 100%; padding: 5px 14px 5px 6px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--text);
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.sp-quick-btn:hover { text-decoration: none; color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.sp-quick-ico { width: 32px; height: 32px; flex: none; border-radius: var(--radius-xs); display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-text); }
+.sp-quick-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.sp-quick-text strong { font-size: var(--fs-sm); }
+.sp-quick-text span { font-size: var(--fs-xs); color: var(--text-2); max-width: 220px; overflow-wrap: anywhere; }
+.sp-count { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-base); color: var(--text-2); }
+.sp-count strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.sp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.sp-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sp-block-title { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: 700; margin-bottom: 4px; }
+.sp-dl { display: flex; flex-direction: column; }
+.sp-row { display: grid; grid-template-columns: minmax(120px, 38%) minmax(0, 1fr); gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--row-line); }
+.sp-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.sp-row dt { font-size: var(--fs-sm); color: var(--text-2); font-weight: 500; }
+.sp-row dd { font-size: var(--fs-base); min-width: 0; overflow-wrap: anywhere; }
+.sp-chips { gap: 6px; }
+.sp-ext { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; word-break: break-word; }
+.sp-ext svg { flex: none; }
+.sp-account { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.sp-account-num { font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.num-plain { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Form 4 phần ---------- */
+.sf { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+.sf-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sf-nav { position: sticky; top: 84px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sf-nav ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sf-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--text); font-size: var(--fs-base); font-weight: 600; text-align: left; cursor: pointer;
+  transition: background-color var(--dur) var(--ease); }
+.sf-nav-btn:hover { background: var(--soft); }
+.sf-nav-label { flex: 1 1 auto; min-width: 0; }
+.sf-nav-err { flex: none; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--red-bg); color: var(--red-fg); font-size: var(--fs-xs); font-weight: 700; }
+.sf-nav-btn.has-err .sp-step { background: var(--red-bg); color: var(--red-fg); }
+.sf-req-note { padding: 8px 8px 2px; border-top: 1px solid var(--border); }
+
+.sf-sec { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 84px; }
+.sf-sec-head { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.sf-sec-head .sp-step { margin-top: 1px; }
+.sf-sec-head h2 { font-size: var(--fs-xl); font-weight: 700; }
+.sf-sec-head h2:focus { outline: none; }
+.sf-sec-head h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.sf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.sf-wide { grid-column: 1 / -1; min-width: 0; }
+.sf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+.sf-checks { gap: 4px 20px; }
+.sf-contact-alert { justify-content: flex-start; flex-wrap: nowrap; }
+.sf-contact-alert svg { flex: none; }
+.sf-contact-note { display: flex; align-items: center; gap: 6px; margin-top: -6px; }
+.sf-contact-note svg { flex: none; }
+.sf-grid fieldset.field { min-width: 0; }
+.sf-grid legend { margin-bottom: 6px; }
+
+/* Thanh lưu dính đáy màn hình: luôn thấy nút Lưu khi form dài */
+.sf-bar { position: sticky; bottom: 12px; z-index: 10; display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+  padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.sf-bar-state { margin-right: auto; }
+
+/* ---------- Bảng quản trị ---------- */
+.adm-kpis-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sup-table { min-width: 1040px; }
+.sup-table td { vertical-align: middle; }
+.sup-cell { display: flex; align-items: center; gap: 10px; min-width: 220px; max-width: 320px; }
+.sup-avatar-sm { width: 32px; height: 32px; font-size: var(--fs-sm); border-radius: var(--radius-sm); }
+.sup-cell-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.sup-link { color: var(--text); overflow-wrap: anywhere; }
+.sup-link:hover { color: var(--accent-text); }
+.sup-chips { gap: 4px; max-width: 280px; }
+.sup-chips .chip { font-size: var(--fs-xs); padding: 1px 8px; word-break: normal; }
+.chip-more { font-weight: 700; color: var(--text-2); }
+.sup-actions { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- Danh bạ người bán ---------- */
+.sup-search { flex: 1 1 260px; max-width: 420px; }
+.sup-cats { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.sup-cats-label { font-weight: 600; }
+.sup-card-head { display: flex; align-items: flex-start; gap: 12px; }
+.sup-card-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sup-card-title .card-title { font-size: var(--fs-lg); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.sup-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sup-facts > div { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--soft); border: 1px solid var(--border); min-width: 0; }
+.sup-facts dt { font-size: var(--fs-xs); color: var(--text-2); font-weight: 600; }
+.sup-facts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sup-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
+
+/* ---------- Bước Nguồn hàng ---------- */
+.src-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px 16px; margin-top: 12px; padding: 12px 14px;
+  border-radius: var(--radius-sm); background: var(--soft); border: 1px solid var(--border); }
+.src-pick dt { font-size: var(--fs-xs); color: var(--text-2); font-weight: 600; }
+.src-pick dd { font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.source-name { color: var(--text); overflow-wrap: anywhere; }
+.source-name:hover { color: var(--accent-text); }
+.source-off { background: var(--soft); }
+.source-off-note { display: flex; align-items: flex-start; gap: 6px; }
+.source-off-note svg { flex: none; margin-top: 3px; }
+
+/* ---------- Màn hẹp ---------- */
+@media (max-width: 1400px) {
+  .adm-kpis-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) {
+  .adm-kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sf { grid-template-columns: minmax(0, 1fr); }
+  .sf-nav { position: static; }
+  .sf-nav ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .sp-id { flex-wrap: wrap; }
+  .sp-actions { width: 100%; justify-content: flex-start; }
+  .sp-name { font-size: var(--fs-3xl); }
+  .sf-grid { grid-template-columns: minmax(0, 1fr); }
+  .sf-bar { bottom: 8px; padding: 10px 12px; }
+  .sf-bar-state { flex: 1 1 100%; }
+  .sf-bar .btn { flex: 1 1 0; }
+  .sf-sec { scroll-margin-top: 72px; }
+}
+@media (max-width: 600px) {
+  .adm-kpis-5 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .sp-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .sf-nav ol { grid-template-columns: minmax(0, 1fr); }
+  .sp-quick li, .sp-quick-btn { width: 100%; }
+  .sp-quick-text span { max-width: none; }
+}

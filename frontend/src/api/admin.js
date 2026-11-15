@@ -10,3 +10,17 @@ export const adminApi = {
   updateRule: (id, body) => api.put(`/api/admin/compliance-rules/${id}`, body), // #42
   stats: (range) => api.get('/api/admin/stats', { query: range }), // #43
 };
+
+/**
+ * Nhà cung cấp (V2.6). Quản trị viên gọi /api/suppliers sẽ nhận 403, nên khu quản trị CHỈ dùng các API này.
+ * list({ active: 'true' | 'false' | '', q }): q tìm theo tên hoặc mã số thuế, mới nhất trước, kèm linkedProductCount.
+ * deactivate/activate gọi lặp lại vẫn 200.
+ */
+export const adminSupplierApi = {
+  list: (query = {}) => api.get('/api/admin/suppliers', { query }), // #53
+  get: (id) => api.get(`/api/admin/suppliers/${id}`), // #54
+  create: (body) => api.post('/api/admin/suppliers', body), // #55 → 201
+  update: (id, body) => api.put(`/api/admin/suppliers/${id}`, body), // #56
+  deactivate: (id) => api.patch(`/api/admin/suppliers/${id}/deactivate`), // #57
+  activate: (id) => api.patch(`/api/admin/suppliers/${id}/activate`), // #58
+};

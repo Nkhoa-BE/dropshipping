@@ -15,6 +15,7 @@ import './styles/flow.css';
 import './styles/admin.css';
 import './styles/tools.css';
 import './styles/catalog.css';
+import './styles/suppliers.css';
 
 function Root() {
   return (

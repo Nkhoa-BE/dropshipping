@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { adminApi } from '../../api/admin';
+import { adminApi, adminSupplierApi } from '../../api/admin';
 import { useAsync } from '../../hooks/useAsync';
 import RangePicker, { presetRange } from '../../components/RangePicker';
 import PageHeader from '../../components/PageHeader';
@@ -18,7 +18,8 @@ import {
 
 /**
  * Tổng quan hệ thống (/admin, trang mặc định của quản trị viên). Thể hiện 3 vai trò:
- * quản lý tài khoản người bán (#37), quản lý bộ quy tắc tuân thủ (#40), theo dõi mức sử dụng AI (#43).
+ * quản lý tài khoản người bán (#37), quản lý bộ quy tắc tuân thủ (#40), theo dõi mức sử dụng AI (#43),
+ * và (V2.6) số nhà cung cấp đang hoạt động (#53 ?active=true). Lỗi riêng của #53 không chặn cả hàng chỉ số.
  * Không có dữ liệu kinh doanh của người bán, không có nhật ký hoạt động hay tình trạng máy chủ (không có API).
  */
 const SELLER_SERIES = [{ key: 'sellers', label: 'Người bán mới', color: 'var(--rev)' }];
@@ -152,6 +153,7 @@ export default function AdminOverviewPage() {
   const series = useUsageSeries(range);
   const users = useAsync(() => adminApi.users(), []);
   const rules = useAsync(() => adminApi.rules(), []);
+  const suppliers = useAsync(() => adminSupplierApi.list({ active: 'true' }), []);
 
   const cur = stats.data ? sumUsage(stats.data.aiUsage) : null;
   const before = prev.data && !prev.loading ? sumUsage(prev.data.aiUsage) : null;
@@ -161,7 +163,7 @@ export default function AdminOverviewPage() {
   const rulesOn = (rules.data || []).filter((r) => r.active).length;
   const errorOff = (rules.data || []).filter((r) => r.severity === 'ERROR' && !r.active).length;
   const signups = users.data ? sellerSignups(users.data, range) : null;
-  const ready = stats.data && users.data && rules.data;
+  const ready = stats.data && users.data && rules.data && (suppliers.data || suppliers.error);
   const loadError = stats.error || users.error || rules.error;
 
   return (
@@ -173,8 +175,8 @@ export default function AdminOverviewPage() {
       </PageHeader>
 
       {loadError ? <ErrorState error={loadError} onRetry={() => { stats.reload(); users.reload(); rules.reload(); }} />
-        : !ready ? <SkeletonStats /> : (
-          <section className="adm-kpis" aria-label="Chỉ số chính">
+        : !ready ? <SkeletonStats count={5} /> : (
+          <section className="adm-kpis adm-kpis-5" aria-label="Chỉ số chính">
             <StatCard label="Người bán đang hoạt động" icon="userCheck" iconTone="green" value={formatInt(activeSellers)}
               sub={`Trên ${formatInt(sellers.length)} tài khoản người bán · số hiện tại`} />
             <StatCard label="Tài khoản bị khóa" icon="lock" iconTone="red" value={formatInt(locked)} tone={locked ? 'red' : undefined}
@@ -183,6 +185,10 @@ export default function AdminOverviewPage() {
               sub={errorOff ? `${errorOff} quy tắc mức cao đang tắt` : 'Mọi quy tắc mức cao đều đang bật'} subTone={errorOff ? 'text-red' : 'muted'} />
             <StatCard label="Lượt gọi AI trong kỳ" icon="sparkle" iconTone="purple" value={formatInt(cur.total)}
               sub={[cur.rate == null ? 'Chưa có lượt gọi' : `Thành công ${pct1(cur.rate)}`, before ? changeSub(changeOf(cur.total, before.total)) : null].filter(Boolean).join(' · ')} />
+            <StatCard label="Nhà cung cấp đang hoạt động" icon="truck" iconTone="amber"
+              value={suppliers.data ? formatInt(suppliers.data.length) : '—'}
+              sub={suppliers.data ? 'Người bán chọn được khi gắn nguồn hàng · số hiện tại' : 'Không tải được số nhà cung cấp'}
+              subTone={suppliers.data ? 'muted' : 'text-red'} />
           </section>
         )}
 

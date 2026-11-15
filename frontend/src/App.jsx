@@ -17,6 +17,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const ProductsPage = lazy(() => import('./pages/ProductsPage'));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
 const SuppliersPage = lazy(() => import('./pages/SuppliersPage'));
+const SupplierDetailPage = lazy(() => import('./pages/SupplierDetailPage'));
 const ToolsPage = lazy(() => import('./pages/ToolsPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const CatalogPage = lazy(() => import('./pages/CatalogPage'));
@@ -25,6 +26,9 @@ const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
 const AdminRulesPage = lazy(() => import('./pages/admin/AdminRulesPage'));
 const AdminStatsPage = lazy(() => import('./pages/admin/AdminStatsPage'));
+const AdminSuppliersPage = lazy(() => import('./pages/admin/AdminSuppliersPage'));
+const AdminSupplierDetailPage = lazy(() => import('./pages/admin/AdminSupplierDetailPage'));
+const AdminSupplierFormPage = lazy(() => import('./pages/admin/AdminSupplierFormPage'));
 
 /**
  * Chặn route theo vai trò. Chưa đăng nhập → /login (nhớ trang định vào);
@@ -70,6 +74,7 @@ export default function App() {
         {/* :tab tùy chọn: /products/:id (không có bước) tự mở bước đầu tiên chưa xong */}
         <Route path="/products/:id/:tab?" element={<ProductDetailPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
+        <Route path="/suppliers/:id" element={<SupplierDetailPage />} />
         <Route path="/tools/:tool" element={<ToolsPage />} />
         <Route path="/account" element={<AccountPage />} />
       </Route>
@@ -78,6 +83,10 @@ export default function App() {
         <Route path="/admin" element={<AdminOverviewPage />} />
         <Route path="/admin/users" element={<AdminUsersPage />} />
         <Route path="/admin/rules" element={<AdminRulesPage />} />
+        <Route path="/admin/suppliers" element={<AdminSuppliersPage />} />
+        <Route path="/admin/suppliers/new" element={<AdminSupplierFormPage />} />
+        <Route path="/admin/suppliers/:id" element={<AdminSupplierDetailPage />} />
+        <Route path="/admin/suppliers/:id/edit" element={<AdminSupplierFormPage />} />
         <Route path="/admin/stats" element={<AdminStatsPage />} />
       </Route>
 

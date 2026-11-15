@@ -1,80 +1,116 @@
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supplierApi } from '../api/suppliers';
 import { useAsync } from '../hooks/useAsync';
-import { useToast } from '../components/Toast';
-import Modal from '../components/Modal';
-import ConfirmDialog from '../components/ConfirmDialog';
-import SupplierForm from '../components/SupplierForm';
-import Button from '../components/Button';
 import Badge from '../components/Badge';
 import Icon from '../components/Icon';
 import PageHeader from '../components/PageHeader';
+import SearchInput from '../components/SearchInput';
 import { SkeletonPanels } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
+import { formatInt } from '../utils/format';
+import { fold, initialOf } from '../utils/supplier';
 
-const match = (s, q) => !q || [s.name, s.phone, s.email, s.address, s.link].some((v) => v && v.toLowerCase().includes(q.toLowerCase()));
+/**
+ * Danh bạ nhà cung cấp (#9), CHỈ XEM: quản trị viên quản lý, người bán chọn khi gắn nguồn hàng.
+ * #9 đã lọc nhà cung cấp đang hoạt động và sắp A–Z. Tìm theo tên (?q=, ô tìm ở thanh trên cũng ghi vào đây)
+ * và lọc theo danh mục hàng (?cat=) ngay phía Frontend; so khớp không phân biệt hoa thường và dấu.
+ */
+const MAX_CHIPS = 4;
 
 export default function SuppliersPage() {
-  const toast = useToast();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
+  const cat = params.get('cat') || '';
   const { data, loading, error, reload } = useAsync(() => supplierApi.list(), []);
-  const [editing, setEditing] = useState(null); // null: đóng; {}: thêm; supplier: sửa
-  const [deleting, setDeleting] = useState(null);
-  const items = useMemo(() => (data || []).filter((s) => match(s, q)), [data, q]);
 
-  const submit = async (body) => {
-    if (editing.id) await supplierApi.update(editing.id, body);
-    else await supplierApi.create(body);
-    toast(editing.id ? 'Đã lưu nhà cung cấp' : 'Đã thêm nhà cung cấp', 'success');
-    setEditing(null);
-    reload();
+  const setParam = (k, v) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set(k, v); else next.delete(k);
+    setParams(next, { replace: true });
   };
+
+  // Danh mục hàng gộp từ mọi nhà cung cấp, kèm số nhà cung cấp mỗi danh mục, sắp A–Z
+  const categories = useMemo(() => {
+    const map = new Map();
+    (data || []).forEach((s) => (s.productCategories || []).forEach((c) => map.set(c, (map.get(c) || 0) + 1)));
+    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'vi'));
+  }, [data]);
+
+  const items = useMemo(() => {
+    const k = fold(q);
+    return (data || []).filter((s) => (!k || [s.name, s.shortName, s.englishName].some((v) => fold(v).includes(k)))
+      && (!cat || (s.productCategories || []).includes(cat)));
+  }, [data, q, cat]);
+  const filtered = !!(q || cat);
 
   return (
     <div className="page">
-      <PageHeader title="Nhà cung cấp"
-        description={`${data ? `${data.length} nhà cung cấp · ` : ''}Danh bạ nguồn hàng: gắn vào sản phẩm để so giá và chọn giá vốn.`}
-        actions={<Button onClick={() => setEditing({})}><Icon name="plus" size={16} />Thêm nhà cung cấp</Button>} />
-      {q && (
-        <div className="toolbar"><span className="filter-chip">Tìm: “{q}”<button type="button" aria-label="Bỏ lọc" onClick={() => setParams({}, { replace: true })}><Icon name="close" size={12} /></button></span></div>
-      )}
+      <PageHeader title="Danh bạ nhà cung cấp"
+        description="Danh sách nhà cung cấp do quản trị viên quản lý. Chọn nhà cung cấp khi gắn nguồn hàng cho sản phẩm." />
+
+      <div className="stack-sm">
+        <div className="toolbar">
+          <SearchInput className="adm-search sup-search" label="Tìm nhà cung cấp theo tên" value={q} placeholder="Tìm theo tên nhà cung cấp"
+            onChange={(e) => setParam('q', e.target.value)} />
+          {data && <span className="muted small toolbar-end" role="status">{formatInt(items.length)}/{formatInt(data.length)} nhà cung cấp</span>}
+        </div>
+        {categories.length > 0 && (
+          <div className="sup-cats" role="group" aria-label="Lọc theo danh mục hàng">
+            <span className="muted small sup-cats-label">Danh mục hàng</span>
+            <div className="chips-filter">
+              <button type="button" className={!cat ? 'on' : ''} aria-pressed={!cat} onClick={() => setParam('cat', '')}>Tất cả</button>
+              {categories.map(([c, n]) => (
+                <button key={c} type="button" className={cat === c ? 'on' : ''} aria-pressed={cat === c} onClick={() => setParam('cat', cat === c ? '' : c)}>
+                  {c}<span className="chip-n" aria-label={`${n} nhà cung cấp`}>{n}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       {loading && !data ? <SkeletonPanels count={6} /> : error ? <ErrorState error={error} onRetry={reload} /> :
-        !data.length ? <EmptyState art="list" title="Chưa có nhà cung cấp" text="Thêm nhà cung cấp để gắn nguồn hàng và chọn giá vốn."
-          action={<Button onClick={() => setEditing({})}>Thêm nhà cung cấp</Button>} /> :
-        !items.length ? <EmptyState art="search" title="Không có nhà cung cấp phù hợp" text="Thử từ khóa khác."
-          action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Xóa tìm kiếm</Button>} /> : (
-          <ul className="grid-cards">
-            {items.map((s) => (
-              <li key={s.id} className="card supplier-card">
-                <div className="row-between">
-                  <span className="row sup-name"><span className="sup-avatar" aria-hidden="true">{s.name.trim()[0]?.toUpperCase()}</span>
-                    <h2 className="card-title">{s.name}</h2></span>
-                  {s.productCount ? <Badge tone="blue">{s.productCount} sản phẩm</Badge> : <Badge tone="gray">Chưa gắn sản phẩm</Badge>}
-                </div>
-                <dl className="contact">
-                  {s.phone && <div><dt>Điện thoại</dt><dd>{s.phone}</dd></div>}
-                  {s.email && <div><dt>Email</dt><dd>{s.email}</dd></div>}
-                  {s.link && <div><dt>Link</dt><dd><a href={s.link} target="_blank" rel="noopener noreferrer">{s.link}</a></dd></div>}
-                  {s.address && <div><dt>Địa chỉ</dt><dd>{s.address}</dd></div>}
-                </dl>
-                <div className="row">
-                  <Button variant="secondary" onClick={() => setEditing(s)}>Sửa</Button>
-                  <Button variant="ghost" className="text-red" onClick={() => setDeleting(s)}>Xóa</Button>
-                </div>
-              </li>
-            ))}
+        !data.length ? <EmptyState art="list" title="Chưa có nhà cung cấp"
+          text="Quản trị viên chưa thêm nhà cung cấp nào đang hoạt động. Khi có, bạn sẽ chọn được ở bước Nguồn hàng của sản phẩm." /> :
+        !items.length ? <EmptyState art="search" title="Không có nhà cung cấp phù hợp" text="Thử từ khóa khác hoặc bỏ lọc danh mục."
+          action={<button type="button" className="btn btn-secondary" onClick={() => setParams({}, { replace: true })}>Xóa bộ lọc</button>} /> : (
+          <ul className="grid-cards" aria-label={filtered ? 'Kết quả lọc nhà cung cấp' : 'Danh sách nhà cung cấp'}>
+            {items.map((s) => {
+              const cats = s.productCategories || [];
+              return (
+                <li key={s.id} className="card supplier-card">
+                  <div className="sup-card-head">
+                    <span className="sup-avatar" aria-hidden="true">{initialOf(s)}</span>
+                    <div className="sup-card-title">
+                      <h2 className="card-title clamp-2">{s.name}</h2>
+                      {s.shortName && <span className="muted small">{s.shortName}</span>}
+                    </div>
+                  </div>
+                  {cats.length ? (
+                    <ul className="chips sup-chips" aria-label="Danh mục hàng">
+                      {cats.slice(0, MAX_CHIPS).map((c) => <li key={c} className="chip chip-static">{c}</li>)}
+                      {cats.length > MAX_CHIPS && <li className="chip chip-static chip-more" title={cats.slice(MAX_CHIPS).join(', ')}>+{cats.length - MAX_CHIPS}</li>}
+                    </ul>
+                  ) : <p className="faint small">Chưa cập nhật danh mục hàng</p>}
+                  <dl className="sup-facts">
+                    <div><dt>Lead time</dt><dd>{s.leadTimeDays == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(s.leadTimeDays)} ngày`}</dd></div>
+                    <div><dt>MOQ</dt><dd>{s.moq == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(s.moq)} sản phẩm`}</dd></div>
+                  </dl>
+                  <div className="sup-card-foot">
+                    {s.productCount
+                      ? <Badge tone="blue">Bạn đang gắn {formatInt(s.productCount)} sản phẩm</Badge>
+                      : <span className="muted small">Chưa gắn sản phẩm nào</span>}
+                    <Link to={`/suppliers/${s.id}`} className="btn btn-secondary btn-sm" aria-label={`Xem chi tiết ${s.name}`}>
+                      Xem chi tiết<Icon name="arrowRight" size={14} />
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
-      <Modal open={!!editing} variant="drawer" title={editing?.id ? 'Sửa nhà cung cấp' : 'Thêm nhà cung cấp'} onClose={() => setEditing(null)}>
-        <SupplierForm initial={editing?.id ? editing : null} onSubmit={submit} onCancel={() => setEditing(null)} />
-      </Modal>
-      <ConfirmDialog open={!!deleting} title="Xóa nhà cung cấp?" confirmLabel="Xóa"
-        message={`Xóa “${deleting?.name}”? Các liên kết nguồn sẽ bị gỡ, giá vốn đã chọn giữ nguyên.`}
-        onCancel={() => setDeleting(null)}
-        onConfirm={async () => { await supplierApi.remove(deleting.id); setDeleting(null); toast('Đã xóa nhà cung cấp', 'success'); reload(); }} />
     </div>
   );
 }
