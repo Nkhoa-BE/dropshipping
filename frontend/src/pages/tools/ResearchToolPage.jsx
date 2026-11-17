@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { researchApi } from '../../api/research';
 import { errorMessage, isRetryable } from '../../api/client';
@@ -11,13 +11,14 @@ import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import ProductVisual from '../../components/ProductVisual';
 import TrendChart from '../../components/TrendChart';
+import Pagination from '../../components/Pagination';
 import MiniBars from '../../components/MiniBars';
 import Icon from '../../components/Icon';
 import { SkeletonList, SkeletonStats } from '../../components/Skeleton';
 import { formatInt, formatScore } from '../../utils/format';
 import { flowState, readBlocked, writeBlocked } from '../../utils/productSteps';
 import { scoreBreakdown } from '../../utils/scoreBreakdown';
-import { BlockTitle, NeedStep, NoProducts, ProductMini, ToolHeader, matchName, useToolProducts } from './shared';
+import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, matchName, useToolPaging, useToolProducts } from './shared';
 
 /**
  * Phân tích sản phẩm — "Nên ưu tiên bán sản phẩm nào?". Dữ liệu: #4 (điểm, hạng, giá, giá vốn), #18 chỉ cho Top 3
@@ -83,6 +84,7 @@ export default function ResearchToolPage() {
   const [tab, setTab] = useState('done');
   const [sort, setSort] = useState('rank');
   const [rowState, setRowState] = useState({}); // id → { busy, error }
+  const tableRef = useRef(null);
 
   // Chia nhóm: đã phân tích · chờ phân tích (bước Phân tích AI đã mở khóa) · chưa đủ điều kiện (thiếu bước trước hoặc thuộc nhóm cấm)
   const rows = useMemo(() => (products.data || []).map((p) => {
@@ -96,6 +98,12 @@ export default function ResearchToolPage() {
   const blocked = rows.filter((r) => r.group === 'blocked');
   const top = [...done].sort(SORTS.rank.fn).slice(0, 3);
   const topKey = top.map((r) => r.p.id).join(',');
+  // Bảng xếp hạng: lọc tab → tìm → sắp xếp → cắt trang. Chỉ số, Top 3, biểu đồ, số đếm trên tab vẫn tính trên toàn bộ.
+  const list = (tab === 'done' ? [...done].sort(SORTS[sort].fn) : tab === 'pending' ? pending : blocked).filter((r) => matchName(r.p, q));
+  const paged = useToolPaging(list, tableRef);
+  const changeQ = (v) => { setQ(v); paged.resetPage(); };
+  const changeTab = (v) => { setTab(v); paged.resetPage(); };
+  const changeSort = (v) => { setSort(v); paged.resetPage(); };
   const topAnalyses = useAsync(() => Promise.all(top.map((r) => researchApi.get(r.p.id).catch(() => null))), [topKey]);
 
   const avg = done.length ? done.reduce((s, r) => s + Number(r.p.overallScore), 0) / done.length : null;
@@ -124,15 +132,14 @@ export default function ResearchToolPage() {
   };
 
   const header = <ToolHeader icon="search" title="Phân tích sản phẩm" question="Nên ưu tiên bán sản phẩm nào?"
-    description="AI so sánh sản phẩm của bạn với 99 sản phẩm tham chiếu và chấm điểm theo lợi nhuận, nhu cầu, mức cạnh tranh." q={q} onQ={setQ} />;
+    description="AI so sánh sản phẩm của bạn với 99 sản phẩm tham chiếu và chấm điểm theo lợi nhuận, nhu cầu, mức cạnh tranh." q={q} onQ={changeQ} />;
   if (products.loading && !products.data) return <div className="page tool-research">{header}<SkeletonStats /><SkeletonList rows={4} /></div>;
   if (products.error) return <div className="page tool-research">{header}<ErrorState error={products.error} onRetry={products.reload} /></div>;
   if (!products.data.length) return <div className="page tool-research">{header}<NoProducts /></div>;
 
   const TABS = [['done', 'Đã phân tích', done], ['pending', 'Chờ phân tích', pending], ['blocked', 'Chưa đủ điều kiện', blocked]];
-  const list = (tab === 'done' ? [...done].sort(SORTS[sort].fn) : tab === 'pending' ? pending : blocked).filter((r) => matchName(r.p, q));
   const sortBtn = (key) => (
-    <button type="button" className={`th-sort ${sort === key ? 'on' : ''}`} onClick={() => setSort(key)}>
+    <button type="button" className={`th-sort ${sort === key ? 'on' : ''}`} onClick={() => changeSort(key)}>
       {SORTS[key].label}{sort === key && <Icon name="chevronDown" size={14} />}
     </button>
   );
@@ -189,16 +196,16 @@ export default function ResearchToolPage() {
         </section>
       </div>
 
-      <section className="card tool-table" aria-labelledby="rank">
+      <section className="card tool-table" aria-labelledby="rank" ref={tableRef}>
         <BlockTitle id="rank">Bảng xếp hạng</BlockTitle>
         <div className="seg tool-tabs" role="group" aria-label="Nhóm sản phẩm">
           {TABS.map(([key, label, arr]) => (
-            <button key={key} type="button" className={tab === key ? 'on' : ''} aria-pressed={tab === key} onClick={() => setTab(key)}>{label} ({arr.length})</button>
+            <button key={key} type="button" className={tab === key ? 'on' : ''} aria-pressed={tab === key} onClick={() => changeTab(key)}>{label} ({arr.length})</button>
           ))}
         </div>
         {!list.length ? (
           <EmptyState compact art={q ? 'search' : 'check'} title={q ? 'Không có sản phẩm khớp bộ lọc' : tab === 'pending' ? 'Không có sản phẩm chờ phân tích' : tab === 'blocked' ? 'Mọi sản phẩm đều đủ điều kiện' : 'Chưa có sản phẩm được phân tích'}
-            action={q ? <button type="button" className="btn btn-secondary" onClick={() => setQ('')}>Xóa bộ lọc</button> : undefined} />
+            action={q ? <button type="button" className="btn btn-secondary" onClick={() => changeQ('')}>Xóa bộ lọc</button> : undefined} />
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -214,7 +221,7 @@ export default function ResearchToolPage() {
                 )}
               </thead>
               <tbody>
-                {list.map((r) => {
+                {paged.pageItems.map((r) => {
                   const st = rowState[r.p.id] || {};
                   if (tab === 'done') {
                     return (
@@ -250,6 +257,9 @@ export default function ResearchToolPage() {
               </tbody>
             </table>
           </div>
+        )}
+        {list.length > 0 && (
+          <Pagination page={paged.page} size={paged.size} total={paged.total} sizes={PAGE_SIZES} onPage={paged.setPage} onSize={paged.setSize} label="sản phẩm" />
         )}
       </section>
     </div>

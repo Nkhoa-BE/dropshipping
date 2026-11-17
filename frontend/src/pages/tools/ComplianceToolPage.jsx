@@ -11,11 +11,12 @@ import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import MiniBars from '../../components/MiniBars';
 import Icon from '../../components/Icon';
+import Pagination from '../../components/Pagination';
 import { SkeletonList, SkeletonStats } from '../../components/Skeleton';
 import { formatDateTime, formatInt } from '../../utils/format';
 import { COMPLIANCE_STATUS, CONTENT_STATUS, labelOf } from '../../utils/labels';
 import { STEP_DONE, flowState } from '../../utils/productSteps';
-import { BlockTitle, NeedStep, NoProducts, ProductMini, ToolHeader, mapLimit, matchName, useToolProducts } from './shared';
+import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, mapLimit, matchName, useToolPaging, useToolProducts } from './shared';
 
 /**
  * Kiểm tra tuân thủ — "Nội dung nào có nguy cơ vi phạm quy định quảng cáo?".
@@ -56,6 +57,10 @@ export default function ComplianceToolPage() {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState({}); // productId → { state: loading|ok|error, content, check, error, busy, runError }
   const run = useRef(0);
+  const listRef = useRef(null);
+  // Dòng vừa kiểm tra giữ vị trí cũ (productId → khóa sắp xếp trước khi kiểm tra) để không nhảy sang trang khác;
+  // bỏ giữ khi đổi tìm kiếm, đổi trang, đổi cỡ trang hoặc tải lại trang (state mất).
+  const [held, setHeld] = useState({});
 
   const targets = useMemo(() => (products.data || []).filter((p) => STEP_DONE.content(p)), [products.data]);
   const targetKey = targets.map((p) => p.id).join(',');
@@ -70,6 +75,20 @@ export default function ComplianceToolPage() {
   };
   useEffect(() => { if (targets.length) fetchRows(targets); }, [targetKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Khóa sắp xếp theo rủi ro: mức (dòng đang tải/lỗi xếp cuối) rồi số cảnh báo giảm dần
+  const sortKey = (id) => {
+    if (held[id]) return held[id];
+    const r = rows[id];
+    return { o: r?.state === 'ok' ? ORDER[levelOf(r)] : 9, w: r?.check?.warningDetails?.length || 0 };
+  };
+  // Dòng đang tải/lỗi vẫn hiện; dòng đã tải mà không còn bản nội dung nào thì chuyển xuống dòng "chưa có nội dung".
+  // Thứ tự: tìm → sắp theo rủi ro → cắt trang (KPI, biểu đồ vẫn tính trên toàn bộ).
+  const list = targets.filter((p) => matchName(p, q) && (rows[p.id]?.state !== 'ok' || !!rows[p.id].content))
+    .sort((a, b) => { const ka = sortKey(a.id); const kb = sortKey(b.id); return ka.o - kb.o || kb.w - ka.w; });
+  const paged = useToolPaging(list, listRef);
+  useEffect(() => { setHeld((h) => (Object.keys(h).length ? {} : h)); }, [paged.page, paged.size]);
+  const changeQ = (v) => { setQ(v); setHeld({}); paged.resetPage(); };
+
   const retryRow = (p) => {
     setRows((old) => ({ ...old, [p.id]: { state: 'loading' } }));
     loadRow(p).then((res) => setRows((old) => ({ ...old, [p.id]: { state: 'ok', ...res } })))
@@ -78,9 +97,11 @@ export default function ComplianceToolPage() {
   /** #25: kiểm tra lại bản đang xét; kết quả mới thành lần kiểm tra mới nhất của dòng. */
   const check = async (p) => {
     const r = rows[p.id];
+    const before = sortKey(p.id);
     setRows((old) => ({ ...old, [p.id]: { ...r, busy: true, runError: null } }));
     try {
       const res = await complianceApi.check(r.content.id);
+      setHeld((h) => (h[p.id] ? h : { ...h, [p.id]: before }));
       setRows((old) => ({ ...old, [p.id]: { ...old[p.id], busy: false, check: res } }));
       toast(`Đã kiểm tra ${p.name}`, 'success');
     } catch (e) {
@@ -89,7 +110,7 @@ export default function ComplianceToolPage() {
   };
 
   const header = <ToolHeader icon="shield" title="Kiểm tra tuân thủ" question="Nội dung nào có nguy cơ vi phạm quy định quảng cáo?"
-    description="Hệ thống đối chiếu nội dung với bộ quy tắc do quản trị viên quản lý. Cảnh báo không phải kết luận pháp lý." q={q} onQ={setQ} />;
+    description="Hệ thống đối chiếu nội dung với bộ quy tắc do quản trị viên quản lý. Cảnh báo không phải kết luận pháp lý." q={q} onQ={changeQ} />;
   if (products.loading && !products.data) return <div className="page tool-compliance">{header}<SkeletonStats count={5} /><SkeletonList rows={4} /></div>;
   if (products.error) return <div className="page tool-compliance">{header}<ErrorState error={products.error} onRetry={products.reload} /></div>;
   if (!products.data.length) return <div className="page tool-compliance">{header}<NoProducts /></div>;
@@ -113,13 +134,6 @@ export default function ComplianceToolPage() {
   const topRules = Object.values(ruleMap).sort((a, b) => b.value - a.value).slice(0, 5)
     .map((r) => ({ ...r, tone: r.error ? 'red' : 'amber', sub: r.sub && r.sub !== r.label ? r.sub : null }));
 
-  // Dòng đang tải/lỗi vẫn hiện; dòng đã tải mà không còn bản nội dung nào thì chuyển xuống dòng "chưa có nội dung"
-  const list = targets.filter((p) => matchName(p, q) && (rows[p.id]?.state !== 'ok' || !!rows[p.id].content))
-    .sort((a, b) => {
-      const ra = rows[a.id]; const rb = rows[b.id];
-      const oa = ra?.state === 'ok' ? ORDER[levelOf(ra)] : 9; const ob = rb?.state === 'ok' ? ORDER[levelOf(rb)] : 9;
-      return oa - ob || (rb?.check?.warningDetails?.length || 0) - (ra?.check?.warningDetails?.length || 0);
-    });
   const totalEval = evaluated.length;
 
   return (
@@ -162,11 +176,11 @@ export default function ComplianceToolPage() {
             </section>
           </div>
 
-          <section className="card tool-table" aria-labelledby="risk">
+          <section className="card tool-table" aria-labelledby="risk" ref={listRef}>
             <BlockTitle id="risk" extra={<span className="muted small">Sắp theo rủi ro: mức cao → cần xem lại → đã sửa → chưa kiểm tra → an toàn</span>}>Danh sách theo rủi ro</BlockTitle>
-            {!list.length ? <EmptyState compact art="search" title="Không có sản phẩm khớp bộ lọc" action={<button type="button" className="btn btn-secondary" onClick={() => setQ('')}>Xóa bộ lọc</button>} /> : (
+            {!list.length ? <EmptyState compact art="search" title="Không có sản phẩm khớp bộ lọc" action={<button type="button" className="btn btn-secondary" onClick={() => changeQ('')}>Xóa bộ lọc</button>} /> : (
               <ul className="risk-list">
-                {list.map((p) => {
+                {paged.pageItems.map((p) => {
                   const r = rows[p.id] || { state: 'loading' };
                   if (r.state === 'loading') {
                     return <li key={p.id} className="risk-row" aria-busy="true"><ProductMini p={p} images={images} size={40} /><span className="sk risk-sk" aria-hidden="true" /><span className="sr-only">Đang tải</span></li>;
@@ -186,7 +200,7 @@ export default function ComplianceToolPage() {
                   const step = flowState(p).steps.find((s) => s.key === 'compliance');
                   const prev = level === 'STALE' ? labelOf(COMPLIANCE_STATUS, r.check.status).label : null;
                   return (
-                    <li key={p.id} className={`risk-row risk-${lv.bar}`}>
+                    <li key={p.id} className={`risk-row risk-${lv.bar}${held[p.id] ? ' risk-held' : ''}`}>
                       <ProductMini p={p} images={images} size={40} to={`/products/${p.id}/compliance?content=${r.content.id}`} />
                       <span className="risk-info">
                         <span className="risk-badges"><Badge tone={lv.tone === 'slate' ? 'gray' : lv.tone}>{lv.label}</Badge><Badge tone={cst.tone}>{r.content.status === 'READY' ? 'Bản Sẵn sàng' : 'Bản Nháp'}</Badge></span>
@@ -194,6 +208,7 @@ export default function ComplianceToolPage() {
                           {r.check ? `${formatInt(r.check.warningDetails?.length || 0)} cảnh báo · kiểm tra lúc ${formatDateTime(r.check.checkedAt)}` : 'Bản này chưa được kiểm tra'}
                           {prev && ` · lần trước: ${prev}`}
                         </span>
+                        {held[p.id] && <span className="sr-only">Vừa kiểm tra, tạm giữ vị trí cũ trong danh sách cho tới khi đổi trang.</span>}
                         {r.runError && <span className="row-error" role="alert">{r.runError.status ? `(${r.runError.status}) ` : ''}{errorMessage(r.runError)}{isRetryable(r.runError) ? ' Bấm kiểm tra lại để thử lần nữa.' : ''}</span>}
                       </span>
                       <span className="risk-actions">
@@ -207,6 +222,9 @@ export default function ComplianceToolPage() {
                   );
                 })}
               </ul>
+            )}
+            {list.length > 0 && (
+              <Pagination page={paged.page} size={paged.size} total={paged.total} sizes={PAGE_SIZES} onPage={paged.setPage} onSize={paged.setSize} label="sản phẩm" />
             )}
             {noContent > 0 && (
               <p className="muted small risk-foot"><Icon name="info" size={14} />{formatInt(noContent)} sản phẩm chưa có nội dung để kiểm tra. <Link to="/tools/content">Sang Nội dung AI</Link></p>

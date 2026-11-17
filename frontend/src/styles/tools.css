@@ -126,6 +126,7 @@ a.tool-mini-name:hover { color: var(--tool-text); }
 .risk-purple { border-left-color: var(--purple-fg); }
 .risk-gray { border-left-color: var(--text-3); }
 .risk-green { border-left-color: var(--ok-bar); }
+.risk-row.risk-held { background: var(--soft); border-style: dashed dashed dashed solid; } /* dòng vừa kiểm tra, đang giữ vị trí cũ */
 .risk-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .risk-badges { display: flex; gap: 6px; flex-wrap: wrap; }
 .risk-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }

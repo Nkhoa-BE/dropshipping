@@ -1,5 +1,5 @@
 // Phần dùng chung của 3 trang Công cụ AI: đầu trang, thẻ sản phẩm nhỏ, dòng "Cần xong bước", tải #4, chạy giới hạn song song.
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { productApi } from '../../api/products';
 import { useAsync } from '../../hooks/useAsync';
 import { useCatalogImages } from '../../hooks/useCatalogImages';
@@ -8,6 +8,7 @@ import SearchInput from '../../components/SearchInput';
 import ProductThumb from '../../components/ProductThumb';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
+import { usePaged } from '../../components/Pagination';
 import { PROHIBITED_TEXT } from '../../utils/productSteps';
 
 /**
@@ -71,6 +72,23 @@ export function useToolProducts() {
   const products = useAsync(() => productApi.list(), []);
   const images = useCatalogImages((products.data || []).some((p) => p.referenceId));
   return { products, images };
+}
+
+export const PAGE_SIZES = [10, 20, 50];
+/**
+ * Phân trang danh sách của trang Công cụ: chỉ page, size lên URL (q, tab, sort để ở state, vì Topbar đọc ?q= trên mọi trang).
+ * items đã lọc → tìm → sắp xếp; trả thêm resetPage() (về trang 1, replace để không thêm bước lịch sử).
+ */
+export function useToolPaging(items, anchorRef) {
+  const [params, setParams] = useSearchParams();
+  const paged = usePaged(items, params, setParams, { sizes: PAGE_SIZES, defaultSize: 10, anchorRef });
+  const resetPage = () => {
+    if (!params.has('page')) return;
+    const next = new URLSearchParams(params);
+    next.delete('page');
+    setParams(next, { replace: true });
+  };
+  return { ...paged, resetPage };
 }
 
 export const matchName = (p, q) => !q || p.name.toLowerCase().includes(q.trim().toLowerCase());
