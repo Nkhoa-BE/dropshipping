@@ -303,6 +303,7 @@ input, select, textarea { transition: border-color var(--dur) var(--ease), box-s
   background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-hover); pointer-events: none; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .tc-tip.below { transform: translate(-50%, 14px); }
 .tc-tip-date { color: var(--text-2); font-size: var(--fs-xs); font-weight: 600; }
+.tc-tip-label { max-width: 220px; white-space: normal; overflow-wrap: anywhere; } /* nhãn là tên sản phẩm (labelOf), có thể dài */
 .tc-tip-main { font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
 .tc-tip-row { display: flex; justify-content: space-between; gap: 12px; color: var(--text-2); }
 .tc-tip-row > span:first-child { display: inline-flex; align-items: center; }

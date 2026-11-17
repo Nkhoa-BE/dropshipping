@@ -10,6 +10,10 @@ import { dayMonth, shortVnd } from '../utils/periods';
  * - Rê chuột: điểm gần nhất hiện tooltip + đường dóng.
  * - Bàn phím: 1 điểm dừng Tab (roving tabindex), ←/→/Home/End chuyển điểm, Esc ẩn tooltip.
  * - Trình đọc màn hình: mỗi điểm có aria-label đầy đủ + bảng dữ liệu ẩn (sr-only). Nhiều series có chú giải bằng chữ.
+ * Prop tùy chọn cho trục X không phải thời gian (vd Công cụ AI → Phân tích sản phẩm), không truyền thì giữ hành vi theo ngày:
+ * - labelOf(p): nhãn đầy đủ (tooltip, aria, bảng ẩn) thay rangeText; tickOf(p, slotPx): chữ trục X thay dayMonth, hiện ở mọi điểm.
+ * - yMax: cố định đỉnh trục Y (vd 100 cho thang điểm); onSelect(p): bấm/Enter để mở; rowHeader: cột đầu bảng ẩn;
+ *   initialFocus="first": Tab dừng ở điểm đầu (mặc định điểm cuối = mới nhất). Điểm không có from thì dùng id làm key.
  */
 const INSET = 14; // điểm đầu/cuối không dính mép
 
@@ -18,26 +22,29 @@ export const rangeText = (p) => (p.from === p.to ? formatDate(p.from) : `${dayMo
 export default function TrendChart({
   points, series, kind = 'line', caption, size = 1, compact = false, integer = false, area = false, height: fixedHeight,
   axisFormat = shortVnd, valueFormat = formatInt, tipMain, tipExtra, emptyText = 'Chưa có dữ liệu trong khoảng đã chọn',
+  labelOf = rangeText, tickOf, yMax: fixedYMax, onSelect, rowHeader = 'Khoảng ngày', initialFocus = 'last',
 }) {
   const wrapRef = useRef(null);
   const ptRefs = useRef([]);
   const width = useWidth(wrapRef);
   const gid = useId().replace(/:/g, '');
   const n = points.length;
+  const keyOf = (p) => p.from ?? p.id;
+  const startIdx = initialFocus === 'first' ? 0 : n - 1;
   const [active, setActive] = useState(null); // điểm đang hiện tooltip
-  const [focusIdx, setFocusIdx] = useState(n - 1); // điểm nhận Tab (mặc định điểm mới nhất)
+  const [focusIdx, setFocusIdx] = useState(startIdx); // điểm nhận Tab (mặc định điểm mới nhất)
   const [kbd, setKbd] = useState(false); // đang focus bằng bàn phím → vẽ vòng focus
 
-  useEffect(() => { setFocusIdx(n - 1); setActive(null); }, [n, points[0]?.from]);
+  useEffect(() => { setFocusIdx(startIdx); setActive(null); }, [n, points[0] && keyOf(points[0])]);
 
   const PAD = { top: compact ? 12 : 18, right: compact ? 8 : 16, bottom: compact ? 28 : 34, left: compact ? 40 : 56 };
   // height truyền vào thì dùng cố định (vd khối Thống kê AI cần ≥ 220px cả trên điện thoại)
   const height = fixedHeight || (compact ? 150 : width && width < 520 ? 200 : 240);
   const stackTotal = (p) => series.reduce((s, x) => s + (Number(p[x.key]) || 0), 0);
   const max = Math.max(0, ...points.map((p) => (kind === 'bar' ? stackTotal(p) : Math.max(...series.map((x) => Number(p[x.key]) || 0)))));
-  const step = max > 0 ? niceStep(max / (compact ? 3 : 4), integer) : 1;
-  const yMax = max > 0 ? Math.ceil(max / step) * step : 1;
-  const ticks = max > 0 ? Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step) : [0];
+  const step = fixedYMax || max > 0 ? niceStep((fixedYMax || max) / (compact ? 3 : 4), integer) : 1;
+  const yMax = fixedYMax || (max > 0 ? Math.ceil(max / step) * step : 1);
+  const ticks = fixedYMax || max > 0 ? Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step) : [0];
 
   const x0 = PAD.left + INSET;
   const x1 = Math.max(x0, width - PAD.right - INSET);
@@ -52,7 +59,8 @@ export default function TrendChart({
   // Nhãn trục X: đủ chỗ thì hiện hết, chật thì cách quãng (luôn giữ điểm mới nhất)
   const maxLabels = Math.max(2, Math.floor((x1 - x0) / 52) + 1);
   const every = Math.ceil(n / maxLabels);
-  const showLabel = (i) => (n - 1 - i) % every === 0;
+  const showLabel = (i) => !!tickOf || (n - 1 - i) % every === 0;
+  const slot = n > 1 ? (x1 - x0) / (n - 1) : x1 - x0 + 2 * INSET; // khoảng ngang dành cho mỗi nhãn trục X
   const isPartial = (p) => size > 1 && p.days < size;
   const hasPartial = points.some(isPartial);
 
@@ -64,13 +72,14 @@ export default function TrendChart({
   const move = (i) => { setFocusIdx(i); setActive(i); ptRefs.current[i]?.focus(); };
   const onKey = (e, i) => {
     if (e.key === 'Escape') { setActive(null); return; }
+    if (e.key === 'Enter' && onSelect) { e.preventDefault(); onSelect(points[i]); return; }
     const to = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, Home: 0, End: n - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     move(Math.min(n - 1, Math.max(0, to)));
   };
 
-  const pointLabel = (p) => `${rangeText(p)}${isPartial(p) ? ` (${p.days} ngày)` : ''}: ${[
+  const pointLabel = (p) => `${labelOf(p)}${isPartial(p) ? ` (${p.days} ngày)` : ''}: ${[
     ...series.map((x) => `${x.label} ${valueFormat(p[x.key])}`),
     ...(tipExtra ? tipExtra(p).map(([l, v]) => `${l} ${v}`) : []),
   ].join(', ')}`;
@@ -92,7 +101,7 @@ export default function TrendChart({
       <div className="tc-plot" ref={wrapRef}>
         {width > 0 && n > 0 && (
           <svg className="tc-svg" width={width} height={height} role="group"
-            aria-label={`${caption}. Dùng phím mũi tên trái phải để xem từng điểm.`}
+            aria-label={`${caption}. Dùng phím mũi tên trái phải để xem từng điểm${onSelect ? ', Enter để mở' : ''}.`}
             onMouseMove={(e) => setActive(nearest(e.clientX))} onMouseLeave={() => { if (!kbd) setActive(null); }}>
             {area && kind === 'line' && (
               <defs>
@@ -110,9 +119,9 @@ export default function TrendChart({
                 </g>
               ))}
               {points.map((p, i) => showLabel(i) && (
-                <text key={p.from} className="tc-xlabel" x={xAt(i)} y={yBot + 20}
+                <text key={keyOf(p)} className="tc-xlabel" x={xAt(i)} y={yBot + 20}
                   textAnchor={kind === 'line' && n > 1 && i === 0 ? 'start' : kind === 'line' && n > 1 && i === n - 1 ? 'end' : 'middle'}
-                  dx={kind === 'line' && n > 1 && i === 0 ? -INSET / 2 : kind === 'line' && n > 1 && i === n - 1 ? INSET / 2 : 0}>{dayMonth(p.from)}</text>
+                  dx={kind === 'line' && n > 1 && i === 0 ? -INSET / 2 : kind === 'line' && n > 1 && i === n - 1 ? INSET / 2 : 0}>{tickOf ? tickOf(p, slot) : dayMonth(p.from)}</text>
               ))}
               {a && <line className="tc-guide" x1={xAt(active)} x2={xAt(active)} y1={yTop} y2={yBot} />}
               {kind === 'bar' && points.map((p, i) => {
@@ -123,7 +132,7 @@ export default function TrendChart({
                   const yB = yAt(acc);
                   acc += v;
                   return v > 0 && (
-                    <rect key={`${p.from}-${x.key}`} className={`tc-bar ${isPartial(p) ? 'tc-bar-partial' : ''}`} x={xAt(i) - barW / 2} y={yA}
+                    <rect key={`${keyOf(p)}-${x.key}`} className={`tc-bar ${isPartial(p) ? 'tc-bar-partial' : ''}`} x={xAt(i) - barW / 2} y={yA}
                       width={barW} height={Math.max(1, yB - yA)} fill={x.color} />
                   );
                 });
@@ -139,7 +148,7 @@ export default function TrendChart({
                     )}
                     <path className="tc-line" d={d} stroke={x.color} />
                     {points.map((p, i) => (
-                      <circle key={p.from} className="tc-dot" cx={xy[i][0]} cy={xy[i][1]} r={active === i ? 6 : 4.5}
+                      <circle key={keyOf(p)} className="tc-dot" cx={xy[i][0]} cy={xy[i][1]} r={active === i ? 6 : 4.5}
                         fill={isPartial(p) ? 'var(--surface)' : x.color} stroke={isPartial(p) ? x.color : 'var(--surface)'} />
                     ))}
                   </g>
@@ -148,8 +157,8 @@ export default function TrendChart({
               {max === 0 && <text className="tc-empty" x={(x0 + x1) / 2} y={(yTop + yBot) / 2} textAnchor="middle">{emptyText}</text>}
             </g>
             {points.map((p, i) => (
-              <g key={p.from} ref={(el) => { ptRefs.current[i] = el; }} className="tc-pt" tabIndex={i === focusIdx ? 0 : -1}
-                role="img" aria-label={pointLabel(p)}
+              <g key={keyOf(p)} ref={(el) => { ptRefs.current[i] = el; }} className="tc-pt" tabIndex={i === focusIdx ? 0 : -1}
+                role={onSelect ? 'link' : 'img'} aria-label={pointLabel(p)} onClick={onSelect ? () => onSelect(p) : undefined}
                 onFocus={(e) => { setKbd(e.currentTarget.matches(':focus-visible')); setFocusIdx(i); setActive(i); }}
                 onBlur={() => { setKbd(false); setActive(null); }} onKeyDown={(e) => onKey(e, i)}>
                 {/* vùng trong suốt để focus/rê có kích thước; vòng focus vẽ riêng vì outline không bám hình SVG */}
@@ -163,7 +172,7 @@ export default function TrendChart({
         )}
         {a && (
           <div className={`tc-tip ${tipBelow ? 'below' : ''}`} style={{ left: tipLeft, top: tipTop }} aria-hidden="true">
-            <span className="tc-tip-date">{rangeText(a)}{isPartial(a) ? ` · ${a.days} ngày` : ''}</span>
+            <span className={`tc-tip-date ${labelOf !== rangeText ? 'tc-tip-label' : ''}`}>{labelOf(a)}{isPartial(a) ? ` · ${a.days} ngày` : ''}</span>
             {(tipMain || single) && <span className="tc-tip-main">{tipMain ? tipMain(a) : valueFormat(a[series[0].key])}</span>}
             {!single && series.map((x) => (
               <span key={x.key} className="tc-tip-row"><span>{series.length > 1 && <i style={{ background: x.color }} />}{x.label}</span><span>{valueFormat(a[x.key])}</span></span>
@@ -179,11 +188,11 @@ export default function TrendChart({
       <div className="sr-only">
         <table>
           <caption>{caption}</caption>
-          <thead><tr><th scope="col">Khoảng ngày</th>{series.map((x) => <th key={x.key} scope="col">{x.label}</th>)}
+          <thead><tr><th scope="col">{rowHeader}</th>{series.map((x) => <th key={x.key} scope="col">{x.label}</th>)}
             {tipExtra && n > 0 && tipExtra(points[0]).map(([l]) => <th key={l} scope="col">{l}</th>)}</tr></thead>
           <tbody>
             {points.map((p) => (
-              <tr key={p.from}><th scope="row">{rangeText(p)}</th>{series.map((x) => <td key={x.key}>{valueFormat(p[x.key])}</td>)}
+              <tr key={keyOf(p)}><th scope="row">{labelOf(p)}</th>{series.map((x) => <td key={x.key}>{valueFormat(p[x.key])}</td>)}
                 {tipExtra && tipExtra(p).map(([l, v]) => <td key={l}>{v}</td>)}</tr>
             ))}
           </tbody>

@@ -10,7 +10,7 @@ import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import ProductVisual from '../../components/ProductVisual';
-import ScatterChart from '../../components/ScatterChart';
+import TrendChart from '../../components/TrendChart';
 import MiniBars from '../../components/MiniBars';
 import Icon from '../../components/Icon';
 import { SkeletonList, SkeletonStats } from '../../components/Skeleton';
@@ -27,7 +27,14 @@ const pct1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumF
 const signedPct = (v) => (v == null ? '—' : `${v < 0 ? '−' : ''}${pct1.format(Math.abs(v))}%`);
 /** Biên lợi nhuận % từ price, cost của #4 (null khi chưa có giá vốn). */
 const marginOf = (p) => (p.cost == null || !(Number(p.price) > 0) ? null : ((Number(p.price) - Number(p.cost)) * 100) / Number(p.price));
-const median = (arr) => { const s = [...arr].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const SCORE_SERIES = [{ key: 'score', label: 'Điểm tổng', color: 'var(--tool)' }];
+const CHART_MAX = 10;
+/** Nhãn trục X: tên rút gọn vừa ô (~7px/ký tự ở cỡ chữ 12px), ô quá hẹp (nhiều cột trên điện thoại) thì hiện #hạng. */
+const scoreTick = (pt, slot) => {
+  const chars = Math.min(18, Math.floor((slot - 6) / 7));
+  if (chars < 5) return `#${pt.rank}`;
+  return pt.name.length > chars ? `${pt.name.slice(0, chars - 1).trimEnd()}…` : pt.name;
+};
 const BINS = [[0, 40], [40, 60], [60, 80], [80, 100]];
 const PART_LABEL = { profit: 'Lợi nhuận', demand: 'Nhu cầu', competition: 'Ít cạnh tranh' };
 const SORTS = {
@@ -93,7 +100,10 @@ export default function ResearchToolPage() {
 
   const avg = done.length ? done.reduce((s, r) => s + Number(r.p.overallScore), 0) / done.length : null;
   const best = [...done].sort(SORTS.score.fn)[0];
-  const plotted = done.filter((r) => r.margin != null);
+  // Biểu đồ cột: tối đa 10 sản phẩm theo hạng (hạng 1 bên trái)
+  const chartPoints = [...done].sort(SORTS.rank.fn).slice(0, CHART_MAX).map((r) => ({
+    id: r.p.id, name: r.p.name, score: Number(r.p.overallScore), rank: r.p.rank, of: r.p.analyzedCount, margin: r.margin,
+  }));
   const dist = BINS.map(([lo, hi], i) => ({
     key: `${lo}`, label: `${lo}–${hi}`,
     value: done.filter((r) => { const s = Number(r.p.overallScore); return s >= lo && (i === BINS.length - 1 ? s <= hi : s < hi); }).length,
@@ -153,21 +163,21 @@ export default function ResearchToolPage() {
       </section>
 
       <div className="tool-charts">
-        <section className="card" aria-labelledby="scatter">
-          <BlockTitle id="scatter">Điểm AI và biên lợi nhuận</BlockTitle>
-          {plotted.length < 2 ? (
-            <EmptyState compact art="chart" title="Chưa đủ dữ liệu để vẽ" text="Cần ít nhất 2 sản phẩm đã phân tích và có giá vốn." />
+        <section className="card" aria-labelledby="score-chart">
+          <BlockTitle id="score-chart">Điểm AI theo sản phẩm</BlockTitle>
+          {!chartPoints.length ? (
+            <EmptyState compact art="chart" title="Chưa có sản phẩm được phân tích"
+              text={pending.length ? `Có ${pending.length} sản phẩm đủ điều kiện, bấm "Phân tích ngay" ở bảng bên dưới.` : 'Hoàn thành bước Nguồn hàng (có nguồn và giá vốn) để phân tích.'} />
           ) : (
             <>
-              <ScatterChart caption="Điểm tổng theo biên lợi nhuận của các sản phẩm đã phân tích"
-                points={plotted.map((r) => ({ id: r.p.id, x: r.margin, y: Number(r.p.overallScore), label: r.p.name }))}
-                xLabel="Biên lợi nhuận" yLabel="Điểm tổng" xFormat={(v) => signedPct(v)} yFormat={(v) => formatScore(v)}
-                xDomain={[Math.min(0, Math.floor(Math.min(...plotted.map((r) => r.margin)) / 10) * 10), 100]} yDomain={[0, 100]}
-                splitX={median(plotted.map((r) => r.margin))} splitY={median(plotted.map((r) => Number(r.p.overallScore)))}
-                quadrants={['Điểm cao – lãi thấp', 'Điểm cao – lãi cao', 'Điểm thấp – lãi thấp', 'Điểm thấp – lãi cao']}
+              <TrendChart kind="bar" points={chartPoints} series={SCORE_SERIES} yMax={100} initialFocus="first" rowHeader="Sản phẩm"
+                caption={`Điểm tổng của ${chartPoints.length} sản phẩm đã phân tích, xếp theo hạng từ cao xuống thấp`}
+                labelOf={(pt) => pt.name} tickOf={scoreTick}
+                axisFormat={(v) => formatInt(v)} valueFormat={(v) => `${formatScore(v)}/100`}
+                tipExtra={(pt) => [['Hạng', `${pt.rank}/${pt.of}`], ['Biên lợi nhuận', signedPct(pt.margin), pt.margin < 0 ? 'text-red' : '']]}
+                emptyText="Các sản phẩm đều có điểm tổng 0"
                 onSelect={(pt) => navigate(`/products/${pt.id}/research`)} />
-              <p className="muted small">Đường chia là trung vị của chính các sản phẩm của bạn, nên "cao/thấp" là so sánh nội bộ, không phải ngưỡng chuẩn.
-                {done.length > plotted.length && ` ${done.length - plotted.length} sản phẩm đã phân tích nhưng chưa có giá vốn không có trên biểu đồ.`}</p>
+              <p className="muted small">Điểm tổng của các sản phẩm đã phân tích, xếp theo hạng. Bấm vào cột để xem chi tiết.</p>
             </>
           )}
         </section>
