@@ -54,7 +54,7 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>7. Quyền của bạn</h2>
-      <p>Bạn có quyền xem và chỉnh sửa dữ liệu kinh doanh của mình ngay trong ứng dụng, và tự xóa sản phẩm, khoản chi phí, doanh thu khi không còn cần. Hệ thống không có chức năng tự xóa tài khoản; nếu muốn xóa tài khoản hoặc rút lại sự đồng ý xử lý dữ liệu cá nhân, vui lòng gửi yêu cầu theo mục 8.</p>
+      <p>Bạn có quyền xem và chỉnh sửa dữ liệu kinh doanh của mình ngay trong ứng dụng, và tự xóa sản phẩm, khoản chi phí, doanh thu khi không còn cần. Hệ thống không có chức năng tự xóa tài khoản. Để yêu cầu xóa tài khoản hoặc rút lại sự đồng ý xử lý dữ liệu, bạn gửi email theo mục 8. Quản trị viên sẽ khóa tài khoản và xử lý yêu cầu của bạn.</p>
 
       <h2>8. Liên hệ</h2>
       <p>Mọi câu hỏi về dữ liệu cá nhân, vui lòng liên hệ {OPERATOR} qua email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>

@@ -15,3 +15,7 @@ backend/target/
 # OS
 .DS_Store
 Thumbs.db
+
+# Skill của trợ lý AI (cài cục bộ)
+frontend/.agents/
+frontend/skills-lock.json
