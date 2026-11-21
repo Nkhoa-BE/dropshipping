@@ -1,8 +1,20 @@
-# API Contract V2.7 - AI Dropship Assistant
+# API Contract V2.8 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.7): 55 Public API (42 người dùng/công khai + 13 Admin) + 3 Internal API = 58 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint. Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.8): 54 Public API (41 người dùng/công khai + 13 Admin) + 3 Internal API = 57 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48. Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.7 → V2.8 (21/11/2026)
+
+V2.8 **bỏ #48 "người bán tự xóa tài khoản" theo góp ý hội đồng giữa kỳ**. Giữ nguyên số thứ tự #48 (không dùng lại) để các API khác không đổi số. Không thêm quyền xóa tài khoản cho Quản trị viên; chức năng khóa/mở khóa tài khoản (#38, #39) giữ nguyên. Không đổi CSDL.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Account | **Bỏ #48** `DELETE /api/account`: gọi bằng token người bán hợp lệ → **404 `NOT_FOUND`** ("Không tìm thấy đường dẫn"), không xóa hay ẩn danh hóa dữ liệu nào. Là 404 chứ không 405 vì `/api/account` không còn phương thức nào (khác #8, #10, #11: `/api/suppliers` vẫn còn `GET`) | Góp ý hội đồng giữa kỳ |
+| 2 | Account, Admin | Giữ giá trị `UserStatus.DELETED` và các chỗ đang kiểm tra nó (token → 401, #37 không liệt kê, #38/#39 → 404, #43 không tính, #45/#46 bỏ qua): chỉ còn áp dụng cho dòng `users` đã ẩn danh hóa trước V2.8; không còn API nào tạo ra trạng thái này | Không đổi CSDL; bỏ giá trị enum sẽ làm Hibernate lỗi khi đọc dòng cũ có `status = 'DELETED'` |
+| 3 | Lỗi | 429 `TOO_MANY_ATTEMPTS` bỏ trường hợp "nhập sai mật khẩu khi xóa tài khoản"; 404 `NOT_FOUND` thêm #48 đã bỏ | Theo dòng 1 |
 
 ---
 
@@ -215,7 +227,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 45 | Account | POST | `/api/auth/forgot-password` | email | 200, message (luôn cùng thông báo) (dòng 19) | Không |
 | 46 | Account | POST | `/api/auth/reset-password` | token, newPassword | 200, message; 400 `INVALID_STATE` nếu link sai/hết hạn/đã dùng (dòng 19) | Không |
 | 47 | Account | POST | `/api/auth/google` | idToken | Như #2 (dòng 21) | Không |
-| 48 | Account | DELETE | `/api/account` | password | 204 (dòng 20) | User |
+| 48 | Account | ~~DELETE~~ | ~~`/api/account`~~ | **Đã bỏ theo góp ý hội đồng giữa kỳ** (V2.8 dòng 1): gọi → 404 `NOT_FOUND`, không xóa dữ liệu | — | — |
 | 49 | Catalog | GET | `/api/catalog` | — (query: `category`, `sort`, `q`, tùy chọn) | Danh sách sản phẩm kho kèm điểm, hạng, `adoptedProductId` (V2.5) | User |
 | 50 | Catalog | GET | `/api/catalog/{id}` | — | Chi tiết sản phẩm kho, thêm `description` (V2.5) | User |
 | 51 | Catalog | POST | `/api/catalog/{id}/adopt` | — | 201, Product (có `referenceId`); 409 nếu đã chọn (V2.5) | User |
@@ -250,7 +262,7 @@ Hệ thống dùng JWT không trạng thái (stateless): đăng nhập trả v�
 | Tài khoản Admin | Không đăng ký qua API; tạo sẵn khi ứng dụng khởi động từ biến môi trường `ADMIN_EMAIL`, `ADMIN_PASSWORD` nếu chưa tồn tại |
 | Tài khoản bị khóa | Đăng nhập đúng mật khẩu → 403 `ACCOUNT_LOCKED`. Token còn hạn → mọi request bị chặn 403 `ACCOUNT_LOCKED` |
 | Giới hạn đăng nhập (V2.4 dòng 18) | Sai email hoặc mật khẩu quá 5 lần trong 15 phút (đếm theo email, kể cả email chưa đăng ký) → 429 `TOO_MANY_ATTEMPTS`, message nêu số phút phải chờ; kiểm tra trước khi so mật khẩu. Đăng nhập đúng hoặc đặt lại mật khẩu thành công thì xóa đếm. Lưu trong bộ nhớ Backend (khởi động lại thì xóa). Cấu hình `app.security.login.max-failures`, `app.security.login.window-minutes` |
-| Tài khoản đã xóa (V2.4 dòng 20) | `status` = `DELETED`: không đăng nhập được (email đã đổi), token còn hạn → 401, không hiện ở #37, #38/#39 → 404, không tính vào #43 `users.total` (`users.newInPeriod` vẫn tính vì là số lượt đăng ký) |
+| Tài khoản đã xóa (V2.4 dòng 20; V2.8 dòng 2: chỉ còn áp dụng cho dữ liệu cũ, không còn API tạo trạng thái này) | `status` = `DELETED`: không đăng nhập được (email đã đổi), token còn hạn → 401, không hiện ở #37, #38/#39 → 404, không tính vào #43 `users.total` (`users.newInPeriod` vẫn tính vì là số lượt đăng ký) |
 | Kiểm tra mỗi request | Backend đọc `role` và `status` từ CSDL theo `sub` (userId) của token, không tin giá trị trong token |
 
 #### A.1.1 `POST /api/auth/register`
@@ -327,7 +339,9 @@ Request `{ "idToken": "<credential từ Google Identity Services>" }` → **Resp
 - Email (chuẩn hóa chữ thường) đã có tài khoản → đăng nhập vào tài khoản đó; đang khóa → 403 `ACCOUNT_LOCKED`. Chưa có → tạo `USER`, `ACTIVE`, mật khẩu là chuỗi ngẫu nhiên không ai biết (muốn đăng nhập bằng mật khẩu thì dùng #45).
 - Không lưu thông tin nào khác từ Google (tên, ảnh). Chức năng tắt hoặc thiếu Client ID → 404.
 
-#### A.1.6 Xóa tài khoản — #48 (V2.4 dòng 20)
+#### A.1.6 ~~Xóa tài khoản — #48 (V2.4 dòng 20)~~ — Đã bỏ theo góp ý hội đồng giữa kỳ (V2.8)
+
+> **V2.8 dòng 1:** #48 đã bỏ. `DELETE /api/account` → 404 `NOT_FOUND`, không xóa hay ẩn danh hóa dữ liệu. Nội dung dưới đây chỉ giữ để tra cứu lịch sử (V2.4–V2.7).
 
 `DELETE /api/account` — Request `{ "password": "MatKhau123" }` → **Response 204**.
 - Chỉ `USER` (Admin gọi → 403 theo phân quyền). Sai mật khẩu → 400 `VALIDATION_ERROR` "Mật khẩu không đúng" (không dùng 401 để Frontend không đăng xuất); sai quá 5 lần/15 phút → 429.
@@ -361,10 +375,10 @@ Mọi lỗi của 55 Public API trả về cùng một cấu trúc. `fieldErrors
 | 403 | `FORBIDDEN` | Gọi API không đúng vai trò (User gọi `/api/admin/**`, Admin gọi API kinh doanh) |
 | 403 | `ACCOUNT_LOCKED` | Tài khoản đang bị khóa |
 | 405 | `METHOD_NOT_ALLOWED` | Gọi sai phương thức HTTP cho endpoint; (V2.6) gồm `POST /api/suppliers`, `PUT`/`DELETE /api/suppliers/{id}` (#8, #10, #11 đã bỏ) |
-| 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác**; (V2.6) #52 nhà cung cấp đã ngừng mà người gọi không còn sản phẩm gắn |
+| 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác**; (V2.6) #52 nhà cung cấp đã ngừng mà người gọi không còn sản phẩm gắn; (V2.8) `DELETE /api/account` (#48 đã bỏ) |
 | 409 | `CONFLICT` | Trùng email, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan; đã chọn sản phẩm kho (#51); (V2.6) #55/#56 trùng tên nhà cung cấp trong **toàn hệ thống** — so sánh không phân biệt hoa thường **và dấu** ("Xưởng A" trùng "Xuong A"); V2.7 bỏ 409 trùng mã số thuế (không còn `taxCode`) |
 | 422 | `PRODUCT_PROHIBITED` | (V2.5 dòng 10, 12) #17, #19: sản phẩm thuộc nhóm cấm đăng bán, AI Service từ chối chấm điểm hoặc sinh nội dung; `message` nêu luật và cụm từ trúng. Riêng #17: kết quả phân tích cũ bị xóa |
-| 429 | `TOO_MANY_ATTEMPTS` | (V2.4 dòng 18) Thử quá số lần cho phép: đăng nhập sai, yêu cầu quên mật khẩu, nhập sai mật khẩu khi xóa tài khoản |
+| 429 | `TOO_MANY_ATTEMPTS` | (V2.4 dòng 18) Thử quá số lần cho phép: đăng nhập sai, yêu cầu quên mật khẩu, ~~nhập sai mật khẩu khi xóa tài khoản~~ (bỏ ở V2.8) |
 | 502 | `AI_SERVICE_ERROR` | AI Service trả dữ liệu sai hợp đồng hoặc báo lỗi |
 | 503 | `AI_SERVICE_UNAVAILABLE` | Không kết nối được AI Service hoặc quá thời gian chờ |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; không trả stack trace ra ngoài |
@@ -429,7 +443,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 #### Admin
 
-- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #48–#52) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403.
+- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52; V2.8 bỏ #48) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403.
 - (V2.6) Admin quản lý nhà cung cấp dùng chung (#53–#58, mục A.5): không xóa, chỉ ngừng sử dụng/kích hoạt lại; chỉ thấy `linkedProductCount` (tổng số liên kết nguồn hàng), không thấy người bán nào gắn, giá nguồn bao nhiêu.
 - Admin chỉ thấy thông tin tài khoản (email, vai trò, trạng thái, ngày tạo) và số liệu tổng hợp; **không xem được** sản phẩm, nội dung, chi phí, doanh thu của người dùng.
 - Không khóa được tài khoản Admin.
@@ -1349,7 +1363,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 
 | NHÓM API | API (STT V2.1) | USE CASE |
 |---|---|---|
-| Account | #1–#2, #44–#48 (V2.4) | UC01–UC02; #44–#48 là chức năng bổ sung (quên mật khẩu, đăng nhập Google, xóa tài khoản) chưa có Use Case riêng, cần bổ sung vào mục D của báo cáo |
+| Account | #1–#2, #44–#47 (V2.4; #48 bỏ ở V2.8) | UC01–UC02; #44–#47 là chức năng bổ sung (quên mật khẩu, đăng nhập Google) chưa có Use Case riêng, cần bổ sung vào mục D của báo cáo |
 | Product | #3–#7 | UC03–UC06 |
 | Supplier / Product Source | #9, #12–#15, #52 (V2.6; #8, #10, #11 đã bỏ) | UC07–UC10 (V2.6: UC07–UC08 phía người bán chỉ còn xem/chọn nhà cung cấp; cần sửa đặc tả UC trong báo cáo) |
 | Chọn giá vốn | #16 | UC30 |
