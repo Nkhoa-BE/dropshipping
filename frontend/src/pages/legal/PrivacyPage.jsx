@@ -4,8 +4,8 @@ import { CONTACT_EMAIL, OPERATOR } from './legalConfig';
 /**
  * Chính sách bảo mật theo Nghị định 13/2023/NĐ-CP (bảo vệ dữ liệu cá nhân): nêu loại dữ liệu, mục đích,
  * bên nhận, thời gian lưu, biện pháp bảo vệ và quyền của người dùng.
- * Chỉ mô tả đúng chức năng ĐANG CÓ trong hệ thống; thêm chức năng mới (quên mật khẩu, xóa tài khoản,
- * đăng nhập Google) thì phải cập nhật trang này.
+ * Chỉ mô tả đúng chức năng ĐANG CÓ trong hệ thống; thêm hoặc bỏ chức năng (quên mật khẩu, đăng nhập Google,
+ * xóa tài khoản đã bỏ ở Contract V2.8) thì phải cập nhật trang này.
  */
 export default function PrivacyPage() {
   return (
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
       <p>Trình duyệt lưu trong localStorage: mã đăng nhập (hết hạn sau 30 phút không hoạt động), email và vai trò của bạn, lựa chọn giao diện sáng/tối và kiểu hiển thị danh sách. Đăng xuất sẽ xóa mã đăng nhập và thông tin tài khoản khỏi trình duyệt.</p>
 
       <h2>5. Thời gian lưu trữ</h2>
-      <p>Dữ liệu được lưu trong thời gian tài khoản còn tồn tại. Trong lúc dùng, nội dung bán hàng không xóa riêng lẻ mà chỉ lưu trữ, để giữ lịch sử kiểm tra tuân thủ của từng phiên bản. Khi bạn xóa tài khoản, toàn bộ dữ liệu này bị xóa.</p>
+      <p>Dữ liệu được lưu trong thời gian tài khoản còn tồn tại. Trong lúc dùng, nội dung bán hàng không xóa riêng lẻ mà chỉ lưu trữ, để giữ lịch sử kiểm tra tuân thủ của từng phiên bản. Sản phẩm, khoản chi phí và doanh thu bạn tự xóa trong ứng dụng thì không còn hiển thị và không khôi phục được.</p>
 
       <h2>6. Biện pháp bảo vệ</h2>
       <ul>
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>7. Quyền của bạn</h2>
-      <p>Bạn có quyền xem và chỉnh sửa dữ liệu kinh doanh của mình ngay trong ứng dụng, và có quyền tự xóa tài khoản cùng toàn bộ dữ liệu tại trang <strong>Tài khoản của tôi</strong> (bấm vào email ở góc trên). Khi xóa, sản phẩm, nhà cung cấp, nội dung, lịch sử kiểm tra, chi phí và doanh thu bị xóa hẳn; email bị gỡ khỏi hệ thống. Hệ thống chỉ giữ nhật ký số lượt dùng AI (không còn gắn với email) để thống kê vận hành.</p>
+      <p>Bạn có quyền xem và chỉnh sửa dữ liệu kinh doanh của mình ngay trong ứng dụng, và tự xóa sản phẩm, khoản chi phí, doanh thu khi không còn cần. Hệ thống không có chức năng tự xóa tài khoản; nếu muốn xóa tài khoản hoặc rút lại sự đồng ý xử lý dữ liệu cá nhân, vui lòng gửi yêu cầu theo mục 8.</p>
 
       <h2>8. Liên hệ</h2>
       <p>Mọi câu hỏi về dữ liệu cá nhân, vui lòng liên hệ {OPERATOR} qua email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>

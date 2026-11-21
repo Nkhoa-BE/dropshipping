@@ -116,7 +116,6 @@
 .consent { align-items: flex-start !important; font-size: var(--fs-base); line-height: 1.5; }
 .consent input { margin-top: 3px; flex: none; }
 .narrow-page { max-width: 760px; }
-.danger-zone { border-color: var(--tint-red-line); }
 .divider { display: flex; align-items: center; gap: 12px; color: var(--text-2); font-size: var(--fs-sm); }
 .divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid var(--border); }
 .google-btn { display: flex; justify-content: center; min-height: 44px; }
