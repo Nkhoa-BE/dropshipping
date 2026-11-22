@@ -4,6 +4,7 @@ import com.dropshipassistant.backend.dto.compliance.ComplianceRuleRequest;
 import com.dropshipassistant.backend.dto.compliance.ComplianceRuleResponse;
 import com.dropshipassistant.backend.dto.compliance.ComplianceRuleUpdateRequest;
 import com.dropshipassistant.backend.service.AdminComplianceRuleService;
+import com.dropshipassistant.backend.util.QueryParams;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,10 +31,13 @@ public class AdminComplianceRuleController {
 
     private final AdminComplianceRuleService adminComplianceRuleService;
 
-    /** #40: ?active=true|false (tùy chọn). */
+    /**
+     * #40: ?active=true|false (tùy chọn); giá trị khác → 400. Nhận String rồi tự đọc vì bộ chuyển Boolean
+     * của Spring nhận cả yes/no/on/off/1/0.
+     */
     @GetMapping
-    public List<ComplianceRuleResponse> findAll(@RequestParam(required = false) Boolean active) {
-        return adminComplianceRuleService.findAll(active);
+    public List<ComplianceRuleResponse> findAll(@RequestParam(required = false) String active) {
+        return adminComplianceRuleService.findAll(QueryParams.optionalBoolean(active, "active"));
     }
 
     /** #41: 201; trùng ruleCode → 409. */

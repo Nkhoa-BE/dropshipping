@@ -1,8 +1,8 @@
 package com.dropshipassistant.backend.controller;
 
 import com.dropshipassistant.backend.dto.admin.AdminUserResponse;
-import com.dropshipassistant.backend.entity.enums.UserStatus;
 import com.dropshipassistant.backend.service.AdminUserService;
+import com.dropshipassistant.backend.util.QueryParams;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -24,10 +24,13 @@ public class AdminUserController {
 
     private final AdminUserService adminUserService;
 
-    /** #37: ?status=ACTIVE|LOCKED (tùy chọn); giá trị khác → 400 do Spring không đổi được sang enum. */
+    /**
+     * #37: ?status=ACTIVE|LOCKED (tùy chọn); giá trị khác, kể cả DELETED, → 400. Nhận String rồi tự đọc vì
+     * bộ chuyển enum của Spring nhận cả UserStatus.DELETED.
+     */
     @GetMapping
-    public List<AdminUserResponse> findAll(@RequestParam(required = false) UserStatus status) {
-        return adminUserService.findAll(status);
+    public List<AdminUserResponse> findAll(@RequestParam(required = false) String status) {
+        return adminUserService.findAll(QueryParams.optionalUserStatusFilter(status, "status"));
     }
 
     /** #38: PATCH vì chỉ đặt một thuộc tính (status) về giá trị đích. */

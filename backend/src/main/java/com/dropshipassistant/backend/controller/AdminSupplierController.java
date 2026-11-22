@@ -4,6 +4,7 @@ import com.dropshipassistant.backend.dto.supplier.SupplierDetailResponse;
 import com.dropshipassistant.backend.dto.supplier.SupplierRequest;
 import com.dropshipassistant.backend.dto.supplier.SupplierSummaryResponse;
 import com.dropshipassistant.backend.service.AdminSupplierService;
+import com.dropshipassistant.backend.util.QueryParams;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,11 +33,14 @@ public class AdminSupplierController {
 
     private final AdminSupplierService adminSupplierService;
 
-    /** #53: ?active=true|false, ?q=một phần tên (đều tùy chọn; V2.7 không tìm theo mã số thuế). */
+    /**
+     * #53: ?active=true|false, ?q=một phần tên (đều tùy chọn; V2.7 không tìm theo mã số thuế). active khác
+     * true/false → 400; chuỗi rỗng (Frontend gửi cho "Tất cả") = không lọc.
+     */
     @GetMapping
-    public List<SupplierSummaryResponse> findAll(@RequestParam(required = false) Boolean active,
+    public List<SupplierSummaryResponse> findAll(@RequestParam(required = false) String active,
                                                  @RequestParam(required = false) String q) {
-        return adminSupplierService.findAll(active, q);
+        return adminSupplierService.findAll(QueryParams.optionalBoolean(active, "active"), q);
     }
 
     /** #54. */
