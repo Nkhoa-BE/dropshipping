@@ -59,6 +59,9 @@
   background: var(--auth-cta); box-shadow: 0 10px 24px rgb(194 65 12 / .35);
 }
 .auth-brand-name { margin: 0; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; }
+.auth-brand-link { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); border-radius: var(--radius-md); padding: 2px 8px; }
+.auth-brand-link:hover { color: var(--text); text-decoration: none; }
+.auth-brand-link:hover .auth-brand-name { color: var(--accent-text); }
 .auth-slogan { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; max-width: 34ch; }
 
 .auth-form { display: flex; flex-direction: column; gap: 16px; }

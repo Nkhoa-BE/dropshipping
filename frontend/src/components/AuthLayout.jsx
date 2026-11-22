@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import AuthScene from './AuthScene';
 import Icon from './Icon';
 import ThemeToggle from './ThemeToggle';
@@ -24,8 +25,11 @@ export default function AuthLayout({ children }) {
         <main className="auth-center">
           <div className="auth-card">
             <div className="auth-brand">
-              <span className="auth-logo" aria-hidden="true"><Icon name="box" size={26} /></span>
-              <p className="auth-brand-name">Dropship Assistant</p>
+              {/* Logo + tên app quay về trang giới thiệu "/" */}
+              <Link to="/" className="auth-brand-link" title="Về trang giới thiệu">
+                <span className="auth-logo" aria-hidden="true"><Icon name="box" size={26} /></span>
+                <span className="auth-brand-name">Dropship Assistant</span>
+              </Link>
               <p className="auth-slogan">{SLOGAN}</p>
             </div>
             {children}

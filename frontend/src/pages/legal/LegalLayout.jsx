@@ -10,7 +10,7 @@ export default function LegalLayout({ title, children }) {
   return (
     <div className="legal">
       <header className="legal-top">
-        <Link to={user ? homeFor(user.role) : '/login'} className="brand brand-plain"><span className="brand-logo"><Icon name="box" /></span>Dropship Assistant</Link>
+        <Link to={user ? homeFor(user.role) : '/'} className="brand brand-plain"><span className="brand-logo"><Icon name="box" /></span>Dropship Assistant</Link>
         <ThemeToggle />
       </header>
       <article className="card legal-body">
@@ -18,7 +18,7 @@ export default function LegalLayout({ title, children }) {
         <p className="muted small">Có hiệu lực từ {EFFECTIVE_DATE}</p>
         {children}
         <p className="legal-nav small">
-          <Link to="/privacy">Chính sách bảo mật</Link> · <Link to="/terms">Điều khoản sử dụng</Link> · <Link to={user ? homeFor(user.role) : '/login'}>Quay lại ứng dụng</Link>
+          <Link to="/privacy">Chính sách bảo mật</Link> · <Link to="/terms">Điều khoản sử dụng</Link> · <Link to={user ? homeFor(user.role) : '/'}>Quay lại ứng dụng</Link>
         </p>
       </article>
     </div>
