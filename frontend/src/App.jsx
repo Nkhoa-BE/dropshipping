@@ -6,6 +6,7 @@ import LoadingState from './components/LoadingState';
 // Mỗi trang là một gói riêng, chỉ tải khi vào trang đó (trang đăng nhập không phải tải trang quản trị, tab sản phẩm...).
 // Khung (Layout) giữ nguyên trong lúc tải gói của trang, nên menu và thanh trên không bị nháy.
 const Layout = lazy(() => import('./components/Layout'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
@@ -47,9 +48,10 @@ function GuestOnly({ children }) {
   return user ? <Navigate to={homeFor(user.role)} replace /> : children;
 }
 
+/** "/": chưa đăng nhập → trang giới thiệu; đã đăng nhập → trang chủ của vai trò. */
 function Home() {
   const { user } = useAuth();
-  return <Navigate to={user ? homeFor(user.role) : '/login'} replace />;
+  return user ? <Navigate to={homeFor(user.role)} replace /> : <LandingPage />;
 }
 
 export default function App() {
