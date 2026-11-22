@@ -1,0 +1,100 @@
+# Kiểm thử tích hợp Backend bằng Postman
+
+Bộ kiểm thử 54 Public API theo **API Contract V2.8** (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
+
+| File | Nội dung |
+|---|---|
+| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 336 test case |
+| `local.postman_environment.example.json` | Environment mẫu (commit được, không có mật khẩu thật) |
+| `local.postman_environment.json` | Bản bạn điền, **bị `.gitignore` chặn** |
+| `tools/build-testcases.mjs` | Sinh `test-cases.md` từ file kết quả chạy |
+| `test-cases.md` | Bảng test case cho báo cáo |
+| `reports/` | Kết quả chạy (không commit) |
+
+## 1. Chuẩn bị
+
+1. Chạy MySQL, **Backend** (`:8080`) và **AI Service** (`:8000`, đúng `X-Internal-Api-Key`).
+2. Tạo file environment thật từ bản mẫu (nếu chưa có):
+   ```powershell
+   Copy-Item backend\postman\local.postman_environment.example.json backend\postman\local.postman_environment.json
+   ```
+3. Mở `local.postman_environment.json`, điền:
+   - `adminEmail`, `adminPassword`: đúng giá trị `ADMIN_EMAIL`, `ADMIN_PASSWORD` dùng khi chạy Backend.
+   - `sellerEmail`/`sellerPassword` (người bán A), `sellerB…`, `sellerC…`: để nguyên giá trị mẫu cũng được. Collection tự đăng ký nếu tài khoản chưa có. Mật khẩu phải đúng quy tắc A.1 (8–64 ký tự, có chữ và số).
+   - `tokenAdmin`, `tokenA`, `tokenB`, `tokenC`: để trống, collection tự lưu sau khi đăng nhập.
+
+Còn giá trị bắt đầu bằng `DIEN_` thì lượt chạy dừng ngay ở bước đầu. Đăng nhập Admin không ra vai trò `ADMIN` thì cũng dừng, để không tạo dữ liệu sai vào tài khoản người bán.
+
+## 2. Chạy phần chính (00 → 99)
+
+Chạy từ thư mục gốc repo. **Postman CLI** đã cài sẵn trên máy, không cần cài thêm:
+
+```powershell
+postman collection run backend\postman\dropship-assistant.postman_collection.json -e backend\postman\local.postman_environment.json --timeout-request 90000 --reporters cli,json --reporter-json-export backend\postman\reports\main.json
+```
+
+Hoặc **newman** qua `npx` (tải vào cache của npx, không cài toàn cục):
+
+```powershell
+npx -y newman@6 run backend\postman\dropship-assistant.postman_collection.json -e backend\postman\local.postman_environment.json --timeout-request 90000 --reporters cli,json --reporter-json-export backend\postman\reports\main.json
+```
+
+Muốn có thêm báo cáo HTML của newman thì thêm `htmlextra` (gói `newman-reporter-htmlextra`, cũng chạy qua `npx`), hoặc dùng `--reporters cli,json,junit` để có JUnit XML cho CI.
+
+Trong Postman app: Import collection và environment, chọn environment, rồi Run collection (Collection Runner) với các thư mục `00` đến `99`, **bỏ chọn thư mục "AI tắt"**.
+
+## 3. Chạy thư mục "AI tắt" (riêng, sau phần chính)
+
+1. Dừng AI Service (Backend vẫn chạy).
+2. Chạy:
+   ```powershell
+   postman collection run backend\postman\dropship-assistant.postman_collection.json -e backend\postman\local.postman_environment.json -i "AI tắt" --env-var runAiOff=true --timeout-request 90000 --reporters cli,json --reporter-json-export backend\postman\reports\ai-off.json
+   ```
+   (newman: `--folder "AI tắt"` thay cho `-i "AI tắt"`.)
+3. Bật lại AI Service.
+
+Thư mục này dùng sản phẩm và nội dung mà phần chính đã tạo, nên phải chạy phần chính ít nhất một lần trước.
+
+## 4. Sinh bảng test case
+
+```powershell
+node backend\postman\tools\build-testcases.mjs backend\postman\reports\main.json backend\postman\reports\ai-off.json
+```
+
+Nhiều lượt chạy (ví dụ lượt 1 trước khi sửa lỗi, lượt 2 sau khi sửa): mỗi lượt có cặp cột riêng; nguyên nhân và cách sửa của test case đã sửa lấy từ `fix-notes.json`:
+
+```powershell
+node backend\postman\tools\build-testcases.mjs --run "Lượt 1" backend\postman\reports\run1-main.json backend\postman\reports\run1-ai-off.json --run "Lượt 2" backend\postman\reports\run2-main.json backend\postman\reports\run2-ai-off.json
+```
+
+Lệnh này ghi đè `backend/postman/test-cases.md`:
+- Cột "Kết quả thực tế" và "Đạt/Không đạt" lấy từ các file kết quả. Test case không có trong file nào thì để trống.
+- Cuối bảng có bảng tổng hợp theo nhóm, danh sách test case không đạt, và các bước chuẩn bị bị lỗi.
+
+## Cách collection kiểm tra
+
+- **Mỗi request `TC-…` là một test case.** Phần mô tả của request ghi Nhóm, API (#), Mô tả, Dữ liệu vào, Kết quả mong đợi. Script `pm.test` kiểm mã HTTP, mã `error` và định dạng lỗi A.2, `fieldErrors`, và các trường quan trọng trong body.
+- **Thứ tự chạy tự tạo dữ liệu.** `00 Chuẩn bị` đăng nhập Admin, đăng ký hoặc dùng lại A/B/C, tạo 2 nhà cung cấp test và sản phẩm P1. Tên sản phẩm, tên nhà cung cấp và `ruleCode` gắn `runId` nên chạy lại không bị trùng. Món kho để chọn (#51) lấy món A chưa chọn.
+- **IDOR.** Người bán B gọi vào sản phẩm, nguồn, nội dung, khoản tài chính của A, và phải nhận 404.
+- **Sai vai trò và tài khoản bị khóa.**
+  - Mỗi API kinh doanh có ca gọi bằng token Admin (403 `FORBIDDEN`), mỗi API Admin có ca gọi bằng token người bán (403).
+  - Ở #38, Admin khóa C, rồi kiểm tra token còn hạn của C trên #3, #4, #9, #34, #49 và kiểm tra đăng nhập của C. Tất cả phải ra 403 `ACCOUNT_LOCKED`. Sau đó mở khóa (#39).
+- **`ai_usage_logs`.** Không có API đọc trực tiếp bảng này, nên script gọi #43 trước và sau mỗi lời gọi AI, rồi so `aiUsage[feature].total/success/failed`. Áp dụng cho:
+  - thành công (#17, #19, #25);
+  - 422 `PRODUCT_PROHIBITED` (#17, #19);
+  - 503 khi AI tắt;
+  - ca không được gọi AI (IDOR, 400): số liệu không đổi.
+
+  Vì so số liệu toàn hệ thống, đừng gọi AI từ chỗ khác trong lúc chạy.
+- **Dọn dữ liệu (`99`).** Ngừng nhà cung cấp test, xóa sản phẩm xóa được, mở khóa C. Mỗi lượt chạy để lại:
+  - 1 sản phẩm P1 của A (đã có nội dung, Contract không có API xóa nội dung);
+  - 1 tài khoản đăng ký ngẫu nhiên (#1);
+  - 3 nhà cung cấp test ở trạng thái đã ngừng;
+  - 1 quy tắc tuân thủ test ở trạng thái đã tắt.
+
+## Giới hạn
+
+- #46 không kiểm được luồng đặt lại thành công vì token nằm trong email; chỉ kiểm token sai và mật khẩu mới sai. #47 kiểm theo cờ ở #44: đang tắt thì mong đợi 404.
+- Gia hạn token `X-New-Token` (sau 15 phút) và token hết hạn (30 phút) không đưa vào lượt chạy tự động; thay bằng ca token sai chữ ký → 401.
+- Ca 422 `PRODUCT_PROHIBITED` cần AI Service thật có luật `BANNED-*` (dùng tên "Thuốc lá điện tử …"). Chạy với WireMock (`backend/wiremock-ai`) thì các ca này và ca đếm `ai_usage_logs` có thể không đạt vì stub không có luật này.
+- #19 gọi Gemini thật nên có thể chậm hoặc lỗi tạm thời: đó là kết quả thật, ghi vào bảng như các ca khác.
