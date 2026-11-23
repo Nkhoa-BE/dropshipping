@@ -8,6 +8,7 @@ Bộ kiểm thử 56 Public API theo **API Contract V2.9** (V2.9 thêm #59, #60 
 | `local.postman_environment.example.json` | Environment mẫu (commit được, không có mật khẩu thật) |
 | `local.postman_environment.json` | Bản bạn điền, **bị `.gitignore` chặn** |
 | `tools/build-testcases.mjs` | Sinh `test-cases.md` từ file kết quả chạy |
+| `cleanup-test-data.sql` | Xóa tài khoản `pm.reg.…@example.test` mà các lượt chạy tạo ra (mục 5) |
 | `test-cases.md` | Bảng test case cho báo cáo |
 | `reports/` | Kết quả chạy (không commit) |
 
@@ -73,6 +74,38 @@ Lệnh này ghi đè `backend/postman/test-cases.md`:
 - Cột "Kết quả thực tế" và "Đạt/Không đạt" lấy từ các file kết quả. Test case không có trong file nào thì để trống.
 - Cuối bảng có bảng tổng hợp theo nhóm, danh sách test case không đạt, và các bước chuẩn bị bị lỗi.
 
+## 5. Dọn tài khoản test (SQL)
+
+Mỗi lượt chạy để lại 1 tài khoản `pm.reg.<số>@example.test` (ca đăng ký #1). `cleanup-test-data.sql` xóa các tài khoản này cùng dữ liệu phụ thuộc nếu có:
+- `password_reset_tokens`, `ai_usage_logs`;
+- sản phẩm của tài khoản và mọi thứ gắn với sản phẩm (`contents` → `compliance_checks`, `costs`, `revenues`, `product_analyses`, `product_suppliers`).
+
+Script **giữ** `postman.seller.a/b/c@example.test`, Admin và mọi tài khoản thật (chỉ chọn email khớp `pm.reg.%@example.test` và `role = 'USER'`). Không đụng `suppliers`, `compliance_rules`, `catalog_products`.
+
+Thứ tự trong script:
+1. Xem trước: danh sách tài khoản sẽ xóa và số dòng sẽ xóa ở từng bảng.
+2. Xóa trong một transaction.
+3. In kiểm tra sau khi xóa: còn 0 `pm.reg`, giữ 3 `postman.seller`, giữ Admin.
+4. **Mặc định ROLLBACK** (chạy thử). Chỉ COMMIT khi đặt `@cleanup_apply = 1`.
+
+Chạy từ thư mục gốc repo, dùng tài khoản MySQL của Backend (`DB_USERNAME`; MySQL Shell hỏi mật khẩu). Nên dừng Backend hoặc không chạy collection trong lúc dọn.
+
+Chạy thử (không xóa gì):
+
+```powershell
+mysqlsh --sql --uri root@localhost:3306/dropship_assistant --result-format=table -f backend\postman\cleanup-test-data.sql
+```
+
+Xem kết quả rồi mới xóa thật. Lệnh ghi một file tạm có thêm `SET @cleanup_apply = 1;` ở đầu, chạy file đó, rồi xóa file tạm:
+
+```powershell
+$f = Join-Path $env:TEMP 'cleanup-apply.sql'; [IO.File]::WriteAllText($f, "SET @cleanup_apply = 1;`n" + [IO.File]::ReadAllText((Resolve-Path backend\postman\cleanup-test-data.sql))); mysqlsh --sql --uri root@localhost:3306/dropship_assistant --result-format=table -f $f; Remove-Item $f
+```
+
+Không pipe SQL vào `mysqlsh` từ Windows PowerShell 5.1 (`'SET …', (Get-Content …) | mysqlsh …`). PowerShell chèn BOM vào đầu dữ liệu, MySQL báo lỗi 1064 ở dòng 1 và không xóa gì. `WriteAllText` ghi UTF-8 không BOM nên không gặp lỗi này. Trong Git Bash thì pipe được: `{ echo "SET @cleanup_apply = 1;"; cat backend/postman/cleanup-test-data.sql; } | mysqlsh --sql --uri … --result-format=table`.
+
+Dòng `che_do` đầu tiên cho biết đang chạy thử hay xóa thật; dòng `ket_qua` cuối cùng cho biết đã COMMIT hay ROLLBACK. Gặp lỗi giữa chừng thì script dừng, transaction chưa COMMIT nên không có gì bị xóa.
+
 ## Cách collection kiểm tra
 
 - **Mỗi request `TC-…` là một test case.** Phần mô tả của request ghi Nhóm, API (#), Mô tả, Dữ liệu vào, Kết quả mong đợi. Script `pm.test` kiểm mã HTTP, mã `error` và định dạng lỗi A.2, `fieldErrors`, và các trường quan trọng trong body.
@@ -90,7 +123,7 @@ Lệnh này ghi đè `backend/postman/test-cases.md`:
   Vì so số liệu toàn hệ thống, đừng gọi AI từ chỗ khác trong lúc chạy.
 - **Dọn dữ liệu (`99`).** Ngừng nhà cung cấp test, xóa sản phẩm xóa được, mở khóa C. Mỗi lượt chạy để lại:
   - 1 sản phẩm P1 của A (đã có nội dung, Contract không có API xóa nội dung);
-  - 1 tài khoản đăng ký ngẫu nhiên (#1);
+  - 1 tài khoản đăng ký ngẫu nhiên (#1), xóa bằng `cleanup-test-data.sql` (mục 5);
   - 3 nhà cung cấp test ở trạng thái đã ngừng;
   - 1 quy tắc tuân thủ test ở trạng thái đã tắt.
 
