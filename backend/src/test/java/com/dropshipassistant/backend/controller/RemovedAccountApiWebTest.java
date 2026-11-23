@@ -21,6 +21,7 @@ import com.dropshipassistant.backend.service.PasswordResetService;
 import com.dropshipassistant.backend.service.ProductService;
 import com.dropshipassistant.backend.service.ProductSummaryService;
 import com.dropshipassistant.backend.service.ProductSupplierService;
+import com.dropshipassistant.backend.service.ProfileService;
 import com.dropshipassistant.backend.service.ResearchService;
 import com.dropshipassistant.backend.service.SupplierService;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,8 @@ class RemovedAccountApiWebTest {
     @MockitoBean private AdminStatsService adminStatsService;
     @MockitoBean private AdminComplianceRuleService adminComplianceRuleService;
     @MockitoBean private AdminSupplierService adminSupplierService;
+    // V2.9: ProfileController (#59, #60) map /api/account/profile; DELETE /api/account vẫn phải 404
+    @MockitoBean private ProfileService profileService;
 
     @Test
     void user_deleteAccount_removed_404_userDataUntouched() throws Exception {
@@ -87,5 +90,6 @@ class RemovedAccountApiWebTest {
 
         // Không đọc/ghi/xóa gì trên bảng users
         verifyNoInteractions(userRepository);
+        verifyNoInteractions(profileService);
     }
 }

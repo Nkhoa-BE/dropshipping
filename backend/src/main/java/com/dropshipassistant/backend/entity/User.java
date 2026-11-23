@@ -53,6 +53,17 @@ public class User {
     @Builder.Default
     private UserStatus status = UserStatus.ACTIVE;
 
+    // V2.9 (#59, #60): thông tin cá nhân, đều không bắt buộc. Quy tắc kiểm tra nằm ở ProfileUpdateRequest
+    // (Contract A.1.7); độ dài cột khớp giới hạn tối đa ở đó.
+    @Column(name = "full_name", length = 100)
+    private String fullName;
+
+    @Column(name = "phone", length = 20)
+    private String phone;
+
+    @Column(name = "shop_name", length = 100)
+    private String shopName;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

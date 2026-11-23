@@ -51,6 +51,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // V2.9 #59, #60: thông tin cá nhân dùng cho cả USER và ADMIN. Phải đứng trước /api/**
+                        // (luật khớp đầu tiên thắng); chỉ đúng đường dẫn này, các API kinh doanh vẫn chỉ cho USER.
+                        .requestMatchers("/api/account/profile").hasAnyRole("USER", "ADMIN")
                         .requestMatchers("/api/**").hasRole("USER")
                         .anyRequest().denyAll()
                 )
