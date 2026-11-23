@@ -1,8 +1,23 @@
-# API Contract V2.8 - AI Dropship Assistant
+# API Contract V2.9 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.8): 54 Public API (41 người dùng/công khai + 13 Admin) + 3 Internal API = 57 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48. Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.9): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin). Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.8 → V2.9 (23/11/2026)
+
+V2.9 thêm chức năng **xem và cập nhật thông tin cá nhân** cho mọi tài khoản đăng nhập (người bán và quản trị viên), mỗi người chỉ thao tác trên tài khoản của chính mình.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Account | API mới **#59** `GET /api/account/profile`, **#60** `PUT /api/account/profile` (mục A.1.7). Đánh số tiếp từ #59 vì #1–#58 đã dùng (kể cả số đã bỏ) | Người dùng xem, sửa họ tên, số điện thoại, tên cửa hàng của mình |
+| 2 | Dữ liệu | Bảng `users` thêm 3 cột, đều `NULL` được: `full_name VARCHAR(100)`, `phone VARCHAR(20)`, `shop_name VARCHAR(100)`. `ddl-auto=update` tự thêm cột, dòng cũ nhận `NULL`; không cần script | Thông tin không bắt buộc, tài khoản cũ vẫn dùng bình thường |
+| 3 | Phân quyền | #59, #60 có AUTH **User, Admin** (ROLE `USER` hoặc `ADMIN`): ngoại lệ duy nhất của quy tắc "Admin chỉ dùng `/api/admin/**`" (A.3). Tài khoản bị khóa → 403 `ACCOUNT_LOCKED` như mọi API | Quản trị viên cũng có thông tin cá nhân; cùng một API thay vì tách `/api/admin/profile` |
+| 4 | Account | #60 **không** đổi được `email`, `role`, `status` (cũng như `id`, `createdAt`). Trường không thuộc request — kể cả các trường đó — **bị bỏ qua**, không báo 400 | Cùng cách #3/#6 bỏ qua `cost`, `referenceId` và #55/#56 bỏ qua trường đã bỏ: Frontend gửi lại nguyên response #59 vẫn lưu được; giá trị gửi kèm không có tác dụng nên không cần chặn |
+| 5 | Admin | #37–#39 **không** trả 3 trường mới | A.3: Admin chỉ thấy email, vai trò, trạng thái, ngày tạo của người dùng |
+| 6 | Tài liệu | Sửa số tổng còn sót ở A.2 ("55 Public API") và mục E ("Tổng (V2.6)") theo tổng V2.9 | Đồng bộ với đầu tài liệu |
 
 ---
 
@@ -176,7 +191,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 
 ## A. API Specification – Frontend ↔ Backend
 
-*Quy ước: cột REQUEST CHÍNH thể hiện Request Body (JSON). Tham số trên URL (`{id}`, `{productId}`) là Path Parameter, không thuộc Request Body. Dòng có ghi (V2) là thay đổi so với V1.0. Cột AUTH: **Không** = công khai; **User** = cần token của tài khoản `ROLE_USER`; **Admin** = cần token của tài khoản `ROLE_ADMIN`.*
+*Quy ước: cột REQUEST CHÍNH thể hiện Request Body (JSON). Tham số trên URL (`{id}`, `{productId}`) là Path Parameter, không thuộc Request Body. Dòng có ghi (V2) là thay đổi so với V1.0. Cột AUTH: **Không** = công khai; **User** = cần token của tài khoản `ROLE_USER`; **Admin** = cần token của tài khoản `ROLE_ADMIN`; **User, Admin** (V2.9) = token của tài khoản `ROLE_USER` hoặc `ROLE_ADMIN`, chỉ thao tác trên tài khoản của chính người gọi.*
 
 | STT | MODULE | METHOD | ENDPOINT | REQUEST CHÍNH (Body) | RESPONSE CHÍNH | AUTH |
 |--:|---|---|---|---|---|---|
@@ -238,6 +253,8 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 56 | Admin | PUT | `/api/admin/suppliers/{id}` | SupplierRequest (A.5, V2.7) | SupplierDetail; 409 trùng tên; 400 nếu đổi tên CJ (V2.6, V2.7) | Admin |
 | 57 | Admin | PATCH | `/api/admin/suppliers/{id}/deactivate` | — | SupplierDetail (`active: false`); 400 `INVALID_STATE` với CJ Dropshipping (V2.6, V2.7) | Admin |
 | 58 | Admin | PATCH | `/api/admin/suppliers/{id}/activate` | — | SupplierDetail (`active: true`) (V2.6, V2.7) | Admin |
+| 59 | Account | GET | `/api/account/profile` | — | Profile: email, fullName, phone, shopName, role, createdAt (V2.9) | User, Admin |
+| 60 | Account | PUT | `/api/account/profile` | fullName, phone, shopName | Profile (V2.9); 400 sai độ dài/định dạng; không đổi email, role, status | User, Admin |
 
 ---
 
@@ -348,11 +365,63 @@ Request `{ "idToken": "<credential từ Google Identity Services>" }` → **Resp
 - Trong một giao dịch: xóa lịch sử kiểm tra tuân thủ, nội dung, chi phí, doanh thu, kết quả phân tích, liên kết nguồn (của sản phẩm thuộc tài khoản), sản phẩm, token đặt lại mật khẩu của tài khoản (V2.6 dòng 10: **không** xóa nhà cung cấp — dữ liệu dùng chung); sau đó ẩn danh hóa dòng `users`: `email` = `deleted-<id>@local`, `password_hash` = BCrypt của chuỗi ngẫu nhiên, `status` = `DELETED`. Giữ `ai_usage_logs`.
 - Email gốc được giải phóng: đăng ký lại bằng email đó tạo tài khoản mới, không có dữ liệu cũ.
 
+#### A.1.7 Thông tin cá nhân — #59, #60 (V2.9)
+
+Tài khoản được xác định bằng `sub` (userId) của token; không có tham số `{id}`, nên không thể xem hay sửa thông tin của tài khoản khác. AUTH: **User, Admin**.
+
+**Dữ liệu** — 3 cột thêm vào bảng `users`:
+
+| TRƯỜNG (JSON) | CỘT | KIỂU | QUY TẮC |
+|---|---|---|---|
+| `fullName` | `full_name` | VARCHAR(100) NULL | Họ tên. Tùy chọn; bỏ khoảng trắng hai đầu; rỗng hoặc chỉ khoảng trắng → `null`; tối đa 100 ký tự (tính sau khi bỏ khoảng trắng) |
+| `phone` | `phone` | VARCHAR(20) NULL | Số điện thoại. Tùy chọn; bỏ khoảng trắng hai đầu; rỗng → `null`; chỉ gồm chữ số, có thể bắt đầu bằng **một** dấu `+`; 8–19 chữ số (tổng tối đa 20 ký tự). Regex: `^\+?[0-9]{8,19}$`. Không nhận khoảng trắng, dấu chấm, gạch ngang hay ngoặc giữa các số |
+| `shopName` | `shop_name` | VARCHAR(100) NULL | Tên cửa hàng. Quy tắc như `fullName` |
+
+**#59 `GET /api/account/profile`** → **Response 200** (Profile):
+```json
+{
+  "email": "khoa@example.com",
+  "fullName": "Nguyễn Văn Khoa",
+  "phone": "0912345678",
+  "shopName": "Khoa Jewelry",
+  "role": "USER",
+  "createdAt": "2026-10-07T21:30:00"
+}
+```
+- Trường chưa nhập trả `null` (luôn có đủ 6 key). Không trả `id`, `status`, mật khẩu hay hash.
+
+**#60 `PUT /api/account/profile`**
+
+**Request**
+```json
+{
+  "fullName": "Nguyễn Văn Khoa",
+  "phone": "+84912345678",
+  "shopName": "Khoa Jewelry"
+}
+```
+**Response 200**: Profile như #59, với giá trị đã chuẩn hóa (bỏ khoảng trắng, rỗng → `null`).
+
+- PUT **thay thế toàn bộ** 3 trường (như #6, #56): trường không gửi → `null`; body `{}` xóa cả 3 trường.
+- **Không** đổi được `email`, `role`, `status`, `id`, `createdAt`. Trường không thuộc request (kể cả các trường này) **bị bỏ qua, không báo 400**, cùng cách #3/#6 bỏ qua `cost`/`referenceId` — Frontend có thể gửi lại nguyên response #59.
+- Không đổi email nên không ảnh hưởng đăng nhập; không cấp token mới.
+
+| TRƯỜNG HỢP | KẾT QUẢ |
+|---|---|
+| Hợp lệ | 200, Profile mới |
+| `fullName` hoặc `shopName` dài hơn 100 ký tự | 400 `VALIDATION_ERROR`, `fieldErrors[].field` = `fullName` / `shopName` |
+| `phone` sai định dạng (có chữ, khoảng trắng hoặc dấu `-` giữa số, `+` không ở đầu, ít hơn 8 hoặc nhiều hơn 19 chữ số) | 400 `VALIDATION_ERROR`, `fieldErrors[].field` = `phone` |
+| Thiếu body hoặc JSON sai cú pháp | 400 `VALIDATION_ERROR` "Dữ liệu gửi lên không đúng định dạng JSON", không có `fieldErrors` |
+| Gửi kèm `email`, `role`, `status`, … | Bỏ qua; 200, các giá trị đó không đổi |
+| Thiếu, sai hoặc hết hạn token (#59, #60) | 401 `UNAUTHORIZED` |
+| Tài khoản bị khóa (#59, #60) | 403 `ACCOUNT_LOCKED` (A.1) |
+| Phương thức khác trên `/api/account/profile` (ví dụ `DELETE`) | 405 `METHOD_NOT_ALLOWED`. `DELETE /api/account` (#48 đã bỏ) vẫn 404 |
+
 ---
 
 ### A.2 Định dạng lỗi chung
 
-Mọi lỗi của 55 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
+Mọi lỗi của 56 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
 
 ```json
 {
@@ -443,7 +512,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 #### Admin
 
-- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52; V2.8 bỏ #48) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403.
+- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52; V2.8 bỏ #48) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403. (V2.9) Ngoại lệ: #59, #60 `/api/account/profile` dùng cho cả User và Admin, mỗi người chỉ trên tài khoản của mình.
 - (V2.6) Admin quản lý nhà cung cấp dùng chung (#53–#58, mục A.5): không xóa, chỉ ngừng sử dụng/kích hoạt lại; chỉ thấy `linkedProductCount` (tổng số liên kết nguồn hàng), không thấy người bán nào gắn, giá nguồn bao nhiêu.
 - Admin chỉ thấy thông tin tài khoản (email, vai trò, trạng thái, ngày tạo) và số liệu tổng hợp; **không xem được** sản phẩm, nội dung, chi phí, doanh thu của người dùng.
 - Không khóa được tài khoản Admin.
@@ -1364,6 +1433,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | NHÓM API | API (STT V2.1) | USE CASE |
 |---|---|---|
 | Account | #1–#2, #44–#47 (V2.4; #48 bỏ ở V2.8) | UC01–UC02; #44–#47 là chức năng bổ sung (quên mật khẩu, đăng nhập Google) chưa có Use Case riêng, cần bổ sung vào mục D của báo cáo |
+| Account – Thông tin cá nhân (V2.9) | #59–#60 | UC38 "Quản lý thông tin cá nhân" (đề xuất, tác nhân User và Admin; cần bổ sung vào báo cáo) |
 | Product | #3–#7 | UC03–UC06 |
 | Supplier / Product Source | #9, #12–#15, #52 (V2.6; #8, #10, #11 đã bỏ) | UC07–UC10 (V2.6: UC07–UC08 phía người bán chỉ còn xem/chọn nhà cung cấp; cần sửa đặc tả UC trong báo cáo) |
 | Chọn giá vốn | #16 | UC30 |
@@ -1383,12 +1453,12 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Định dạng dữ liệu: JSON, naming convention: camelCase.
 - Thời gian: `LocalDateTime` dạng ISO-8601 `yyyy-MM-ddTHH:mm:ss`; ngày (`date` của Cost, Revenue) dạng `yyyy-MM-dd`.
 - Tiền tệ: VND, số thập phân tối đa 2 chữ số lẻ.
-- Auth = User/Admin: gửi `Authorization: Bearer <accessToken>`; User chỉ thao tác trên dữ liệu của chính mình; Admin chỉ dùng `/api/admin/**`.
+- Auth = User/Admin: gửi `Authorization: Bearer <accessToken>`; User chỉ thao tác trên dữ liệu của chính mình; Admin chỉ dùng `/api/admin/**` và (V2.9) #59, #60 cho tài khoản của mình.
 - Path Parameter (`{id}`, `{productId}`) → `@PathVariable`; Request Body → `@RequestBody`.
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
 - Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; các API khác dùng mặc định.
-- Tổng (V2.6): 55 Public API (42 người dùng/công khai + 13 Admin) + 3 Internal API = 58 endpoint; số thứ tự #8, #10, #11 đã bỏ, không dùng lại.
+- Tổng (V2.9): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
 
 ---
 
