@@ -90,6 +90,8 @@ export default function App() {
         <Route path="/admin/suppliers/:id" element={<AdminSupplierDetailPage />} />
         <Route path="/admin/suppliers/:id/edit" element={<AdminSupplierFormPage />} />
         <Route path="/admin/stats" element={<AdminStatsPage />} />
+        {/* Thông tin cá nhân (#59, #60) dùng chung trang với người bán */}
+        <Route path="/admin/account" element={<AccountPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

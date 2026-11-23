@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { accountApi } from '../api/account';
 import SellerSidebar from './SellerSidebar';
 import AdminSidebar from './AdminSidebar';
 import Topbar from './Topbar';
@@ -12,9 +13,10 @@ const MOBILE = '(max-width: 760px)';
  * Khung chung: sidebar theo vai trò + thanh trên + nội dung trang (Outlet).
  * Màn hẹp (≤760px): sidebar thành ngăn trượt từ trái, mở bằng nút ☰ ở thanh trên.
  * Mở thì phần còn lại bị khóa (inert) để Tab không lọt ra sau, Esc/bấm nền/chuyển trang thì đóng và trả focus về nút ☰.
+ * Đăng nhập (#2, #47) không trả họ tên: khi vào khung gọi #59 một lần để thanh trên hiện họ tên thay email.
  */
 export default function Layout({ admin = false }) {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
@@ -24,6 +26,15 @@ export default function Layout({ admin = false }) {
   const wasOpen = useRef(false);
 
   useEffect(() => { setNavOpen(false); }, [location.pathname, location.search]);
+
+  // Đồng bộ họ tên (#59) mỗi lần tải ứng dụng; lỗi thì bỏ qua, thanh trên vẫn hiện email
+  useEffect(() => {
+    let alive = true;
+    accountApi.getProfile()
+      .then((p) => { if (alive) updateUser({ fullName: p.fullName ?? null }); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [updateUser]);
 
   useEffect(() => {
     const main = mainRef.current;

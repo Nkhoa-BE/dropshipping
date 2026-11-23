@@ -6,21 +6,23 @@ import { dashboardApi } from '../api/dashboard';
 import { productApi } from '../api/products';
 import { presetRange } from './RangePicker';
 import { formatInt, formatVnd } from '../utils/format';
+import { displayName, initialOf } from '../utils/profile';
 
 /**
  * Menu tài khoản thả xuống ở góc phải (thay cho việc mở thẳng trang Tài khoản).
  * Số liệu lấy từ API có sẵn, chỉ gọi khi mở: doanh thu, lợi nhuận 30 ngày (#34);
  * số sản phẩm, số sản phẩm có bản nội dung sẵn sàng đăng bán (#4, readyContentId).
  * Hệ thống không quản lý đơn hàng (ngoài phạm vi), nên "đã đăng bán" hiểu là sản phẩm có bản nội dung sẵn sàng.
+ * Có họ tên (#59, V2.9) thì hiện họ tên thay email; email chuyển xuống dòng phụ trong menu.
  */
 export default function AccountMenu({ user, onLogout }) {
   const { open, toggle, ref } = usePopover();
-  const initial = (user?.email || '?')[0].toUpperCase();
+  const initial = initialOf(user);
   return (
     <div className="pop-wrap" ref={ref}>
       <button type="button" className="who" aria-expanded={open} onClick={toggle}>
         <span className="avatar">{initial}</span>
-        <span className="who-text"><strong>{user?.email}</strong><span className="muted">Người kinh doanh</span></span>
+        <span className="who-text"><strong>{displayName(user)}</strong><span className="muted">Người kinh doanh</span></span>
         <Icon name="chevronDown" size={14} />
       </button>
       {open && <AccountPanel user={user} initial={initial} onLogout={onLogout} />}
@@ -39,7 +41,11 @@ function AccountPanel({ user, initial, onLogout }) {
     <div className="pop acc-menu" role="region" aria-label="Tài khoản">
       <div className="acc-head">
         <span className="avatar avatar-lg">{initial}</span>
-        <span className="acc-id"><strong className="clamp-1">{user?.email}</strong><span className="muted small">Người kinh doanh</span></span>
+        <span className="acc-id">
+          <strong className="clamp-1">{displayName(user)}</strong>
+          {user?.fullName && <span className="muted small clamp-1">{user.email}</span>}
+          <span className="muted small">Người kinh doanh</span>
+        </span>
       </div>
       <div className="acc-stats">
         <Link to="/dashboard" className="acc-stat"><span className="muted small">Doanh thu 30 ngày</span><strong>{v(o, formatVnd(o?.totalRevenue))}</strong></Link>

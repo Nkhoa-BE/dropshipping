@@ -27,6 +27,16 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => completeLogin(await authApi.login({ email, password })), [completeLogin]);
   const loginWithGoogle = useCallback(async (idToken) => completeLogin(await authApi.google(idToken)), [completeLogin]);
 
+  /** Gộp thêm thông tin vào người dùng đang đăng nhập (vd fullName từ #59/#60), lưu cả trong trình duyệt. */
+  const updateUser = useCallback((patch) => {
+    setUser((u) => {
+      if (!u) return u;
+      const next = { ...u, ...patch };
+      storage.setUser(next);
+      return next;
+    });
+  }, []);
+
   const logout = useCallback((state) => {
     storage.clear();
     setUser(null);
@@ -53,7 +63,7 @@ export function AuthProvider({ children }) {
     });
   }, [logout, navigate, toast]);
 
-  const value = useMemo(() => ({ user, login, loginWithGoogle, logout }), [user, login, loginWithGoogle, logout]);
+  const value = useMemo(() => ({ user, login, loginWithGoogle, logout, updateUser }), [user, login, loginWithGoogle, logout, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

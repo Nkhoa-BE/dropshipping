@@ -4,6 +4,7 @@ import Icon from './Icon';
 import ThemeToggle from './ThemeToggle';
 import CategoryMenu from './CategoryMenu';
 import AccountMenu from './AccountMenu';
+import { displayName, initialOf } from '../utils/profile';
 
 const SCOPES = [
   { to: '/products', label: 'Sản phẩm', placeholder: 'Tìm sản phẩm…' },
@@ -93,9 +94,9 @@ export default function Topbar({ user, admin, navOpen, menuBtnRef, onMenu, onAdd
           <button type="button" className="btn btn-secondary btn-add" onClick={onAddProduct} aria-label="Thêm sản phẩm"><Icon name="plus" size={16} /><span className="hide-sm">Thêm sản phẩm</span></button>
         )}
         {admin ? (
-          <Link to="/admin/users" className="who">
-            <span className="avatar avatar-blue">{(user?.email || '?')[0].toUpperCase()}</span>
-            <span className="who-text"><strong>{user?.email}</strong><span className="muted">Quản trị viên</span></span>
+          <Link to="/admin/account" className="who" aria-label={`Tài khoản của tôi: ${displayName(user)}`}>
+            <span className="avatar avatar-blue" aria-hidden="true">{initialOf(user)}</span>
+            <span className="who-text"><strong>{displayName(user)}</strong><span className="muted">Quản trị viên</span></span>
           </Link>
         ) : <AccountMenu user={user} onLogout={onLogout} />}
       </div>
