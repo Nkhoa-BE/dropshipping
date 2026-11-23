@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "AI Dropship Assistant – Kiểm thử tích hợp (Contract V2.8)",
-    "description": "Bộ kiểm thử tích hợp 54 Public API theo API Contract V2.8 (docs/api-contract.md trên nhánh main).\n\nChạy toàn bộ theo thứ tự (00 → 99). Thư mục \"AI tắt\" chạy riêng sau khi dừng AI Service: xem backend/postman/README.md.\n\nMỗi request có tên \"TC-<NHÓM>-<SỐ> | mô tả\" là một test case trong bảng báo cáo; request có tên \"[Chuẩn bị]\" hoặc \"[Dọn dữ liệu]\" chỉ tạo/dọn dữ liệu.\n\nKiểm tra ai_usage_logs: không có API đọc trực tiếp bảng này, nên test so số liệu aiUsage của #43 trước và sau lời gọi AI.",
+    "name": "AI Dropship Assistant – Kiểm thử tích hợp (Contract V2.9)",
+    "description": "Bộ kiểm thử tích hợp 56 Public API theo API Contract V2.9 (docs/api-contract.md trên nhánh main).\n\nChạy toàn bộ theo thứ tự (00 → 99). Thư mục \"AI tắt\" chạy riêng sau khi dừng AI Service: xem backend/postman/README.md.\n\nMỗi request có tên \"TC-<NHÓM>-<SỐ> | mô tả\" là một test case trong bảng báo cáo; request có tên \"[Chuẩn bị]\" hoặc \"[Dọn dữ liệu]\" chỉ tạo/dọn dữ liệu.\n\nKiểm tra ai_usage_logs: không có API đọc trực tiếp bảng này, nên test so số liệu aiUsage của #43 trước và sau lời gọi AI.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -11464,6 +11464,690 @@
       ]
     },
     {
+      "name": "12 Thông tin cá nhân",
+      "description": "V2.9 #59, #60: xem và cập nhật thông tin cá nhân (người bán và Admin). Thông tin của Admin được khôi phục sau ca sửa.",
+      "item": [
+        {
+          "name": "#59 GET /api/account/profile",
+          "item": [
+            {
+              "name": "TC-PRF-01 | Người bán xem thông tin cá nhân → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "t('Đủ 6 key, không lộ id/status/mật khẩu', function () { var j = body() || {}; pm.expect(j).to.have.all.keys('email', 'fullName', 'phone', 'shopName', 'role', 'createdAt'); });",
+                      "var j = body() || {}; t('email của A, role USER', function () { pm.expect(j.email).to.eql(String(pm.environment.get('sellerEmail')).toLowerCase()); pm.expect(j.role).to.eql('USER'); pm.expect(j.createdAt).to.be.a('string'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "description": "Mã TC: TC-PRF-01\nNhóm: Thông tin cá nhân\nAPI: #59 GET /api/account/profile\nMô tả: Người bán xem thông tin cá nhân → 200\nDữ liệu vào: Token người bán A\nKết quả mong đợi: 200; đủ 6 key email, fullName, phone, shopName, role, createdAt; email của A; role USER"
+              }
+            },
+            {
+              "name": "TC-PRF-02 | Admin xem thông tin cá nhân của mình → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "t('Đủ 6 key, không lộ id/status/mật khẩu', function () { var j = body() || {}; pm.expect(j).to.have.all.keys('email', 'fullName', 'phone', 'shopName', 'role', 'createdAt'); });",
+                      "var j = body() || {}; t('email của Admin, role ADMIN', function () { pm.expect(j.email).to.eql(String(pm.environment.get('adminEmail')).toLowerCase()); pm.expect(j.role).to.eql('ADMIN'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "description": "Mã TC: TC-PRF-02\nNhóm: Thông tin cá nhân\nAPI: #59 GET /api/account/profile\nMô tả: Admin xem thông tin cá nhân của mình → 200\nDữ liệu vào: Token Admin\nKết quả mong đợi: 200; email của Admin; role ADMIN (SecurityConfig mở #59 cho ADMIN)"
+              }
+            },
+            {
+              "name": "TC-PRF-03 | Tài khoản bị khóa → 403 ACCOUNT_LOCKED",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "api('PATCH', '/api/admin/users/' + v('userCId') + '/lock', 'admin', undefined, function () {});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(403);",
+                      "err('ACCOUNT_LOCKED');",
+                      "api('PATCH', '/api/admin/users/' + v('userCId') + '/unlock', 'admin', undefined, function (e, r) { t('Mở khóa C lại (200)', function () { pm.expect(r.code).to.eql(200); }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenC}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "description": "Mã TC: TC-PRF-03\nNhóm: Thông tin cá nhân\nAPI: #59 GET /api/account/profile\nMô tả: Tài khoản bị khóa → 403 ACCOUNT_LOCKED\nDữ liệu vào: Token C, Admin khóa C ở pre-request (mở khóa lại sau khi kiểm tra)\nKết quả mong đợi: 403 ACCOUNT_LOCKED"
+              }
+            },
+            {
+              "name": "TC-PRF-04 | Thiếu token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(401);",
+                      "err('UNAUTHORIZED');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/account/profile",
+                "description": "Mã TC: TC-PRF-04\nNhóm: Thông tin cá nhân\nAPI: #59 GET /api/account/profile\nMô tả: Thiếu token → 401\nDữ liệu vào: Không gửi header Authorization\nKết quả mong đợi: 401 UNAUTHORIZED"
+              }
+            }
+          ]
+        },
+        {
+          "name": "#60 PUT /api/account/profile",
+          "item": [
+            {
+              "name": "TC-PRF-05 | Body {} → cả 3 trường về null",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "var j = body() || {}; t('Cả 3 trường = null', function () { pm.expect(j.fullName).to.eql(null); pm.expect(j.phone).to.eql(null); pm.expect(j.shopName).to.eql(null); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-05\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Body {} → cả 3 trường về null\nDữ liệu vào: body {}\nKết quả mong đợi: 200; fullName, phone, shopName = null (PUT thay thế toàn bộ)"
+              }
+            },
+            {
+              "name": "TC-PRF-06 | Cập nhật thông tin cá nhân → 200, bỏ khoảng trắng hai đầu, lưu thật",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "",
+                      "var j = body() || {};",
+                      "t('Giá trị đã chuẩn hóa', function () { pm.expect(j.fullName).to.eql('Người bán A PM ' + v('runId')); pm.expect(j.phone).to.eql('+84912345678'); pm.expect(j.shopName).to.eql('Shop PM ' + v('runId')); });",
+                      "api('GET', '/api/account/profile', 'A', undefined, function (e, r, g) { t('GET #59 trả đúng giá trị đã lưu', function () { pm.expect(g.fullName).to.eql(j.fullName); pm.expect(g.phone).to.eql(j.phone); pm.expect(g.shopName).to.eql(j.shopName); }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"  Người bán A PM {{runId}}  \",\n  \"phone\": \"+84912345678\",\n  \"shopName\": \"  Shop PM {{runId}}  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-06\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Cập nhật thông tin cá nhân → 200, bỏ khoảng trắng hai đầu, lưu thật\nDữ liệu vào: fullName, shopName có khoảng trắng hai đầu; phone +84912345678\nKết quả mong đợi: 200; giá trị đã bỏ khoảng trắng; GET #59 trả đúng giá trị vừa lưu"
+              }
+            },
+            {
+              "name": "TC-PRF-07 | Gửi kèm email, role, status → bị bỏ qua, email không đổi",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "",
+                      "var j = body() || {};",
+                      "t('email, role không đổi', function () { pm.expect(j.email).to.eql(String(pm.environment.get('sellerEmail')).toLowerCase()); pm.expect(j.role).to.eql('USER'); pm.expect(j.phone).to.eql('0912345678'); });",
+                      "api('GET', '/api/admin/users', 'admin', undefined, function (e, r, u) { var me = (u || []).filter(function (x) { return String(x.id) === v('userAId'); })[0]; t('#37: A vẫn ACTIVE, role USER, email cũ', function () { pm.expect(me.status).to.eql('ACTIVE'); pm.expect(me.role).to.eql('USER'); pm.expect(me.email).to.eql(j.email); }); });",
+                      "api('POST', '/api/auth/login', null, { email: pm.environment.get('sellerEmail'), password: pm.environment.get('sellerPassword') }, function (e, r, l) { t('Vẫn đăng nhập bằng email cũ (#2 = 200)', function () { pm.expect(r.code).to.eql(200); }); if (l && l.accessToken) pm.environment.set('tokenA', l.accessToken); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Người bán A PM {{runId}}\",\n  \"phone\": \"0912345678\",\n  \"shopName\": \"Shop PM {{runId}}\",\n  \"email\": \"doi.email.{{runId}}@example.test\",\n  \"role\": \"ADMIN\",\n  \"status\": \"LOCKED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-07\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Gửi kèm email, role, status → bị bỏ qua, email không đổi\nDữ liệu vào: Thêm email mới, role ADMIN, status LOCKED vào body\nKết quả mong đợi: 200; email, role giữ nguyên; tài khoản vẫn ACTIVE (#37), vẫn đăng nhập bằng email cũ"
+              }
+            },
+            {
+              "name": "TC-PRF-08 | Số điện thoại có khoảng trắng \"0912 345 678\" → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "fe('phone');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"phone\": \"0912 345 678\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-08\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Số điện thoại có khoảng trắng \"0912 345 678\" → 400\nDữ liệu vào: phone = \"0912 345 678\"\nKết quả mong đợi: 400 VALIDATION_ERROR, fieldErrors.phone"
+              }
+            },
+            {
+              "name": "TC-PRF-09 | Số điện thoại có chữ, dấu gạch → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "fe('phone');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"phone\": \"09-123abc\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-09\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Số điện thoại có chữ, dấu gạch → 400\nDữ liệu vào: phone = \"09-123abc\"\nKết quả mong đợi: 400 VALIDATION_ERROR, fieldErrors.phone"
+              }
+            },
+            {
+              "name": "TC-PRF-10 | Số điện thoại quá 20 ký tự → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "fe('phone');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"phone\": \"+12345678901234567890\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-10\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Số điện thoại quá 20 ký tự → 400\nDữ liệu vào: phone = \"+\" + 20 chữ số (21 ký tự)\nKết quả mong đợi: 400 VALIDATION_ERROR, fieldErrors.phone"
+              }
+            },
+            {
+              "name": "TC-PRF-11 | Họ tên 101 ký tự → 400",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "v('s101', new Array(102).join('a'));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "fe('fullName');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"{{s101}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-11\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Họ tên 101 ký tự → 400\nDữ liệu vào: fullName 101 ký tự\nKết quả mong đợi: 400 VALIDATION_ERROR, fieldErrors.fullName"
+              }
+            },
+            {
+              "name": "TC-PRF-12 | Tên cửa hàng 101 ký tự → 400",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "v('s101', new Array(102).join('b'));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "fe('shopName');",
+                      "api('GET', '/api/account/profile', 'A', undefined, function (e, r, g) { t('Dữ liệu cũ không đổi sau các ca 400', function () { pm.expect(g.phone).to.eql('0912345678'); pm.expect(g.shopName).to.eql('Shop PM ' + v('runId')); }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"shopName\": \"{{s101}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-12\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Tên cửa hàng 101 ký tự → 400\nDữ liệu vào: shopName 101 ký tự\nKết quả mong đợi: 400 VALIDATION_ERROR, fieldErrors.shopName"
+              }
+            },
+            {
+              "name": "TC-PRF-13 | Admin cập nhật thông tin của mình → 200",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "api('GET', '/api/account/profile', 'admin', undefined, function (e, r, j) { v('adminProfile', JSON.stringify(j || {})); });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "",
+                      "var j = body() || {};",
+                      "t('role ADMIN, giá trị mới', function () { pm.expect(j.role).to.eql('ADMIN'); pm.expect(j.fullName).to.eql('Quản trị viên PM ' + v('runId')); pm.expect(j.phone).to.eql('0987654321'); });",
+                      "var old = JSON.parse(v('adminProfile') || '{}');",
+                      "api('PUT', '/api/account/profile', 'admin', { fullName: old.fullName, phone: old.phone, shopName: old.shopName }, function (e, r) { t('Khôi phục thông tin cũ của Admin (200)', function () { pm.expect(r.code).to.eql(200); }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Quản trị viên PM {{runId}}\",\n  \"phone\": \"0987654321\",\n  \"shopName\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-13\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Admin cập nhật thông tin của mình → 200\nDữ liệu vào: Token Admin; giá trị cũ được khôi phục sau khi kiểm tra\nKết quả mong đợi: 200; role ADMIN; giá trị mới (SecurityConfig mở #60 cho ADMIN)"
+              }
+            },
+            {
+              "name": "TC-PRF-14 | JSON sai cú pháp → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "msgHas('không đúng định dạng JSON');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"fullName\": }",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-14\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: JSON sai cú pháp → 400\nDữ liệu vào: body JSON hỏng\nKết quả mong đợi: 400 VALIDATION_ERROR \"Dữ liệu gửi lên không đúng định dạng JSON\""
+              }
+            },
+            {
+              "name": "TC-PRF-15 | Thiếu token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(401);",
+                      "err('UNAUTHORIZED');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"X\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-15\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Thiếu token → 401\nDữ liệu vào: Không gửi header Authorization\nKết quả mong đợi: 401 UNAUTHORIZED"
+              }
+            },
+            {
+              "name": "TC-PRF-16 | DELETE /api/account/profile → 405",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(405);",
+                      "err('METHOD_NOT_ALLOWED');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account/profile",
+                "description": "Mã TC: TC-PRF-16\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: DELETE /api/account/profile → 405\nDữ liệu vào: Token A, phương thức DELETE\nKết quả mong đợi: 405 METHOD_NOT_ALLOWED"
+              }
+            },
+            {
+              "name": "TC-PRF-17 | Sau khi thêm /api/account/profile, DELETE /api/account vẫn 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(404);",
+                      "err('NOT_FOUND');",
+                      "api('GET', '/api/account/profile', 'A', undefined, function (e, r, g) { t('#59 vẫn 200, dữ liệu còn', function () { pm.expect(r.code).to.eql(200); pm.expect(g.shopName).to.eql('Shop PM ' + v('runId')); }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/account",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password\": \"{{sellerPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-PRF-17\nNhóm: Thông tin cá nhân\nAPI: #48 DELETE /api/account (đã bỏ)\nMô tả: Sau khi thêm /api/account/profile, DELETE /api/account vẫn 404\nDữ liệu vào: Token A\nKết quả mong đợi: 404 NOT_FOUND; thông tin cá nhân của A vẫn còn"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "99 Dọn dữ liệu",
       "description": "Ngừng nhà cung cấp test, xóa sản phẩm xóa được, mở khóa C. Không xóa được: P1 (đã có nội dung, Contract không có API xóa nội dung), quy tắc tuân thủ test (đã tắt ở #42), nhà cung cấp test (đã ngừng).",
       "item": [
@@ -12261,6 +12945,16 @@
     },
     {
       "key": "offAnalyzedAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "s101",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminProfile",
       "value": "",
       "type": "string"
     }

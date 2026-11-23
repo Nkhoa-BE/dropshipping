@@ -6,7 +6,8 @@
 //   Nhiều lượt:   node tools/build-testcases.mjs --run "Lượt 1" reports/run1-main.json reports/run1-ai-off.json \
 //                                                --run "Lượt 2" reports/run2-main.json reports/run2-ai-off.json
 //   Tùy chọn:     --out <file.md> (mặc định test-cases.md), --collection <file>, --notes <file>
-//                 (mặc định fix-notes.json: nguyên nhân/cách sửa của test case đã sửa giữa các lượt)
+//                 (mặc định fix-notes.json: nguyên nhân/cách sửa của test case đã sửa giữa các lượt),
+//                 --run-note "<ghi chú>" (gắn vào lượt --run đứng trước, ví dụ lần chạy bị loại và lý do)
 //
 // - Thông tin test case (Mã TC, Nhóm, API, Mô tả, Dữ liệu vào, Kết quả mong đợi) đọc từ phần mô tả của từng
 //   request "TC-..." trong collection.
@@ -28,15 +29,18 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === '--out') out = resolve(args[++i]);
   else if (args[i] === '--collection') collectionPath = resolve(args[++i]);
   else if (args[i] === '--notes') notesPath = resolve(args[++i]);
-  else if (args[i] === '--run') runs.push({ label: args[++i], files: [] });
-  else {
-    if (!runs.length) runs.push({ label: 'Lượt 1', files: [] });
+  else if (args[i] === '--run') runs.push({ label: args[++i], files: [], notes: [] });
+  else if (args[i] === '--run-note') {
+    if (!runs.length) runs.push({ label: 'Lượt 1', files: [], notes: [] });
+    runs[runs.length - 1].notes.push(args[++i]);
+  } else {
+    if (!runs.length) runs.push({ label: 'Lượt 1', files: [], notes: [] });
     runs[runs.length - 1].files.push(resolve(args[i]));
   }
 }
 
 const GROUP_ORDER = ['Xác thực', 'Kho sản phẩm', 'Sản phẩm', 'Nhà cung cấp', 'Nguồn hàng', 'Phân tích AI',
-  'Nội dung AI', 'Tuân thủ', 'Tài chính', 'Báo cáo', 'Quản trị'];
+  'Nội dung AI', 'Tuân thủ', 'Tài chính', 'Báo cáo', 'Quản trị', 'Thông tin cá nhân'];
 
 // ---------------------------------------------------------------- đọc collection
 const collection = JSON.parse(readFileSync(collectionPath, 'utf8'));
@@ -112,12 +116,14 @@ const col = (base, run) => (multi ? `${base} (${run.label})` : base);
 const md = [];
 md.push('# Bảng test case kiểm thử tích hợp – AI Dropship Assistant');
 md.push('');
-md.push('- Phạm vi: 54 Public API theo API Contract V2.8 (cùng các API đã bỏ #8, #10, #11, #48); 3 Internal API được kiểm gián tiếp qua #17, #19, #25.');
+md.push('- Phạm vi: 56 Public API theo API Contract V2.9 (V2.8 có 54 API; V2.9 thêm #59, #60 thông tin cá nhân, nhóm "Thông tin cá nhân") cùng các API đã bỏ #8, #10, #11, #48; 3 Internal API được kiểm gián tiếp qua #17, #19, #25.');
+md.push('- Lượt chạy trước khi có V2.9 không có kết quả cho nhóm "Thông tin cá nhân" (hiện là "chưa chạy").');
 md.push('- Công cụ: Postman collection `dropship-assistant.postman_collection.json`, chạy bằng Postman CLI hoặc newman.');
 for (const run of R) {
   md.push(run.info.length
     ? `- ${run.label}: kết quả lấy từ ${run.info.join('; ')}.`
     : `- ${run.label}: **chưa có file kết quả**, cột kết quả để trống.`);
+  for (const note of run.notes || []) md.push(`  - ${note}`);
 }
 md.push('- "Không đạt" kèm mô tả assertion sai; test case không có trong file kết quả của lượt đó để trống (chưa chạy).');
 md.push('');

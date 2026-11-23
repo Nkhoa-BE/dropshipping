@@ -1,10 +1,10 @@
 # Kiểm thử tích hợp Backend bằng Postman
 
-Bộ kiểm thử 54 Public API theo **API Contract V2.8** (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
+Bộ kiểm thử 56 Public API theo **API Contract V2.9** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
 
 | File | Nội dung |
 |---|---|
-| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 336 test case |
+| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 353 test case |
 | `local.postman_environment.example.json` | Environment mẫu (commit được, không có mật khẩu thật) |
 | `local.postman_environment.json` | Bản bạn điền, **bị `.gitignore` chặn** |
 | `tools/build-testcases.mjs` | Sinh `test-cases.md` từ file kết quả chạy |
@@ -66,6 +66,8 @@ Nhiều lượt chạy (ví dụ lượt 1 trước khi sửa lỗi, lượt 2 s
 ```powershell
 node backend\postman\tools\build-testcases.mjs --run "Lượt 1" backend\postman\reports\run1-main.json backend\postman\reports\run1-ai-off.json --run "Lượt 2" backend\postman\reports\run2-main.json backend\postman\reports\run2-ai-off.json
 ```
+
+Thêm `--run-note "<ghi chú>"` ngay sau một lượt để ghi chú cho lượt đó (ví dụ lần chạy bị loại vì AI Service chưa bật, kèm lý do); ghi chú hiện dưới dòng nguồn kết quả của lượt.
 
 Lệnh này ghi đè `backend/postman/test-cases.md`:
 - Cột "Kết quả thực tế" và "Đạt/Không đạt" lấy từ các file kết quả. Test case không có trong file nào thì để trống.
