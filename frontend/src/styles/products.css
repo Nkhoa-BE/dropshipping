@@ -161,6 +161,13 @@
 .rs-fill { display: block; height: 100%; min-width: 2px; border-radius: var(--radius-pill); background: var(--rev); }
 .rs-sum { margin: 0; padding-top: 12px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; color: var(--text-2); }
 .rs-sum strong { color: var(--accent-text); font-size: var(--fs-lg); }
+/* Thanh chia nhỏ điểm bên trái, radar cùng số liệu bên phải; màn hình hẹp thì radar xuống dưới */
+.rs-break-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 20px 28px; align-items: start; }
+.rs-radar { padding-left: 24px; border-left: 1px solid var(--border); }
+@media (max-width: 900px) {
+  .rs-break-grid { grid-template-columns: minmax(0, 1fr); }
+  .rs-radar { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--border); }
+}
 .rs-table-wrap { position: relative; }
 .rs-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); line-height: 1.5; }
 .rs-table th, .rs-table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--row-line); }

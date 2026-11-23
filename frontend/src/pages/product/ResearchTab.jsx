@@ -9,6 +9,7 @@ import Spinner from '../../components/Spinner';
 import AiNote from '../../components/AiNote';
 import Icon from '../../components/Icon';
 import ProductVisual from '../../components/ProductVisual';
+import ScoreRadar from '../../components/ScoreRadar';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { SkeletonPanels } from '../../components/Skeleton';
@@ -68,7 +69,10 @@ const PART = {
   },
 };
 
-/** "Điểm được tính thế nào": 3 thanh có trọng số; tổng đóng góp = (≈) Điểm tổng. Dữ liệu không còn khớp thì chỉ hiện công thức. */
+/**
+ * "Điểm được tính thế nào": 3 thanh có trọng số + radar cùng số liệu; tổng đóng góp = (≈) Điểm tổng.
+ * Dữ liệu không còn khớp (ok = false) thì chỉ hiện công thức và thông báo, không vẽ thanh lẫn radar.
+ */
 function ScoreBreakdown({ product, data, onReanalyze, busy }) {
   const b = scoreBreakdown(product, data);
   return (
@@ -84,19 +88,25 @@ function ScoreBreakdown({ product, data, onReanalyze, busy }) {
         </div>
       ) : (
         <>
-          <ul className="rs-parts">
-            {b.parts.map((x) => (
-              <li key={x.key}>
-                <div className="rs-part-top">
-                  <span className="rs-part-name">{PART[x.key].label}<span className="rs-weight">{Math.round(x.weight * 100)}%</span>
-                    {x.derived && <span className="rs-derived">Nhu cầu được suy ra từ công thức</span>}</span>
-                  <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt1(x.points)}</strong> điểm</span>
-                </div>
-                <span className="rs-track" aria-hidden="true"><span className="rs-fill" style={{ width: `${x.score}%` }} /></span>
-                <p className="muted small">{PART[x.key].explain(x, product)}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="rs-break-grid">
+            <ul className="rs-parts">
+              {b.parts.map((x) => (
+                <li key={x.key}>
+                  <div className="rs-part-top">
+                    <span className="rs-part-name">{PART[x.key].label}<span className="rs-weight">{Math.round(x.weight * 100)}%</span>
+                      {x.derived && <span className="rs-derived">Nhu cầu được suy ra từ công thức</span>}</span>
+                    <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt1(x.points)}</strong> điểm</span>
+                  </div>
+                  <span className="rs-track" aria-hidden="true"><span className="rs-fill" style={{ width: `${x.score}%` }} /></span>
+                  <p className="muted small">{PART[x.key].explain(x, product)}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="rs-radar">
+              <ScoreRadar items={[{ key: 'product', label: product?.name || 'Sản phẩm', color: 'var(--rev)', parts: b.parts }]}
+                caption={`Điểm từng thành phần của ${product?.name || 'sản phẩm'} trên thang 0–100`} />
+            </div>
+          </div>
           <p className="rs-sum">
             {b.parts.map((x) => fmt1(x.points)).join(' + ')} {b.exact ? '=' : '≈'} <strong>{formatScore(b.overall)}</strong> (Điểm tổng)
             {!b.exact && <span className="muted small"> · lệch do làm tròn</span>}

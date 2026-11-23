@@ -29,6 +29,10 @@
 .top-media .pv, .top-media .pv-img { aspect-ratio: 16 / 9; }
 .top-badge { position: absolute; top: 10px; left: 10px; min-width: 40px; padding: 4px 10px; border-radius: var(--radius-pill); font-weight: 800; font-size: var(--fs-md); text-align: center; background: var(--tool); color: #fff; box-shadow: var(--shadow); }
 .top-badge-2, .top-badge-3 { background: var(--surface); color: var(--tool-text); border: 1px solid var(--border); }
+.top-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 1.5px var(--surface); } /* màu theo đường của sản phẩm trên radar so sánh */
+.top-compare { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.top-compare .score-radar { max-width: 560px; width: 100%; margin: 0 auto; }
+.top-compare-sk { display: block; height: 260px; border-radius: var(--radius-md); }
 .top-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; flex: 1; }
 .top-body h3 { font-size: var(--fs-md); font-weight: 700; }
 .top-score { margin: 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; color: var(--text-2); font-size: var(--fs-sm); }

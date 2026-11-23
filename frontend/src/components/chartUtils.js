@@ -22,3 +22,25 @@ export function useWidth(ref) {
   }, [ref]);
   return w;
 }
+
+// ---------- Radar (RadarChart): hàm thuần, có test ở chartUtils.test.js ----------
+
+/** Góc (radian) của trục i trong n trục: trục 0 ở hướng 12 giờ, các trục sau đi theo chiều kim đồng hồ. */
+export const radarAngle = (i, n) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+
+/** Tọa độ đỉnh của giá trị value (cắt về 0..max) trên trục i; tâm (cx, cy), bán kính ứng với max là r. */
+export function radarPoint(i, n, value, max, cx, cy, r) {
+  const v = Number(value);
+  const t = max > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, v / max)) : 0;
+  const a = radarAngle(i, n);
+  return { x: cx + r * t * Math.cos(a), y: cy + r * t * Math.sin(a) };
+}
+
+/** Đường khép kín qua các đỉnh (values theo thứ tự trục), làm tròn 1 chữ số thập phân cho thuộc tính d của <path>. */
+export function radarPath(values, max, cx, cy, r) {
+  const n = values.length;
+  return `${values.map((v, i) => {
+    const { x, y } = radarPoint(i, n, v, max, cx, cy, r);
+    return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ')} Z`;
+}

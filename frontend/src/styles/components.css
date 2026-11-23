@@ -309,6 +309,25 @@ input, select, textarea { transition: border-color var(--dur) var(--ease), box-s
 .tc-tip-row > span:first-child { display: inline-flex; align-items: center; }
 .tc-tip-row > :last-child { color: var(--text); font-weight: 600; }
 
+/* ---------- Radar (RadarChart, ScoreRadar): dùng chung lưới/tooltip/vòng focus của .tc ---------- */
+.rc-svg { margin: 0 auto; }
+.rc-web { fill: none; }
+.rc-area { stroke-width: 2.5; stroke-linejoin: round; animation: tc-in 350ms var(--ease) both; }
+.rc-label { fill: var(--text-2); font-size: 12px; font-weight: 600; }
+.rc-label.on { fill: var(--text); }
+.rc-label-val { fill: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rc-level { font-size: 11px; }
+.rc-pt { cursor: default; }
+.rc-pt:focus { outline: none; } /* thay bằng vòng .tc-ring vẽ trong SVG */
+.rc-legend { flex-direction: column; gap: 4px; }
+.rc-legend li { min-width: 0; }
+.rc-key { flex: none; margin-right: 6px; stroke-width: 2.5; }
+.rc-key line { stroke-width: 2.5; }
+.rc-legend-text, .rc-tip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.rc-tip-name { max-width: 170px; }
+.score-radar { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.score-radar figcaption { line-height: 1.5; }
+
 /* ---------- Ô nhập có icon bên trái (SearchInput): MỘT chỗ duy nhất ---------- */
 /* Icon 16px cách lề trái 12px, ô nhập đệm trái 12 + 16 + 8 = 36px… làm tròn 40px cho thoáng.
    Bộ chọn viết đủ :not() để mạnh hơn quy tắc ô nhập gốc ở base.css (0,2,1). */

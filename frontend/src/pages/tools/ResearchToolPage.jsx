@@ -11,6 +11,7 @@ import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import ProductVisual from '../../components/ProductVisual';
 import TrendChart from '../../components/TrendChart';
+import ScoreRadar from '../../components/ScoreRadar';
 import Pagination from '../../components/Pagination';
 import MiniBars from '../../components/MiniBars';
 import Icon from '../../components/Icon';
@@ -38,11 +39,44 @@ const scoreTick = (pt, slot) => {
 };
 const BINS = [[0, 40], [40, 60], [60, 80], [80, 100]];
 const PART_LABEL = { profit: 'Lợi nhuận', demand: 'Nhu cầu', competition: 'Ít cạnh tranh' };
+/** Màu của #1, #2, #3: dùng chung cho radar so sánh và chấm màu trên huy hiệu Top 3. */
+const TOP_COLORS = ['var(--tool)', 'var(--rev)', 'var(--purple-fg)'];
 const SORTS = {
   rank: { label: 'Hạng', fn: (a, b) => (a.p.rank ?? 1e9) - (b.p.rank ?? 1e9) },
   score: { label: 'Điểm tổng', fn: (a, b) => Number(b.p.overallScore) - Number(a.p.overallScore) },
   margin: { label: 'Biên lợi nhuận', fn: (a, b) => (b.margin ?? -1e9) - (a.margin ?? -1e9) },
 };
+
+/**
+ * So sánh Top 3 bằng radar: chỉ lấy sản phẩm có phần chia nhỏ điểm (đã tải #18 và scoreBreakdown ok);
+ * còn dưới 2 sản phẩm thì không vẽ. Màu theo hạng (TOP_COLORS), khớp chấm màu trên huy hiệu.
+ */
+function TopCompare({ top, analyses, loading }) {
+  if (top.length < 2) return null;
+  const items = top.map((r, i) => {
+    const b = analyses?.[i] ? scoreBreakdown(r.p, analyses[i]) : null;
+    return { r, place: i + 1, b };
+  });
+  const ok = items.filter((x) => x.b?.ok);
+  const skipped = items.filter((x) => !x.b?.ok);
+  return (
+    <section className="card top-compare" aria-labelledby="top-compare">
+      <BlockTitle id="top-compare">So sánh Top 3 theo thành phần</BlockTitle>
+      {loading ? <span className="sk top-compare-sk" aria-hidden="true" />
+        : ok.length < 2 ? (
+          <p className="muted small">Cần ít nhất 2 sản phẩm có phần chia nhỏ điểm để so sánh. Sản phẩm đổi giá bán/giá vốn sau lần phân tích cần được phân tích lại.</p>
+        ) : (
+          <>
+            <ScoreRadar caption={`So sánh điểm từng thành phần của ${ok.length} sản phẩm trong Top 3, thang 0–100`}
+              items={ok.map((x) => ({ key: String(x.r.p.id), label: `#${x.place} ${x.r.p.name}`, color: TOP_COLORS[x.place - 1], parts: x.b.parts }))} />
+            {skipped.length > 0 && (
+              <p className="muted small">Không gồm {skipped.map((x) => `#${x.place} ${x.r.p.name}`).join(', ')}: chưa có phần chia nhỏ điểm (không tải được hoặc giá đã đổi sau lần phân tích).</p>
+            )}
+          </>
+        )}
+    </section>
+  );
+}
 
 /** Thẻ Top 3: ảnh, huy hiệu hạng, điểm tổng, 3 thanh chia nhỏ điểm (hàm dùng chung của bước Phân tích AI). */
 function TopCard({ row, place, analysis, loading, imageUrl }) {
@@ -52,7 +86,10 @@ function TopCard({ row, place, analysis, loading, imageUrl }) {
     <article className="card top-card" aria-labelledby={`top-${p.id}`}>
       <div className="top-media">
         <ProductVisual imageUrl={imageUrl} category={p.category} name={p.name} seed={p.id} />
-        <span className={`top-badge top-badge-${place}`}>#{place}<span className="sr-only"> trong 3 sản phẩm nên ưu tiên</span></span>
+        <span className={`top-badge top-badge-${place}`}>
+          {place > 1 && <i className="top-dot" style={{ background: TOP_COLORS[place - 1] }} aria-hidden="true" />}
+          #{place}<span className="sr-only"> trong 3 sản phẩm nên ưu tiên</span>
+        </span>
       </div>
       <div className="top-body">
         <h3 id={`top-${p.id}`} className="clamp-2" title={p.name}>{p.name}</h3>
@@ -167,6 +204,7 @@ export default function ResearchToolPage() {
             ))}
           </div>
         )}
+        <TopCompare top={top} analyses={topAnalyses.data} loading={topAnalyses.loading && !topAnalyses.data} />
       </section>
 
       <div className="tool-charts">
