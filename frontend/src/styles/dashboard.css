@@ -82,6 +82,52 @@
 .reason-gray { color: var(--text-2); }
 .alert-more { align-self: flex-start; color: var(--accent-text); }
 
+/* ---------- Cố vấn tài chính (components/FinanceAdvisor.jsx) ---------- */
+.adv { display: flex; flex-direction: column; gap: 14px; container-type: inline-size; scroll-margin-top: 80px; }
+.adv-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.adv-tile { display: flex; flex-direction: column; gap: 10px; padding: 14px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  border: 1px solid var(--border); border-top-width: 4px; border-radius: var(--radius-md); background: var(--surface);
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.adv-tile:hover:not(:disabled) { background: var(--soft); }
+.adv-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.adv-tile:disabled { cursor: default; opacity: .6; }
+.adv-tile.on { background: var(--accent-soft); border-color: var(--accent); }
+.adv-red { border-top-color: var(--loss); }
+.adv-amber { border-top-color: var(--status-warn); }
+.adv-purple { border-top-color: var(--purple-fg); }
+.adv-green { border-top-color: var(--ok-bar); }
+.adv-tile.on.adv-red { border-top-color: var(--loss); }
+.adv-tile.on.adv-amber { border-top-color: var(--status-warn); }
+.adv-tile.on.adv-purple { border-top-color: var(--purple-fg); }
+.adv-tile.on.adv-green { border-top-color: var(--ok-bar); }
+.adv-tile-top { display: flex; align-items: center; gap: 10px; }
+.adv-title { flex: 1; min-width: 0; font-weight: 700; line-height: 1.3; }
+.adv-count { font-size: var(--fs-3xl); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.adv-advice { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
+.adv-none { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+.adv-panel { display: flex; flex-direction: column; gap: 10px; }
+.adv-panel:empty { display: none; }
+.adv-panel-title { font-size: var(--fs-md); font-weight: 700; }
+.adv-reason { font-size: var(--fs-sm); color: var(--text-2); }
+/* Dòng sản phẩm không còn là một liên kết lớn: tên và nút là 2 liên kết riêng, nên bỏ hiệu ứng rê của .alert-row */
+.adv-row { cursor: default; }
+.adv-row:hover { background: var(--surface); border-color: var(--border); }
+.adv-name { font-weight: 700; color: var(--text); }
+.adv-name:hover { color: var(--accent-text); }
+.adv-do { font-size: var(--fs-base); font-weight: 600; color: var(--text); line-height: 1.45; }
+.adv-btn { white-space: nowrap; }
+.adv-row.adv-red-edge { border-left-color: var(--loss); }
+.adv-row.adv-amber-edge { border-left-color: var(--status-warn); }
+.adv-row.adv-purple-edge { border-left-color: var(--purple-fg); }
+.adv-row.adv-green-edge { border-left-color: var(--ok-bar); }
+.adv-row.adv-slate-edge { border-left-color: var(--text-3); }
+@container (max-width: 900px) { .adv-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 460px) {
+  .adv-groups { grid-template-columns: minmax(0, 1fr); }
+  .adv-row { grid-template-columns: auto minmax(0, 1fr); }
+  .adv-row .adv-btn { grid-column: 2; justify-self: start; }
+}
+
 /* Khối hẹp (cột 2 bên trên màn vừa, hoặc màn điện thoại): nút hành động xuống dòng dưới chữ */
 @container (max-width: 440px) {
   .step-row, .alert-row { grid-template-columns: auto minmax(0, 1fr); }

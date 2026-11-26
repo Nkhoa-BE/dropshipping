@@ -132,6 +132,16 @@ export default function ProductDetailPage() {
     headingRef.current?.focus({ preventScroll: true });
   }, [current?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ?edit=1 (vd nút "Sửa giá" của Cố vấn tài chính ở Trang chủ): mở sẵn ngăn kéo Sửa sản phẩm rồi bỏ tham số khỏi địa chỉ
+  const wantEdit = new URLSearchParams(location.search).get('edit') === '1';
+  useEffect(() => {
+    if (!wantEdit || !p || !current) return;
+    setEditing(true);
+    const qs = new URLSearchParams(location.search);
+    qs.delete('edit');
+    navigate(`${location.pathname}${qs.toString() ? `?${qs}` : ''}`, { replace: true, state: location.state });
+  }, [wantEdit, !!p, current?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if ((product.loading && !p) || (contents.loading && !contents.data)) return <SkeletonDetail />;
   if (product.error) {
     if (product.error.status === 404) {

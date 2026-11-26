@@ -11,6 +11,7 @@ import StatCard from '../components/StatCard';
 import PageHeader from '../components/PageHeader';
 import ProductThumb from '../components/ProductThumb';
 import RevenueChart from '../components/RevenueChart';
+import FinanceAdvisor from '../components/FinanceAdvisor';
 import { SkeletonCards, SkeletonHero, SkeletonList, SkeletonTable } from '../components/Skeleton';
 import { useCatalogImages } from '../hooks/useCatalogImages';
 import ErrorState from '../components/ErrorState';
@@ -23,8 +24,9 @@ import { bucketLabel, changeOf, dayMonth, marginChangeOf, previousRange, splitRa
 /**
  * Trang chủ – bố cục sau góp ý: doanh thu là thông tin nổi bật nhất.
  * 1. Khối Doanh thu (số lớn + % so với kỳ trước, 3 chỉ số phụ, biểu đồ đường theo tuần/ngày)
- * 2. Sản phẩm cần hoàn thiện | Cảnh báo hiệu quả kinh doanh
- * 3. Hiệu quả theo sản phẩm → 4. Gợi ý từ kho.
+ * 2. Sản phẩm cần hoàn thiện | Cảnh báo hiệu quả kinh doanh (điều gì đang sai)
+ * 3. Cố vấn tài chính (nên làm gì: nhóm khuyến nghị từ điểm AI + #35, mở đúng tab cần làm)
+ * 4. Hiệu quả theo sản phẩm → 5. Gợi ý từ kho.
  * Chỉ dùng API có sẵn: #34 (kỳ đang chọn, kỳ liền trước, và 1 lần cho mỗi điểm biểu đồ), #35, #36, #4, #49.
  */
 
@@ -203,7 +205,7 @@ function BusinessAlerts({ alerts, products, images, range }) {
           {all ? 'Thu gọn' : `Xem thêm ${alerts.length - ALERT_LIMIT} cảnh báo`}
         </button>
       )}
-      <p className="muted small home-note">Cảnh báo chỉ mang tính hỗ trợ quyết định.</p>
+      <p className="muted small home-note">Cảnh báo chỉ mang tính hỗ trợ quyết định. <a href="#advisor">Xem hướng xử lý ở Cố vấn tài chính</a></p>
     </section>
   );
 }
@@ -371,6 +373,10 @@ export default function DashboardPage() {
         {alerts.error ? <ErrorState error={alerts.error} onRetry={alerts.reload} />
           : alerts.data ? <BusinessAlerts alerts={alerts.data.items} products={products.data} images={images} range={range} /> : <SkeletonList rows={2} />}
       </div>
+
+      {/* Cố vấn tài chính: dùng lại #35 (perf) và #4 (products) đã tải, lỗi thì các khối kia đã báo */}
+      {perf.data && products.data ? <FinanceAdvisor perfItems={perf.data.items} products={products.data} images={images} />
+        : !perf.error && !products.error && <SkeletonList rows={3} />}
 
       {perf.loading && !perf.data ? <SkeletonTable rows={4} cols={6} /> : perf.error ? <ErrorState error={perf.error} onRetry={perf.reload} />
         : <Performance items={perf.data.items} products={products.data} images={images} />}
