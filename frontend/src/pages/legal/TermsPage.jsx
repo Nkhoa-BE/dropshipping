@@ -25,7 +25,7 @@ export default function TermsPage() {
 
       <h2>4. Giới hạn của kết quả AI</h2>
       <ul>
-        <li><strong>Điểm phân tích</strong> được tính bằng cách so sánh với bộ tham chiếu 99 sản phẩm (49 sản phẩm thật từ CJ Dropshipping và 50 sản phẩm tổng hợp). Điểm dùng để so sánh các sản phẩm của bạn với nhau, không phải dự báo doanh số.</li>
+        <li><strong>Điểm phân tích</strong> được tính bằng cách so sánh với bộ dữ liệu sản phẩm tham chiếu (gồm sản phẩm thật từ CJ Dropshipping và sản phẩm tổng hợp). Điểm dùng để so sánh các sản phẩm của bạn với nhau, không phải dự báo doanh số.</li>
         <li><strong>Nội dung do AI tạo</strong> có thể sai hoặc thiếu; bạn là người quyết định cuối cùng.</li>
         <li><strong>Kiểm tra tuân thủ</strong> dựa trên bộ quy tắc từ khóa và chỉ mang tính tham khảo. Kết quả “Chưa phát hiện dấu hiệu rủi ro” không có nghĩa nội dung chắc chắn hợp lệ, và không phải ý kiến pháp lý.</li>
         <li>Trạng thái “Sẵn sàng” là xác nhận của bạn, không phải kết luận tuân thủ pháp luật.</li>

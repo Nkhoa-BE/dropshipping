@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import ThemeToggle from '../components/ThemeToggle';
+import LandingArt from './LandingArt';
 import '../styles/landing.css';
 
 /**
  * Trang giới thiệu công khai ở "/" khi chưa đăng nhập (góp ý hội đồng giữa kỳ: web hướng tới cả người mới
- * tìm hiểu Dropshipping). Giải thích mô hình và cho biết mỗi chức năng cần nhập gì, nhận được gì.
+ * tìm hiểu Dropshipping). Viết theo góc nhìn người bán: làm gì để được lợi ích gì; nhấn giá trị (giá, lợi nhuận,
+ * nhu cầu, điểm), không lấy nguồn gốc dữ liệu làm điểm chính và không ghi cứng số lượng dữ liệu tham chiếu.
  * Chỉ mô tả chức năng ĐANG CÓ; không gọi API nào. Đã đăng nhập thì App.jsx chuyển thẳng về trang chủ của vai trò.
  */
 
@@ -17,10 +19,10 @@ const NAV = [
 ];
 
 const MODEL_STEPS = [
-  { icon: 'tag', text: 'Người bán đăng sản phẩm' },
-  { icon: 'bag', text: 'Khách đặt hàng và thanh toán cho người bán' },
-  { icon: 'receipt', text: 'Người bán đặt hàng với nhà cung cấp' },
-  { icon: 'truck', text: 'Nhà cung cấp giao hàng cho khách' },
+  { art: 'list', text: 'Người bán đăng sản phẩm' },
+  { art: 'order', text: 'Khách đặt hàng và thanh toán cho người bán' },
+  { art: 'supplier', text: 'Người bán đặt hàng với nhà cung cấp' },
+  { art: 'ship', text: 'Nhà cung cấp giao hàng cho khách' },
 ];
 
 const PROS = ['Không cần vốn nhập kho', 'Bắt đầu nhanh', 'Dễ thử nhiều sản phẩm'];
@@ -31,20 +33,40 @@ const CONS = [
   'Khó theo dõi lãi lỗ',
 ];
 
+/** Phần mở đầu: người bán được gì (cá nhân, doanh nghiệp nhỏ). Chỉ nêu điều hệ thống làm được. */
+const BENEFITS = [
+  { icon: 'trophy', text: 'Biết nên ưu tiên bán sản phẩm nào, nhờ điểm tiềm năng 0–100 và thứ hạng.' },
+  { icon: 'pen', text: 'Có sẵn tiêu đề, mô tả, từ khóa, hashtag tiếng Việt để đăng bán.' },
+  { icon: 'shield', text: 'Giảm rủi ro nội dung vi phạm quy định quảng cáo và chính sách sàn.' },
+  { icon: 'wallet', text: 'Biết sản phẩm nào đang lãi, sản phẩm nào đang lỗ.' },
+  { icon: 'store', text: 'Bắt đầu nhanh từ Kho sản phẩm tham khảo có sẵn giá nhập và nhà cung cấp.' },
+];
+
+const START_STEPS = [
+  { title: 'Đăng ký tài khoản', text: 'Chỉ cần email và mật khẩu.' },
+  { title: 'Chọn sản phẩm từ Kho hoặc tự thêm sản phẩm', text: 'Sản phẩm trong Kho có sẵn giá nhập và nhà cung cấp; sản phẩm của riêng bạn thì tự nhập tên và giá bán.' },
+  { title: 'Đi qua 5 bước cho mỗi sản phẩm', text: 'Nguồn hàng, phân tích AI, nội dung, tuân thủ, tài chính. Chi tiết từng bước ở các thẻ bên dưới.' },
+];
+
+// "Bạn cần làm" dùng đúng nhãn nút trong ứng dụng để người bán nhận ra khi bắt đầu dùng
 const CATALOG = {
   icon: 'store',
   title: 'Kho sản phẩm',
-  input: 'Duyệt sản phẩm tham khảo theo danh mục.',
-  output: 'Sản phẩm kèm nhà cung cấp, giá nhập, giá gợi ý và điểm tham khảo.',
+  input: 'Duyệt kho theo danh mục, xem giá nhập và giá gợi ý, bấm “Chọn bán” món bạn muốn bán.',
+  output: 'Sản phẩm vào danh sách của bạn, đã gắn sẵn nhà cung cấp, kèm điểm tham khảo.',
 };
 
 const FEATURES = [
-  { icon: 'truck', title: 'Nguồn hàng', input: 'Nhà cung cấp và giá vốn.', output: 'Giá vốn để tính lợi nhuận.' },
-  { icon: 'chart', title: 'Phân tích AI', input: 'Tên, mô tả, giá bán, giá vốn.',
-    output: 'Điểm tiềm năng 0–100 theo lợi nhuận, nhu cầu, mức cạnh tranh, kèm thứ hạng và sản phẩm tương tự.' },
-  { icon: 'pen', title: 'Nội dung AI', input: 'Tên, danh mục, mô tả sản phẩm.', output: 'Tiêu đề, mô tả, từ khóa, hashtag tiếng Việt.' },
-  { icon: 'shield', title: 'Kiểm tra tuân thủ', input: 'Nội dung bán hàng.', output: 'Cảnh báo đúng vị trí vi phạm, mức độ và căn cứ.' },
-  { icon: 'wallet', title: 'Tài chính', input: 'Chi phí và doanh thu.', output: 'Lợi nhuận, biên lợi nhuận, cảnh báo sản phẩm đang lỗ.' },
+  { icon: 'truck', title: 'Nguồn hàng', input: 'Thêm nhà cung cấp và giá nhập, bấm “Áp dụng làm giá vốn” cho giá bạn chọn.',
+    output: 'Giá vốn để tính lợi nhuận, so được giá giữa các nguồn.' },
+  { icon: 'chart', title: 'Phân tích AI', input: 'Nhập giá bán và chọn giá vốn từ nhà cung cấp, rồi bấm “Phân tích bằng AI”.',
+    output: 'Điểm tiềm năng 0–100, thứ hạng trong các sản phẩm của bạn và các sản phẩm tương tự để so sánh.' },
+  { icon: 'pen', title: 'Nội dung AI', input: 'Bấm “Tạo nội dung bằng AI”, đọc lại và sửa bản nháp.',
+    output: 'Tiêu đề, mô tả, từ khóa, hashtag tiếng Việt, sao chép để đăng bán.' },
+  { icon: 'shield', title: 'Kiểm tra tuân thủ', input: 'Bấm “Kiểm tra tuân thủ” cho bản nội dung, sửa theo cảnh báo.',
+    output: 'Cảnh báo đúng vị trí vi phạm, mức độ và căn cứ; bản đạt thì bấm “Đánh dấu sẵn sàng”.' },
+  { icon: 'wallet', title: 'Tài chính', input: 'Ghi các khoản chi phí và doanh thu của sản phẩm.',
+    output: 'Lợi nhuận, biên lợi nhuận, cảnh báo sản phẩm đang lỗ.' },
 ];
 
 const FAQ = [
@@ -138,7 +160,7 @@ function HeroArt() {
 function IoList({ input, output }) {
   return (
     <dl className="lp-io">
-      <div><dt>Bạn nhập</dt><dd>{input}</dd></div>
+      <div><dt>Bạn cần làm</dt><dd>{input}</dd></div>
       <div><dt>Bạn nhận được</dt><dd>{output}</dd></div>
     </dl>
   );
@@ -155,7 +177,6 @@ export default function LandingPage() {
         <section className="lp-hero" aria-labelledby="lp-title">
           <div className="lp-wrap lp-hero-grid">
             <div className="lp-hero-text">
-              <p className="lp-eyebrow"><Icon name="sparkle" size={14} />Dropship Assistant</p>
               <h1 id="lp-title">Trợ lý thông minh cho người bán Dropshipping</h1>
               <p className="lp-hero-desc">Chọn sản phẩm, viết nội dung và kiểm tra tuân thủ bằng AI, theo dõi lãi lỗ, tất cả trong một quy trình.</p>
               <div className="lp-hero-cta">
@@ -164,6 +185,16 @@ export default function LandingPage() {
               </div>
             </div>
             <HeroArt />
+          </div>
+          <div className="lp-wrap">
+            <div className="lp-benefits">
+              <h2 id="lp-benefits-title" className="lp-benefits-title">Bạn được gì khi dùng hệ thống</h2>
+              <ul aria-labelledby="lp-benefits-title">
+                {BENEFITS.map((b) => (
+                  <li key={b.text}><span className="lp-benefit-icon" aria-hidden="true"><Icon name={b.icon} size={18} /></span><span>{b.text}</span></li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -176,7 +207,8 @@ export default function LandingPage() {
             <ol className="lp-model" aria-label="Một đơn hàng Dropshipping đi qua 4 bước">
               {MODEL_STEPS.map((s, i) => (
                 <li key={s.text} className="lp-model-step">
-                  <span className="lp-model-icon" aria-hidden="true"><Icon name={s.icon} size={22} /></span>
+                  {/* Hình minh họa tạm thời (LandingArt), sẽ thay bằng hình chính thức */}
+                  <span className="lp-model-art"><LandingArt kind={s.art} /></span>
                   <span className="lp-model-no" aria-hidden="true">{i + 1}</span>
                   <p>{s.text}</p>
                   {i < MODEL_STEPS.length - 1 && <span className="lp-model-arrow" aria-hidden="true"><Icon name="arrowRight" size={18} /></span>}
@@ -201,7 +233,17 @@ export default function LandingPage() {
         <section id="ho-tro" className="lp-section lp-section-alt" aria-labelledby="lp-help-title">
           <div className="lp-wrap">
             <h2 id="lp-help-title" className="lp-h2">Cách hệ thống hỗ trợ</h2>
-            <p className="lp-lead">Chọn sản phẩm từ kho tham khảo hoặc tự thêm sản phẩm của bạn, rồi đi qua quy trình 5 bước cho mỗi sản phẩm.</p>
+            <p className="lp-lead">Mỗi chức năng ghi rõ bạn cần làm gì và nhận được gì, từ chọn sản phẩm đến theo dõi lãi lỗ.</p>
+
+            <h3 id="lp-start-title" className="lp-h3">Bắt đầu trong 3 bước</h3>
+            <ol className="lp-start" aria-labelledby="lp-start-title">
+              {START_STEPS.map((s, i) => (
+                <li key={s.title}>
+                  <span className="lp-start-no" aria-hidden="true">{i + 1}</span>
+                  <div><p className="lp-start-title">{s.title}</p><p className="lp-start-text">{s.text}</p></div>
+                </li>
+              ))}
+            </ol>
 
             <article className="lp-card lp-card-start">
               <span className="lp-card-icon" aria-hidden="true"><Icon name={CATALOG.icon} size={22} /></span>

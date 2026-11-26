@@ -169,7 +169,7 @@ export default function ResearchToolPage() {
   };
 
   const header = <ToolHeader icon="search" title="Phân tích sản phẩm" question="Nên ưu tiên bán sản phẩm nào?"
-    description="AI so sánh sản phẩm của bạn với 99 sản phẩm tham chiếu và chấm điểm theo lợi nhuận, nhu cầu, mức cạnh tranh." q={q} onQ={changeQ} />;
+    description="AI so sánh sản phẩm của bạn với dữ liệu sản phẩm tham chiếu và chấm điểm theo lợi nhuận, nhu cầu, mức cạnh tranh." q={q} onQ={changeQ} />;
   if (products.loading && !products.data) return <div className="page tool-research">{header}<SkeletonStats /><SkeletonList rows={4} /></div>;
   if (products.error) return <div className="page tool-research">{header}<ErrorState error={products.error} onRetry={products.reload} /></div>;
   if (!products.data.length) return <div className="page tool-research">{header}<NoProducts /></div>;

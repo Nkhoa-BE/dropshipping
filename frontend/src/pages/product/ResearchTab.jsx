@@ -275,7 +275,7 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
                 <tr>
                   <th scope="row">D · Nhu cầu thị trường</th><td data-label="Trọng số">45%</td>
                   <td data-label="Cách tính">Trung bình số lượt niêm yết (listedNum) của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa 0–1 theo bộ tham chiếu.</td>
-                  <td data-label="Nguồn dữ liệu">Bộ tham chiếu 99 sản phẩm.</td>
+                  <td data-label="Nguồn dữ liệu">Bộ dữ liệu sản phẩm tham chiếu.</td>
                 </tr>
                 <tr>
                   <th scope="row">C · Mức cạnh tranh</th><td data-label="Trọng số">45% (tính 1 − C)</td>
@@ -301,7 +301,7 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
             )}
           </div>
           <ul className="rs-notes">
-            <li>Bộ tham chiếu gồm 99 sản phẩm: 49 sản phẩm thu thập từ CJ Dropshipping và 50 sản phẩm bổ sung do nhóm xây dựng; số lượt niêm yết của sản phẩm bổ sung do nhóm đặt, nên điểm Nhu cầu ở các ngành ngoài trang sức mang tính minh họa.</li>
+            <li>Bộ tham chiếu gồm sản phẩm thu thập từ CJ Dropshipping và sản phẩm bổ sung do nhóm xây dựng; số lượt niêm yết của sản phẩm bổ sung do nhóm đặt, nên điểm Nhu cầu ở các ngành ngoài trang sức mang tính minh họa.</li>
             <li>Sản phẩm thuộc nhóm hàng cấm không được chấm điểm.</li>
             <li>Trọng số là giá trị khởi tạo, chưa được kiểm chứng thực nghiệm; điểm không phải dự báo doanh số.</li>
           </ul>
