@@ -5,3 +5,15 @@ terms:
   - { text: "xì gà", level: error, origin: source }
   - { text: "shisha", level: error, origin: source }
   - { text: "nicotine", level: error, origin: source }
+
+# Ngoại lệ: phụ kiện để đựng, trưng bày hoặc cắt, tên chỉ nhắc thuốc lá hay xì gà làm đối tượng chứa. Cụm nguyên văn nằm
+# trong ngoại lệ thì không bị báo; chỗ khác trong cùng văn bản vẫn bị báo ("Gạt tàn thuốc lá và bán thuốc lá giá rẻ" vẫn bị chặn).
+# Cố ý KHÔNG thêm dụng cụ chế biến hay hút thuốc (máy cuốn thuốc lá, tẩu, kẹp thuốc lá): chính sách Shopee không nói rõ.
+exceptions:
+  - "gạt tàn thuốc lá"
+  - "hộp đựng thuốc lá"
+  - "bao đựng thuốc lá"
+  - "túi đựng thuốc lá"
+  - "hộp đựng xì gà"
+  - "dụng cụ cắt xì gà"
+  - "dao cắt xì gà"
