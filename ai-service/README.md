@@ -93,9 +93,18 @@ Lỗi luôn có dạng `{ "error": "...", "message": "...", "ruleCode": ... }`:
 | `export_catalog.py`, `src/catalog_*.py` | Xuất file seed Kho (xem mục 6) |
 
 ## 6. Dữ liệu Research
-- Bộ tham chiếu gồm **99 sản phẩm = 49 CJ thật + 50 dữ liệu bổ sung** (`products_clean.json`, `products_synthetic.json`). Dữ liệu bổ sung gắn `source: "SYNTHETIC"`, tên bằng tiếng Việt, và `listedNum` là số **do nhóm tự đặt**, không phải số liệu thị trường. Điểm của ngành ngoài trang sức vì vậy chỉ mang tính minh họa.
-- Điểm tổng = (0,10·P + 0,45·D + 0,45·(1−C)) × 100. P là biên lợi nhuận. D là trung bình `listedNum` của 5 sản phẩm tương tự nhất. C là độ giống trung bình với 5 sản phẩm đó. Khoảng chuẩn hóa của D và C **tính từ bộ tham chiếu mỗi lần khởi động**, không viết cứng.
-- Thêm hoặc sửa sản phẩm tham chiếu: sửa file, chạy lại `python -m src.build_embeddings`, rồi báo Backend nếu Contract C.1 cần cập nhật.
+- Bộ tham chiếu gồm **141 sản phẩm CJ thật** (từ 28/11/2026; 50 sản phẩm ảo trước đây đã bỏ):
+  - `products_clean.json`: 49 trang sức, cũng là nguồn của Kho. Lấy ngày 22/10/2026 (suy từ git: `listedNum` đổi ngay trước commit 23/10/2026 02:16, cùng đợt tỷ giá 22/10).
+  - `products_cj_extra.json`: 92 sản phẩm của 10 ngành khác (50 danh mục cấp 3 trong `data/sources/cj_selected_categories.json`, mỗi danh mục tối đa 2), lấy ngày 27/11/2026. **Chỉ làm tham chiếu chấm điểm, không vào Kho.** Nhật ký từng ứng viên và lý do bỏ: `data/raw/cj_extra_fetch_log.json`.
+- Điểm tổng = (0,10·P + 0,45·D + 0,45·(1−C)) × 100. P là biên lợi nhuận. C là độ giống trung bình với 5 sản phẩm tương tự nhất.
+- **D là tốc độ được niêm yết, không phải tổng `listedNum`** (`src/demand_signal.py`): `log(1 + listedNum / số tháng tuổi)`, tuổi tính từ `createrTime` tới `fetchedAt` (tối thiểu 1 tháng), lấy trung bình trên 5 sản phẩm tương tự. Lý do: `listedNum` cộng dồn theo thời gian; trang sức tạo 09/2026 có 0..15 trong khi hàng tạo 2020–2025 tới 1379, nên min-max trên tổng đẩy D của trang sức về 0, dù theo tháng hai nhóm như nhau (trung vị 2,7 và 2,0 lượt/tháng).
+- Khoảng chuẩn hóa của D và C **tính từ bộ tham chiếu mỗi lần khởi động** (in ra log), không viết cứng. Hiện tại D 0..3,596, C 0,305..0,863.
+- **Mỗi sản phẩm phải có `listedNum` (số nguyên), `createrTime` và `fetchedAt`**; thiếu hoặc sai thì dịch vụ không khởi động và báo đúng sản phẩm. Script lấy dữ liệu tự ghi `fetchedAt`.
+- **Lấy thêm sản phẩm CJ** (cần `CJ_ACCESS_TOKEN`; khoảng 3–5 phút vì tài khoản miễn phí chỉ được 1 yêu cầu/giây):
+  1. Sửa danh sách danh mục trong `data/sources/cj_selected_categories.json` (mã cấp 3 lấy từ `GET /product/getCategory`); số sản phẩm mỗi danh mục ở `CJ_PRODUCTS_PER_CATEGORY`.
+  2. `python fetch_cj_products.py`: gọi `/product/listV2` theo thứ tự mặc định của CJ (không sắp theo `listedNum` để D không bị lệch), rồi `/product/query` lấy chi tiết; bỏ `SUPPLIER_PRODUCT`, sản phẩm cấm và mã trùng.
+  3. `python -m src.build_embeddings`, `python export_catalog.py --skip-images`, chạy lại kiểm thử; khoảng D, C đổi thì báo Backend cập nhật Contract C.1.
+- Câu hỏi tiếng Việt được nối thêm từ tiếng Anh theo `data/glossary/product_types_vi_en.json` (chỉ phía câu hỏi). Đo 28/11/2026 trên 20 câu viết trước, không chỉnh theo kết quả: 49/100 vị trí đúng ngành khi chưa có bảng của ngành mới, 62/100 khi có.
 
 **Xuất lại file seed Kho sản phẩm** (49 sản phẩm CJ, Contract V2.5 A.12):
 ```powershell
@@ -127,10 +136,11 @@ python export_catalog.py --skip-images    # không gọi CJ, dùng data/processe
 
 ## 9. Hạn chế đã biết
 - **Gemini gói miễn phí** giới hạn 15 yêu cầu/phút và thỉnh thoảng quá tải. Mỗi model có hạn mức riêng và có model bị khóa miễn phí chặn hẳn (`gemini-4-argon`, `gemini-4-carbon`: hạn mức 0, đo 14/11/2026); `gemini-4-hydrogen` dùng được nhưng chậm (trung bình 18 giây, 7/10 qua) nên nên đặt làm model chính kèm dự phòng. Dịch vụ thử lại một lần với lỗi tạm thời (500/503/504/quá thời gian), trong ngân sách 50 giây cho mỗi request; hỏng kéo dài thì trả 503.
-- **Chất lượng chưa được đánh giá bằng nhãn người** (dự kiến làm ở giai đoạn đánh giá): Research chỉ đúng loại khoảng 20/30 trên câu hỏi trang sức; Content và Compliance chưa đo tỷ lệ sai.
+- **Chất lượng chưa được đánh giá bằng nhãn người** (dự kiến làm ở giai đoạn đánh giá): Research đúng loại khoảng 20/30 trên câu hỏi trang sức và 62/100 đúng ngành trên câu hỏi các ngành khác; Content và Compliance chưa đo tỷ lệ sai.
+- **Hàng ngành khác còn mỏng và nhiễu**: mỗi danh mục chỉ 2 sản phẩm (4 danh mục CJ không trả được sản phẩm nào); nhãn danh mục của CJ có chỗ sai ("Air Conditioning Appliances" có cần câu, "Face Masks" có mũ trùm đầu). Bộ chặn sản phẩm cấm chỉ có từ khóa tiếng Việt nên không lọc tên tiếng Anh của CJ (ví dụ dao Damascus vẫn nằm trong tập tham chiếu; không ảnh hưởng người dùng vì hàng này không vào Kho).
 - **Compliance** chưa có nhóm quảng cáo so sánh và chưa có phần LLM. Luật Admin thêm sau qua Backend không có trong file seed nên Content không biết khi tự kiểm.
-- **Chặn sản phẩm cấm chỉ bắt từ khóa nguyên văn** ở `/content/generate` và `/research/score`. Tên như "bột trắng" hay "chất cấm" vẫn qua. Từ cấm dùng cho phụ kiện hợp lệ (ví dụ "gạt tàn thuốc lá") bị chặn oan, vì chưa có ngoại lệ cho cụm đó. Nhóm luật bị chặn đặt ở `PRODUCT_GUARD_RULE_PREFIXES` trong `src/config.py`.
-- `similarProducts` chưa có trường `source` để phân biệt sản phẩm CJ với dữ liệu bổ sung.
+- **Chặn sản phẩm cấm chỉ bắt từ khóa nguyên văn** ở `/content/generate` và `/research/score`. Tên như "bột trắng" hay "chất cấm" vẫn qua. Phụ kiện đựng hoặc cắt (gạt tàn, hộp/bao/túi đựng thuốc lá, hộp đựng xì gà, dao cắt xì gà) đã có ngoại lệ trong `rules/wordlists/banned_tobacco.yaml`; dụng cụ chế biến hoặc hút thuốc (máy cuốn thuốc lá, tẩu, kẹp thuốc lá) cố ý vẫn bị chặn. Từ cấm khác dùng cho phụ kiện hợp lệ vẫn có thể bị chặn oan: thêm ngoại lệ vào file từ khóa tương ứng rồi chạy lại `export_compliance_seed.py`. Nhóm luật bị chặn đặt ở `PRODUCT_GUARD_RULE_PREFIXES` trong `src/config.py`.
+- `similarProducts` chưa cho biết sản phẩm tham chiếu thuộc Kho (trang sức) hay chỉ là tham chiếu (ngành khác).
 
 ## 10. Xử lý sự cố
 | Hiện tượng | Nguyên nhân thường gặp |
@@ -138,6 +148,8 @@ python export_catalog.py --skip-images    # không gọi CJ, dùng data/processe
 | `No module named 'src'` | Chạy sai thư mục: phải đứng trong `ai-service/` |
 | `Thiếu biến môi trường AI_SERVICE_API_KEY` | Chưa tạo `.env` hoặc chưa điền khóa |
 | `FileNotFoundError ... embeddings.npz` rồi `Application startup failed` | Chưa chạy `python -m src.build_embeddings` |
+| `embedding lệch với danh sách sản phẩm` | Đã đổi file sản phẩm tham chiếu (ví dụ sau `git pull`) mà chưa chạy lại `python -m src.build_embeddings` |
+| `... sản phẩm tham chiếu không tính được D` | Sản phẩm thiếu `fetchedAt`/`createrTime` hoặc `listedNum` sai kiểu; thông báo nêu `pid` |
 | 401 `UNAUTHORIZED` | Khóa gửi lên khác `AI_SERVICE_API_KEY` trong `.env` của máy chủ |
 | 503 `LLM_UNAVAILABLE` ở Content | Gemini quá tải, hết hạn mức hoặc thiếu `GEMINI_API_KEY`; thử lại sau vài phút |
 | 422 `INVALID_INPUT` | Đọc `message`: nó nêu trường hoặc quy tắc sai |

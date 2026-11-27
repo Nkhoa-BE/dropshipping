@@ -1,5 +1,6 @@
 import numpy as np
 from src import config
+from src.demand_signal import demand_value
 from src.similarity import most_similar
 
 
@@ -38,7 +39,7 @@ def raw_competition(vectors):
 def component_scores(products, vectors):
     return {
         config.COMPONENT_PROFIT: profit_score([raw_profit_margin(p) for p in products]),
-        config.COMPONENT_DEMAND: min_max([p[config.LISTED_NUM_FIELD] for p in products]),
+        config.COMPONENT_DEMAND: min_max([demand_value(p) for p in products]),
         config.COMPONENT_COMPETITION: 1 - min_max(raw_competition(vectors)),
     }
     

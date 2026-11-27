@@ -4,6 +4,7 @@ import numpy as np
 
 from src import config
 from src.data_loader import load_reference_products
+from src.demand_signal import demand_problems, demand_value
 from src.product_guard import ensure_product_allowed
 from src.embedder import embed_products, load_embeddings, load_model
 from src.scoring import margin, profit_score, raw_competition, total_scores
@@ -58,9 +59,9 @@ def _round_score(value):
 
 
 class ResearchScorer:
-    """Chấm điểm một sản phẩm người dùng so với bộ sản phẩm tham chiếu (CJ và dữ liệu ảo, config.REFERENCE_PRODUCT_PATHS).
+    """Chấm điểm một sản phẩm người dùng so với bộ sản phẩm tham chiếu CJ (config.REFERENCE_PRODUCT_PATHS).
     Sản phẩm người dùng không được ghép vào bộ tham chiếu, nên chấm điểm không làm đổi kết quả của lần khác.
-    Khoảng min..max của D (listedNum) và C (độ giống) tính từ chính bộ tham chiếu khi khởi tạo."""
+    Khoảng min..max của D (log tốc độ niêm yết) và C (độ giống) tính từ chính bộ tham chiếu khi khởi tạo."""
 
     def __init__(self, model, products, vectors, pids, glossary=None):
         if pids != [str(p[config.PRODUCT_ID_FIELD]) for p in products]:
@@ -71,7 +72,11 @@ class ResearchScorer:
         self._index_by_pid = {str(p[config.PRODUCT_ID_FIELD]): i for i, p in enumerate(products)}
         self._vectors = vectors
         self._lock = threading.Lock()
-        self.demand_range = _fixed_range([p[config.LISTED_NUM_FIELD] for p in products])
+        problems = demand_problems(products)
+        if problems:
+            raise ResearchDataError(f"{len(problems)} sản phẩm tham chiếu không tính được D: " + "; ".join(problems[:5]))
+        self._demand = [demand_value(p) for p in products]     # log tốc độ niêm yết/tháng, xem src/demand_signal.py
+        self.demand_range = _fixed_range(self._demand)
         self.competition_range = _fixed_range(raw_competition(vectors))
 
     @classmethod
@@ -103,7 +108,7 @@ class ResearchScorer:
             config.RESEARCH_NEIGHBOR_COUNT, exclude_index)
 
         profit = profit_score([margin(item["price"], item["cost"])])
-        demand = _scale(np.mean([self._products[i][config.LISTED_NUM_FIELD] for i, _ in neighbors]), *self.demand_range)
+        demand = _scale(np.mean([self._demand[i] for i, _ in neighbors]), *self.demand_range)
         competition = _scale(np.mean([s for _, s in neighbors]), *self.competition_range)
         overall = total_scores({
             config.COMPONENT_PROFIT: profit,

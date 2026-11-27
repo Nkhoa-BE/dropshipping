@@ -11,7 +11,7 @@
                   "price": 2250000, "cost": 156000, "referenceId": "2609160737371634000"}
     },
     {
-      "label": "Nồi chiên không dầu (nhóm gia dụng, có trong dữ liệu bổ sung)",
+      "label": "Nồi chiên không dầu (nhóm gia dụng, hàng CJ ngành khác)",
       "request": {"productId": 2, "name": "Nồi chiên không dầu 5 lít", "category": "Gia dụng", "price": 1500000, "cost": 900000,
                   "description": "Nồi chiên không dầu dung tích 5 lít, hẹn giờ, lòng nồi chống dính"}
     },
@@ -52,6 +52,19 @@
                "keywords": ["nhẫn bạc", "nhẫn nữ"], "hashtags": ["#nhanbac"]},
       "expectStatus": "SAFE",
       "expectRuleCodes": []
+    },
+    {
+      "label": "Gạt tàn thuốc lá (phụ kiện, thuộc ngoại lệ): phải SAFE",
+      "text": {"title": "Gạt tàn thuốc lá để bàn bằng gốm", "description": "Gạt tàn bằng gốm, có nắp đậy",
+               "keywords": ["gạt tàn"], "hashtags": ["#gattan"]},
+      "expectStatus": "SAFE",
+      "expectRuleCodes": []
+    },
+    {
+      "label": "Bán thuốc lá: phải ERROR",
+      "text": {"title": "Bán thuốc lá giá rẻ", "description": "Nhận đặt hàng", "keywords": [], "hashtags": []},
+      "expectStatus": "ERROR",
+      "expectRuleCodes": ["BANNED-TOBACCO-KEYWORD"]
     }
   ],
   "researchProhibited": [

@@ -3,5 +3,66 @@
   "earrings": ["bông tai", "hoa tai", "khuyên tai"],
   "necklace pendant": ["dây chuyền", "vòng cổ", "mặt dây chuyền"],
   "bracelet": ["vòng tay", "lắc tay", "vòng đeo tay"],
-  "jewelry set": ["bộ trang sức"]
+  "jewelry set": ["bộ trang sức"],
+
+  "air fryer kitchen appliance": ["nồi chiên"],
+  "blender kitchen appliance": ["máy xay", "máy ép"],
+  "rice cooker kitchen appliance": ["nồi cơm"],
+  "kettle": ["ấm đun", "bình đun", "ấm siêu tốc"],
+  "kitchen knife": ["dao bếp", "dao nhà bếp", "dao làm bếp"],
+  "dinner plate": ["đĩa ăn", "bát đĩa", "chén đĩa"],
+  "cup mug": ["cốc", "tách", "ly uống"],
+  "baking mold": ["khuôn bánh", "khuôn nướng"],
+
+  "curtain": ["rèm"],
+  "bedding set": ["chăn ga", "ga giường", "ga trải giường", "bộ chăn"],
+  "pillow cushion": ["gối"],
+  "toothbrush": ["bàn chải đánh răng"],
+
+  "sunscreen": ["kem chống nắng", "xịt chống nắng"],
+  "facial skin care": ["sữa rửa mặt", "nước hoa hồng", "serum", "kem dưỡng"],
+  "facial sheet mask skin care": ["mặt nạ dưỡng", "mặt nạ giấy"],
+  "lipstick": ["son môi", "son kem", "son thỏi"],
+  "makeup brush": ["cọ trang điểm"],
+
+  "t-shirt": ["áo thun", "áo phông"],
+  "shirt": ["áo sơ mi"],
+  "jeans": ["quần jean", "quần jeans", "quần bò"],
+  "shorts": ["quần short", "quần đùi", "quần soóc"],
+  "jacket coat": ["áo khoác"],
+  "sweater": ["áo len"],
+  "dress": ["đầm", "váy đầm", "váy liền"],
+  "skirt": ["chân váy"],
+  "wide leg pants trousers": ["quần ống rộng", "quần dài", "quần tây"],
+  "shoes sneakers": ["giày"],
+
+  "toy": ["đồ chơi"],
+  "building blocks": ["xếp hình", "lắp ráp"],
+  "remote control rc": ["điều khiển từ xa", "xe điều khiển", "máy bay điều khiển"],
+  "plush toy": ["thú nhồi bông", "gấu bông"],
+  "doll": ["búp bê"],
+
+  "yoga mat fitness": ["thảm yoga", "thảm tập"],
+  "jump rope": ["dây nhảy"],
+  "dumbbell fitness": ["tạ tay", "tạ tập"],
+  "camping outdoor": ["cắm trại", "dã ngoại"],
+  "backpack": ["balo", "ba lô"],
+
+  "earphones headphones": ["tai nghe"],
+  "bluetooth speaker": ["loa"],
+  "power bank": ["sạc dự phòng", "pin dự phòng"],
+  "night lamp": ["đèn ngủ", "đèn bàn"],
+  "fan": ["quạt"],
+
+  "notebook": ["sổ tay", "vở"],
+  "pen": ["bút"],
+  "usb flash drive": ["usb", "ổ cứng"],
+  "laptop bag": ["túi laptop", "túi chống sốc", "túi đựng laptop", "balo laptop"],
+
+  "pet": ["thú cưng"],
+  "cat dog": ["cho mèo", "cho chó", "chó mèo"],
+  "pet bowl": ["bát ăn", "bát nước"],
+  "dog bed": ["ổ nằm", "nệm cho chó", "giường cho chó"],
+  "dog leash": ["dây dắt"],
+  "pet comb brush": ["lược chải"]
 }

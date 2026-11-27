@@ -1,5 +1,6 @@
 import json
 import time
+from datetime import datetime
 
 import requests
 
@@ -36,6 +37,7 @@ def run():
     )
 
     records, failures = [], []
+    fetched_at = datetime.now().astimezone().isoformat(timespec="seconds")   # D cần tuổi sản phẩm lúc lấy (src/demand_signal.py)
     for i, product in enumerate(clean, start=1):
         pid = product[config.PRODUCT_ID_FIELD]
         try:
@@ -44,7 +46,7 @@ def run():
                 config.CJ_TOKEN_HEADER, config.CJ_ACCESS_TOKEN,
                 config.CJ_PRODUCT_ID_PARAM, config.REQUEST_TIMEOUT_SECONDS,
             )
-            records.append(build_product_record(detail))
+            records.append({**build_product_record(detail), config.FETCHED_AT_FIELD: fetched_at})
         except (requests.RequestException, RuntimeError) as e:
             failures.append({config.PRODUCT_ID_FIELD: pid, "error": str(e)})
         print(f"[{i}/{len(clean)}] {pid}")

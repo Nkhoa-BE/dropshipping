@@ -12,15 +12,25 @@ CJ_PRODUCT_QUERY_ENDPOINT = "/product/query"
 CJ_TOKEN_HEADER = "CJ-Access-Token"
 CJ_PRODUCT_ID_PARAM = "pid"
 REQUEST_TIMEOUT_SECONDS = 30
-REQUEST_DELAY_SECONDS = 1
+REQUEST_DELAY_SECONDS = 1                  # tài khoản CJ miễn phí: tối đa 1 yêu cầu/giây
+# Danh sách sản phẩm theo danh mục (Product List V2; /product/list cũ CJ đã ngừng phát triển)
+CJ_PRODUCT_LIST_ENDPOINT = "/product/listV2"
+CJ_LIST_CATEGORY_PARAM = "categoryId"      # mã danh mục cấp 3
+CJ_LIST_PAGE_PARAM = "page"
+CJ_LIST_SIZE_PARAM = "size"                # CJ cho tối đa 100
+CJ_LIST_PRODUCT_ID_FIELD = "id"            # listV2 gọi mã sản phẩm là "id", chính là pid của /product/query
+CJ_LIST_CANDIDATES = 20                    # số ứng viên lấy mỗi danh mục (thứ tự mặc định của CJ, không sắp theo listedNum)
+CJ_PRODUCTS_PER_CATEGORY = 2               # số sản phẩm giữ lại mỗi danh mục, để các ngành cân bằng
 
 # --- Đường dẫn dữ liệu ---
 RAW_PRODUCTS_PATH = BASE_DIR / "data" / "raw" / "products.json"
-PROCESSED_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_clean.json"
-# Dữ liệu ảo do tự tạo (source = "SYNTHETIC"), cho các ngành ngoài phụ kiện; không phải dữ liệu thị trường thật.
-SYNTHETIC_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_synthetic.json"
-# Bộ sản phẩm tham chiếu của Research = nối các file này theo thứ tự (CJ trước, dữ liệu ảo sau).
-REFERENCE_PRODUCT_PATHS = [PROCESSED_PRODUCTS_PATH, SYNTHETIC_PRODUCTS_PATH]
+PROCESSED_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_clean.json"   # 49 trang sức CJ, cũng là nguồn của Kho
+# Sản phẩm CJ các ngành ngoài trang sức (thay 50 sản phẩm ảo cũ từ 27/11/2026); chỉ làm tham chiếu chấm điểm, không vào Kho.
+CJ_SELECTED_CATEGORIES_PATH = BASE_DIR / "data" / "sources" / "cj_selected_categories.json"
+CJ_EXTRA_LOG_PATH = BASE_DIR / "data" / "raw" / "cj_extra_fetch_log.json"
+CJ_EXTRA_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_cj_extra.json"
+# Bộ sản phẩm tham chiếu của Research = nối các file này theo thứ tự (trang sức trước, ngành khác sau).
+REFERENCE_PRODUCT_PATHS = [PROCESSED_PRODUCTS_PATH, CJ_EXTRA_PRODUCTS_PATH]
 EMBEDDINGS_PATH = BASE_DIR / "data" / "processed" / "embeddings.npz"
 JSON_INDENT = 2
 
@@ -39,6 +49,8 @@ VARIANT_SUGGESTED_FIELD = "variantSugSellPrice"
 
 # --- Tên khóa trong dữ liệu đã xử lý ---
 CREATED_TIME_FIELD = "createrTime"      # tên trường do CJ đặt (viết sai chính tả, giữ nguyên)
+# Thời điểm lấy dữ liệu của từng sản phẩm (ISO 8601), do nhóm ghi khi thu thập; cần để tính tuổi sản phẩm cho D (src/demand_signal.py)
+FETCHED_AT_FIELD = "fetchedAt"
 KEEP_FIELDS = [
     PRODUCT_ID_FIELD, NAME_FIELD, CATEGORY_ID_FIELD,
     CATEGORY_NAME_FIELD, LISTED_NUM_FIELD, CREATED_TIME_FIELD, PRODUCT_TYPE_FIELD,
@@ -95,13 +107,14 @@ SCORE_WEIGHTS = {
 RESEARCH_NEIGHBOR_COUNT = COMPETITION_TOP_K          # D và C đều dựa trên 5 sản phẩm tham chiếu giống nhất
 # Khoảng min..max cố định của D và C KHÔNG viết cứng: ResearchScorer tính từ bộ tham chiếu khi khởi động
 # (REFERENCE_PRODUCT_PATHS + embeddings.npz), làm tròn RESEARCH_RANGE_DECIMALS chữ số.
-#   D: min và max của listedNum trong 99 sản phẩm (49 CJ + 50 dữ liệu ảo)   -> 0..15
-#   C: với mỗi sản phẩm, trung bình độ giống (cosine) với 5 sản phẩm giống nhất KHÁC nó
-#      (scoring.raw_competition); lấy min và max của 99 giá trị             -> 0,411..0,863
-# Contract V2.3 mục C.1 ghi 0,384 (khi chỉ có 49 sản phẩm CJ); sau khi thêm dữ liệu ảo cần báo Khoa cập nhật.
+#   D: min và max của log(1 + listedNum/số tháng tuổi) trên cả bộ tham chiếu (src/demand_signal.py)
+#   C: với mỗi sản phẩm, trung bình độ giống (cosine) với 5 sản phẩm giống nhất KHÁC nó (scoring.raw_competition); min và max
+# Giá trị thực tế in ra log khi khởi động và ghi trong README; Contract V2.7 còn ghi bản cũ (99 sản phẩm, D theo listedNum 0..15).
 # Sau khi sửa file sản phẩm phải chạy lại: python -m src.build_embeddings. Nếu sửa products_clean.json hoặc embeddings.npz thì
 # khoảng có thể đổi: chạy try_api_research.py (ca 6, 7) để thấy, rồi báo Khoa cập nhật Contract và báo cáo.
 RESEARCH_RANGE_DECIMALS = 3
+DEMAND_DAYS_PER_MONTH = 30.4375                     # 365,25 / 12
+DEMAND_MIN_AGE_MONTHS = 1                           # sản phẩm dưới 1 tháng tuổi tính là 1 tháng, tránh chia cho số rất nhỏ
 RESEARCH_SCORE_SCALE = 100
 RESEARCH_SCORE_DECIMALS = 2                         # Contract: tối đa 2 chữ số lẻ
 RESEARCH_SIMILARITY_DECIMALS = 3

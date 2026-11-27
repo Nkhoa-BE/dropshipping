@@ -27,7 +27,8 @@ async def lifespan(app: FastAPI):
         raise RuntimeError(f"Thiếu biến môi trường {config.API_KEY_ENV} (khóa dùng chung với Backend)")
     # Nạp model embedding và bộ tham chiếu một lần; lỗi dữ liệu làm máy chủ không khởi động được.
     scorer = ResearchScorer.load()
-    log.info("Khoảng cố định của D (listedNum): %s | của C (độ giống): %s", scorer.demand_range, scorer.competition_range)
+    log.info("Bộ tham chiếu %d sản phẩm | khoảng D (log tốc độ niêm yết/tháng): %s | khoảng C (độ giống): %s",
+             len(scorer._products), scorer.demand_range, scorer.competition_range)
     app.state.research_scorer = scorer
     yield
 
