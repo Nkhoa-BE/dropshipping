@@ -1,8 +1,24 @@
-# API Contract V2.9 - AI Dropship Assistant
+# API Contract V2.10 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.9): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin). Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.10): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin); V2.10 không đổi endpoint. Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.9 → V2.10 (28/11/2026)
+
+V2.10 cập nhật **dữ liệu và cách tính điểm của Product Research** theo AI Service (nhánh `duy-ai-service`, commit `23cbbce`, `7ce0b97`), và thêm cách **đồng bộ file seed mới** (Kho, quy tắc tuân thủ) vào CSDL đã có dữ liệu. **Không đổi endpoint, request, response hay bảng CSDL**; công thức tổng, trọng số và cách tính `P` giữ nguyên.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Product Research | Bộ tham chiếu (C.1) đổi từ 99 sản phẩm (49 CJ + 50 dữ liệu bổ sung) thành **141 sản phẩm CJ thật**: 49 trang sức (`products_clean.json`, lấy dữ liệu 22/10/2026) và **92 sản phẩm của 10 ngành khác** (`products_cj_extra.json`, 50 danh mục cấp 3 của CJ, mỗi danh mục tối đa 2 sản phẩm, lấy dữ liệu 27/11/2026). **Bỏ 50 sản phẩm ảo.** 92 sản phẩm mới chỉ dùng làm tham chiếu chấm điểm, **không vào Kho** (Kho vẫn 49 sản phẩm, A.12) | 50 sản phẩm cũ là dữ liệu nhóm tự đặt (`listedNum` không phải số liệu thị trường); điểm của ngành ngoài trang sức chỉ mang tính minh họa |
+| 2 | Product Research | Định nghĩa mới của **`D`** (C.1): `log(1 + listedNum / số tháng tuổi)`; tuổi tính từ `createrTime` tới `fetchedAt` của chính sản phẩm tham chiếu (30,4375 ngày/tháng, tối thiểu 1 tháng); `D` của sản phẩm người dùng là trung bình giá trị này trên 5 sản phẩm tham chiếu giống nhất, rồi chuẩn hóa min-max. Mỗi sản phẩm tham chiếu bắt buộc có `listedNum` (số nguyên ≥ 0), `createrTime`, `fetchedAt`; thiếu hoặc sai thì AI Service không khởi động | `listedNum` cộng dồn theo thời gian nên hàng cũ luôn thắng hàng mới: trang sức tạo 09/2026 có `listedNum` 0..15, hàng tạo 2020–2025 tới 1379, min-max trên tổng đẩy `D` của trang sức về 0, dù tính theo tháng hai nhóm như nhau (trung vị 2,7 và 2,0 lượt/tháng). `log` nén vài sản phẩm cực phổ biến để chúng không ép phần còn lại về 0 |
+| 3 | Product Research | Khoảng chuẩn hóa (C.1): `D` 0..15 (`listedNum`) → **0..3,596** (log tốc độ niêm yết); `C` 0,411..0,863 → **0,305..0,863**. Vẫn do AI Service tính từ bộ tham chiếu khi khởi động, không viết cứng | Tính lại trên bộ tham chiếu mới |
+| 4 | Catalog | File seed `catalog_products.json` xuất lại (commit `7ce0b97`): vẫn 49 sản phẩm, cùng `referenceId`; **chỉ đổi `overallScore` (49/49 sản phẩm) và `competitivenessScore` (48/49)** do `D`, `C` mới. Khoảng `overallScore` của Kho đổi từ 7,80..67,20 thành 14,14..45,67 | Điểm Kho tính bằng đúng công thức C.1 (A.12) |
+| 5 | Compliance | File seed `compliance_rules_seed.json` (commit `23cbbce`): vẫn 16 quy tắc; chỉ `BANNED-TOBACCO-KEYWORD` thêm 7 ngoại lệ: "gạt tàn thuốc lá", "hộp đựng thuốc lá", "bao đựng thuốc lá", "túi đựng thuốc lá", "hộp đựng xì gà", "dụng cụ cắt xì gà", "dao cắt xì gà". Dụng cụ chế biến hoặc hút thuốc (máy cuốn thuốc lá, tẩu, kẹp thuốc lá) cố ý vẫn bị chặn. Kiểm tra sản phẩm cấm (422 `PRODUCT_PROHIBITED` ở C.1, C.2) đọc file seed của chính AI Service nên có ngoại lệ ngay khi AI Service chạy bản mới; kiểm tra tuân thủ #25 (C.3) dùng quy tắc Backend gửi từ bảng `compliance_rules`, nên chỉ có ngoại lệ sau khi Backend nạp seed mới vào bảng | Phụ kiện đựng hoặc cắt hợp lệ bị chặn oan vì tên có chữ "thuốc lá", "xì gà" |
+| 6 | Tài liệu | Sửa C.1 (định nghĩa `D`, `C`, hằng số chuẩn hóa, mục "Bộ dữ liệu tham chiếu"), A.12 (commit file seed), F.2 theo dòng 1–4. Các bảng thay đổi của phiên bản cũ giữ nguyên làm lịch sử | Đồng bộ toàn tài liệu |
+| 7 | Catalog, Compliance | **Đồng bộ seed vào bảng đã có dữ liệu** bằng cờ riêng cho từng seeder, mặc định `false` (giữ hành vi cũ: chỉ nạp khi bảng trống): `app.catalog.sync-on-startup` (A.12) so theo `referenceId`, cập nhật và thêm, **không xóa** dòng không còn trong file; `app.compliance.sync-on-startup` (A.3) so theo `ruleCode`, ghi đè nội dung quy tắc seed **kể cả khi Admin đã sửa** (log WARN giá trị cũ), không đổi `active`, giữ quy tắc Admin tự tạo. Cả hai: kiểm tra cả file trước khi ghi, một transaction, chạy lại không đổi gì. Không đổi CSDL hay API | Seeder cũ bỏ qua khi bảng đã có dữ liệu nên điểm Kho mới (dòng 4) và ngoại lệ mới (dòng 5) không vào được CSDL đang dùng; ngoài ra kiểm tra ngày 28/11/2026 cho thấy `compliance_rules` chỉ có 5/16 quy tắc seed (bảng nạp từ bản seed cũ ngày 28/10/2026), 11 quy tắc `BANNED-*`, `COUNTERFEIT-*`, `HEALTH-CLAIM-*` chưa từng được nạp nên #25 chưa kiểm các nhóm này. Không xóa dòng Kho vì người bán có thể đã chọn; ghi đè quy tắc seed để bộ quy tắc khớp với file AI Service dùng cho 422 `PRODUCT_PROHIBITED` |
 
 ---
 
@@ -522,7 +538,14 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 - `fields[]` (tùy chọn): thuộc `title`, `description`, `keywords`, `hashtags`; `null` = áp dụng cả 4 trường. `exceptions[]` (tùy chọn): cụm từ ngoại lệ, tối đa 50, mỗi cụm ≤ 100 ký tự.
 - `legalReference` (tùy chọn, ≤ 500 ký tự): căn cứ pháp lý hoặc chính sách sàn của quy tắc; chỉ lưu ở Backend, không gửi sang AI Service, không hiển thị cho người dùng.
 - `ruleCode`: chữ in hoa, số, dấu gạch dưới hoặc gạch ngang, `^[A-Z0-9_-]{1,50}$` (ví dụ `CONTACT-INFO-PHONE`), không đổi sau khi tạo.
-- Bộ quy tắc ban đầu do nhóm soạn (có căn cứ pháp lý) được nạp bằng seeder khi ứng dụng khởi động, chỉ khi bảng `compliance_rules` đang trống; file JSON có cùng định dạng request #41.
+- Bộ quy tắc ban đầu do nhóm soạn (có căn cứ pháp lý) được nạp bằng seeder (`ComplianceRuleSeeder`) khi ứng dụng khởi động, khi bảng `compliance_rules` đang trống; file JSON (`ai-service/rules/seed/compliance_rules_seed.json`, Backend chép vào `src/main/resources/seed/`) có cùng định dạng request #41 và được kiểm tra bằng đúng quy tắc của #41.
+- (V2.10 dòng 7) **Đồng bộ seed vào bảng đã có dữ liệu** khi bật cờ `app.compliance.sync-on-startup=true` (biến môi trường `COMPLIANCE_SYNC_ON_STARTUP`; mặc định `false` = bỏ qua như trước). So khớp theo `ruleCode`:
+  - Quy tắc có trong file và trong bảng: ghi đè 8 trường nội dung (`name`, `ruleType`, `keywords`, `fields`, `exceptions`, `severity`, `message`, `legalReference`) nếu khác. **Quy tắc seed mà Admin đã sửa qua #42 cũng bị ghi đè**; trước khi ghi, Backend log WARN từng trường cũ → mới để khôi phục được. Admin muốn tùy biến lâu dài thì tạo quy tắc mã riêng (#41) và tắt quy tắc seed.
+  - `active` không có trong file nên **không bị đổi**: quy tắc Admin đã tắt vẫn tắt.
+  - Quy tắc chỉ có trong file: thêm, `active = true`. Quy tắc chỉ có trong bảng (Admin tự tạo): giữ nguyên, không sửa, không xóa.
+  - Cột JSON so theo danh sách giá trị, không so chuỗi; chạy lại với cùng file thì không đổi dòng nào.
+  - File sai thì dừng khởi động, không nạp hay sửa dòng nào; mọi thao tác ghi nằm trong một transaction. Log tổng kết số quy tắc thêm, cập nhật, bỏ qua (không đổi, tự tạo).
+  - Bật cờ một lần sau khi chép file seed mới, khởi động, kiểm tra log rồi tắt cờ.
 - Phạm vi MVP: bộ quy tắc tham chiếu pháp luật Việt Nam được lựa chọn và chính sách đăng bán của Shopee; không có tham số sàn.
 
 #### Nhật ký dùng AI
@@ -1154,13 +1177,19 @@ Không có request body. **Response 200**: Content với trạng thái mới. Ch
 | `image_url` | VARCHAR(1000) NULL | (V2.5 dòng 11) Ảnh chính của sản phẩm trên CJ, chỉ nhận `https://`; `null` → ảnh minh họa |
 | `created_at` | DATETIME NOT NULL | |
 
-Seeder (`CatalogSeeder`) chỉ nạp khi bảng trống và **từ chối cả file** (không nạp dòng nào, log lỗi nêu rõ dòng và lý do) khi:
+Seeder (`CatalogSeeder`) nạp cả file khi bảng trống, hoặc đồng bộ khi bật cờ (V2.10 dòng 7, xem dưới), và **từ chối cả file** (không nạp hay sửa dòng nào, log lỗi nêu rõ dòng và lý do) khi:
 - `referenceId` rỗng, trùng, hoặc không phải chuỗi chữ số;
 - `imageUrl` có giá trị nhưng không bắt đầu bằng `https://` hoặc dài quá 1000 ký tự (V2.5 dòng 11; để trống thì hợp lệ);
 - `category` không thuộc 5 tên ở trên;
 - điểm ngoài 0–100; giá USD ≤ 0, hoặc giá sau quy đổi bằng 0 ₫.
 
-Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`), Backend chép vào `src/main/resources/seed/`. Muốn nạp lại: `DELETE FROM catalog_products;` rồi khởi động lại Backend.
+Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`; V2.10 dòng 4: xuất lại ở commit `7ce0b97`, cùng 49 sản phẩm, chỉ đổi `overallScore`, `competitivenessScore`), Backend chép vào `src/main/resources/seed/`.
+
+**Đồng bộ file seed mới vào bảng đã có dữ liệu (V2.10 dòng 7)** — thay cách cũ "`DELETE FROM catalog_products;` rồi khởi động lại" (cách cũ làm đổi `id` nên đường dẫn #50, #51 cũ không còn đúng):
+- Bật cờ `app.catalog.sync-on-startup=true` (biến môi trường `CATALOG_SYNC_ON_STARTUP`; mặc định `false` = bảng có dữ liệu thì bỏ qua như trước), khởi động Backend, kiểm tra log rồi tắt cờ.
+- So khớp theo `referenceId`: có trong file và trong bảng → cập nhật các trường dữ liệu (`name`, `description`, `category`, `source_cost_usd`, `suggested_price_usd`, `listed_num`, `overall_score`, `competitiveness_score`, `image_url`) nếu khác; giữ `id`, `reference_id`, `created_at`. Chỉ có trong file → thêm. **Chỉ có trong bảng → giữ nguyên, không xóa** (người bán có thể đã chọn), log WARN liệt kê `referenceId`.
+- **Không đụng `products` của người bán**: sản phẩm chọn từ kho (#51) đã chép dữ liệu riêng lúc chọn; chỉ điểm và hạng hiển thị ở #49, #50 đổi theo kho.
+- File sai thì không đổi dòng nào và Backend vẫn khởi động (kho giữ dữ liệu cũ); mọi thao tác ghi nằm trong một transaction, lỗi CSDL thì hoàn tác toàn bộ. Chạy lại với cùng file thì không đổi dòng nào. Log tổng kết số sản phẩm thêm, cập nhật, bỏ qua và số sản phẩm đổi theo từng trường.
 
 **Quy đổi giá:** `suggestedPrice` = `suggested_price_usd` × `app.catalog.usd-vnd-rate`, `sourceCost` = `source_cost_usd` × tỷ giá; làm tròn `HALF_UP` đến 1.000 ₫. Tỷ giá theo F.3 (26.050, Vietcombank, 22/10/2026). Response kèm `rateDate` để giao diện ghi chú.
 
@@ -1289,9 +1318,9 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 - `similarProducts[]` (V2.4, đính chính dòng 17: AI Service trả 5 phần tử, cũng là 5 sản phẩm tham chiếu dùng tính D và C; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
 - Công thức khởi tạo (V2.3): `overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100`, làm tròn 2 chữ số lẻ. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12.
 - `P` (biên lợi nhuận): `(price − cost) / price` của chính sản phẩm, giới hạn về [0, 1] (lỗ thì 0). `cost = null` hoặc `price ≤ 0` thì `P = 0`. **Không** chuẩn hóa theo bộ tham chiếu.
-- `D` (tín hiệu mức độ phổ biến): trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định 0..15 của bộ tham chiếu, cắt về [0, 1].
-- `C` (mức độ cạnh tranh): độ tương đồng trung bình với 5 sản phẩm tham chiếu gần nhất, chuẩn hóa min-max theo khoảng cố định 0,411..0,863 (V2.4 dòng 13), cắt về [0, 1].
-- Hằng số chuẩn hóa (V2.4, cập nhật dòng 13): khoảng 0..15 của `listedNum` và 0,411..0,863 của độ tương đồng trung bình là min và max của từng đại lượng trên **99 sản phẩm** của bộ tham chiếu; AI Service tính khi khởi động, không viết cứng. Khi bộ tham chiếu thay đổi (ví dụ sửa `products_clean.json`), AI Service phải tính lại và thông báo để cập nhật Contract và báo cáo.
+- `D` (tín hiệu mức độ phổ biến, V2.10 dòng 2): **tốc độ được niêm yết**, không phải tổng `listedNum`. Với mỗi sản phẩm tham chiếu: `d = log(1 + listedNum / số tháng tuổi)`, số tháng tuổi = (`fetchedAt` − `createrTime`) / 30,4375 ngày, tối thiểu 1 tháng (`log` là logarit tự nhiên). `D` của sản phẩm người dùng = trung bình `d` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định **0..3,596**, cắt về [0, 1]. Lý do: `listedNum` cộng dồn theo thời gian nên so trực tiếp thì hàng cũ luôn thắng hàng mới (trang sức tạo 09/2026 có 0..15, hàng tạo 2020–2025 tới 1379; theo tháng hai nhóm như nhau, trung vị 2,7 và 2,0 lượt/tháng).
+- `C` (mức độ cạnh tranh): độ tương đồng trung bình với 5 sản phẩm tham chiếu gần nhất, chuẩn hóa min-max theo khoảng cố định **0,305..0,863** (V2.10 dòng 3), cắt về [0, 1].
+- Hằng số chuẩn hóa (V2.10 dòng 3): khoảng 0..3,596 của `d` và 0,305..0,863 của độ tương đồng trung bình (với mỗi sản phẩm tham chiếu: trung bình độ giống với 5 sản phẩm giống nhất khác nó) là min và max của từng đại lượng trên **141 sản phẩm** của bộ tham chiếu, làm tròn 3 chữ số; AI Service tính khi khởi động (in ra log), không viết cứng. Khi bộ tham chiếu thay đổi, AI Service phải tính lại và thông báo để cập nhật Contract, báo cáo và file seed Kho (A.12).
 - `competitivenessScore = (1 − C) × 100`: càng cao thì càng ít sản phẩm tương tự trong bộ tham chiếu.
 - Sản phẩm người dùng **không** được ghép vào bộ tham chiếu; chấm điểm sản phẩm này không làm thay đổi điểm của sản phẩm khác.
 
@@ -1322,12 +1351,15 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 
 **Sản phẩm thuộc nhóm cấm** (V2.5 dòng 12): trước khi chấm điểm, AI Service so `name`, `category`, `description` với cùng bộ luật ERROR `BANNED-*`/`COUNTERFEIT-*` như C.2; trúng thì trả **422** `{ "error": "PRODUCT_PROHIBITED", "message": "...", "ruleCode": "..." }` và không chấm điểm.
 
-**Bộ dữ liệu tham chiếu (V2.4, dòng 13): 99 sản phẩm**
-- 49 sản phẩm từ CJ Dropshipping (nhóm Jewelry & Watches) và 50 sản phẩm bổ sung (10 nhóm hàng, mỗi nhóm 5 sản phẩm: đồ gia dụng nhà bếp, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng, đồ gia đình). Cấu trúc `similarProducts[]` không đổi.
-- Phần CJ: thu thập một lần từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`.
-- Giá CJ tính bằng USD (phần CJ); AI Service quy đổi sang VND bằng tỷ giá cố định 26.050 VND/USD (nguồn: Vietcombank, ngày áp dụng 22/10/2026), cấu hình ở AI Service.
+**Bộ dữ liệu tham chiếu (V2.10, dòng 1): 141 sản phẩm CJ thật**
+- 49 sản phẩm trang sức (nhóm Jewelry & Watches, `products_clean.json`, lấy dữ liệu 22/10/2026), cũng là nguồn của Kho (A.12).
+- 92 sản phẩm của 10 ngành khác (`products_cj_extra.json`, lấy dữ liệu 27/11/2026): đồ gia dụng nhà bếp, đồ gia đình, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng. Mỗi ngành 5 danh mục cấp 3 của CJ (50 danh mục), mỗi danh mục tối đa 2 sản phẩm theo thứ tự mặc định của CJ (không sắp theo `listedNum`); một số danh mục CJ trả ít hơn nên mỗi ngành có 6–10 sản phẩm. **Chỉ dùng làm tham chiếu chấm điểm, không vào Kho.** `similarProducts[]` vì vậy có thể chứa sản phẩm ngoài trang sức; cấu trúc không đổi.
+- 50 sản phẩm bổ sung do nhóm tự đặt của V2.4 dòng 13 **đã bỏ**.
+- Thu thập từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`, sản phẩm cấm và mã trùng.
+- Mỗi sản phẩm có `listedNum` (số nguyên ≥ 0), `createrTime` (ngày CJ tạo sản phẩm; tên trường do CJ đặt) và `fetchedAt` (thời điểm nhóm lấy dữ liệu) để tính `d`; thiếu hoặc sai thì AI Service không khởi động và nêu `pid` lỗi.
+- Giá CJ tính bằng USD; AI Service quy đổi sang VND bằng tỷ giá cố định 26.050 VND/USD (nguồn: Vietcombank, ngày áp dụng 22/10/2026), cấu hình ở AI Service.
 - Giá của một sản phẩm tham chiếu là trung bình giá các biến thể (không còn dạng khoảng giá).
-- `listedNum` lấy từ endpoint chi tiết `/product/query`, phụ thuộc thời điểm lấy dữ liệu.
+- `listedNum` lấy từ endpoint chi tiết `/product/query`, phụ thuộc thời điểm lấy dữ liệu (đã tính vào `d` qua `fetchedAt`).
 
 ### C.2 AI Content Assistant — `POST /content/generate`
 
@@ -1458,7 +1490,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
 - Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; các API khác dùng mặc định.
-- Tổng (V2.9): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
+- Tổng (V2.10): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
 
 ---
 
@@ -1467,7 +1499,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | # | VẤN ĐỀ | CẦN AI CHỐT |
 |--:|---|---|
 | 1 | ~~Định nghĩa `P`, `D`, `C` và cách chuẩn hóa cho sản phẩm đơn lẻ~~ | **Đã chốt V2.3** (C.1) |
-| 2 | ~~Quy tắc thay thế `listedNum` cho sản phẩm người dùng~~: dùng trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất. Hạn chế còn lại: `listedNum` không ổn định theo endpoint (khác nhau ở 41/49 sản phẩm giữa `/product/query` và `/product/list`) và theo thời điểm; ghi vào phần hạn chế của báo cáo | **Đã chốt V2.3** (C.1) |
+| 2 | ~~Quy tắc thay thế `listedNum` cho sản phẩm người dùng~~: V2.3 dùng trung bình `listedNum` của 5 sản phẩm tham chiếu giống nhất; **V2.10** đổi thành trung bình `log(1 + listedNum / số tháng tuổi)` để hàng cũ không luôn thắng hàng mới (C.1). Hạn chế còn lại: `listedNum` không ổn định theo endpoint (khác nhau ở 41/49 sản phẩm giữa `/product/query` và `/product/list`); hai lô dữ liệu lấy vào hai ngày khác nhau (22/10 và 27/11/2026); ghi vào phần hạn chế của báo cáo | **Đã chốt V2.3, sửa V2.10** (C.1) |
 | 3 | ~~Tỷ giá USD/VND cố định~~ | **Đã chốt V2.3**: 26.050 VND/USD, Vietcombank, 22/10/2026 |
 | 4 | Ý nghĩa `listingCount`, `sourceFrom` (0, 1, 18, 19) trong dữ liệu CJ: chưa xác minh, chưa dùng trong tính điểm | Duy |
 | 5 | `contentType = rewrite`: người dùng nhập yêu cầu, AI viết lại và trả bản đề xuất; Backend chỉ ghi đè khi người dùng xác nhận (qua #21). Cần chốt endpoint công khai (đề xuất `POST /api/contents/{id}/rewrite`, sẽ làm thay đổi tổng số API) và các trường `currentContent`, `instruction` của request nội bộ | Duy, Khoa |
