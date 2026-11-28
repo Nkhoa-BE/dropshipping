@@ -61,7 +61,7 @@ const PART = {
   },
   demand: {
     label: 'Nhu cầu thị trường',
-    explain: () => 'Dựa trên số lượt niêm yết của 5 sản phẩm tham chiếu giống nhất: càng nhiều cửa hàng đang bán, nhu cầu càng rõ.',
+    explain: () => 'Dựa trên tốc độ được niêm yết của 5 sản phẩm tham chiếu giống nhất: tính theo mỗi tháng kể từ khi sản phẩm lên CJ, càng nhiều cửa hàng đưa về bán thì nhu cầu càng rõ. Hàng mới không bị thiệt so với hàng đã có lâu.',
   },
   competition: {
     label: 'Ít cạnh tranh',
@@ -274,8 +274,8 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
                 </tr>
                 <tr>
                   <th scope="row">D · Nhu cầu thị trường</th><td data-label="Trọng số">45%</td>
-                  <td data-label="Cách tính">Trung bình số lượt niêm yết (listedNum) của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa 0–1 theo bộ tham chiếu.</td>
-                  <td data-label="Nguồn dữ liệu">Bộ dữ liệu sản phẩm tham chiếu.</td>
+                  <td data-label="Cách tính">Với mỗi sản phẩm trong 5 sản phẩm tham chiếu giống nhất: log(1 + số lượt niêm yết / số tháng tuổi), tuổi tính từ ngày CJ tạo sản phẩm tới ngày lấy dữ liệu (tối thiểu 1 tháng). D là trung bình 5 giá trị đó, chuẩn hóa 0–1 theo bộ tham chiếu.</td>
+                  <td data-label="Nguồn dữ liệu">Số lượt niêm yết, ngày tạo sản phẩm trên CJ và ngày lấy dữ liệu của bộ tham chiếu.</td>
                 </tr>
                 <tr>
                   <th scope="row">C · Mức cạnh tranh</th><td data-label="Trọng số">45% (tính 1 − C)</td>
@@ -301,7 +301,7 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
             )}
           </div>
           <ul className="rs-notes">
-            <li>Bộ tham chiếu gồm sản phẩm thu thập từ CJ Dropshipping và sản phẩm bổ sung do nhóm xây dựng; số lượt niêm yết của sản phẩm bổ sung do nhóm đặt, nên điểm Nhu cầu ở các ngành ngoài trang sức mang tính minh họa.</li>
+            <li>Bộ tham chiếu gồm sản phẩm thật thu thập từ danh mục công khai của CJ Dropshipping, đã làm sạch: trang sức (cũng là nguồn của Kho) và một số sản phẩm của các ngành khác chỉ dùng để so sánh. Mỗi ngành ngoài trang sức có ít sản phẩm tham chiếu nên điểm ở các ngành này chỉ mang tính minh họa.</li>
             <li>Sản phẩm thuộc nhóm hàng cấm không được chấm điểm.</li>
             <li>Trọng số là giá trị khởi tạo, chưa được kiểm chứng thực nghiệm; điểm không phải dự báo doanh số.</li>
           </ul>

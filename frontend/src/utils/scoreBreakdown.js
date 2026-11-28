@@ -2,9 +2,12 @@
 // (dropship-ai/ai-service/src/scoring.py, research_scorer.py):
 //   Điểm tổng = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100
 //   P Lợi nhuận   = (giá bán − giá vốn) / giá bán, cắt 0–1; chưa có giá vốn (hoặc giá bán ≤ 0) → 0
-//   D Nhu cầu     = trung bình listedNum của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa 0–1 theo bộ tham chiếu
+//   D Nhu cầu     = trung bình d = log(1 + listedNum / số tháng tuổi) của 5 sản phẩm tham chiếu giống nhất
+//                   (tuổi = fetchedAt − createrTime của sản phẩm tham chiếu, tối thiểu 1 tháng), chuẩn hóa min-max 0–1
+//                   theo bộ tham chiếu (Contract V2.10 C.1; trước V2.10 là trung bình listedNum)
 //   C Cạnh tranh  = độ giống trung bình với 5 sản phẩm đó, chuẩn hóa 0–1; competitivenessScore = (1 − C) × 100
 // API #18 không trả P và D: P tính lại từ giá của sản phẩm, D suy ngược từ overallScore (chỉ đúng khi giá chưa đổi sau lần phân tích).
+// Vì D suy ngược từ công thức tổng nên không phụ thuộc AI Service tính D thế nào; chỉ cần trọng số và cách tính P, C không đổi.
 
 export const WEIGHTS = { profit: 0.10, demand: 0.45, competition: 0.45 };
 const D_TOLERANCE = 0.02;   // D suy ra lệch khỏi [0; 1] quá mức này → dữ liệu không còn khớp lần phân tích
