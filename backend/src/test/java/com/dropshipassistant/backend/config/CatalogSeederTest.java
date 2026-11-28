@@ -5,24 +5,34 @@ import com.dropshipassistant.backend.entity.CatalogProduct;
 import com.dropshipassistant.backend.repository.CatalogProductRepository;
 import com.dropshipassistant.backend.service.CatalogPricing;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-/** Kiểm tra các điều kiện từ chối cả file của A.12 và file seed tạm đi kèm mã nguồn. */
+/** Kiểm tra các điều kiện từ chối cả file của A.12, file seed đi kèm mã nguồn và đồng bộ khi bật cờ (V2.10). */
 class CatalogSeederTest {
 
     private static final CatalogPricing PRICING = new CatalogPricing(new BigDecimal("26050"), "2026-10-22");
@@ -103,41 +113,189 @@ class CatalogSeederTest {
                 .hasMessageContaining("Dòng 4 (14): sourceCostUsd = 0.01 USD quy đổi thành 0 ₫");
     }
 
+    // ------------------------------------------------------------ run(): nạp lần đầu, bỏ qua, đồng bộ (V2.10)
+
+    @TempDir
+    Path tempDir;
+
+    private final CatalogProductRepository repo = mock(CatalogProductRepository.class);
+    private final PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
+    private final TransactionStatus txStatus = mock(TransactionStatus.class);
+
+    private CatalogSeeder seeder(String seedFile, boolean sync) {
+        when(txManager.getTransaction(any())).thenReturn(txStatus);
+        CatalogSeeder s = new CatalogSeeder(repo, PRICING, JsonMapper.builder().build(), new DefaultResourceLoader(),
+                txManager);
+        ReflectionTestUtils.setField(s, "seedFile", seedFile);
+        ReflectionTestUtils.setField(s, "syncOnStartup", sync);
+        return s;
+    }
+
+    /** Ghi danh sách sản phẩm ra file JSON tạm, trả về đường dẫn dạng file: cho ResourceLoader. */
+    private String seedFile(CatalogSeedItem... items) throws IOException {
+        Path file = tempDir.resolve("catalog-" + System.nanoTime() + ".json");
+        Files.writeString(file, JsonMapper.builder().build().writeValueAsString(List.of(items)));
+        return file.toUri().toString();
+    }
+
+    private static CatalogSeedItem item(String pid, String overall, String competitiveness) {
+        return new CatalogSeedItem(pid, "Ring " + pid, "Mô tả", "Nhẫn", new BigDecimal("0.835"),
+                new BigDecimal("11.88"), 4, new BigDecimal(overall), new BigDecimal(competitiveness),
+                "https://cf.cjdropshipping.com/quick/product/" + pid + ".jpg");
+    }
+
+    /** Dòng đang có trong bảng: đã có id, createdAt, dữ liệu giống lần nạp trước. */
+    private static CatalogProduct row(long id, String pid, String overall, String competitiveness) {
+        return CatalogProduct.builder().id(id).referenceId(pid).name("Ring " + pid).description("Mô tả")
+                .category("Nhẫn").sourceCostUsd(new BigDecimal("0.84")).suggestedPriceUsd(new BigDecimal("11.88"))
+                .listedNum(4).overallScore(new BigDecimal(overall)).competitivenessScore(new BigDecimal(competitiveness))
+                .imageUrl("https://cf.cjdropshipping.com/quick/product/" + pid + ".jpg")
+                .createdAt(LocalDateTime.of(2026, 10, 30, 10, 0)).build();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<CatalogProduct> savedOnce() {
+        ArgumentCaptor<List<CatalogProduct>> saved = ArgumentCaptor.forClass(List.class);
+        verify(repo).saveAll(saved.capture());
+        return saved.getValue();
+    }
+
     @Test
-    void run_tableNotEmpty_skips() {
-        CatalogProductRepository repo = mock(CatalogProductRepository.class);
+    void run_tableNotEmpty_syncOff_skips() throws IOException {
         when(repo.count()).thenReturn(49L);
-        CatalogSeeder seeder = new CatalogSeeder(repo, PRICING, JsonMapper.builder().build(), new DefaultResourceLoader());
 
-        seeder.run(null);
+        seeder(seedFile(item("1", "50", "50")), false).run(null);
 
-        verify(repo, never()).saveAll(anyList());
+        verify(repo).count();
+        verifyNoMoreInteractions(repo);
+        verifyNoInteractions(txManager);
     }
 
     @Test
     void run_invalidFile_savesNothing_andDoesNotStopStartup() {
-        CatalogProductRepository repo = mock(CatalogProductRepository.class);
-        CatalogSeeder seeder = new CatalogSeeder(repo, PRICING, JsonMapper.builder().build(), new DefaultResourceLoader());
-        ReflectionTestUtils.setField(seeder, "seedFile", "classpath:seed/khong-ton-tai.json");
-
-        seeder.run(null);
+        seeder("classpath:seed/khong-ton-tai.json", false).run(null);
 
         verify(repo, never()).saveAll(any());
     }
 
-    /** File 49 sản phẩm của AI Service (commit 13b7f20) đi kèm mã nguồn phải qua được mọi kiểm tra trên. */
+    /** File 49 sản phẩm của AI Service đi kèm mã nguồn phải qua được mọi kiểm tra trên. */
     @Test
     void bundledSeedFile_isValid() {
-        CatalogProductRepository repo = mock(CatalogProductRepository.class);
-        CatalogSeeder seeder = new CatalogSeeder(repo, PRICING, JsonMapper.builder().build(), new DefaultResourceLoader());
-        ReflectionTestUtils.setField(seeder, "seedFile", "classpath:seed/catalog_products.json");
+        seeder("classpath:seed/catalog_products.json", false).run(null);
 
-        seeder.run(null);
-
-        @SuppressWarnings("unchecked")
-        org.mockito.ArgumentCaptor<List<CatalogProduct>> saved = org.mockito.ArgumentCaptor.forClass(List.class);
-        verify(repo).saveAll(saved.capture());
-        assertThat(saved.getValue()).hasSize(49)
+        assertThat(savedOnce()).hasSize(49)
                 .allSatisfy(c -> assertThat(c.getImageUrl()).startsWith("https://"));
+        verify(txManager).commit(txStatus);
+    }
+
+    /** Bảng trống thì luôn nạp cả file, kể cả khi bật cờ đồng bộ. */
+    @Test
+    void emptyTable_syncOn_loadsWholeFile() throws IOException {
+        when(repo.count()).thenReturn(0L);
+
+        seeder(seedFile(item("1", "50", "50"), item("2", "30", "40")), true).run(null);
+
+        assertThat(savedOnce()).extracting(CatalogProduct::getReferenceId).containsExactly("1", "2");
+        verify(repo, never()).findAll();
+    }
+
+    @Test
+    void sync_updatesChangedFields_keepsIdReferenceIdAndCreatedAt() throws IOException {
+        CatalogProduct existing = row(7, "1", "61.26", "70.10");
+        when(repo.count()).thenReturn(1L);
+        when(repo.findAll()).thenReturn(List.of(existing));
+
+        seeder(seedFile(item("1", "45.674", "52.3")), true).run(null);
+
+        assertThat(savedOnce()).containsExactly(existing);
+        assertThat(existing.getId()).isEqualTo(7L);
+        assertThat(existing.getReferenceId()).isEqualTo("1");
+        assertThat(existing.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 10, 30, 10, 0));
+        assertThat(existing.getOverallScore()).isEqualTo(new BigDecimal("45.67"));
+        assertThat(existing.getCompetitivenessScore()).isEqualTo(new BigDecimal("52.30"));
+        assertThat(existing.getName()).isEqualTo("Ring 1");
+        verify(txManager).commit(txStatus);
+    }
+
+    @Test
+    void sync_addsReferenceIdMissingFromTable() throws IOException {
+        when(repo.count()).thenReturn(1L);
+        when(repo.findAll()).thenReturn(List.of(row(7, "1", "61.26", "70.10")));
+
+        seeder(seedFile(item("1", "61.26", "70.1"), item("2", "30", "40")), true).run(null);
+
+        List<CatalogProduct> saved = savedOnce();
+        assertThat(saved).hasSize(1);
+        assertThat(saved.get(0).getReferenceId()).isEqualTo("2");
+        assertThat(saved.get(0).getId()).isNull();
+    }
+
+    /** Phương án 1A: dòng không còn trong file giữ nguyên, không xóa, không sửa. */
+    @Test
+    void sync_rowNotInFile_isKept_notDeleted() throws IOException {
+        CatalogProduct gone = row(8, "3", "20.00", "30.00");
+        when(repo.count()).thenReturn(2L);
+        when(repo.findAll()).thenReturn(List.of(row(7, "1", "61.26", "70.10"), gone));
+
+        seeder(seedFile(item("1", "61.26", "70.10")), true).run(null);
+
+        verify(repo).count();
+        verify(repo).findAll();
+        verifyNoMoreInteractions(repo);
+        assertThat(gone.getOverallScore()).isEqualTo(new BigDecimal("20.00"));
+    }
+
+    @Test
+    void sync_runTwiceWithSameFile_secondRunChangesNothing() throws IOException {
+        CatalogProduct existing = row(7, "1", "61.26", "70.10");
+        when(repo.count()).thenReturn(1L);
+        when(repo.findAll()).thenReturn(List.of(existing));
+        String file = seedFile(item("1", "45.67", "52.30"));
+
+        seeder(file, true).run(null);
+        seeder(file, true).run(null);
+
+        verify(repo, times(2)).findAll();
+        verify(repo, times(1)).saveAll(any());
+        assertThat(existing.getOverallScore()).isEqualTo(new BigDecimal("45.67"));
+    }
+
+    @Test
+    void sync_invalidFile_changesNothing() throws IOException {
+        CatalogProduct existing = row(7, "1", "61.26", "70.10");
+        when(repo.count()).thenReturn(1L);
+        when(repo.findAll()).thenReturn(List.of(existing));
+        CatalogSeedItem bad = new CatalogSeedItem("2", "B", null, "Rings", BigDecimal.ONE, BigDecimal.TEN, 1,
+                BigDecimal.TEN, BigDecimal.TEN, null);
+
+        seeder(seedFile(item("1", "45.67", "52.30"), bad), true).run(null);
+
+        verify(repo).count();
+        verifyNoMoreInteractions(repo);
+        verifyNoInteractions(txManager);
+        assertThat(existing.getOverallScore()).isEqualTo(new BigDecimal("61.26"));
+    }
+
+    /** Lỗi CSDL giữa chừng: hoàn tác cả transaction, không commit, ứng dụng vẫn khởi động (không ném lỗi ra ngoài). */
+    @Test
+    void sync_dbErrorWhileSaving_rollsBack_andDoesNotStopStartup() throws IOException {
+        when(repo.count()).thenReturn(1L);
+        when(repo.findAll()).thenReturn(List.of(row(7, "1", "61.26", "70.10")));
+        when(repo.saveAll(any())).thenThrow(new IllegalStateException("mất kết nối"));
+
+        seeder(seedFile(item("1", "45.67", "52.30"), item("2", "30", "40")), true).run(null);
+
+        verify(txManager).rollback(txStatus);
+        verify(txManager, never()).commit(any());
+    }
+
+    @Test
+    void syncFrom_sameValueDifferentScale_isNoChange_andOtherReferenceIdRejected() {
+        CatalogProduct existing = row(7, "1", "61.2", "70.1");
+
+        assertThat(existing.syncFrom(row(0, "1", "61.20", "70.10"))).isEmpty();
+        assertThat(existing.syncFrom(row(0, "1", "61.21", "70.10"))).containsExactly("overallScore");
+        assertThatThrownBy(() -> existing.syncFrom(row(0, "2", "61.21", "70.10")))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

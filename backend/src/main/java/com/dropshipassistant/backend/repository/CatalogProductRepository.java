@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Kho sản phẩm tham khảo (#49, #50; Contract A.12). Chỉ đọc: không có API thêm/sửa/xóa,
- * chỉ CatalogSeeder gọi saveAll khi bảng trống.
+ * chỉ CatalogSeeder gọi saveAll khi bảng trống hoặc khi đồng bộ theo file seed (V2.10, app.catalog.sync-on-startup).
  */
 public interface CatalogProductRepository extends JpaRepository<CatalogProduct, Long> {
 

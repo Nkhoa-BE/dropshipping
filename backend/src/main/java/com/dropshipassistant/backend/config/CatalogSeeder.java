@@ -13,7 +13,8 @@ import org.springframework.core.annotation.Order;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -24,14 +25,27 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
- * Nạp kho sản phẩm tham khảo khi khởi động (Contract A.12). Chỉ nạp khi bảng catalog_products trống.
- * File có bất kỳ dòng sai nào thì từ chối cả file (không nạp dòng nào) và log ERROR liệt kê MỌI dòng sai,
- * để Duy sửa một lần thay vì sửa từng lỗi rồi chạy lại.
+ * Nạp kho sản phẩm tham khảo khi khởi động (Contract A.12).
+ * - Bảng trống: nạp cả file.
+ * - Bảng đã có dữ liệu, app.catalog.sync-on-startup=false (mặc định): bỏ qua, như trước V2.10.
+ * - Bảng đã có dữ liệu, app.catalog.sync-on-startup=true (V2.10): đồng bộ theo referenceId. Có trong file và trong
+ *   bảng → cập nhật các trường dữ liệu nếu khác ({@link CatalogProduct#syncFrom}); chỉ có trong file → thêm;
+ *   chỉ có trong bảng → giữ nguyên, log WARN (người bán có thể đã chọn sản phẩm đó). Không đụng products của
+ *   người bán: sản phẩm chọn từ kho (#51) đã chép dữ liệu riêng. Chạy lại với cùng file thì không đổi gì.
+ * Mọi thao tác ghi nằm trong một transaction: lỗi CSDL ở dòng nào cũng hoàn tác toàn bộ.
+ *
+ * File có bất kỳ dòng sai nào thì từ chối cả file (không nạp, không đồng bộ dòng nào) và log ERROR liệt kê MỌI dòng
+ * sai, để Duy sửa một lần thay vì sửa từng lỗi rồi chạy lại.
  *
  * Khác ComplianceRuleSeeder (dừng khởi động): kho chỉ là điểm bắt đầu tùy chọn, thiếu kho thì người dùng
  * vẫn tự nhập sản phẩm (#3) và mọi chức năng khác chạy bình thường; còn thiếu bộ quy tắc tuân thủ thì
@@ -60,25 +74,92 @@ public class CatalogSeeder implements ApplicationRunner {
     private final CatalogPricing pricing;
     private final JsonMapper jsonMapper;
     private final ResourceLoader resourceLoader;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${app.catalog.seed-file}")
     private String seedFile;
 
+    /** V2.10: true → đồng bộ file seed vào bảng đã có dữ liệu. Mặc định false để giữ hành vi cũ. */
+    @Value("${app.catalog.sync-on-startup:false}")
+    private boolean syncOnStartup;
+
+    /** Kết quả đồng bộ; fieldCounts: tên trường → số sản phẩm đổi trường đó. */
+    record SyncResult(int added, int updated, int unchanged, List<String> notInFile, Map<String, Integer> fieldCounts) {
+    }
+
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
         long existing = catalogProductRepository.count();
-        if (existing > 0) {
-            log.info("Bảng catalog_products đã có {} sản phẩm, bỏ qua bước nạp seed", existing);
+        if (existing > 0 && !syncOnStartup) {
+            log.info("Bảng catalog_products đã có {} sản phẩm, bỏ qua bước nạp seed (app.catalog.sync-on-startup=false)",
+                    existing);
             return;
         }
+        List<CatalogProduct> seed;
         try {
-            List<CatalogProduct> products = toEntities(readSeedFile(), pricing);
-            catalogProductRepository.saveAll(products);
-            log.info("Đã nạp {} sản phẩm kho tham khảo từ {}", products.size(), seedFile);
+            seed = toEntities(readSeedFile(), pricing);
         } catch (IllegalStateException ex) {
-            log.error("KHÔNG nạp kho sản phẩm tham khảo ({}), kho sẽ trống:\n{}", seedFile, ex.getMessage());
+            if (existing == 0) {
+                log.error("KHÔNG nạp kho sản phẩm tham khảo ({}), kho sẽ trống:\n{}", seedFile, ex.getMessage());
+            } else {
+                log.error("KHÔNG đồng bộ kho sản phẩm tham khảo ({}), giữ nguyên {} sản phẩm hiện có:\n{}",
+                        seedFile, existing, ex.getMessage());
+            }
+            return;
         }
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        try {
+            if (existing == 0) {
+                tx.executeWithoutResult(status -> catalogProductRepository.saveAll(seed));
+                log.info("Đã nạp {} sản phẩm kho tham khảo từ {}", seed.size(), seedFile);
+            } else {
+                SyncResult r = tx.execute(status -> sync(seed));
+                log.info("Đồng bộ kho sản phẩm tham khảo từ {}: thêm {}, cập nhật {}, bỏ qua {} (không đổi {}, "
+                                + "không còn trong file nên giữ nguyên {}); số sản phẩm đổi theo trường: {}",
+                        seedFile, r.added(), r.updated(), r.unchanged() + r.notInFile().size(), r.unchanged(),
+                        r.notInFile().size(), r.fieldCounts().isEmpty() ? "không có" : r.fieldCounts());
+                if (!r.notInFile().isEmpty()) {
+                    log.warn("{} sản phẩm trong catalog_products không còn trong file seed, giữ nguyên (không xóa vì "
+                            + "người bán có thể đã chọn): {}", r.notInFile().size(), r.notInFile());
+                }
+            }
+        } catch (RuntimeException ex) {
+            // Kiểm tra file đã qua; lỗi ở đây là lỗi CSDL. Transaction đã hoàn tác, kho giữ như trước khi chạy.
+            log.error("Lỗi khi ghi kho sản phẩm tham khảo từ {}, đã hoàn tác toàn bộ, không có dòng nào thay đổi",
+                    seedFile, ex);
+        }
+    }
+
+    /** Chạy trong transaction của run(). seed đã qua toEntities nên referenceId không trùng. */
+    private SyncResult sync(List<CatalogProduct> seed) {
+        Map<String, CatalogProduct> current = catalogProductRepository.findAll().stream()
+                .collect(Collectors.toMap(CatalogProduct::getReferenceId, Function.identity()));
+        List<CatalogProduct> toSave = new ArrayList<>();
+        Map<String, Integer> fieldCounts = new LinkedHashMap<>();
+        int added = 0;
+        int updated = 0;
+        int unchanged = 0;
+        for (CatalogProduct s : seed) {
+            CatalogProduct c = current.remove(s.getReferenceId());
+            if (c == null) {
+                toSave.add(s);
+                added++;
+                continue;
+            }
+            List<String> changed = c.syncFrom(s);
+            if (changed.isEmpty()) {
+                unchanged++;
+            } else {
+                toSave.add(c);
+                updated++;
+                changed.forEach(f -> fieldCounts.merge(f, 1, Integer::sum));
+                log.debug("Kho {}: cập nhật {}", c.getReferenceId(), changed);
+            }
+        }
+        if (!toSave.isEmpty()) {
+            catalogProductRepository.saveAll(toSave);
+        }
+        return new SyncResult(added, updated, unchanged, List.copyOf(new TreeSet<>(current.keySet())), fieldCounts);
     }
 
     /**

@@ -12,21 +12,23 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.Immutable;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Sản phẩm trong kho tham khảo (Contract V2.5 A.12, bảng thứ 13): 49 sản phẩm CJ thật có điểm AI tính sẵn.
  * - Dữ liệu hệ thống, dùng chung cho mọi người dùng: không có khóa ngoại tới users (giống compliance_rules).
- * - @Immutable: Hibernate không bao giờ sinh câu UPDATE cho bảng này; chỉ CatalogSeeder chèn khi bảng trống.
- *   Không có @Setter vì không có API sửa kho; tạo đối tượng bằng builder.
+ * - Không có API thêm/sửa/xóa kho. Chỉ CatalogSeeder ghi: chèn khi bảng trống, hoặc đồng bộ theo file seed qua
+ *   {@link #syncFrom} khi bật app.catalog.sync-on-startup (V2.10). Không có @Setter; tạo đối tượng bằng builder.
+ *   (Trước V2.10 entity gắn @Immutable nên Hibernate không sinh UPDATE; bỏ để đồng bộ được điểm mới.)
  * - Giá lưu bằng USD như dữ liệu gốc CJ; quy đổi VND lúc đọc theo tỷ giá cấu hình (A.12), để đổi tỷ giá
  *   không phải nạp lại dữ liệu.
  */
 @Entity
-@Immutable
 @Table(name = "catalog_products")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -77,4 +79,58 @@ public class CatalogProduct {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    /**
+     * Chép các trường dữ liệu từ bản trong file seed (cùng referenceId, đã kiểm tra và làm tròn bởi CatalogSeeder)
+     * và trả về tên các trường đã đổi; rỗng = không đổi gì, Hibernate không sinh UPDATE.
+     * Không đổi id (đường dẫn #50, #51 giữ nguyên), referenceId, createdAt. Số so bằng compareTo để 61.2 và 61.20
+     * không bị coi là khác.
+     */
+    public List<String> syncFrom(CatalogProduct seed) {
+        if (!Objects.equals(referenceId, seed.referenceId)) {
+            throw new IllegalArgumentException("referenceId khác nhau: " + referenceId + " / " + seed.referenceId);
+        }
+        List<String> changed = new ArrayList<>();
+        if (!Objects.equals(name, seed.name)) {
+            name = seed.name;
+            changed.add("name");
+        }
+        if (!Objects.equals(description, seed.description)) {
+            description = seed.description;
+            changed.add("description");
+        }
+        if (!Objects.equals(category, seed.category)) {
+            category = seed.category;
+            changed.add("category");
+        }
+        if (differs(sourceCostUsd, seed.sourceCostUsd)) {
+            sourceCostUsd = seed.sourceCostUsd;
+            changed.add("sourceCostUsd");
+        }
+        if (differs(suggestedPriceUsd, seed.suggestedPriceUsd)) {
+            suggestedPriceUsd = seed.suggestedPriceUsd;
+            changed.add("suggestedPriceUsd");
+        }
+        if (!Objects.equals(listedNum, seed.listedNum)) {
+            listedNum = seed.listedNum;
+            changed.add("listedNum");
+        }
+        if (differs(overallScore, seed.overallScore)) {
+            overallScore = seed.overallScore;
+            changed.add("overallScore");
+        }
+        if (differs(competitivenessScore, seed.competitivenessScore)) {
+            competitivenessScore = seed.competitivenessScore;
+            changed.add("competitivenessScore");
+        }
+        if (!Objects.equals(imageUrl, seed.imageUrl)) {
+            imageUrl = seed.imageUrl;
+            changed.add("imageUrl");
+        }
+        return changed;
+    }
+
+    private static boolean differs(BigDecimal current, BigDecimal seed) {
+        return current == null || seed == null ? current != seed : current.compareTo(seed) != 0;
+    }
 }
