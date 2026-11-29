@@ -5,13 +5,15 @@ Chạy: python fetch_cj_products.py      (cần CJ_ACCESS_TOKEN trong .env; kho�
 bỏ hàng của nhà cung cấp, sản phẩm cấm và mã trùng, giữ CJ_PRODUCTS_PER_CATEGORY sản phẩm mỗi danh mục. Ghi:
   data/processed/products_cj_extra.json   sản phẩm đã làm sạch (cùng dạng products_clean.json)
   data/raw/cj_extra_fetch_log.json        ngày lấy, mọi ứng viên đã xét và lý do bỏ
-Sau đó chạy: python -m src.build_embeddings"""
+  data/processed/product_images.json      link ảnh chính của sản phẩm mới (thêm 1 giây mỗi sản phẩm)
+Sau đó chạy: python translate_names.py (tên tiếng Việt) và python -m src.build_embeddings"""
 import json
 import sys
 import time
 from datetime import datetime
 
 from src import config
+from src.catalog_images import collect_images
 from src.cj_api_client import cj_get, fetch_product_detail, list_v2_products
 from src.cj_collect import collect, shortages
 
@@ -59,6 +61,12 @@ def main():
     for e in log:
         if "error" in e:
             print(f"LỖI   | {e['path']}: {e['error']}")
+
+    print("
+Lấy ảnh cho sản phẩm mới:")
+    _, failures = collect_images([str(r[config.PRODUCT_ID_FIELD]) for r in records])
+    for pid, reason in failures.items():
+        print(f"KHÔNG LẤY ĐƯỢC ẢNH {pid}: {reason} (chạy lại: python fetch_product_images.py)")
 
 
 if __name__ == "__main__":

@@ -88,14 +88,16 @@ def model_order():
     return ready + [m for m in models if m not in ready]
 
 
-def call_gemini(client, contents: str, deadline: float):
+def call_gemini(client, contents: str, deadline: float, system_instruction=None, schema=None, temperature=None):
     """Gọi Gemini bằng model chính; model đó lỗi thì chuyển sang model dự phòng ngay trong cùng yêu cầu. Cả hai cùng lỗi
-    mới ném LLMUnavailableError, kèm lỗi của từng model."""
+    mới ném LLMUnavailableError, kèm lỗi của từng model.
+    system_instruction, schema, temperature bỏ trống thì dùng của Content; việc khác (như dịch tên) truyền của riêng mình."""
     failures = []
     order = model_order()
     for i, model in enumerate(order):
         try:
-            return call_model(client, model, contents, deadline, last_model=(i == len(order) - 1))
+            return call_model(client, model, contents, deadline, last_model=(i == len(order) - 1),
+                              system_instruction=system_instruction, schema=schema, temperature=temperature)
         except ModelCallFailed as e:
             failures.append(f"{model}: {e}")
             _cooldown_until[model] = time.monotonic() + config.LLM_FAILOVER_COOLDOWN_SECONDS
@@ -104,7 +106,8 @@ def call_gemini(client, contents: str, deadline: float):
     raise LLMUnavailableError("; ".join(failures))
 
 
-def call_model(client, model: str, contents: str, deadline: float, last_model: bool = True):
+def call_model(client, model: str, contents: str, deadline: float, last_model: bool = True,
+               system_instruction=None, schema=None, temperature=None):
     """Gọi một model Gemini. Lỗi tạm thời (503, 504, quá thời gian) được gọi lại một lần nếu đây là model cuối cùng;
     còn model khác để chuyển sang thì bỏ ngay, không tốn thời gian chờ. Thời hạn mỗi lần gọi không vượt phần ngân sách
     còn lại đến deadline (time.monotonic), để cả request nằm dưới thời gian chờ của Backend."""
@@ -118,10 +121,10 @@ def call_model(client, model: str, contents: str, deadline: float, last_model: b
                 model=model,
                 contents=contents,
                 config=types.GenerateContentConfig(
-                    system_instruction=load_system_prompt(),
+                    system_instruction=system_instruction or load_system_prompt(),
                     response_mime_type="application/json",
-                    response_schema=ProductContent,
-                    temperature=config.CONTENT_TEMPERATURE,
+                    response_schema=schema or ProductContent,
+                    temperature=config.CONTENT_TEMPERATURE if temperature is None else temperature,
                     http_options=types.HttpOptions(timeout=timeout_ms),
                 ),
             )

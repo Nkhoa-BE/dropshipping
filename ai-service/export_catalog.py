@@ -10,6 +10,7 @@ import sys
 from src import config
 from src.catalog_export import build_catalog, catalog_pid_tail_report, validate_catalog
 from src.catalog_images import collect_images, load_images
+from src.name_translator import load_names_vi
 from src.research_scorer import ResearchScorer
 
 
@@ -29,7 +30,7 @@ def main():
         for pid, reason in failures.items():
             print(f"KHÔNG LẤY ĐƯỢC ẢNH {pid}: {reason}")
 
-    entries = build_catalog(ResearchScorer.load(), products, images, category_map)
+    entries = build_catalog(ResearchScorer.load(), products, images, category_map, load_names_vi())
     problems = validate_catalog(entries)
     if problems:
         print(f"\nKHÔNG ĐẠT: {len(problems)} lỗi, KHÔNG ghi file")
@@ -44,6 +45,7 @@ def main():
     print(f"\nĐÃ GHI {len(entries)} sản phẩm vào {config.CATALOG_SEED_PATH}")
     print(f"Thông tin: {ends}/{total} pid kết thúc bằng '{config.CATALOG_ZERO_SUFFIX}' (định dạng pid CJ, không phải làm tròn)")
     print(f"Điểm tính sẵn dùng giá nguồn CJ làm giá vốn: {config.CATALOG_SCORE_USES_SOURCE_COST}")
+    print(f"Có cột tên tiếng Việt ({config.CATALOG_NAME_VI_FIELD}): {config.CATALOG_INCLUDE_NAME_VI}")
     return 0
 
 

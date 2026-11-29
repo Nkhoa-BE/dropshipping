@@ -290,3 +290,16 @@ CATALOG_SCORE_USES_SOURCE_COST = False
 CATALOG_ZERO_SUFFIX = "00"                           # đuôi pid CJ: chỉ để báo thông tin, không phải lỗi
 CATALOG_FIELDS = ("referenceId", "name", "description", "category", "sourceCostUsd", "suggestedPriceUsd",
                   "listedNum", "overallScore", "competitivenessScore", "imageUrl")
+# Thêm cột tên tiếng Việt vào file Kho. Để False cho tới khi Khoa thêm cột này vào Contract A.12
+# (hiện Contract chỉ có `name` là tên gốc tiếng Anh, F.9). Bật lên rồi chạy: python export_catalog.py --skip-images
+CATALOG_INCLUDE_NAME_VI = False
+CATALOG_NAME_VI_FIELD = "nameVi"
+
+# --- Tên sản phẩm tiếng Việt (translate_names.py): chỉ để hiển thị, chấm điểm vẫn dùng tên tiếng Anh gốc ---
+NAME_VI_PATH = BASE_DIR / "data" / "processed" / "product_names_vi.json"   # {pid: tên tiếng Việt}
+NAME_VI_PROMPT_PATH = BASE_DIR / "prompts" / "translate_names.txt"
+NAME_VI_BATCH_SIZE = 25                  # số tên gửi trong một lần gọi Gemini (141 sản phẩm = 6 lần)
+NAME_VI_MAX_CHARS = 120                  # tên dài hơn coi là dịch hỏng (cột name của Backend là VARCHAR(255))
+NAME_VI_TEMPERATURE = 0.2                # thấp: dịch sát nghĩa, không sáng tác
+NAME_VI_BUDGET_SECONDS = 50              # thời gian tối đa cho một lần gọi (kể cả chuyển model dự phòng)
+NAME_VI_ROUNDS = 2                       # tên dịch hỏng được gửi lại thêm một vòng
