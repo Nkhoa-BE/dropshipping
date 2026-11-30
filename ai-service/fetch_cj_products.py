@@ -36,6 +36,10 @@ def main():
         sys.exit("Thiếu CJ_ACCESS_TOKEN trong .env")
     categories = json.loads(config.CJ_SELECTED_CATEGORIES_PATH.read_text(encoding="utf-8"))["categories"]
     jewelry = json.loads(config.PROCESSED_PRODUCTS_PATH.read_text(encoding="utf-8"))
+    excluded = {}
+    if config.CJ_EXCLUDED_PIDS_PATH.exists():
+        excluded = {pid: info["reason"] for pid, info in
+                    json.loads(config.CJ_EXCLUDED_PIDS_PATH.read_text(encoding="utf-8"))["excluded"].items()}
     started = datetime.now().astimezone().isoformat(timespec="seconds")   # có múi giờ, ghi vào fetchedAt của từng sản phẩm
     done = {"n": 0}
 
@@ -46,7 +50,7 @@ def main():
         time.sleep(config.REQUEST_DELAY_SECONDS)
 
     records, log = collect(categories, [p[config.PRODUCT_ID_FIELD] for p in jewelry],
-                           fetch_list, fetch_detail, config.CJ_PRODUCTS_PER_CATEGORY, started, pause)
+                           fetch_list, fetch_detail, config.CJ_PRODUCTS_PER_CATEGORY, started, pause, excluded)
 
     config.CJ_EXTRA_PRODUCTS_PATH.write_text(
         json.dumps(records, ensure_ascii=False, indent=config.JSON_INDENT) + "\n", encoding="utf-8")

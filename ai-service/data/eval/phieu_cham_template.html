@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phiếu chấm sản phẩm</title>
+<style>
+  :root { --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --card: #f6f8fa; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #3d444d; --card: #151b23; } }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 980px; padding: 16px; }
+  h1 { font-size: 22px; margin: 8px 0; }
+  .guide { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+  .guide li { margin: 4px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+  .item { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--card); }
+  .item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--line); }
+  .code { font-weight: 700; font-size: 18px; }
+  .name { font-weight: 600; margin: 4px 0; }
+  .en, .meta { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Phiếu chấm {count} sản phẩm</h1>
+<div class="guide">
+  <p><b>Câu hỏi:</b> nếu bạn bán hàng dropshipping online ở Việt Nam (Shopee, TikTok Shop...), sản phẩm này có <b>cơ hội bán tốt</b> không?</p>
+  <ul>
+    <li>Cân nhắc hai điều: <b>có nhiều người muốn mua không</b>, và <b>đã có quá nhiều người bán giống hệt chưa</b>.</li>
+    <li><b>Không</b> chấm theo giá hay tiền lãi: giá bán do bạn tự đặt. Giá nhập chỉ để bạn biết đây là hàng rẻ hay đắt.</li>
+    <li>Chấm theo cảm nhận của riêng bạn, không tra cứu, không hỏi người khác, không cần đúng tuyệt đối.</li>
+    <li>Thang điểm: <b>{scale_min}</b> = rất khó bán ... <b>{scale_max}</b> = rất dễ bán. Dùng đủ các mức nếu thấy hợp lý.</li>
+    <li>Điền điểm vào cột <b>diem</b> của file <b>mau_cham_diem.csv</b> (mở bằng Excel), lưu lại với tên của bạn, ví dụ <b>nguyen_van_a.csv</b>, rồi gửi lại.</li>
+  </ul>
+</div>
+<div class="grid">
+{items}
+</div>
+</body>
+</html>

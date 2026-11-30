@@ -1,0 +1,9 @@
+{
+  "_note": "Sản phẩm CJ bị loại khỏi bộ tham chiếu bằng tay; fetch_cj_products.py bỏ qua các mã này (không gọi chi tiết).",
+  "excluded": {
+    "2406150919131616300": {
+      "date": "2026-11-30",
+      "reason": "dụng cụ xay thuốc lá (Tobacco Spice Grinder): tên tiếng Anh lọt bộ chặn, tên tiếng Việt trúng BANNED-TOBACCO-KEYWORD"
+    }
+  }
+}

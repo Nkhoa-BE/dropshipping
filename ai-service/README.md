@@ -93,17 +93,23 @@ Lỗi luôn có dạng `{ "error": "...", "message": "...", "ruleCode": ... }`:
 | `export_catalog.py`, `src/catalog_*.py` | Xuất file seed Kho (xem mục 6) |
 
 ## 6. Dữ liệu Research
-- Bộ tham chiếu gồm **141 sản phẩm CJ thật** (từ 28/11/2026; 50 sản phẩm ảo trước đây đã bỏ):
+- Bộ tham chiếu gồm **140 sản phẩm CJ thật** (từ 28/11/2026; 50 sản phẩm ảo trước đây đã bỏ):
   - `products_clean.json`: 49 trang sức, cũng là nguồn của Kho. Lấy ngày 22/10/2026 (suy từ git: `listedNum` đổi ngay trước commit 23/10/2026 02:16, cùng đợt tỷ giá 22/10).
-  - `products_cj_extra.json`: 92 sản phẩm của 10 ngành khác (50 danh mục cấp 3 trong `data/sources/cj_selected_categories.json`, mỗi danh mục tối đa 2), lấy ngày 27/11/2026. **Chỉ làm tham chiếu chấm điểm, không vào Kho.** Nhật ký từng ứng viên và lý do bỏ: `data/raw/cj_extra_fetch_log.json`.
+  - `products_cj_extra.json`: 91 sản phẩm của 10 ngành khác (50 danh mục cấp 3 trong `data/sources/cj_selected_categories.json`, mỗi danh mục tối đa 2), lấy ngày 27/11/2026. **Chỉ làm tham chiếu chấm điểm, không vào Kho.** Nhật ký từng ứng viên và lý do bỏ: `data/raw/cj_extra_fetch_log.json`.
+  - `data/sources/cj_excluded_pids.json`: mã CJ loại bằng tay kèm lý do; `fetch_cj_products.py` bỏ qua các mã này. Ngày 30/11/2026 loại 1 dụng cụ xay thuốc lá: tên tiếng Anh lọt bộ chặn (bộ chặn chỉ có từ khóa tiếng Việt), lộ ra khi dịch tên sang tiếng Việt. Bỏ sản phẩm này không làm đổi khoảng D, C.
+- Ảnh và tên tiếng Việt (chỉ để hiển thị; chấm điểm vẫn dùng tên tiếng Anh gốc):
+  - `data/processed/product_images.json` {pid: link ảnh}: `python fetch_product_images.py` lấy ảnh cho mọi sản phẩm tham chiếu còn thiếu (1 giây mỗi sản phẩm).
+  - `data/processed/product_names_vi.json` {pid: tên tiếng Việt}: `python translate_names.py` dịch bằng Gemini theo lô 25 tên, chỉ dịch tên còn thiếu, lưu sau mỗi lô; tên dịch hỏng (rỗng, không dấu, giữ nguyên tiếng Anh, quá dài) được gửi lại một vòng. Script kiểm thêm tên tiếng Việt bằng bộ chặn sản phẩm cấm và in CẢNH BÁO nếu trúng. Muốn dịch lại một sản phẩm: xóa dòng của nó rồi chạy lại.
 - Điểm tổng = (0,10·P + 0,45·D + 0,45·(1−C)) × 100. P là biên lợi nhuận. C là độ giống trung bình với 5 sản phẩm tương tự nhất.
+- **Giải thích điểm** (`src/score_explainer.py`): chia `overallScore` thành phần đóng góp của lợi nhuận, độ phổ biến, cạnh tranh (cộng lại đúng bằng tổng) và vài câu tiếng Việt ghép từ mẫu trong `data/explain/score_explain_vi.json` (không gọi Gemini). Công tắc `RESEARCH_INCLUDE_EXPLANATION` **đang tắt** vì Contract C.1 chưa có hai trường `scoreBreakdown`, `explanations` (đề xuất cho Backend: `docs/proposal_score_explanation.md`). Ngưỡng mức Thấp/Trung bình/Cao ở `EXPLAIN_LEVEL_THRESHOLDS`. Sửa câu chữ chỉ cần sửa file mẫu; file sai thì dịch vụ không khởi động và báo đúng câu lỗi. Kiểm thử: `python try_score_explainer.py`.
+- **Căn cứ, độ nhạy trọng số, đánh giá bởi người, tài liệu tham khảo và mẫu câu trả lời hội đồng:** `docs/scoring_rationale.md` (script `evaluate_weights.py`, `prepare_human_eval.py`, `evaluate_human_eval.py`; kết quả trong `data/eval/results/`).
 - **D là tốc độ được niêm yết, không phải tổng `listedNum`** (`src/demand_signal.py`): `log(1 + listedNum / số tháng tuổi)`, tuổi tính từ `createrTime` tới `fetchedAt` (tối thiểu 1 tháng), lấy trung bình trên 5 sản phẩm tương tự. Lý do: `listedNum` cộng dồn theo thời gian; trang sức tạo 09/2026 có 0..15 trong khi hàng tạo 2020–2025 tới 1379, nên min-max trên tổng đẩy D của trang sức về 0, dù theo tháng hai nhóm như nhau (trung vị 2,7 và 2,0 lượt/tháng).
 - Khoảng chuẩn hóa của D và C **tính từ bộ tham chiếu mỗi lần khởi động** (in ra log), không viết cứng. Hiện tại D 0..3,596, C 0,305..0,863.
 - **Mỗi sản phẩm phải có `listedNum` (số nguyên), `createrTime` và `fetchedAt`**; thiếu hoặc sai thì dịch vụ không khởi động và báo đúng sản phẩm. Script lấy dữ liệu tự ghi `fetchedAt`.
 - **Lấy thêm sản phẩm CJ** (cần `CJ_ACCESS_TOKEN`; khoảng 3–5 phút vì tài khoản miễn phí chỉ được 1 yêu cầu/giây):
   1. Sửa danh sách danh mục trong `data/sources/cj_selected_categories.json` (mã cấp 3 lấy từ `GET /product/getCategory`); số sản phẩm mỗi danh mục ở `CJ_PRODUCTS_PER_CATEGORY`.
-  2. `python fetch_cj_products.py`: gọi `/product/listV2` theo thứ tự mặc định của CJ (không sắp theo `listedNum` để D không bị lệch), rồi `/product/query` lấy chi tiết; bỏ `SUPPLIER_PRODUCT`, sản phẩm cấm và mã trùng.
-  3. `python -m src.build_embeddings`, `python export_catalog.py --skip-images`, chạy lại kiểm thử; khoảng D, C đổi thì báo Backend cập nhật Contract C.1.
+  2. `python fetch_cj_products.py`: gọi `/product/listV2` theo thứ tự mặc định của CJ (không sắp theo `listedNum` để D không bị lệch), rồi `/product/query` lấy chi tiết; bỏ `SUPPLIER_PRODUCT`, sản phẩm cấm, mã trùng và mã trong danh sách loại trừ; lấy luôn ảnh của sản phẩm mới.
+  3. `python translate_names.py` (xem CẢNH BÁO sản phẩm cấm; trúng thì thêm mã vào `cj_excluded_pids.json`, xóa khỏi các file và chạy lại bước 2 hoặc xóa tay), `python -m src.build_embeddings`, `python export_catalog.py --skip-images`, chạy lại kiểm thử; khoảng D, C đổi thì báo Backend cập nhật Contract C.1.
 - Câu hỏi tiếng Việt được nối thêm từ tiếng Anh theo `data/glossary/product_types_vi_en.json` (chỉ phía câu hỏi). Đo 28/11/2026 trên 20 câu viết trước, không chỉnh theo kết quả: 49/100 vị trí đúng ngành khi chưa có bảng của ngành mới, 62/100 khi có.
 
 **Xuất lại file seed Kho sản phẩm** (49 sản phẩm CJ, Contract V2.5 A.12):
@@ -111,6 +117,7 @@ Lỗi luôn có dạng `{ "error": "...", "message": "...", "ruleCode": ... }`:
 python export_catalog.py                  # gọi CJ cho sản phẩm còn thiếu ảnh (cần CJ_ACCESS_TOKEN), rồi ghi data/seed/catalog_products.json
 python export_catalog.py --skip-images    # không gọi CJ, dùng data/processed/product_images.json
 ```
+- Cột tên tiếng Việt `nameVi`: công tắc `CATALOG_INCLUDE_NAME_VI` trong `src/config.py`, **đang tắt** vì Contract A.12 chưa có cột này (chỉ có `name` là tên gốc tiếng Anh). Khi Backend thêm cột: bật công tắc rồi chạy `python export_catalog.py --skip-images`.
 - File chỉ được ghi khi qua các điều kiện seeder của Backend (pid là chuỗi 19 chữ số, không trùng; danh mục thuộc 5 tên tiếng Việt; điểm 0–100; giá > 0; `imageUrl` bắt đầu bằng `https://`).
 - Điểm tính sẵn dùng đúng hàm của `/research/score`, kèm `referenceId` để **loại chính sản phẩm đó** khỏi tập so sánh. Công tắc `CATALOG_SCORE_USES_SOURCE_COST` trong `src/config.py`: `True` tính lợi nhuận bằng giá nguồn CJ; `False` coi như chưa có giá vốn (khớp điểm sau khi người dùng chọn sản phẩm, thấp hơn khoảng 9 điểm). **Đang dùng `False` từ 13/11/2026**: giá "bán gợi ý" của CJ chỉ là giá nhập nhân khoảng 10–26 lần nên phần lợi nhuận gần như bằng nhau ở mọi sản phẩm. Đổi công tắc rồi chạy `python export_catalog.py --skip-images`, sau đó Backend nạp lại bảng kho.
 - **pid CJ thường kết thúc bằng `00`** (48/49 sản phẩm; năm sản phẩm mới đăng ngày 10/11/2026 cũng vậy) vì đó là định dạng của CJ, không phải do làm tròn. CJ trả pid dạng chuỗi nên dữ liệu của ta không đi qua kiểu số. Bộ xuất chỉ báo thông tin này, không coi là lỗi.

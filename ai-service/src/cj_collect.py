@@ -24,11 +24,14 @@ def reject_reason(record):
     return None
 
 
-def collect(categories, existing_pids, fetch_list, fetch_detail, per_category, fetched_at, pause=lambda: None):
+def collect(categories, existing_pids, fetch_list, fetch_detail, per_category, fetched_at, pause=lambda: None,
+            excluded=None):
     """Duyệt từng danh mục theo thứ tự CJ trả về, giữ tối đa per_category sản phẩm hợp lệ.
     fetched_at (chuỗi ISO 8601) được ghi vào từng sản phẩm: D cần biết sản phẩm bao nhiêu tháng tuổi lúc lấy dữ liệu.
+    excluded ({pid: lý do}) là các mã loại bằng tay: bỏ qua luôn, không gọi chi tiết.
     Trả về (records, log): log ghi mọi ứng viên đã xét và lý do bỏ, để tái lập và đưa vào báo cáo."""
     seen = {str(p) for p in existing_pids}
+    excluded = {str(k): v for k, v in (excluded or {}).items()}
     records, log = [], []
     for category in categories:
         entry = {**category, "candidates": 0, "kept": [], "skipped": []}
@@ -47,6 +50,9 @@ def collect(categories, existing_pids, fetch_list, fetch_detail, per_category, f
             pid = str(item.get(config.CJ_LIST_PRODUCT_ID_FIELD) or "")
             if not pid or pid in seen:
                 entry["skipped"].append({config.PRODUCT_ID_FIELD: pid, "reason": "trùng hoặc thiếu mã"})
+                continue
+            if pid in excluded:
+                entry["skipped"].append({config.PRODUCT_ID_FIELD: pid, "reason": f"loại bằng tay: {excluded[pid]}"})
                 continue
             seen.add(pid)
             try:

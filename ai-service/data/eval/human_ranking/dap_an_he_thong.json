@@ -1,0 +1,172 @@
+{
+  "createdAt": "2026-12-01T04:50:23+07:00",
+  "seed": 2026,
+  "baseWeights": {
+    "profit_margin": 0.1,
+    "demand_signal": 0.45,
+    "competition_level": 0.45
+  },
+  "catalogScoreUsesSourceCost": false,
+  "items": {
+    "SP01": {
+      "pid": "2609170245261616600",
+      "nameVi": "Dây chuyền lắc tay khóa lò xo đính đá hình mũi tên đuôi cá",
+      "overallScore": 27.06,
+      "profit_margin": 0.0,
+      "demand_signal": 0.396,
+      "competition_level": 0.205
+    },
+    "SP02": {
+      "pid": "2609190713281624400",
+      "nameVi": "Vòng tay hạt tròn thạch anh tím nữ",
+      "overallScore": 20.59,
+      "profit_margin": 0.0,
+      "demand_signal": 0.259,
+      "competition_level": 0.198
+    },
+    "SP03": {
+      "pid": "0DA482BC-E7B8-41C9-A008-A0E69628EDED",
+      "nameVi": "Sổ tay",
+      "overallScore": 60.73,
+      "profit_margin": 0.0,
+      "demand_signal": 0.366,
+      "competition_level": 0.983
+    },
+    "SP04": {
+      "pid": "2408020732431607200",
+      "nameVi": "Đèn ngủ nhỏ cảm ứng sạc LED quán bar nhà hàng tạo không gian",
+      "overallScore": 37.87,
+      "profit_margin": 0.0,
+      "demand_signal": 0.308,
+      "competition_level": 0.533
+    },
+    "SP05": {
+      "pid": "1718178383621791744",
+      "nameVi": "Áo khoác sơ mi nữ cổ bẻ cài nút thể thao",
+      "overallScore": 29.44,
+      "profit_margin": 0.0,
+      "demand_signal": 0.29,
+      "competition_level": 0.364
+    },
+    "SP06": {
+      "pid": "ECAC663E-87ED-4D84-B320-A8E7FD76AE41",
+      "nameVi": "Tấm lót nướng bánh hình kim tự tháp bằng silicon chống dính có lưới chịu nhiệt dùng cho lò nướng và BBQ",
+      "overallScore": 53.43,
+      "profit_margin": 0.0,
+      "demand_signal": 0.358,
+      "competition_level": 0.829
+    },
+    "SP07": {
+      "pid": "2506160550041604700",
+      "nameVi": "Ổ nệm cho chó chống thấm nước, chống rách, tháo rời giặt được",
+      "overallScore": 42.89,
+      "profit_margin": 0.0,
+      "demand_signal": 0.411,
+      "competition_level": 0.542
+    },
+    "SP08": {
+      "pid": "1626875403207979008",
+      "nameVi": "Đầm nữ dài vừa tay lỡ cổ chữ V bằng chất liệu cotton và lanh nghệ thuật dáng rộng màu trơn",
+      "overallScore": 25.69,
+      "profit_margin": 0.0,
+      "demand_signal": 0.356,
+      "competition_level": 0.215
+    },
+    "SP09": {
+      "pid": "1797834838548942848",
+      "nameVi": "Gối đồ chơi nhồi bông sê-ri côn trùng búp bê bọ tê giác Nhật Bản hươu cao cổ",
+      "overallScore": 49.07,
+      "profit_margin": 0.0,
+      "demand_signal": 0.535,
+      "competition_level": 0.556
+    },
+    "SP10": {
+      "pid": "2609170420561632400",
+      "nameVi": "Bông tai nữ kiểu Pháp đính đá zircon cắt vuông giật cấp - Bông tai kẹp kim loại phối hai màu vàng bạc",
+      "overallScore": 32.36,
+      "profit_margin": 0.0,
+      "demand_signal": 0.598,
+      "competition_level": 0.121
+    },
+    "SP11": {
+      "pid": "2609180449201623500",
+      "nameVi": "Bông tai kẹp tua rua dài hoa Gesang đính đá nhiều màu",
+      "overallScore": 34.69,
+      "profit_margin": 0.0,
+      "demand_signal": 0.516,
+      "competition_level": 0.255
+    },
+    "SP12": {
+      "pid": "2412180926231626700",
+      "nameVi": "Lược chải lông thú cưng massage làm sạch tẩy lông",
+      "overallScore": 39.11,
+      "profit_margin": 0.0,
+      "demand_signal": 0.328,
+      "competition_level": 0.541
+    },
+    "SP13": {
+      "pid": "1797140090267906048",
+      "nameVi": "Áo sơ mi thêu bằng cotton và lanh vintage nghệ thuật dáng rộng mùa xuân và mùa hè",
+      "overallScore": 23.31,
+      "profit_margin": 0.0,
+      "demand_signal": 0.374,
+      "competition_level": 0.144
+    },
+    "SP14": {
+      "pid": "2510160343241620000",
+      "nameVi": "Áo sơ mi nam dài tay vải seersucker màu đen chống nhăn có kết cấu",
+      "overallScore": 24.24,
+      "profit_margin": 0.0,
+      "demand_signal": 0.285,
+      "competition_level": 0.254
+    },
+    "SP15": {
+      "pid": "1387612793292853248",
+      "nameVi": "Cáp Chm Series USB 2.0 sang 4 cổng USB 2.0 kèm nguồn Micro USB màu đen 0.5m",
+      "overallScore": 46.16,
+      "profit_margin": 0.0,
+      "demand_signal": 0.408,
+      "competition_level": 0.618
+    },
+    "SP16": {
+      "pid": "2406280342441608300",
+      "nameVi": "Dao thẳng vỏ bọc thép Damascus rèn sâm vàng gỗ đàn hương đỏ dã ngoại",
+      "overallScore": 43.54,
+      "profit_margin": 0.0,
+      "demand_signal": 0.37,
+      "competition_level": 0.597
+    },
+    "SP17": {
+      "pid": "2609180831041621000",
+      "nameVi": "Dây chuyền mặt thép không gỉ phong cách thường ngày",
+      "overallScore": 14.14,
+      "profit_margin": 0.0,
+      "demand_signal": 0.314,
+      "competition_level": 0.0
+    },
+    "SP18": {
+      "pid": "2412270342121604400",
+      "nameVi": "Vỏ bọc tai nghe mút xốp mềm mại đơn giản",
+      "overallScore": 40.47,
+      "profit_margin": 0.0,
+      "demand_signal": 0.362,
+      "competition_level": 0.538
+    },
+    "SP19": {
+      "pid": "1618806261083025408",
+      "nameVi": "Giường cho chó tháo rời giặt được dùng cho bốn mùa",
+      "overallScore": 45.17,
+      "profit_margin": 0.0,
+      "demand_signal": 0.401,
+      "competition_level": 0.603
+    },
+    "SP20": {
+      "pid": "776303E9-7491-49C8-B596-1D0B3DE6F857",
+      "nameVi": "Khăn ống đa năng câu cá ngoài trời",
+      "overallScore": 36.6,
+      "profit_margin": 0.0,
+      "demand_signal": 0.293,
+      "competition_level": 0.521
+    }
+  }
+}

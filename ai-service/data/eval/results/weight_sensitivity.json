@@ -1,0 +1,241 @@
+{
+  "measuredAt": "2026-12-01T04:48:51+07:00",
+  "baseWeights": {
+    "profit_margin": 0.1,
+    "demand_signal": 0.45,
+    "competition_level": 0.45
+  },
+  "catalogScoreUsesSourceCost": false,
+  "demandRange": [
+    0.0,
+    3.596
+  ],
+  "competitionRange": [
+    0.305,
+    0.863
+  ],
+  "sets": {
+    "reference": {
+      "count": 140,
+      "components": {
+        "profit_margin": {
+          "min": 0.0,
+          "max": 0.0,
+          "std": 0.0
+        },
+        "demand_signal": {
+          "min": 0.156,
+          "max": 0.598,
+          "std": 0.097
+        },
+        "competition_level": {
+          "min": 0.0,
+          "max": 0.999,
+          "std": 0.228
+        }
+      },
+      "spearmanDemandVsLowCompetition": -0.056,
+      "scenarios": [
+        {
+          "name": "Chia đều ba tiêu chí",
+          "weights": {
+            "profit_margin": 0.3333,
+            "demand_signal": 0.3333,
+            "competition_level": 0.3333
+          },
+          "spearman": 1.0,
+          "topOverlap": 10,
+          "topN": 10
+        },
+        {
+          "name": "Lợi nhuận 0,20",
+          "weights": {
+            "profit_margin": 0.2,
+            "demand_signal": 0.4,
+            "competition_level": 0.4
+          },
+          "spearman": 1.0,
+          "topOverlap": 10,
+          "topN": 10
+        },
+        {
+          "name": "Nghiêng về độ phổ biến (D 0,60 / C 0,30)",
+          "weights": {
+            "profit_margin": 0.1,
+            "demand_signal": 0.6,
+            "competition_level": 0.3
+          },
+          "spearman": 0.929,
+          "topOverlap": 9,
+          "topN": 10
+        },
+        {
+          "name": "Nghiêng về cạnh tranh (D 0,30 / C 0,60)",
+          "weights": {
+            "profit_margin": 0.1,
+            "demand_signal": 0.3,
+            "competition_level": 0.6
+          },
+          "spearman": 0.976,
+          "topOverlap": 9,
+          "topN": 10
+        },
+        {
+          "name": "D 0,50 / C 0,40",
+          "weights": {
+            "profit_margin": 0.1,
+            "demand_signal": 0.5,
+            "competition_level": 0.4
+          },
+          "spearman": 0.994,
+          "topOverlap": 10,
+          "topN": 10
+        },
+        {
+          "name": "D 0,40 / C 0,50",
+          "weights": {
+            "profit_margin": 0.1,
+            "demand_signal": 0.4,
+            "competition_level": 0.5
+          },
+          "spearman": 0.996,
+          "topOverlap": 9,
+          "topN": 10
+        },
+        {
+          "name": "Chỉ độ phổ biến",
+          "weights": {
+            "profit_margin": 0,
+            "demand_signal": 1,
+            "competition_level": 0
+          },
+          "spearman": 0.328,
+          "topOverlap": 1,
+          "topN": 10
+        },
+        {
+          "name": "Chỉ cạnh tranh",
+          "weights": {
+            "profit_margin": 0,
+            "demand_signal": 0,
+            "competition_level": 1
+          },
+          "spearman": 0.912,
+          "topOverlap": 5,
+          "topN": 10
+        }
+      ]
+    },
+    "catalog": {
+      "count": 49,
+      "components": {
+        "profit_margin": {
+          "min": 0.0,
+          "max": 0.0,
+          "std": 0.0
+        },
+        "demand_signal": {
+          "min": 0.156,
+          "max": 0.598,
+          "std": 0.117
+        },
+        "competition_level": {
+          "min": 0.0,
+          "max": 0.842,
+          "std": 0.155
+        }
+      },
+      "spearmanDemandVsLowCompetition": -0.451,
+      "scenarios": [
+        {
+          "name": "Chia đều ba tiêu chí",
+          "weights": {
+            "profit_margin": 0.3333,
+            "demand_signal": 0.3333,
+            "competition_level": 0.3333
+          },
+          "spearman": 1.0,
+          "topOverlap": 10,
+          "topN": 10
+        },
+        {
+          "name": "Lợi nhuận 0,20",
+          "weights": {
+            "profit_margin": 0.2,
+            "demand_signal": 0.4,
+            "competition_level": 0.4
+          },
+          "spearman": 1.0,
+          "topOverlap": 10,
+          "topN": 10
+        },
+        {
+          "name": "Nghiêng về độ phổ biến (D 0,60 / C 0,30)",
+          "weights": {
+            "profit_margin": 0.1,
+            "demand_signal": 0.6,
+            "competition_level": 0.3
+          },
+          "spearman": 0.91,
+          "topOverlap": 5,
+          "topN": 10
+        },
+        {
+          "name": "Nghiêng về cạnh tranh (D 0,30 / C 0,60)",
+          "weights": {
+            "profit_margin": 0.1,
+            "demand_signal": 0.3,
+            "competition_level": 0.6
+          },
+          "spearman": 0.852,
+          "topOverlap": 7,
+          "topN": 10
+        },
+        {
+          "name": "D 0,50 / C 0,40",
+          "weights": {
+            "profit_margin": 0.1,
+            "demand_signal": 0.5,
+            "competition_level": 0.4
+          },
+          "spearman": 0.991,
+          "topOverlap": 9,
+          "topN": 10
+        },
+        {
+          "name": "D 0,40 / C 0,50",
+          "weights": {
+            "profit_margin": 0.1,
+            "demand_signal": 0.4,
+            "competition_level": 0.5
+          },
+          "spearman": 0.987,
+          "topOverlap": 9,
+          "topN": 10
+        },
+        {
+          "name": "Chỉ độ phổ biến",
+          "weights": {
+            "profit_margin": 0,
+            "demand_signal": 1,
+            "competition_level": 0
+          },
+          "spearman": 0.412,
+          "topOverlap": 4,
+          "topN": 10
+        },
+        {
+          "name": "Chỉ cạnh tranh",
+          "weights": {
+            "profit_margin": 0,
+            "demand_signal": 0,
+            "competition_level": 1
+          },
+          "spearman": 0.537,
+          "topOverlap": 5,
+          "topN": 10
+        }
+      ]
+    }
+  }
+}

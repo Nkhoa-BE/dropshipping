@@ -29,6 +29,7 @@ PROCESSED_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_clean.json
 CJ_SELECTED_CATEGORIES_PATH = BASE_DIR / "data" / "sources" / "cj_selected_categories.json"
 CJ_EXTRA_LOG_PATH = BASE_DIR / "data" / "raw" / "cj_extra_fetch_log.json"
 CJ_EXTRA_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_cj_extra.json"
+CJ_EXCLUDED_PIDS_PATH = BASE_DIR / "data" / "sources" / "cj_excluded_pids.json"   # mã CJ loại bằng tay, kèm lý do
 # Bộ sản phẩm tham chiếu của Research = nối các file này theo thứ tự (trang sức trước, ngành khác sau).
 REFERENCE_PRODUCT_PATHS = [PROCESSED_PRODUCTS_PATH, CJ_EXTRA_PRODUCTS_PATH]
 EMBEDDINGS_PATH = BASE_DIR / "data" / "processed" / "embeddings.npz"
@@ -118,6 +119,21 @@ DEMAND_MIN_AGE_MONTHS = 1                           # sản phẩm dưới 1 th�
 RESEARCH_SCORE_SCALE = 100
 RESEARCH_SCORE_DECIMALS = 2                         # Contract: tối đa 2 chữ số lẻ
 RESEARCH_SIMILARITY_DECIMALS = 3
+
+# --- Giải thích điểm Research (src/score_explainer.py) ---
+# Thêm scoreBreakdown và explanations vào response /research/score. Để False cho tới khi Khoa thêm hai trường này
+# vào Contract C.1 (hiện C.1 quy định đúng 4 khóa). Bật lên thì không cần đổi gì khác.
+RESEARCH_INCLUDE_EXPLANATION = False
+EXPLAIN_BREAKDOWN_FIELD = "scoreBreakdown"
+EXPLAIN_SENTENCES_FIELD = "explanations"
+EXPLAIN_TEMPLATES_PATH = BASE_DIR / "data" / "explain" / "score_explain_vi.json"   # tên thành phần, mẫu câu tiếng Việt
+EXPLAIN_LEVEL_THRESHOLDS = (0.33, 0.66)    # dưới 0,33: mức 1 (Thấp); 0,33 đến dưới 0,66: mức 2; từ 0,66: mức 3 (Cao)
+EXPLAIN_VALUE_DECIMALS = 3
+EXPLAIN_RATE_DECIMALS = 1                  # lượt niêm yết mỗi tháng hiển thị trong câu
+EXPLAIN_PERCENT_DECIMALS = 1               # biên lợi nhuận (%) hiển thị trong câu
+EXPLAIN_SIMILARITY_DECIMALS = 2            # độ giống trung bình hiển thị trong câu
+# Tên thành phần trong response -> khóa trọng số trong SCORE_WEIGHTS (thứ tự này cũng là thứ tự trong scoreBreakdown)
+EXPLAIN_COMPONENT_KEYS = {"profit": COMPONENT_PROFIT, "demand": COMPONENT_DEMAND, "competition": COMPONENT_COMPETITION}
 # Bảng loại sản phẩm Việt-Anh: dữ liệu CJ viết tiếng Anh nên câu hỏi tiếng Việt khớp kém (đo 03/11/2026: 9/30 vị trí đúng loại,
 # thêm một từ loại tiếng Anh thì 20/30). Từ tiếng Anh chỉ được nối vào phía câu hỏi, không đổi embedding của bộ tham chiếu.
 QUERY_GLOSSARY_PATH = BASE_DIR / "data" / "glossary" / "product_types_vi_en.json"
@@ -298,8 +314,27 @@ CATALOG_NAME_VI_FIELD = "nameVi"
 # --- Tên sản phẩm tiếng Việt (translate_names.py): chỉ để hiển thị, chấm điểm vẫn dùng tên tiếng Anh gốc ---
 NAME_VI_PATH = BASE_DIR / "data" / "processed" / "product_names_vi.json"   # {pid: tên tiếng Việt}
 NAME_VI_PROMPT_PATH = BASE_DIR / "prompts" / "translate_names.txt"
-NAME_VI_BATCH_SIZE = 25                  # số tên gửi trong một lần gọi Gemini (141 sản phẩm = 6 lần)
+NAME_VI_BATCH_SIZE = 25                  # số tên gửi trong một lần gọi Gemini (140 sản phẩm = 6 lần)
 NAME_VI_MAX_CHARS = 120                  # tên dài hơn coi là dịch hỏng (cột name của Backend là VARCHAR(255))
 NAME_VI_TEMPERATURE = 0.2                # thấp: dịch sát nghĩa, không sáng tác
 NAME_VI_BUDGET_SECONDS = 50              # thời gian tối đa cho một lần gọi (kể cả chuyển model dự phòng)
 NAME_VI_ROUNDS = 2                       # tên dịch hỏng được gửi lại thêm một vòng
+
+# --- Đánh giá công thức điểm (evaluate_weights.py, prepare_human_eval.py, evaluate_human_eval.py) ---
+EVAL_DIR = BASE_DIR / "data" / "eval"
+WEIGHT_SCENARIOS_PATH = EVAL_DIR / "weight_scenarios.json"            # các bộ trọng số đem so với SCORE_WEIGHTS
+WEIGHT_SENSITIVITY_RESULT_PATH = EVAL_DIR / "results" / "weight_sensitivity.json"
+EVAL_TOP_N = 10                          # so số sản phẩm trùng trong top N giữa hai cách xếp hạng
+EVAL_DECIMALS = 3
+HUMAN_EVAL_DIR = EVAL_DIR / "human_ranking"
+HUMAN_EVAL_PAGE_TEMPLATE_PATH = EVAL_DIR / "phieu_cham_template.html"   # khung trang, chỗ trống {count} {items} {scale_min} {scale_max}
+HUMAN_EVAL_SHEET_PATH = HUMAN_EVAL_DIR / "phieu_cham.html"            # trang người chấm xem (ảnh, tên, giá nhập)
+HUMAN_EVAL_TEMPLATE_PATH = HUMAN_EVAL_DIR / "mau_cham_diem.csv"       # người chấm điền cột diem rồi lưu vào ratings/
+HUMAN_EVAL_KEY_PATH = HUMAN_EVAL_DIR / "dap_an_he_thong.json"         # điểm của hệ thống: KHÔNG gửi cho người chấm
+HUMAN_EVAL_RATINGS_DIR = HUMAN_EVAL_DIR / "ratings"                   # mỗi người chấm một file .csv
+HUMAN_EVAL_RESULT_PATH = EVAL_DIR / "results" / "human_eval.json"
+HUMAN_EVAL_COUNT = 20                    # số sản phẩm đem chấm, chọn rải đều từ điểm thấp tới cao
+HUMAN_EVAL_SEED = 2026                   # thứ tự hiển thị xáo trộn cố định để người chấm không đoán được điểm
+HUMAN_EVAL_SCALE = (1, 5)                # thang điểm người chấm
+HUMAN_EVAL_CODE_PREFIX = "SP"            # mã hiển thị SP01..SP20 thay cho pid
+HUMAN_EVAL_CSV_ENCODING = "utf-8-sig"    # có BOM để Excel mở đúng tiếng Việt
