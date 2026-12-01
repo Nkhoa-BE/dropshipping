@@ -14,21 +14,8 @@ from datetime import datetime
 
 from src import config
 from src.catalog_images import collect_images
-from src.cj_api_client import cj_get, fetch_product_detail, list_v2_products
+from src.cj_fetchers import fetch_detail, make_fetch_list
 from src.cj_collect import collect, shortages
-
-
-def fetch_list(category_id):
-    data = cj_get(config.CJ_API_BASE_URL, config.CJ_PRODUCT_LIST_ENDPOINT, config.CJ_TOKEN_HEADER, config.CJ_ACCESS_TOKEN,
-                  {config.CJ_LIST_CATEGORY_PARAM: category_id, config.CJ_LIST_PAGE_PARAM: 1,
-                   config.CJ_LIST_SIZE_PARAM: config.CJ_LIST_CANDIDATES},
-                  config.REQUEST_TIMEOUT_SECONDS)
-    return list_v2_products(data)
-
-
-def fetch_detail(pid):
-    return fetch_product_detail(pid, config.CJ_API_BASE_URL, config.CJ_PRODUCT_QUERY_ENDPOINT, config.CJ_TOKEN_HEADER,
-                                config.CJ_ACCESS_TOKEN, config.CJ_PRODUCT_ID_PARAM, config.REQUEST_TIMEOUT_SECONDS)
 
 
 def main():
@@ -50,7 +37,7 @@ def main():
         time.sleep(config.REQUEST_DELAY_SECONDS)
 
     records, log = collect(categories, [p[config.PRODUCT_ID_FIELD] for p in jewelry],
-                           fetch_list, fetch_detail, config.CJ_PRODUCTS_PER_CATEGORY, started, pause, excluded)
+                           make_fetch_list(config.CJ_LIST_CANDIDATES), fetch_detail, config.CJ_PRODUCTS_PER_CATEGORY, started, pause, excluded)
 
     config.CJ_EXTRA_PRODUCTS_PATH.write_text(
         json.dumps(records, ensure_ascii=False, indent=config.JSON_INDENT) + "\n", encoding="utf-8")
@@ -66,8 +53,7 @@ def main():
         if "error" in e:
             print(f"LỖI   | {e['path']}: {e['error']}")
 
-    print("
-Lấy ảnh cho sản phẩm mới:")
+    print("\nLấy ảnh cho sản phẩm mới:")
     _, failures = collect_images([str(r[config.PRODUCT_ID_FIELD]) for r in records])
     for pid, reason in failures.items():
         print(f"KHÔNG LẤY ĐƯỢC ẢNH {pid}: {reason} (chạy lại: python fetch_product_images.py)")

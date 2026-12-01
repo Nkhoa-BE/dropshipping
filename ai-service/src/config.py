@@ -30,6 +30,12 @@ CJ_SELECTED_CATEGORIES_PATH = BASE_DIR / "data" / "sources" / "cj_selected_categ
 CJ_EXTRA_LOG_PATH = BASE_DIR / "data" / "raw" / "cj_extra_fetch_log.json"
 CJ_EXTRA_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_cj_extra.json"
 CJ_EXCLUDED_PIDS_PATH = BASE_DIR / "data" / "sources" / "cj_excluded_pids.json"   # mã CJ loại bằng tay, kèm lý do
+# Dữ liệu để train model A (đoán tốc độ niêm yết, src/demand_model.py): sản phẩm CJ ngoài bộ tham chiếu, cùng 50 danh mục đã chọn.
+# KHÔNG nằm trong REFERENCE_PRODUCT_PATHS nên không ảnh hưởng điểm hiện tại.
+MODEL_TRAIN_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_cj_train.json"
+MODEL_TRAIN_LOG_PATH = BASE_DIR / "data" / "raw" / "cj_train_fetch_log.json"
+MODEL_TRAIN_PER_CATEGORY = 20       # số sản phẩm giữ lại mỗi danh mục (50 danh mục x 20 = tối đa 1.000)
+MODEL_TRAIN_CANDIDATES = 40         # số ứng viên lấy mỗi danh mục; dư để bù hàng trùng, hàng nhà cung cấp, hàng cấm
 # Bộ sản phẩm tham chiếu của Research = nối các file này theo thứ tự (trang sức trước, ngành khác sau).
 REFERENCE_PRODUCT_PATHS = [PROCESSED_PRODUCTS_PATH, CJ_EXTRA_PRODUCTS_PATH]
 EMBEDDINGS_PATH = BASE_DIR / "data" / "processed" / "embeddings.npz"
@@ -134,6 +140,16 @@ EXPLAIN_PERCENT_DECIMALS = 1               # biên lợi nhuận (%) hiển th�
 EXPLAIN_SIMILARITY_DECIMALS = 2            # độ giống trung bình hiển thị trong câu
 # Tên thành phần trong response -> khóa trọng số trong SCORE_WEIGHTS (thứ tự này cũng là thứ tự trong scoreBreakdown)
 EXPLAIN_COMPONENT_KEYS = {"profit": COMPONENT_PROFIT, "demand": COMPONENT_DEMAND, "competition": COMPONENT_COMPETITION}
+
+# --- Tính thử giá bán (What-if, src/what_if.py): tiền của một đơn hàng ở nhiều mức giá ---
+# Không đặt sẵn phí sàn: phí Shopee/TikTok Shop đổi theo thời gian và loại cửa hàng, người dùng tự nhập (bỏ trống là 0).
+WHATIF_MAX_PRICES = 10                   # số mức giá tối đa trong một lần tính
+WHATIF_MONEY_DECIMALS = 0                # tiền VND làm tròn tới đồng
+WHATIF_RATIO_DECIMALS = 3                # biên lợi nhuận 0..1
+WHATIF_ROAS_DECIMALS = 2
+WHATIF_FEE_PERCENT_MAX = 100             # phí sàn phải nhỏ hơn 100% giá bán
+# Tên trường chi phí trong request (tất cả là số >= 0, đơn vị như giá bán; thiếu hoặc null là 0)
+WHATIF_COST_FIELDS = ("shippingFee", "adCostPerOrder", "otherCostPerOrder")
 # Bảng loại sản phẩm Việt-Anh: dữ liệu CJ viết tiếng Anh nên câu hỏi tiếng Việt khớp kém (đo 03/11/2026: 9/30 vị trí đúng loại,
 # thêm một từ loại tiếng Anh thì 20/30). Từ tiếng Anh chỉ được nối vào phía câu hỏi, không đổi embedding của bộ tham chiếu.
 QUERY_GLOSSARY_PATH = BASE_DIR / "data" / "glossary" / "product_types_vi_en.json"
@@ -261,6 +277,7 @@ API_TITLE = "AI Dropship Assistant - AI Service"
 API_VERSION = "0.1.0"
 API_COMPLIANCE_PATH = "/compliance/check"
 API_RESEARCH_PATH = "/research/score"
+API_WHATIF_PATH = "/research/what-if"                # tính thử nhiều mức giá (chưa có trong Contract, xem docs/proposal_what_if.md)
 API_CONTENT_PATH = "/content/generate"
 API_INVALID_INPUT_STATUS = 422                       # Contract V2.2: request hoặc quy tắc không hợp lệ
 API_INVALID_INPUT_ERROR = "INVALID_INPUT"
