@@ -26,24 +26,32 @@ public interface ProductAnalysisRepository extends JpaRepository<ProductAnalysis
      * Hai lượt phân tích cùng lúc không gây lỗi trùng khóa; lượt ghi sau thắng.
      * Dùng bí danh hàng "AS new" (MySQL ≥ 8.0.19) thay cho VALUES(col) đã bị đánh dấu lỗi thời từ 8.0.20.
      * @Transactional đặt ở đây để transaction chỉ bao đúng câu lệnh này, không bao lời gọi AI phía service.
+     * V2.11 dòng 2: scoreBreakdown, explanations null → ghi NULL, kể cả khi dòng cũ đã có giá trị (phần UPDATE gán
+     * thẳng new.score_breakdown, không COALESCE), để dòng luôn là đúng lần chấm mới nhất.
      */
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
             INSERT INTO product_analyses
-                (product_id, competitiveness_score, similar_products, overall_score, analyzed_at)
-            VALUES (:productId, :competitivenessScore, :similarProducts, :overallScore, :analyzedAt) AS new
+                (product_id, competitiveness_score, similar_products, overall_score, analyzed_at,
+                 score_breakdown, explanations)
+            VALUES (:productId, :competitivenessScore, :similarProducts, :overallScore, :analyzedAt,
+                    :scoreBreakdown, :explanations) AS new
             ON DUPLICATE KEY UPDATE
                 competitiveness_score = new.competitiveness_score,
                 similar_products      = new.similar_products,
                 overall_score         = new.overall_score,
-                analyzed_at           = new.analyzed_at
+                analyzed_at           = new.analyzed_at,
+                score_breakdown       = new.score_breakdown,
+                explanations          = new.explanations
             """, nativeQuery = true)
     int upsert(@Param("productId") Long productId,
                @Param("competitivenessScore") BigDecimal competitivenessScore,
                @Param("similarProducts") String similarProducts,
                @Param("overallScore") BigDecimal overallScore,
-               @Param("analyzedAt") LocalDateTime analyzedAt);
+               @Param("analyzedAt") LocalDateTime analyzedAt,
+               @Param("scoreBreakdown") String scoreBreakdown,
+               @Param("explanations") String explanations);
 
     /**
      * V2.5 dòng 12: AI Service từ chối chấm điểm sản phẩm thuộc nhóm cấm (422 PRODUCT_PROHIBITED) → xóa kết quả cũ

@@ -37,6 +37,8 @@ import java.util.Map;
 public class CatalogService {
 
     static final String ALREADY_ADOPTED = "Sản phẩm này đã có trong danh sách của bạn";
+    /** V2.11 dòng 4: sort=name sắp theo tên đang hiển thị, dùng query riêng (CatalogProductRepository). */
+    static final String SORT_NAME = "name";
 
     private final CatalogProductRepository catalogProductRepository;
     private final ProductRepository productRepository;
@@ -52,8 +54,11 @@ public class CatalogService {
      */
     @Transactional(readOnly = true)
     public CatalogListResponse list(Long userId, String category, String q, String sort) {
-        List<CatalogProduct> rows = catalogProductRepository.search(blankToNull(category), toLikePattern(q),
-                toSort(sort));
+        String categoryFilter = blankToNull(category);
+        String pattern = toLikePattern(q);
+        List<CatalogProduct> rows = SORT_NAME.equals(sort)
+                ? catalogProductRepository.searchOrderByDisplayName(categoryFilter, pattern)
+                : catalogProductRepository.search(categoryFilter, pattern, toSort(sort));
         List<BigDecimal> scoresDesc = catalogProductRepository.findAllScoresDesc();
 
         Map<String, Long> adopted = new HashMap<>();
@@ -103,9 +108,10 @@ public class CatalogService {
             // saveAndFlush để lỗi UNIQUE xuất hiện ngay tại đây (bắt được), không phải lúc commit sau khi đã trả về
             product = productRepository.saveAndFlush(Product.builder()
                     .user(user)
-                    .name(c.getName())
+                    // V2.11 dòng 5: tên, mô tả tiếng Việt nếu Kho có, không có thì bản gốc tiếng Anh
+                    .name(c.displayName())
                     .price(price)
-                    .description(c.getDescription())
+                    .description(c.displayDescription())
                     .category(c.getCategory())
                     .referenceId(c.getReferenceId())
                     .build());
@@ -143,7 +149,11 @@ public class CatalogService {
         return greater + 1;
     }
 
-    /** Trùng giá trị sắp xếp thì id tăng dần (A.12) để thứ tự ổn định giữa các lần gọi. */
+    /**
+     * Trùng giá trị sắp xếp thì id tăng dần (A.12) để thứ tự ổn định giữa các lần gọi.
+     * sort=name không đi qua Sort (list() gọi searchOrderByDisplayName); nhánh "name" ở đây chỉ để giữ một chỗ kiểm
+     * tra giá trị hợp lệ.
+     */
     static Sort toSort(String sort) {
         Sort byId = Sort.by(Sort.Direction.ASC, "id");
         if (sort == null || sort.isBlank() || sort.equals("score")) {
@@ -153,7 +163,7 @@ public class CatalogService {
             // Sắp theo USD cho ra cùng thứ tự với giá VND vì quy đổi là nhân một hằng số dương
             return Sort.by(Sort.Direction.ASC, "suggestedPriceUsd").and(byId);
         }
-        if (sort.equals("name")) {
+        if (sort.equals(SORT_NAME)) {
             return Sort.by(Sort.Direction.ASC, "name").and(byId);
         }
         throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Tham số sort chỉ nhận 'score', 'price' hoặc 'name'");

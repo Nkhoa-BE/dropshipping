@@ -20,14 +20,29 @@ public interface CatalogProductRepository extends JpaRepository<CatalogProduct, 
      * Không dùng dấu gạch ngược làm ký tự thoát: MySQL coi nó trong chuỗi là ký tự escape nên câu SQL dễ hỏng.
      * Không gọi LOWER(): cột dùng collation utf8mb4_0900_ai_ci nên LIKE đã không phân biệt hoa thường
      * và dấu ("nhan" khớp "Nhẫn"); bọc LOWER() chỉ làm mất khả năng dùng index mà không thêm gì.
-     * Sort truyền từ service để một câu truy vấn phục vụ cả 3 kiểu sắp xếp.
+     * Sort truyền từ service cho sort=score, sort=price. V2.11 dòng 4: q tìm cả name và name_vi.
      */
     @Query("""
             SELECT c FROM CatalogProduct c
             WHERE (:category IS NULL OR c.category = :category)
-              AND (:pattern IS NULL OR c.name LIKE :pattern ESCAPE '!')
+              AND (:pattern IS NULL OR c.name LIKE :pattern ESCAPE '!' OR c.nameVi LIKE :pattern ESCAPE '!')
             """)
     List<CatalogProduct> search(@Param("category") String category, @Param("pattern") String pattern, Sort sort);
+
+    /**
+     * #49 sort=name (V2.11 dòng 4): cùng điều kiện lọc với search, sắp theo tên đang hiển thị COALESCE(name_vi, name)
+     * A–Z, trùng thì id tăng dần. Query riêng thay vì Sort: Sort của Spring Data chỉ nhận tên thuộc tính
+     * (JpaSort.unsafe nhận biểu thức nhưng phụ thuộc cách Spring Data gắn bí danh), còn sắp trong Java không cho
+     * cùng thứ tự với collation utf8mb4_0900_ai_ci (không phân biệt hoa thường/dấu) mà #49 dùng khi so khớp.
+     */
+    @Query("""
+            SELECT c FROM CatalogProduct c
+            WHERE (:category IS NULL OR c.category = :category)
+              AND (:pattern IS NULL OR c.name LIKE :pattern ESCAPE '!' OR c.nameVi LIKE :pattern ESCAPE '!')
+            ORDER BY COALESCE(c.nameVi, c.name) ASC, c.id ASC
+            """)
+    List<CatalogProduct> searchOrderByDisplayName(@Param("category") String category,
+                                                  @Param("pattern") String pattern);
 
     /** Điểm của toàn kho, giảm dần: tính catalogRank không phụ thuộc bộ lọc và catalogSize trong một câu. */
     @Query("SELECT c.overallScore FROM CatalogProduct c ORDER BY c.overallScore DESC")

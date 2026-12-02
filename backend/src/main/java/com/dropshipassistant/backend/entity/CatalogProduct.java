@@ -44,12 +44,21 @@ public class CatalogProduct {
     @Column(name = "reference_id", nullable = false, unique = true, length = 30)
     private String referenceId;
 
-    /** Tên gốc tiếng Anh từ CJ (F.9). */
+    /** Tên gốc tiếng Anh từ CJ (F.9), giữ nguyên để chấm điểm. */
     @Column(name = "name", nullable = false, length = 255)
     private String name;
 
+    /** Mô tả gốc tiếng Anh, giữ nguyên để chấm điểm. */
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
+
+    /** V2.11 dòng 4: tên tiếng Việt do AI Service dịch, chỉ để hiển thị và để #51 tạo sản phẩm; null = chưa có. */
+    @Column(name = "name_vi", length = 255)
+    private String nameVi;
+
+    /** V2.11 dòng 4: mô tả tiếng Việt do AI Service dịch (tối đa 5000 ký tự, seeder kiểm); null = chưa có. */
+    @Column(name = "description_vi", columnDefinition = "TEXT")
+    private String descriptionVi;
 
     /** Một trong 5 tên tiếng Việt (F.8); seeder kiểm tra. */
     @Column(name = "category", nullable = false, length = 100)
@@ -80,6 +89,16 @@ public class CatalogProduct {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    /** V2.11 dòng 4, 5: tên đang hiển thị và tên dùng khi #51 tạo sản phẩm (tiếng Việt nếu có, không thì bản gốc). */
+    public String displayName() {
+        return nameVi != null ? nameVi : name;
+    }
+
+    /** Như displayName() cho mô tả. */
+    public String displayDescription() {
+        return descriptionVi != null ? descriptionVi : description;
+    }
+
     /**
      * Chép các trường dữ liệu từ bản trong file seed (cùng referenceId, đã kiểm tra và làm tròn bởi CatalogSeeder)
      * và trả về tên các trường đã đổi; rỗng = không đổi gì, Hibernate không sinh UPDATE.
@@ -98,6 +117,15 @@ public class CatalogProduct {
         if (!Objects.equals(description, seed.description)) {
             description = seed.description;
             changed.add("description");
+        }
+        // V2.11 dòng 4: file thiếu khóa hoặc null thì seed.nameVi = null → ghi NULL như mọi trường khác
+        if (!Objects.equals(nameVi, seed.nameVi)) {
+            nameVi = seed.nameVi;
+            changed.add("nameVi");
+        }
+        if (!Objects.equals(descriptionVi, seed.descriptionVi)) {
+            descriptionVi = seed.descriptionVi;
+            changed.add("descriptionVi");
         }
         if (!Objects.equals(category, seed.category)) {
             category = seed.category;

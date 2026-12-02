@@ -66,6 +66,10 @@ public class CatalogSeeder implements ApplicationRunner {
     /** Giới hạn của #3/#6, để sản phẩm tạo từ kho vẫn sửa được bằng #6 mà không bị báo lỗi độ dài. */
     static final int MAX_NAME = 255;
     static final int MAX_DESCRIPTION = 5000;
+    /** V2.11 dòng 4: cột name_vi VARCHAR(255). */
+    static final int MAX_NAME_VI = 255;
+    /** V2.11 dòng 4: khớp giới hạn description của Product (A.4) để #51 không lỗi khi chép mô tả tiếng Việt. */
+    static final int MAX_DESCRIPTION_VI = 5000;
     private static final Pattern DIGITS = Pattern.compile("\\d+");
     static final int MAX_IMAGE_URL = 1000;
     private static final BigDecimal MAX_SCORE = BigDecimal.valueOf(100);
@@ -207,6 +211,8 @@ public class CatalogSeeder implements ApplicationRunner {
             if (it.listedNum() == null || it.listedNum() < 0) {
                 errors.add(label + "listedNum thiếu hoặc âm");
             }
+            checkOptionalText(errors, label, "nameVi", it.nameVi(), MAX_NAME_VI);
+            checkOptionalText(errors, label, "descriptionVi", it.descriptionVi(), MAX_DESCRIPTION_VI);
             String img = it.imageUrl();
             if (img != null && !img.isBlank()
                     && (!img.trim().startsWith("https://") || img.trim().length() > MAX_IMAGE_URL)) {
@@ -230,7 +236,25 @@ public class CatalogSeeder implements ApplicationRunner {
                 .overallScore(scale2(it.overallScore()))
                 .competitivenessScore(scale2(it.competitivenessScore()))
                 .imageUrl(it.imageUrl() == null || it.imageUrl().isBlank() ? null : it.imageUrl().trim())
+                .nameVi(it.nameVi() == null ? null : it.nameVi().trim())
+                .descriptionVi(it.descriptionVi() == null ? null : it.descriptionVi().trim())
                 .build()).toList();
+    }
+
+    /**
+     * V2.11 dòng 4: khóa tùy chọn. Thiếu hoặc null thì hợp lệ; có mặt thì cắt khoảng trắng hai đầu rồi mới kiểm,
+     * rỗng (kể cả chuỗi chỉ có khoảng trắng) hoặc dài quá max → lỗi. Đếm độ dài theo ký tự như các trường khác.
+     */
+    private static void checkOptionalText(List<String> errors, String label, String field, String value, int max) {
+        if (value == null) {
+            return;
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            errors.add(label + field + " có mặt nhưng rỗng");
+        } else if (trimmed.length() > max) {
+            errors.add(label + field + " quá " + max + " ký tự");
+        }
     }
 
     private static void checkScore(List<String> errors, String label, String field, BigDecimal score) {

@@ -298,4 +298,113 @@ class CatalogSeederTest {
         assertThatThrownBy(() -> existing.syncFrom(row(0, "2", "61.21", "70.10")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    // ------------------------------------------------------------ V2.11 dòng 4: nameVi, descriptionVi
+
+    private static CatalogSeedItem vi(String pid, String nameVi, String descriptionVi) {
+        return new CatalogSeedItem(pid, "Ring " + pid, "Mô tả", "Nhẫn", new BigDecimal("0.835"),
+                new BigDecimal("11.88"), 4, new BigDecimal("50"), new BigDecimal("50"),
+                "https://cf.cjdropshipping.com/quick/product/" + pid + ".jpg", nameVi, descriptionVi);
+    }
+
+    @Test
+    void vietnameseFields_valid_areTrimmedAndSaved_nullStaysNull() {
+        List<CatalogProduct> products = CatalogSeeder.toEntities(List.of(
+                vi("1", "  Nhẫn bạc đính đá  ", "\tMô tả tiếng Việt\n"),
+                vi("2", "Nhẫn vàng", null),
+                ok("3")), PRICING);
+
+        assertThat(products).extracting(CatalogProduct::getNameVi).containsExactly("Nhẫn bạc đính đá", "Nhẫn vàng", null);
+        assertThat(products).extracting(CatalogProduct::getDescriptionVi)
+                .containsExactly("Mô tả tiếng Việt", null, null);
+        assertThat(products.get(0).getName()).isEqualTo("Ring 1");
+    }
+
+    /** Thiếu hẳn khóa trong file JSON (seed hiện tại) vẫn hợp lệ, cột nhận NULL. */
+    @Test
+    void vietnameseKeysMissingInJson_isValid() throws IOException {
+        Path file = tempDir.resolve("no-vi.json");
+        Files.writeString(file, """
+                [{"referenceId":"1","name":"Ring 1","description":"Mô tả","category":"Nhẫn","sourceCostUsd":0.84,
+                  "suggestedPriceUsd":11.88,"listedNum":4,"overallScore":50,"competitivenessScore":50,
+                  "imageUrl":"https://cf.cjdropshipping.com/1.jpg"}]""");
+        when(repo.count()).thenReturn(0L);
+
+        seeder(file.toUri().toString(), false).run(null);
+
+        assertThat(savedOnce()).singleElement().satisfies(c -> {
+            assertThat(c.getNameVi()).isNull();
+            assertThat(c.getDescriptionVi()).isNull();
+        });
+    }
+
+    @Test
+    void vietnameseFields_emptyOrBlank_tooLong_rejectWholeFile() {
+        List<CatalogSeedItem> items = List.of(
+                vi("1", "", null),
+                vi("2", null, "   "),
+                vi("3", "x".repeat(256), null),
+                vi("4", null, "x".repeat(5001)),
+                ok("5"));
+
+        assertThatThrownBy(() -> CatalogSeeder.toEntities(items, PRICING))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Dòng 1 (1): nameVi có mặt nhưng rỗng")
+                .hasMessageContaining("Dòng 2 (2): descriptionVi có mặt nhưng rỗng")
+                .hasMessageContaining("Dòng 3 (3): nameVi quá 255 ký tự")
+                .hasMessageContaining("Dòng 4 (4): descriptionVi quá 5000 ký tự")
+                .hasMessageNotContaining("Dòng 5");
+    }
+
+    /** Giới hạn tính sau khi cắt khoảng trắng: đúng 255 / 5000 ký tự (kèm khoảng trắng hai đầu) vẫn hợp lệ. */
+    @Test
+    void vietnameseFields_atLimitAfterTrim_areValid() {
+        List<CatalogProduct> products = CatalogSeeder.toEntities(
+                List.of(vi("1", " " + "x".repeat(255) + " ", " " + "y".repeat(5000) + " ")), PRICING);
+
+        assertThat(products.get(0).getNameVi()).hasSize(255);
+        assertThat(products.get(0).getDescriptionVi()).hasSize(5000);
+    }
+
+    @Test
+    void run_invalidVietnameseField_withSyncOn_changesNothing() throws IOException {
+        CatalogProduct existing = row(7, "1", "61.26", "70.10");
+        when(repo.count()).thenReturn(1L);
+        when(repo.findAll()).thenReturn(List.of(existing));
+
+        seeder(seedFile(vi("1", "Nhẫn mới", null), vi("2", " ", null)), true).run(null);
+
+        verify(repo, never()).saveAll(any());
+        assertThat(existing.getNameVi()).isNull();
+        verifyNoInteractions(txManager);
+    }
+
+    /** Đồng bộ cập nhật cả hai cột; file thiếu khóa hoặc null thì ghi NULL; chạy lại cùng file không đổi gì. */
+    @Test
+    void sync_updatesVietnameseFields_writesNullWhenMissing_secondRunNoChange() throws IOException {
+        CatalogProduct existing = CatalogProduct.builder().id(7L).referenceId("1").name("Ring 1").description("Mô tả")
+                .nameVi("Tên cũ").descriptionVi("Mô tả cũ").category("Nhẫn")
+                .sourceCostUsd(new BigDecimal("0.84")).suggestedPriceUsd(new BigDecimal("11.88")).listedNum(4)
+                .overallScore(new BigDecimal("50.00")).competitivenessScore(new BigDecimal("50.00"))
+                .imageUrl("https://cf.cjdropshipping.com/quick/product/1.jpg").build();
+        when(repo.count()).thenReturn(1L);
+        when(repo.findAll()).thenReturn(List.of(existing));
+        String file = seedFile(vi("1", " Nhẫn bạc ", null));
+
+        seeder(file, true).run(null);
+        assertThat(existing.getNameVi()).isEqualTo("Nhẫn bạc");
+        assertThat(existing.getDescriptionVi()).isNull();
+        assertThat(existing.getId()).isEqualTo(7L);
+
+        seeder(file, true).run(null);
+        verify(repo, times(1)).saveAll(any());
+    }
+
+    @Test
+    void syncFrom_reportsVietnameseFieldNames() {
+        CatalogProduct existing = row(7, "1", "61.26", "70.10");
+        CatalogProduct seed = CatalogSeeder.toEntities(List.of(vi("1", "Nhẫn", "Mô tả Việt")), PRICING).get(0);
+
+        assertThat(existing.syncFrom(seed)).contains("nameVi", "descriptionVi");
+    }
 }

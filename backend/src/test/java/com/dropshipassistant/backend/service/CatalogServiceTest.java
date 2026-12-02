@@ -128,6 +128,90 @@ class CatalogServiceTest {
                 .extracting("errorCode").isEqualTo(ErrorCode.VALIDATION_ERROR);
     }
 
+    private static CatalogProduct vietnamese(long id, String pid, String nameVi, String descriptionVi) {
+        return CatalogProduct.builder().id(id).referenceId(pid).name("Ring " + id).nameVi(nameVi)
+                .description("Desc " + id).descriptionVi(descriptionVi).category("Nhẫn")
+                .sourceCostUsd(new BigDecimal("5.99")).suggestedPriceUsd(new BigDecimal("86.38")).listedNum(2)
+                .overallScore(new BigDecimal("40.00")).competitivenessScore(new BigDecimal("50.00")).build();
+    }
+
+    /** V2.11 dòng 4: q tiếng Việt đi qua cùng pattern đã thoát; câu truy vấn so cả name và name_vi; trả nameVi. */
+    @Test
+    void list_qVietnamese_matchesNameVi_andReturnsVietnameseFields() throws NoSuchMethodException {
+        when(catalogRepository.findAllScoresDesc()).thenReturn(List.of(new BigDecimal("40.00")));
+        when(catalogRepository.search(isNull(), eq("%nhẫn bạc%"), any(Sort.class)))
+                .thenReturn(List.of(vietnamese(5, "555", "Nhẫn bạc đính đá", "Mô tả tiếng Việt")));
+
+        CatalogListResponse res = service.list(USER_ID, null, " nhẫn bạc ", null);
+
+        CatalogItemResponse it = res.items().get(0);
+        assertThat(it.name()).isEqualTo("Ring 5");
+        assertThat(it.nameVi()).isEqualTo("Nhẫn bạc đính đá");
+        assertThat(it.descriptionVi()).isEqualTo("Mô tả tiếng Việt");
+        // Mock không chạy SQL: kiểm điều kiện LIKE của cả hai query có name_vi (thứ tự thật do Postman kiểm trên MySQL)
+        for (String method : List.of("search", "searchOrderByDisplayName")) {
+            String jpql = java.util.Arrays.stream(CatalogProductRepository.class.getMethods())
+                    .filter(m -> m.getName().equals(method)).findFirst().orElseThrow()
+                    .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
+            assertThat(jpql).contains("c.name LIKE :pattern ESCAPE '!'", "c.nameVi LIKE :pattern ESCAPE '!'");
+        }
+    }
+
+    /** V2.11 dòng 4: sort=name dùng query sắp theo COALESCE(name_vi, name), giữ nguyên thứ tự query trả về. */
+    @Test
+    void list_sortName_usesDisplayNameQuery() throws NoSuchMethodException {
+        when(catalogRepository.findAllScoresDesc()).thenReturn(List.of(new BigDecimal("40.00"), new BigDecimal("40.00")));
+        when(catalogRepository.searchOrderByDisplayName(eq("Nhẫn"), isNull())).thenReturn(List.of(
+                vietnamese(2, "222", "Bông tai", null), vietnamese(1, "111", null, null)));
+
+        CatalogListResponse res = service.list(USER_ID, "Nhẫn", null, "name");
+
+        assertThat(res.items()).extracting(CatalogItemResponse::id).containsExactly(2L, 1L);
+        verify(catalogRepository, never()).search(any(), any(), any());
+        String jpql = CatalogProductRepository.class.getMethod("searchOrderByDisplayName", String.class, String.class)
+                .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
+        assertThat(jpql).contains("ORDER BY COALESCE(c.nameVi, c.name) ASC, c.id ASC");
+    }
+
+    /** V2.11 dòng 4: #50 trả nameVi, descriptionVi; chưa có thì null. */
+    @Test
+    void detail_returnsVietnameseFields_orNull() {
+        when(catalogRepository.findById(5L)).thenReturn(Optional.of(vietnamese(5, "555", "Nhẫn bạc", "Mô tả Việt")));
+        when(catalogRepository.findById(6L)).thenReturn(Optional.of(vietnamese(6, "666", null, null)));
+
+        CatalogDetailResponse vi = service.detail(USER_ID, 5L);
+        CatalogDetailResponse none = service.detail(USER_ID, 6L);
+
+        assertThat(vi.nameVi()).isEqualTo("Nhẫn bạc");
+        assertThat(vi.descriptionVi()).isEqualTo("Mô tả Việt");
+        assertThat(vi.description()).isEqualTo("Desc 5");
+        assertThat(none.nameVi()).isNull();
+        assertThat(none.descriptionVi()).isNull();
+    }
+
+    /** V2.11 dòng 5: #51 lấy tên, mô tả tiếng Việt nếu có; thiếu thứ nào thì lùi về bản gốc của thứ đó. */
+    @Test
+    void adopt_usesVietnameseNameAndDescription_fallsBackPerField() {
+        when(catalogRepository.findById(5L)).thenReturn(Optional.of(vietnamese(5, "555", "Nhẫn bạc", "Mô tả Việt")));
+        when(catalogRepository.findById(6L)).thenReturn(Optional.of(vietnamese(6, "666", "Nhẫn vàng", null)));
+        when(catalogRepository.findById(7L)).thenReturn(Optional.of(vietnamese(7, "777", null, null)));
+        when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(supplierRepository.findByName("CJ Dropshipping"))
+                .thenReturn(Optional.of(Supplier.builder().id(1L).name("CJ Dropshipping").build()));
+
+        service.adopt(USER_ID, 5L, null);
+        service.adopt(USER_ID, 6L, null);
+        service.adopt(USER_ID, 7L, null);
+
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(productRepository, org.mockito.Mockito.times(3)).saveAndFlush(saved.capture());
+        assertThat(saved.getAllValues()).extracting(Product::getName)
+                .containsExactly("Nhẫn bạc", "Nhẫn vàng", "Ring 7");
+        assertThat(saved.getAllValues()).extracting(Product::getDescription)
+                .containsExactly("Mô tả Việt", "Desc 6", "Desc 7");
+        assertThat(saved.getAllValues()).extracting(Product::getReferenceId).containsExactly("555", "666", "777");
+    }
+
     @Test
     void detail_rankAndAdopted_andDescription() {
         CatalogProduct c = item(3, "333", "61.25");

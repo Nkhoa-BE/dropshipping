@@ -56,4 +56,14 @@ public class ProductAnalysis {
 
     @Column(name = "analyzed_at", nullable = false)
     private LocalDateTime analyzedAt;
+
+    /**
+     * V2.11 dòng 2: phần chia điểm (mảng 3 phần tử) và câu giải thích của lần chấm mới nhất, lưu nguyên dạng JSON
+     * như similarProducts. NULL = lần chấm đó AI Service không trả (tắt giải thích) hoặc chấm trước V2.11.
+     */
+    @Column(name = "score_breakdown", columnDefinition = "JSON")
+    private String scoreBreakdown;
+
+    @Column(name = "explanations", columnDefinition = "JSON")
+    private String explanations;
 }

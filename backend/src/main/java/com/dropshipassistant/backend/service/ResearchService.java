@@ -6,6 +6,7 @@ import com.dropshipassistant.backend.dto.research.ProductAnalysisResponse;
 import com.dropshipassistant.backend.dto.research.SimilarProduct;
 import com.dropshipassistant.backend.dto.research.ai.AiResearchRequest;
 import com.dropshipassistant.backend.dto.research.ai.AiResearchResponse;
+import com.dropshipassistant.backend.dto.research.ai.ScoreBreakdownItem;
 import com.dropshipassistant.backend.entity.Product;
 import com.dropshipassistant.backend.entity.ProductAnalysis;
 import com.dropshipassistant.backend.exception.BusinessException;
@@ -37,6 +38,13 @@ public class ResearchService {
 
     static final int MAX_SIMILAR_PRODUCTS = 10;
     private static final BigDecimal MAX_SCORE = BigDecimal.valueOf(100);
+
+    /** V2.11 dòng 2: scoreBreakdown phải đúng 3 phần tử theo đúng thứ tự này. */
+    static final List<String> BREAKDOWN_COMPONENTS = List.of("profit", "demand", "competition");
+    /** Tổng 3 points được lệch overallScore (giá trị gốc) tối đa chừng này; AI Service làm tròn từng phần 0,01. */
+    static final BigDecimal POINTS_SUM_TOLERANCE = new BigDecimal("0.05");
+    static final int MIN_EXPLANATIONS = 4;
+    static final int MAX_EXPLANATIONS = 6;
 
     private final ProductRepository productRepository;
     private final ProductSupplierRepository productSupplierRepository;
@@ -75,11 +83,14 @@ public class ResearchService {
             throw ex;
         }
 
+        // V2.11 dòng 2: không có phần giải thích thì ghi NULL, kể cả khi dòng cũ đã có (UPSERT ghi đúng lần chấm mới nhất)
         productAnalysisRepository.upsert(productId,
                 toColumnScale(ai.competitivenessScore()),
                 jsonMapper.writeValueAsString(ai.similarProducts()),
                 toColumnScale(ai.overallScore()),
-                LocalDateTime.now());
+                LocalDateTime.now(),
+                toJsonOrNull(ai.scoreBreakdown()),
+                toJsonOrNull(ai.explanations()));
 
         ProductAnalysis saved = productAnalysisRepository.findByProductId(productId)
                 .orElseThrow(() -> new IllegalStateException("Không đọc lại được kết quả vừa lưu, productId=" + productId));
@@ -99,6 +110,10 @@ public class ResearchService {
         long rank = 1 + productAnalysisRepository
                 .countByProductUserIdAndOverallScoreGreaterThan(userId, analysis.getOverallScore());
         return ProductAnalysisResponse.from(analysis, rank);
+    }
+
+    private String toJsonOrNull(Object value) {
+        return value == null ? null : jsonMapper.writeValueAsString(value);
     }
 
     /**
@@ -138,6 +153,60 @@ public class ResearchService {
             }
             if (!seen.add(p.referenceId())) {
                 throw invalid("similarProducts[" + i + "].referenceId trùng: " + p.referenceId());
+            }
+            // V2.11 dòng 6: nameVi không kiểm, lưu nguyên; chỉ log để biết AI Service trả dữ liệu lạ
+            if (p.nameVi() != null && !(p.nameVi() instanceof String s && !s.isBlank())) {
+                log.warn("Phản hồi /research/score: similarProducts[{}].nameVi không phải chuỗi khác rỗng ({}), "
+                        + "vẫn lưu nguyên", i, p.nameVi());
+            }
+        }
+        validateExplanation(r);
+    }
+
+    /**
+     * V2.11 dòng 2: kiểm phần giải thích điểm. Không kiểm label, score, weight, level và quan hệ
+     * maxPoints = weight × 100 (Contract chỉ yêu cầu các điều kiện dưới). Gọi sau checkScore nên overallScore khác null.
+     */
+    private static void validateExplanation(AiResearchResponse r) {
+        List<ScoreBreakdownItem> breakdown = r.scoreBreakdown();
+        List<String> explanations = r.explanations();
+        if (breakdown == null && explanations == null) {
+            return;
+        }
+        if (breakdown == null || explanations == null) {
+            throw invalid("chỉ có một trong hai trường scoreBreakdown, explanations");
+        }
+        if (breakdown.size() != BREAKDOWN_COMPONENTS.size()) {
+            throw invalid("scoreBreakdown có " + breakdown.size() + " phần tử, cần đúng " + BREAKDOWN_COMPONENTS.size());
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        for (int i = 0; i < breakdown.size(); i++) {
+            ScoreBreakdownItem item = breakdown.get(i);
+            if (item == null) {
+                throw invalid("scoreBreakdown[" + i + "] null");
+            }
+            if (!BREAKDOWN_COMPONENTS.get(i).equals(item.component())) {
+                throw invalid("scoreBreakdown[" + i + "].component là " + item.component() + ", cần "
+                        + BREAKDOWN_COMPONENTS.get(i) + " (thứ tự " + BREAKDOWN_COMPONENTS + ")");
+            }
+            if (item.maxPoints() == null) {
+                throw invalid("scoreBreakdown[" + i + "].maxPoints null");
+            }
+            if (item.points() == null || item.points().signum() < 0 || item.points().compareTo(item.maxPoints()) > 0) {
+                throw invalid("scoreBreakdown[" + i + "].points ngoài 0.." + item.maxPoints() + ": " + item.points());
+            }
+            sum = sum.add(item.points());
+        }
+        if (sum.subtract(r.overallScore()).abs().compareTo(POINTS_SUM_TOLERANCE) > 0) {
+            throw invalid("tổng points " + sum + " lệch overallScore " + r.overallScore() + " quá " + POINTS_SUM_TOLERANCE);
+        }
+        if (explanations.size() < MIN_EXPLANATIONS || explanations.size() > MAX_EXPLANATIONS) {
+            throw invalid("explanations có " + explanations.size() + " câu, cần " + MIN_EXPLANATIONS + "–"
+                    + MAX_EXPLANATIONS);
+        }
+        for (int i = 0; i < explanations.size(); i++) {
+            if (isBlank(explanations.get(i))) {
+                throw invalid("explanations[" + i + "] rỗng");
             }
         }
     }
