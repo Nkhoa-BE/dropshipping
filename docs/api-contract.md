@@ -1,8 +1,24 @@
-# API Contract V2.11 - AI Dropship Assistant
+# API Contract V2.12 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.11): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin); V2.10, V2.11 không đổi endpoint. Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.12): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin); V2.10, V2.11, V2.12 không đổi endpoint. Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.11 → V2.12 (02/12/2026)
+
+V2.12 **mở rộng Kho sản phẩm** (A.12) từ 49 lên **140 sản phẩm**: đưa 91 sản phẩm CJ của 10 ngành khác, trước đây chỉ dùng làm tham chiếu chấm điểm (C.1, V2.10 dòng 1), vào Kho. Kho trùng với toàn bộ bộ tham chiếu. **Không đổi endpoint, request, response, cột CSDL hay trường API**; chỉ đổi dữ liệu file seed, tập giá trị hợp lệ của `category` và điều kiện của seeder.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Catalog | Kho gồm **cả 140 sản phẩm** của bộ tham chiếu C.1: 49 trang sức (`products_clean.json`) và 91 sản phẩm của 10 ngành (`products_cj_extra.json`). #49 trả `catalogSize` = 140 (số trong bảng, không phải số dòng sau lọc); `catalogRank` vẫn xếp trên toàn Kho, nên trang sức và hàng ngành khác xếp chung một bảng | Kho chỉ có trang sức trong khi bộ tham chiếu đã có 91 sản phẩm thật của 10 ngành; người bán có thêm lựa chọn ngoài trang sức |
+| 2 | Catalog | `category` của Kho có **15 giá trị**: 5 tên trang sức cũ (`Nhẫn`, `Bông tai`, `Dây chuyền & mặt dây`, `Vòng tay`, `Bộ trang sức`) và 10 tên ngành, đúng chính tả trường `group` của `ai-service/data/sources/cj_selected_categories.json`: `Đồ gia dụng nhà bếp`, `Đồ gia đình`, `Mỹ phẩm và chăm sóc da`, `Thời trang nam`, `Thời trang nữ`, `Đồ chơi trẻ em`, `Thể thao và dã ngoại`, `Điện tử nhỏ`, `Văn phòng phẩm`, `Thú cưng`. Seeder từ chối cả file khi `category` không thuộc 15 tên (A.12). Không thêm cột hay trường API (không có trường "nhóm"). AI Service thêm 50 đường dẫn danh mục cấp 3 vào bảng đổi tên `catalog_categories_vi.json` (đổi về tên ngành) và mở `CATALOG_ALLOWED_CATEGORIES` lên 15 tên | Dùng lại tên ngành sẵn có trong file chọn danh mục; không cần đổi CSDL |
+| 3 | Catalog | Điểm tính sẵn của 91 sản phẩm mới tính **cùng cách** với 49 sản phẩm cũ: đúng công thức C.1, gửi `referenceId` để loại chính nó khỏi tập so sánh, `cost` = `null` (`CATALOG_SCORE_USES_SOURCE_COST = False`). AI Service xuất lại cả file nên khoảng `overallScore` của Kho (V2.10 dòng 4: 14,14..45,67) sẽ đổi; **số mới cập nhật khi AI Service xuất seed** | Điểm Kho phải khớp điểm #17 trả cho cùng sản phẩm khi chưa có giá vốn |
+| 4 | Catalog | **Hạn chế:** mỗi ngành chỉ có **6–10 sản phẩm** (Thời trang nữ 6; Đồ gia đình, Thể thao và dã ngoại 8; Đồ gia dụng nhà bếp 9; 6 ngành còn lại 10), vì mỗi danh mục cấp 3 của CJ lấy tối đa 2 sản phẩm và một số danh mục trả ít hơn. Bộ tham chiếu của mỗi ngành nhỏ nên **điểm của sản phẩm ngoài trang sức chỉ mang tính minh họa**; ghi vào phần hạn chế của báo cáo | Dữ liệu ngành khác lấy để làm tham chiếu (V2.10 dòng 1), không đủ để đánh giá thị trường từng ngành |
+| 5 | Supplier | `productCategories` của nhà cung cấp hệ thống "CJ Dropshipping" lấy từ các `category` DISTINCT của Kho (A.5, V2.7), nên với CSDL mới sẽ thành **15 tên**. `SupplierSeeder` của V2.7 chỉ ghi vào trường đang trống, nên CSDL đã có dữ liệu sẽ giữ 5 tên cũ. **Cách cập nhật (chốt F.11):** `SupplierSeeder` bổ sung danh mục khi đồng bộ Kho: chỉ chạy khi `app.catalog.sync-on-startup=true`, ngay sau khi `CatalogSeeder` đồng bộ xong (cùng lần khởi động); thêm vào `productCategories` của CJ các `category` DISTINCT của Kho mà danh sách hiện tại chưa có (so khớp không phân biệt hoa thường và dấu), giữ nguyên thứ tự cũ, tên mới thêm vào cuối theo thứ tự tên A–Z; không xóa, không sửa tên Admin đã nhập; nếu vượt giới hạn 20 phần tử thì thêm tới đủ 20 và log WARN các tên không thêm được; log INFO các tên đã thêm; chạy lại với cùng dữ liệu thì không đổi gì. Cờ tắt thì giữ hành vi V2.7 (chỉ ghi khi trường đang trống) | Mỗi máy trong nhóm tự cập nhật trong cùng lần đồng bộ Kho, không cần SQL tay; chỉ thêm, không ghi đè dữ liệu Admin đã nhập (A.5) |
+| 6 | Triển khai | Thứ tự: (1) AI Service xuất file seed 140 sản phẩm, kèm `nameVi`, `descriptionVi` (V2.11 dòng 4); (2) Backend nới điều kiện `category` lên 15 tên, chép file seed vào `src/main/resources/seed/`, đồng bộ bằng `CATALOG_SYNC_ON_STARTUP=true` (V2.10 dòng 7), kiểm tra log rồi tắt cờ; (3) Frontend sửa phần danh mục (bộ lọc, nhãn). Backend chép file khi chưa nới điều kiện thì seeder từ chối cả file, Kho giữ dữ liệu cũ. Gợi ý cho Frontend: bộ lọc có thể gom 5 danh mục trang sức dưới một mục "Trang sức" (gọi #49 không có `category` rồi lọc ở giao diện, hoặc gọi lần lượt từng tên); API không đổi | Mỗi bước không làm hỏng bước trước; đồng bộ theo `referenceId` nên 49 sản phẩm cũ giữ `id`, đường dẫn #50, #51 cũ vẫn đúng |
+| 7 | Tài liệu | Sửa A.5 (thông tin tham khảo của CJ), A.12 (cột `category`, điều kiện seeder, file seed, phạm vi Kho), #49 (ví dụ và ghi chú `catalogSize`), C.1 (mục "Bộ dữ liệu tham chiếu"), F.8; thêm F.11; số tổng ở đầu tài liệu và mục E ghi "V2.12". Các bảng thay đổi của phiên bản cũ giữ nguyên làm lịch sử | Đồng bộ toàn tài liệu |
 
 ---
 
@@ -676,7 +692,8 @@ Nhà cung cấp là dữ liệu **dùng chung toàn hệ thống** do Admin qu�
 - **So sánh tên:** cột dùng collation mặc định `utf8mb4_0900_ai_ci`, không phân biệt hoa thường **và dấu**, nên "Xưởng A", "XƯỞNG A", "Xuong A" là cùng một tên → 409 "Tên nhà cung cấp đã tồn tại (so sánh không phân biệt hoa thường và dấu, ví dụ "Xưởng A" trùng "Xuong A")". Hai request tạo cùng lúc vượt qua bước kiểm tra vẫn bị `UNIQUE(name)` chặn → cùng 409.
 - **Nhà cung cấp hệ thống "CJ Dropshipping"** — chỉ có **một** bản ghi:
   - `SupplierSeeder` chạy khi khởi động, **sau** `CatalogSeeder`. CJ chưa có → tạo. CJ đã có mà `productCategories` trống → bổ sung thông tin tham khảo **chỉ vào trường đang trống** (không ghi đè dữ liệu Admin đã nhập). CJ đã có `productCategories` → không đụng.
-  - Thông tin tham khảo: `link` = `https://cjdropshipping.com`; `productCategories` = các `category` DISTINCT của `catalog_products` (dữ liệu thật của Kho, hiện là 5 danh mục F.8); `paymentMethods` = `["BANK_TRANSFER"]`; `supplyCapacity` = "Nền tảng dropshipping, giao hàng trực tiếp đến khách (thông tin tham khảo)". **Không** tự đặt `leadTimeDays`, `moq`, ngân hàng, người liên hệ — Admin nhập từ nguồn có thật.
+  - Thông tin tham khảo: `link` = `https://cjdropshipping.com`; `productCategories` = các `category` DISTINCT của `catalog_products` (dữ liệu thật của Kho; V2.12 dòng 5: 15 danh mục F.8, CSDL đã có dữ liệu được bổ sung khi đồng bộ Kho, xem dòng dưới); `paymentMethods` = `["BANK_TRANSFER"]`; `supplyCapacity` = "Nền tảng dropshipping, giao hàng trực tiếp đến khách (thông tin tham khảo)". **Không** tự đặt `leadTimeDays`, `moq`, ngân hàng, người liên hệ — Admin nhập từ nguồn có thật.
+  - (V2.12 dòng 5, F.11) **Bổ sung danh mục khi đồng bộ Kho:** chỉ chạy khi `app.catalog.sync-on-startup=true`, ngay sau khi `CatalogSeeder` đồng bộ xong (cùng lần khởi động); thêm vào `productCategories` của CJ các `category` DISTINCT của Kho mà danh sách hiện tại chưa có (so khớp không phân biệt hoa thường và dấu), giữ nguyên thứ tự cũ, tên mới thêm vào cuối theo thứ tự tên A–Z; không xóa, không sửa tên Admin đã nhập; nếu vượt giới hạn 20 phần tử thì thêm tới đủ 20 và log WARN các tên không thêm được; log INFO các tên đã thêm; chạy lại với cùng dữ liệu thì không đổi gì. Cờ tắt thì giữ hành vi V2.7 (chỉ ghi khi trường đang trống). Các trường khác của CJ không đổi.
   - #51 gắn nguồn vào CJ. Không ngừng sử dụng được (#57 → 400 `INVALID_STATE`), không đổi tên được (#56 → 400 `INVALID_STATE`); các trường khác Admin sửa bình thường.
 
 #### SupplierRequest — `POST /api/admin/suppliers` (#55), `PUT /api/admin/suppliers/{id}` (#56)
@@ -1178,6 +1195,8 @@ Không có request body. **Response 200**: Content với trạng thái mới. Ch
 
 ### A.12 Request/Response JSON — Kho sản phẩm (Catalog, V2.5)
 
+**Phạm vi Kho (V2.12 dòng 1):** Kho gồm cả 140 sản phẩm của bộ tham chiếu C.1: 49 trang sức và 91 sản phẩm của 10 ngành. Mỗi ngành chỉ có 6–10 sản phẩm (V2.12 dòng 4), nên điểm của sản phẩm ngoài trang sức chỉ mang tính minh họa.
+
 **Dữ liệu** — bảng `catalog_products` (chỉ đọc):
 
 | CỘT | KIỂU | GHI CHÚ |
@@ -1188,7 +1207,7 @@ Không có request body. **Response 200**: Content với trạng thái mới. Ch
 | `description` | TEXT | `description_clean`, bản gốc tiếng Anh, giữ nguyên để chấm điểm |
 | `name_vi` | VARCHAR(255) NULL | (V2.11 dòng 4) Tên tiếng Việt do AI Service dịch bằng Gemini, chỉ để hiển thị; `null` nếu chưa có |
 | `description_vi` | TEXT NULL | (V2.11 dòng 4) Mô tả tiếng Việt do AI Service dịch bằng Gemini, chỉ để hiển thị, tối đa 5000 ký tự (seeder kiểm); `null` nếu chưa có |
-| `category` | VARCHAR(100) NOT NULL | Một trong 5 tên (F.8): `Nhẫn`, `Bông tai`, `Dây chuyền & mặt dây`, `Vòng tay`, `Bộ trang sức`. Duy chuyển từ đường dẫn danh mục CJ lúc xuất file seed |
+| `category` | VARCHAR(100) NOT NULL | Một trong 15 tên (F.8, V2.12 dòng 2): 5 tên trang sức `Nhẫn`, `Bông tai`, `Dây chuyền & mặt dây`, `Vòng tay`, `Bộ trang sức`; 10 tên ngành `Đồ gia dụng nhà bếp`, `Đồ gia đình`, `Mỹ phẩm và chăm sóc da`, `Thời trang nam`, `Thời trang nữ`, `Đồ chơi trẻ em`, `Thể thao và dã ngoại`, `Điện tử nhỏ`, `Văn phòng phẩm`, `Thú cưng` (đúng chính tả trường `group` của `cj_selected_categories.json`). Duy chuyển từ đường dẫn danh mục CJ lúc xuất file seed |
 | `source_cost_usd` | DECIMAL(10,2) NOT NULL | `avg_cost` |
 | `suggested_price_usd` | DECIMAL(10,2) NOT NULL | `avg_suggested_price` (giá bán gợi ý của CJ) |
 | `listed_num` | INT NOT NULL | `listedNum` tại thời điểm thu thập (hạn chế ở F.2) |
@@ -1200,13 +1219,15 @@ Không có request body. **Response 200**: Content với trạng thái mới. Ch
 Seeder (`CatalogSeeder`) nạp cả file khi bảng trống, hoặc đồng bộ khi bật cờ (V2.10 dòng 7, xem dưới), và **từ chối cả file** (không nạp hay sửa dòng nào, log lỗi nêu rõ dòng và lý do) khi:
 - `referenceId` rỗng, trùng, hoặc không phải chuỗi chữ số;
 - `imageUrl` có giá trị nhưng không bắt đầu bằng `https://` hoặc dài quá 1000 ký tự (V2.5 dòng 11; để trống thì hợp lệ);
-- `category` không thuộc 5 tên ở trên;
+- `category` không thuộc 15 tên ở trên (V2.12 dòng 2; trước V2.12 là 5 tên trang sức);
 - điểm ngoài 0–100; giá USD ≤ 0, hoặc giá sau quy đổi bằng 0 ₫;
 - (V2.11 dòng 4) `nameVi`, `descriptionVi` được cắt khoảng trắng hai đầu trước khi kiểm; từ chối khi khóa có mặt nhưng rỗng (kể cả chuỗi chỉ có khoảng trắng), `nameVi` dài quá 255 ký tự, hoặc `descriptionVi` dài quá 5000 ký tự (khớp giới hạn `description` của Product ở A.4, để #51 không lỗi). Hai khóa đều tùy chọn: thiếu khóa hoặc `null` thì hợp lệ (cột nhận `NULL`). Không thêm giới hạn độ dài cho `description` gốc.
 
-Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`; V2.10 dòng 4: xuất lại ở commit `7ce0b97`, cùng 49 sản phẩm, chỉ đổi `overallScore`, `competitivenessScore`), Backend chép vào `src/main/resources/seed/`. V2.11 (dòng 3) không đổi file seed.
+Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`; V2.10 dòng 4: xuất lại ở commit `7ce0b97`, cùng 49 sản phẩm, chỉ đổi `overallScore`, `competitivenessScore`), Backend chép vào `src/main/resources/seed/`. V2.11 (dòng 3) không đổi file seed. **V2.12 (dòng 1, 3):** AI Service xuất lại file với 140 sản phẩm (thêm 91 sản phẩm của 10 ngành, kèm `nameVi`, `descriptionVi`); điểm tính sẵn của sản phẩm mới tính cùng cách (công thức C.1, loại chính nó, `cost` = `null`). Khoảng `overallScore` của Kho cập nhật khi AI Service xuất seed; commit ghi khi có.
 
 **Tên, mô tả tiếng Việt (V2.11 dòng 4):** `name`, `description` giữ bản gốc tiếng Anh để chấm điểm (điểm Kho tính sẵn dùng bản gốc); `name_vi`, `description_vi` chỉ để hiển thị và để #51 tạo sản phẩm bằng tiếng Việt. Thứ tự triển khai: Backend thêm 2 cột và đọc 2 khóa xong thì AI Service bật `CATALOG_INCLUDE_NAME_VI` và xuất lại file seed (có `nameVi`); Backend chép file, nạp bằng cờ đồng bộ (dưới). `descriptionVi` chỉ có sau khi AI Service dịch mô tả; trước đó cột `description_vi` là `NULL`.
+
+**Thứ tự triển khai V2.12 (dòng 6):** AI Service xuất file seed 140 sản phẩm (kèm `nameVi`, `descriptionVi`) → Backend nới điều kiện `category` lên 15 tên, chép file seed, đồng bộ bằng `CATALOG_SYNC_ON_STARTUP=true` (dưới) → Frontend sửa phần danh mục. Chép file trước khi nới điều kiện thì seeder từ chối cả file, Kho giữ dữ liệu cũ. Gợi ý cho Frontend: có thể gom 5 danh mục trang sức dưới một mục "Trang sức" ở bộ lọc; API không đổi.
 
 **Đồng bộ file seed mới vào bảng đã có dữ liệu (V2.10 dòng 7)** — thay cách cũ "`DELETE FROM catalog_products;` rồi khởi động lại" (cách cũ làm đổi `id` nên đường dẫn #50, #51 cũ không còn đúng):
 - Bật cờ `app.catalog.sync-on-startup=true` (biến môi trường `CATALOG_SYNC_ON_STARTUP`; mặc định `false` = bảng có dữ liệu thì bỏ qua như trước), khởi động Backend, kiểm tra log rồi tắt cờ.
@@ -1223,7 +1244,7 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
 **Response 200**
 ```json
 {
-  "catalogSize": 49,
+  "catalogSize": 140,
   "usdVndRate": 26050,
   "rateDate": "2026-10-22",
   "items": [
@@ -1246,7 +1267,7 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
   ]
 }
 ```
-- `catalogRank` = 1 + số sản phẩm **trong toàn kho** có `overallScore` lớn hơn (bằng điểm thì cùng hạng: 1, 1, 3), tính khi đọc; không đổi theo bộ lọc. `catalogSize` = tổng số sản phẩm kho (49), không phải số dòng sau lọc.
+- `catalogRank` = 1 + số sản phẩm **trong toàn kho** có `overallScore` lớn hơn (bằng điểm thì cùng hạng: 1, 1, 3), tính khi đọc; không đổi theo bộ lọc. `catalogSize` = tổng số sản phẩm kho (140 từ V2.12; trước đó 49), không phải số dòng sau lọc.
 - `adoptedProductId` = `id` sản phẩm **của người đang đăng nhập** có cùng `referenceId`; `null` nếu chưa chọn. Tính bằng một truy vấn gộp theo tài khoản; không lộ sản phẩm của người khác.
 - `nameVi`, `descriptionVi` (V2.11 dòng 4): từ `name_vi`, `description_vi`; `null` nếu chưa có. Frontend hiện bản tiếng Việt, không có thì hiện `name`, `description` gốc tiếng Anh.
 
@@ -1424,8 +1445,8 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 **Sản phẩm thuộc nhóm cấm** (V2.5 dòng 12): trước khi chấm điểm, AI Service so `name`, `category`, `description` với cùng bộ luật ERROR `BANNED-*`/`COUNTERFEIT-*` như C.2; trúng thì trả **422** `{ "error": "PRODUCT_PROHIBITED", "message": "...", "ruleCode": "..." }` và không chấm điểm.
 
 **Bộ dữ liệu tham chiếu (V2.10 dòng 1, V2.11 dòng 3): 140 sản phẩm CJ thật**
-- 49 sản phẩm trang sức (nhóm Jewelry & Watches, `products_clean.json`, lấy dữ liệu 22/10/2026), cũng là nguồn của Kho (A.12).
-- 91 sản phẩm của 10 ngành khác (`products_cj_extra.json`, lấy dữ liệu 27/11/2026): đồ gia dụng nhà bếp, đồ gia đình, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng. Mỗi ngành 5 danh mục cấp 3 của CJ (50 danh mục), mỗi danh mục tối đa 2 sản phẩm theo thứ tự mặc định của CJ (không sắp theo `listedNum`); một số danh mục CJ trả ít hơn nên mỗi ngành có 6–10 sản phẩm. **Chỉ dùng làm tham chiếu chấm điểm, không vào Kho.** `similarProducts[]` vì vậy có thể chứa sản phẩm ngoài trang sức; cấu trúc không đổi.
+- 49 sản phẩm trang sức (nhóm Jewelry & Watches, `products_clean.json`, lấy dữ liệu 22/10/2026). (V2.12) Cả 140 sản phẩm của bộ tham chiếu đều có trong Kho (A.12).
+- 91 sản phẩm của 10 ngành khác (`products_cj_extra.json`, lấy dữ liệu 27/11/2026): đồ gia dụng nhà bếp, đồ gia đình, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng. Mỗi ngành 5 danh mục cấp 3 của CJ (50 danh mục), mỗi danh mục tối đa 2 sản phẩm theo thứ tự mặc định của CJ (không sắp theo `listedNum`); một số danh mục CJ trả ít hơn nên mỗi ngành có 6–10 sản phẩm. (V2.12 dòng 1, 2) Cũng vào Kho, `category` là tên ngành (trường `group` của `cj_selected_categories.json`); điểm của các ngành này chỉ mang tính minh họa (V2.12 dòng 4). `similarProducts[]` vì vậy có thể chứa sản phẩm ngoài trang sức; cấu trúc không đổi.
 - 50 sản phẩm bổ sung do nhóm tự đặt của V2.4 dòng 13 **đã bỏ**.
 - Thu thập từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`, sản phẩm cấm và mã trùng.
 - (V2.11 dòng 3) Mã loại thủ công ghi kèm lý do trong `ai-service/data/sources/cj_excluded_pids.json`; script lấy dữ liệu bỏ qua các mã này. Ngày 30/11/2026 loại 1 dụng cụ xay thuốc lá (ngành đồ gia dụng nhà bếp, `pid` `2406150919131616300`): tên tiếng Anh lọt bộ chặn, tên tiếng Việt trúng `BANNED-TOBACCO-KEYWORD`.
@@ -1564,7 +1585,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
 - Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; các API khác dùng mặc định.
-- Tổng (V2.11): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
+- Tổng (V2.12): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
 
 ---
 
@@ -1579,6 +1600,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | 5 | `contentType = rewrite`: người dùng nhập yêu cầu, AI viết lại và trả bản đề xuất; Backend chỉ ghi đè khi người dùng xác nhận (qua #21). Cần chốt endpoint công khai (đề xuất `POST /api/contents/{id}/rewrite`, sẽ làm thay đổi tổng số API) và các trường `currentContent`, `instruction` của request nội bộ | Duy, Khoa |
 | 6 | Cập nhật Use Case Diagram và Chương 3 theo tác nhân Admin | Nhóm |
 | 7 | Bổ sung nguồn dữ liệu trong nước / tác nhân Nhà cung cấp. **V2.6 đã làm phần quản lý:** theo góp ý GVHD, nhà cung cấp do Admin quản lý, hồ sơ doanh nghiệp đầy đủ. Còn mở: nhà cung cấp có tài khoản riêng (tác nhân thứ 3), nguồn dữ liệu sản phẩm trong nước cho kho | Nhóm |
-| 8 | ~~(V2.5) Tên danh mục trong kho~~ | **Đã chốt V2.5**: 5 tên tiếng Việt (Nhẫn, Bông tai, Dây chuyền & mặt dây, Vòng tay, Bộ trang sức); Duy chuyển lúc xuất seed và thống nhất dấu phân cách ở nguồn; seeder từ chối tên khác |
+| 8 | ~~(V2.5) Tên danh mục trong kho~~ | **Đã chốt V2.5**: 5 tên tiếng Việt (Nhẫn, Bông tai, Dây chuyền & mặt dây, Vòng tay, Bộ trang sức); Duy chuyển lúc xuất seed và thống nhất dấu phân cách ở nguồn; seeder từ chối tên khác. **Sửa V2.12** (dòng 2): 15 tên = 5 tên trang sức và 10 tên ngành (Đồ gia dụng nhà bếp, Đồ gia đình, Mỹ phẩm và chăm sóc da, Thời trang nam, Thời trang nữ, Đồ chơi trẻ em, Thể thao và dã ngoại, Điện tử nhỏ, Văn phòng phẩm, Thú cưng), đúng chính tả trường `group` của `cj_selected_categories.json`; seeder từ chối tên ngoài 15 tên. Gom 5 tên trang sức thành "Trang sức" là việc hiển thị của Frontend |
 | 9 | ~~(V2.5) Ngôn ngữ tên, mô tả kho~~ | **Đã chốt V2.5**: giữ tiếng Anh gốc CJ, giao diện ghi "tên gốc từ CJ"; người dùng sửa qua #6 sau khi chọn. **Sửa V2.11** (dòng 4, 5): `name`, `description` vẫn là bản gốc tiếng Anh (dùng chấm điểm); thêm `name_vi`, `description_vi` do AI Service dịch. Giao diện ưu tiên bản tiếng Việt, không có thì dùng bản gốc; #51 tạo sản phẩm bằng bản tiếng Việt nếu có |
 | 10 | ~~(V2.5) Giá gợi ý CJ cao bất thường~~ (ví dụ 86,38 USD so với giá nguồn 5,99 USD) | **Đã chốt V2.5**: #51 nhận `price` tùy chọn; Frontend bắt người dùng xác nhận giá bán (điền sẵn giá gợi ý CJ, hiện giá nguồn và biên tạm tính) |
+| 11 | ~~(V2.12 dòng 5) `productCategories` của nhà cung cấp "CJ Dropshipping" trong CSDL đã có dữ liệu vẫn là 5 tên trang sức sau khi Kho lên 15 danh mục, vì `SupplierSeeder` chỉ ghi vào trường đang trống~~. Các cách đã xét: (a) Admin sửa tay qua #56; (b) SQL làm rỗng `product_categories` rồi khởi động lại; (c) `SupplierSeeder` bổ sung khi đồng bộ Kho | **Đã chốt V2.12: cách (c)** (A.5): chỉ chạy khi `app.catalog.sync-on-startup=true`, ngay sau khi `CatalogSeeder` đồng bộ xong (cùng lần khởi động); thêm vào `productCategories` của CJ các `category` DISTINCT của Kho mà danh sách hiện tại chưa có (so khớp không phân biệt hoa thường và dấu), giữ nguyên thứ tự cũ, tên mới thêm vào cuối theo thứ tự tên A–Z; không xóa, không sửa tên Admin đã nhập; nếu vượt giới hạn 20 phần tử thì thêm tới đủ 20 và log WARN các tên không thêm được; log INFO các tên đã thêm; chạy lại với cùng dữ liệu thì không đổi gì. Cờ tắt thì giữ hành vi V2.7 (chỉ ghi khi trường đang trống) |
