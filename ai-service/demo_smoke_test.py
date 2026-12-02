@@ -19,7 +19,9 @@ from src import config
 from src.content_validator import validate_content
 
 PASS, FAIL = "ĐẠT", "KHÔNG ĐẠT"
-RESEARCH_KEYS = {"productId", "competitivenessScore", "similarProducts", "overallScore"}
+RESEARCH_KEYS = {"productId", "competitivenessScore", "similarProducts", "overallScore"}   # 4 khóa của C.1
+# Contract V2.11: thêm scoreBreakdown và explanations (khi bật RESEARCH_INCLUDE_EXPLANATION) và nameVi tùy chọn trong similarProducts
+EXPLANATION_KEYS = {config.EXPLAIN_BREAKDOWN_FIELD, config.EXPLAIN_SENTENCES_FIELD}
 SIMILAR_KEYS = {"referenceId", "name", "similarityScore"}
 CONTENT_KEYS = ("title", "description", "keywords", "hashtags")
 WARNING_KEYS = {"field", "itemIndex", "message", "ruleCode", "source", "matched", "start", "end"}
@@ -82,8 +84,9 @@ class Smoke:
         if resp.status_code != 200:
             return describe(resp)
         body = resp.json()
-        if set(body) != RESEARCH_KEYS:
-            return f"khóa trả về {sorted(body)} khác Contract {sorted(RESEARCH_KEYS)}"
+        expected_keys = RESEARCH_KEYS | EXPLANATION_KEYS if config.RESEARCH_INCLUDE_EXPLANATION else RESEARCH_KEYS
+        if set(body) != expected_keys:
+            return f"khóa trả về {sorted(body)} khác Contract {sorted(expected_keys)}"
         if body["productId"] != case["request"]["productId"]:
             return f"productId trả về {body['productId']} khác request"
         for key in ("competitivenessScore", "overallScore"):
@@ -94,7 +97,7 @@ class Smoke:
             return (f"similarProducts có {len(similar)} phần tử, mong đợi {config.RESEARCH_NEIGHBOR_COUNT} "
                     f"(Backend từ chối quá {config.SMOKE_MAX_SIMILAR_PRODUCTS})")
         for item in similar:
-            if set(item) != SIMILAR_KEYS or not 0 <= item["similarityScore"] <= 1 or not isinstance(item["referenceId"], str) \
+            if set(item) - {config.RESEARCH_SIMILAR_NAME_VI_FIELD} != SIMILAR_KEYS or not 0 <= item["similarityScore"] <= 1 or not isinstance(item["referenceId"], str) \
                     or not item["referenceId"] or not item["name"]:
                 return f"phần tử similarProducts sai định dạng hoặc rỗng: {item}"
         if len({item["referenceId"] for item in similar}) != len(similar):

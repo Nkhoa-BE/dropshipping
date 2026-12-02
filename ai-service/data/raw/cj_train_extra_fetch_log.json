@@ -1,0 +1,356 @@
+{
+  "fetchedAt": "2026-12-02T17:17:01+07:00",
+  "endpoint": "/product/listV2",
+  "candidatesPerCategory": 60,
+  "keptPerCategory": 25,
+  "apiCalls": 173,
+  "categories": [
+    {
+      "group": "Trang sức",
+      "path": "Jewelry & Watches > Fashion Jewelry > Necklace & Pendants",
+      "categoryId": "95D9F317-1DB3-4E42-A031-02223215B9C5",
+      "candidates": 60,
+      "kept": [
+        "261766EB-DB60-418B-8C04-9936D999D29A",
+        "248E2827-6DFB-4A58-8E1C-19463FFD05DE",
+        "2501310231001608200",
+        "1399630971267059712",
+        "1764985346430869504",
+        "1796364958716928000",
+        "2406291442251622500",
+        "1754677894791569408",
+        "2406090935501628900",
+        "1798331230468050944",
+        "1768618923106242560",
+        "1795710376370245632",
+        "2406100213401621400",
+        "1380051244839735296",
+        "8B1E020D-6071-4B5E-BFAD-3AE016723E38",
+        "2504061124071603400",
+        "1793927679494852608",
+        "1796190640498290688",
+        "1496045778144202752",
+        "2406110752561613700",
+        "1793485057118711808",
+        "1372068892834402304",
+        "1772167505780416512",
+        "1628199679093649408",
+        "C9D43314-45D9-4081-BA21-0B9FA6B78BDC"
+      ],
+      "skipped": [
+        {
+          "pid": "1661581299263885312",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1861649702350376960",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1846758150067081216",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1846755934933504000",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2054450625152126978",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2095402779514097666",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1861639900127711232",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2042504713570787330",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1861615283447156736",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1605413406969319424",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Trang sức",
+      "path": "Jewelry & Watches > Fashion Jewelry > Earrings",
+      "categoryId": "D28405AE-66C6-42E6-BFF0-D6FDCB5C083C",
+      "candidates": 60,
+      "kept": [
+        "2406200544211606900",
+        "2503250356321603600",
+        "1399193042765877248",
+        "1777635071936172032",
+        "2406240625151610800",
+        "AAF59B27-D1B6-4CDC-8D90-D6699F14A205",
+        "2406110653431623700",
+        "2509030719361608700",
+        "1749383817103683584",
+        "1734484929456644096",
+        "1771435696994127872",
+        "1795426717264257024",
+        "1627236313567080448",
+        "2406240623161602400",
+        "1785637228329308160",
+        "1658305793797656576",
+        "2408261211041622600",
+        "2406110725331614800",
+        "2407250756141621700",
+        "2406280703011629400",
+        "1743806832881176576",
+        "2406270858051618000",
+        "07D55B3C-41FA-4683-8110-D660A062FA88",
+        "1795714293443342336",
+        "2406300147071614000"
+      ],
+      "skipped": [
+        {
+          "pid": "1997608351563902978",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2014328725796065282",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2064206224458268674",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2029860600498188289",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2052737377842139138",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2029815772400611329",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2097544079163899905",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2108484217786785793",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2102587260644638722",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1997170837317349377",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2008370661572644866",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1997187408660131841",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Trang sức",
+      "path": "Jewelry & Watches > Fashion Jewelry > Bracelets & Bangles",
+      "categoryId": "0615F8DB-C10F-4BEF-892B-1C5B04268938",
+      "candidates": 60,
+      "kept": [
+        "1760591685203005440",
+        "2406240548011608800",
+        "1624697966042820608",
+        "1395571050636513280",
+        "1626424529276907520",
+        "2406090835171612400",
+        "2503080035231616200",
+        "2509020949331604800",
+        "2503010909441623200",
+        "08AEC626-B2AE-4FCD-81EA-D1D33B3FDC8F",
+        "1793921196929589248",
+        "1626426215630385152",
+        "2406100526111626300",
+        "1413432674634305536",
+        "1498935096575660032",
+        "1309012E-50D0-4EF4-917C-A61E30B3A16C",
+        "1797521338630934528",
+        "1472735674720456704",
+        "1408359595130359808",
+        "2411010829461613800",
+        "2406120238021605400",
+        "10094446-8A7B-4638-8F7B-17FD3F938703",
+        "1797459799131566080",
+        "2410201642261607500",
+        "2406120528301629700"
+      ],
+      "skipped": [
+        {
+          "pid": "1861607899127500800",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2021874867758813186",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1742910608791982080",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1933424127878811649",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2028649876203032578",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1997926064114745345",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2031984637203869698",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1997926079092879362",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Trang sức",
+      "path": "Jewelry & Watches > Fashion Jewelry > Rings",
+      "categoryId": "56B4F8B6-8600-4A18-913E-53F2F693EC2C",
+      "candidates": 60,
+      "kept": [
+        "1626430093813886976",
+        "1398831817066418176",
+        "1785241840388673536",
+        "2511300235051607200",
+        "1795390026705014784",
+        "1359049978915459072",
+        "DFE5ADDB-5A81-48DF-95BC-863008CB9603",
+        "2406230917201608200",
+        "2406160656321610500",
+        "1512960249953792000",
+        "1796021476676608000",
+        "2407121131131603700",
+        "86C0C93B-C05C-43AF-B1EC-152ED47D9545",
+        "2509030619531613000",
+        "8CCA16DB-7470-4367-93C9-4F3439F03D56",
+        "2408020614191620600",
+        "2509030539201613800",
+        "1772914481396457472",
+        "2406270901561612500",
+        "1795692513265725440",
+        "1533682974544375808",
+        "F9A503E6-461B-482F-AA94-9640A72140D7",
+        "1797628372797886464",
+        "2406140118101606000",
+        "1624665542437122048"
+      ],
+      "skipped": [
+        {
+          "pid": "2013125948276891650",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2034161984986333185",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2010165979276681217",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2042467782887645185",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2010185173064720385",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2016719114257690625",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Trang sức",
+      "path": "Jewelry & Watches > Fashion Jewelry > Fashion Jewelry Sets",
+      "categoryId": "89D165E3-EF5F-461D-9DC9-D1041CECEF09",
+      "candidates": 56,
+      "kept": [
+        "1767388608819892224",
+        "1684780573199437824",
+        "1797843127177318400",
+        "2407170332461601900",
+        "2508200148141610300",
+        "1795007338840068096",
+        "2406190650171606200",
+        "2406160150161627000",
+        "2409191328111614600",
+        "2407010352461602100",
+        "1713848539685593088",
+        "2407020914491626100",
+        "1767389482845741056",
+        "1860236271852343296",
+        "2406250600141625800",
+        "1772935767187271680",
+        "2410200543251614300",
+        "1798533391764295680",
+        "2407170556301618900",
+        "1763088766794731520",
+        "1436554051054604288",
+        "2407170346261602800",
+        "2406100753461603500",
+        "2407260352531609300",
+        "2407160915591621400"
+      ],
+      "skipped": [
+        {
+          "pid": "1821357281268092928",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2053120930327166978",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2094338439383543810",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2018936059002482690",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1821354306139213824",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2053107900406673410",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2011839418403516417",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    }
+  ]
+}

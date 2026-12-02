@@ -6,8 +6,8 @@ import unicodedata
 
 from pydantic import BaseModel, Field
 
-from src import config
-from src.content_generator import LLMUnavailableError, call_gemini, get_client
+from src import batch_translate, config
+from src.content_generator import call_gemini, get_client
 
 
 class NameTranslation(BaseModel):
@@ -56,22 +56,8 @@ def name_problem(name_en, name_vi):
 
 
 def parse_batch(names, items):
-    """Ghép kết quả Gemini về từng tên gốc. Trả về (đạt {số thứ tự: tên Việt}, hỏng {số thứ tự: lý do}).
-    Số thứ tự thiếu hoặc lạ đều được xử lý: thiếu thì tính là hỏng, lạ thì bỏ qua."""
-    by_index = {}
-    for item in items:
-        by_index.setdefault(item.index, item.nameVi.strip())     # trùng số thứ tự thì lấy bản đầu
-    good, bad = {}, {}
-    for i, name_en in enumerate(names, start=1):
-        if i not in by_index:
-            bad[i] = "Gemini không trả kết quả cho tên này"
-            continue
-        problem = name_problem(name_en, by_index[i])
-        if problem:
-            bad[i] = f"{problem}: {by_index[i]!r}"
-        else:
-            good[i] = by_index[i]
-    return good, bad
+    """Ghép kết quả Gemini về từng tên gốc (xem batch_translate.parse_batch). Trả về (đạt, hỏng)."""
+    return batch_translate.parse_batch(names, items, lambda item: item.nameVi, name_problem, "tên")
 
 
 def gemini_translate(names):
@@ -90,22 +76,5 @@ def translate_missing(products, names_vi, translate=gemini_translate, after_batc
     (để lưu file và chờ giữa các lần gọi). Trả về {pid: lý do} của các tên vẫn chưa dịch được."""
     todo = [(str(p[config.PRODUCT_ID_FIELD]), p[config.NAME_FIELD]) for p in products
             if str(p[config.PRODUCT_ID_FIELD]) not in names_vi]
-    failures = {}
-    for _ in range(config.NAME_VI_ROUNDS):
-        failures = {}
-        for start in range(0, len(todo), config.NAME_VI_BATCH_SIZE):
-            batch = todo[start:start + config.NAME_VI_BATCH_SIZE]
-            names = [name for _, name in batch]
-            try:
-                good, bad = parse_batch(names, translate(names))
-            except (LLMUnavailableError, ValueError) as e:
-                good, bad = {}, {i: f"lỗi gọi Gemini: {e}" for i in range(1, len(batch) + 1)}
-            for i, name_vi in good.items():
-                names_vi[batch[i - 1][0]] = name_vi
-            for i, reason in bad.items():
-                failures[batch[i - 1][0]] = reason
-            after_batch(names_vi)
-        todo = [item for item in todo if item[0] in failures]
-        if not todo:
-            break
-    return failures
+    return batch_translate.run_batches(todo, names_vi, translate, lambda item: item.nameVi, name_problem, "tên",
+                                       config.NAME_VI_BATCH_SIZE, config.NAME_VI_ROUNDS, after_batch)

@@ -1,6 +1,8 @@
 """Lấy dữ liệu để train model A (đoán tốc độ niêm yết của sản phẩm): khoảng 1.000 sản phẩm CJ ngoài bộ tham chiếu.
 Chạy: python fetch_training_products.py              (cần CJ_ACCESS_TOKEN trong .env; khoảng 18-25 phút vì CJ cho 1 yêu cầu/giây)
       python fetch_training_products.py --limit 1    (thử 1 danh mục, KHÔNG ghi file)
+      python fetch_training_products.py --append     (lấy thêm trang sức từ cj_train_extra_categories.json, NỐI vào file train đã có;
+                                                      khoảng 3 phút; log riêng cj_train_extra_fetch_log.json)
 
 Dùng lại collect() của bộ tham chiếu: cùng 50 danh mục, cùng cách bỏ hàng nhà cung cấp, hàng cấm, mã loại bằng tay, mã trùng.
 Bỏ thêm mọi mã đã có trong bộ tham chiếu (trang sức + hàng CJ ngành khác) để dữ liệu train không lẫn vào bộ tham chiếu. Ghi:
@@ -29,6 +31,13 @@ def parse_limit(argv):
     return int(argv[argv.index("--limit") + 1])
 
 
+def load_existing_train():
+    """Sản phẩm train đã lấy trước đó (để --append nối thêm và không lấy trùng)."""
+    if not config.MODEL_TRAIN_PRODUCTS_PATH.exists():
+        sys.exit(f"Chưa có {config.MODEL_TRAIN_PRODUCTS_PATH}: chạy python fetch_training_products.py (không --append) trước")
+    return read_json(config.MODEL_TRAIN_PRODUCTS_PATH)
+
+
 def reference_pids():
     pids = []
     for path in config.REFERENCE_PRODUCT_PATHS:
@@ -52,13 +61,19 @@ def main():
     if not config.CJ_ACCESS_TOKEN:
         sys.exit("Thiếu CJ_ACCESS_TOKEN trong .env")
     limit = parse_limit(sys.argv)
-    categories = read_json(config.CJ_SELECTED_CATEGORIES_PATH)["categories"]
+    append = "--append" in sys.argv
+    categories_path = config.MODEL_TRAIN_EXTRA_CATEGORIES_PATH if append else config.CJ_SELECTED_CATEGORIES_PATH
+    per_category = config.MODEL_TRAIN_EXTRA_PER_CATEGORY if append else config.MODEL_TRAIN_PER_CATEGORY
+    candidates = config.MODEL_TRAIN_EXTRA_CANDIDATES if append else config.MODEL_TRAIN_CANDIDATES
+    log_path = config.MODEL_TRAIN_EXTRA_LOG_PATH if append else config.MODEL_TRAIN_LOG_PATH
+    existing = load_existing_train() if append else []
+    categories = read_json(categories_path)["categories"]
     if limit:
         categories = categories[:limit]
     excluded = {}
     if config.CJ_EXCLUDED_PIDS_PATH.exists():
         excluded = {pid: info["reason"] for pid, info in read_json(config.CJ_EXCLUDED_PIDS_PATH)["excluded"].items()}
-    fetch_list = make_fetch_list(config.MODEL_TRAIN_CANDIDATES)
+    fetch_list = make_fetch_list(candidates)
     try:
         fetch_list(categories[0]["categoryId"])           # thử trước 1 lần: token hết hạn thì dừng ngay, không chạy 20 phút vô ích
     except Exception as e:
@@ -74,15 +89,15 @@ def main():
             print(f"  ... đã gọi CJ {done['n']} lần", flush=True)
         time.sleep(config.REQUEST_DELAY_SECONDS)
 
-    records, log = collect(categories, reference_pids(), fetch_list, fetch_detail,
-                           config.MODEL_TRAIN_PER_CATEGORY, started, pause, excluded)
+    skip_pids = reference_pids() + [p[config.PRODUCT_ID_FIELD] for p in existing]    # không lấy trùng bộ tham chiếu hay phần đã lấy
+    records, log = collect(categories, skip_pids, fetch_list, fetch_detail, per_category, started, pause, excluded)
 
     groups, zero, quantiles, top = summarize(records) if records else ({}, 0, [], 0)
     print(f"\nLẤY ĐƯỢC {len(records)} sản phẩm ({done['n']} lần gọi CJ)")
     print("Theo ngành:", groups)
     print(f"Tốc độ niêm yết (lượt/tháng): có {zero} sản phẩm bằng 0; phân vị 10/25/50/75/90% = "
           f"{[round(q, 2) for q in quantiles]}; lớn nhất {top:.1f}")
-    for path, kept in shortages(log, config.MODEL_TRAIN_PER_CATEGORY):
+    for path, kept in shortages(log, per_category):
         print(f"THIẾU | {path}: chỉ giữ được {kept}")
     for e in log:
         if "error" in e:
@@ -91,12 +106,12 @@ def main():
         print("\n(Chạy thử --limit nên KHÔNG ghi file.)")
         return
     config.MODEL_TRAIN_PRODUCTS_PATH.write_text(
-        json.dumps(records, ensure_ascii=False, indent=config.JSON_INDENT) + "\n", encoding="utf-8")
-    config.MODEL_TRAIN_LOG_PATH.write_text(json.dumps(
-        {"fetchedAt": started, "endpoint": config.CJ_PRODUCT_LIST_ENDPOINT, "candidatesPerCategory": config.MODEL_TRAIN_CANDIDATES,
-         "keptPerCategory": config.MODEL_TRAIN_PER_CATEGORY, "apiCalls": done["n"], "categories": log},
+        json.dumps(existing + records, ensure_ascii=False, indent=config.JSON_INDENT) + "\n", encoding="utf-8")
+    log_path.write_text(json.dumps(
+        {"fetchedAt": started, "endpoint": config.CJ_PRODUCT_LIST_ENDPOINT, "candidatesPerCategory": candidates,
+         "keptPerCategory": per_category, "apiCalls": done["n"], "categories": log},
         ensure_ascii=False, indent=config.JSON_INDENT) + "\n", encoding="utf-8")
-    print(f"ĐÃ GHI {config.MODEL_TRAIN_PRODUCTS_PATH}")
+    print(f"ĐÃ GHI {config.MODEL_TRAIN_PRODUCTS_PATH}: {len(existing)} sản phẩm có sẵn + {len(records)} sản phẩm mới = {len(existing) + len(records)}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-01T04:48:51+07:00",
+  "measuredAt": "2026-12-03T01:27:01+07:00",
   "baseWeights": {
     "profit_margin": 0.1,
     "demand_signal": 0.45,
@@ -59,7 +59,7 @@
           "topN": 10
         },
         {
-          "name": "Nghiêng về độ phổ biến (D 0,60 / C 0,30)",
+          "name": "Nghiêng về nhu cầu thị trường (D 0,60 / C 0,30)",
           "weights": {
             "profit_margin": 0.1,
             "demand_signal": 0.6,
@@ -103,7 +103,7 @@
           "topN": 10
         },
         {
-          "name": "Chỉ độ phổ biến",
+          "name": "Chỉ nhu cầu thị trường",
           "weights": {
             "profit_margin": 0,
             "demand_signal": 1,
@@ -170,7 +170,7 @@
           "topN": 10
         },
         {
-          "name": "Nghiêng về độ phổ biến (D 0,60 / C 0,30)",
+          "name": "Nghiêng về nhu cầu thị trường (D 0,60 / C 0,30)",
           "weights": {
             "profit_margin": 0.1,
             "demand_signal": 0.6,
@@ -214,7 +214,7 @@
           "topN": 10
         },
         {
-          "name": "Chỉ độ phổ biến",
+          "name": "Chỉ nhu cầu thị trường",
           "weights": {
             "profit_margin": 0,
             "demand_signal": 1,

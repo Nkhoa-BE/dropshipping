@@ -15,6 +15,7 @@ from src.content_generator import LLMUnavailableError
 from src.product_guard import ProductProhibitedError
 from src.content_service import ContentGenerationError, ContentInputError, ContentTypeError, generate
 from src.research_scorer import ResearchInputError, ResearchScorer
+from src.what_if import what_if
 
 log = logging.getLogger("uvicorn.error")
 _PROTECTED = [Depends(require_api_key)]
@@ -27,8 +28,8 @@ async def lifespan(app: FastAPI):
         raise RuntimeError(f"Thiếu biến môi trường {config.API_KEY_ENV} (khóa dùng chung với Backend)")
     # Nạp model embedding và bộ tham chiếu một lần; lỗi dữ liệu làm máy chủ không khởi động được.
     scorer = ResearchScorer.load()
-    log.info("Bộ tham chiếu %d sản phẩm | khoảng D (log tốc độ niêm yết/tháng): %s | khoảng C (độ giống): %s",
-             len(scorer._products), scorer.demand_range, scorer.competition_range)
+    log.info("Bộ tham chiếu %d sản phẩm | D lấy từ %s, khoảng %s | khoảng C (độ giống): %s",
+             len(scorer._products), config.DEMAND_SOURCE, scorer.demand_range, scorer.competition_range)
     app.state.research_scorer = scorer
     yield
 
@@ -106,6 +107,11 @@ def compliance_check(request: dict = Body(...)):
 @app.post(config.API_RESEARCH_PATH, dependencies=_PROTECTED)
 def research_score(http_request: Request, payload: dict = Body(...)):
     return http_request.app.state.research_scorer.score(payload)
+
+
+@app.post(config.API_WHATIF_PATH, dependencies=_PROTECTED)
+def research_what_if(http_request: Request, payload: dict = Body(...)):
+    return what_if(http_request.app.state.research_scorer, payload)
 
 
 @app.post(config.API_CONTENT_PATH, dependencies=_PROTECTED)

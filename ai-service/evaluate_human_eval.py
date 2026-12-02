@@ -13,7 +13,7 @@ import numpy as np
 from src import config
 from src.human_eval import compare_rater, inter_rater, read_ratings
 
-MEASURES = {"điểm tổng": "overallScore", "chỉ D (độ phổ biến)": config.COMPONENT_DEMAND,
+MEASURES = {"điểm tổng": "overallScore", "chỉ D (nhu cầu thị trường)": config.COMPONENT_DEMAND,
             "chỉ 1 - C (ít cạnh tranh)": config.COMPONENT_COMPETITION}
 
 

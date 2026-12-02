@@ -19,11 +19,11 @@ Hiện tại người dùng chỉ thấy một con số (ví dụ 34,65) mà kh�
   "overallScore": 34.65,
   "scoreBreakdown": [
     {"component": "profit",      "label": "lợi nhuận",      "score": 0.486, "weight": 0.1,  "points": 4.86,  "maxPoints": 10.0, "level": "Trung bình"},
-    {"component": "demand",      "label": "độ phổ biến",    "score": 0.295, "weight": 0.45, "points": 13.27, "maxPoints": 45.0, "level": "Thấp"},
+    {"component": "demand",      "label": "nhu cầu thị trường", "score": 0.295, "weight": 0.45, "points": 13.27, "maxPoints": 45.0, "level": "Thấp"},
     {"component": "competition", "label": "mức cạnh tranh", "score": 0.367, "weight": 0.45, "points": 16.52, "maxPoints": 45.0, "level": "Trung bình"}
   ],
   "explanations": [
-    "Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là độ phổ biến (được 13,27/45 điểm).",
+    "Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là nhu cầu thị trường (được 13,27/45 điểm).",
     "Biên lợi nhuận ở mức trung bình: lãi 48,6% trên giá bán.",
     "Các sản phẩm tương tự trên CJ được người bán đưa lên cửa hàng chậm: trung vị khoảng 2,7 lượt mỗi tháng.",
     "Có một số sản phẩm khá giống trong bộ tham chiếu CJ (độ giống trung bình 0,66 trên thang 0 đến 1).",

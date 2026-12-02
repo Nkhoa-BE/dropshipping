@@ -11,7 +11,7 @@ overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100
 | Ký hiệu | Ý nghĩa | Cách tính | Mã nguồn |
 |---|---|---|---|
 | P | Biên lợi nhuận | (giá bán − giá vốn) / giá bán, cắt về 0..1; thiếu giá vốn thì 0 | `src/scoring.py` |
-| D | Độ phổ biến | Trung bình `log(1 + listedNum / số tháng tuổi)` của 5 sản phẩm CJ giống nhất, chuẩn hóa min-max theo bộ tham chiếu | `src/demand_signal.py` |
+| D | Nhu cầu thị trường | Trung bình `log(1 + listedNum / số tháng tuổi)` của 5 sản phẩm CJ giống nhất, chuẩn hóa min-max theo bộ tham chiếu | `src/demand_signal.py` |
 | C | Mức cạnh tranh | Độ giống ngữ nghĩa trung bình với 5 sản phẩm CJ giống nhất, chuẩn hóa min-max | `src/research_scorer.py` |
 
 ## 2. Phần có căn cứ

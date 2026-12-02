@@ -36,6 +36,13 @@ MODEL_TRAIN_PRODUCTS_PATH = BASE_DIR / "data" / "processed" / "products_cj_train
 MODEL_TRAIN_LOG_PATH = BASE_DIR / "data" / "raw" / "cj_train_fetch_log.json"
 MODEL_TRAIN_PER_CATEGORY = 20       # số sản phẩm giữ lại mỗi danh mục (50 danh mục x 20 = tối đa 1.000)
 MODEL_TRAIN_CANDIDATES = 40         # số ứng viên lấy mỗi danh mục; dư để bù hàng trùng, hàng nhà cung cấp, hàng cấm
+# Lấy thêm trang sức cho dữ liệu train (fetch_training_products.py --append): 49 sản phẩm Kho đã nằm trong bộ tham chiếu nên bị loại,
+# còn ứng viên đầu danh sách của CJ nhiều khả năng là chính các sản phẩm đó, nên lấy nhiều ứng viên hơn.
+MODEL_TRAIN_EXTRA_CATEGORIES_PATH = BASE_DIR / "data" / "sources" / "cj_train_extra_categories.json"
+MODEL_TRAIN_EXTRA_LOG_PATH = BASE_DIR / "data" / "raw" / "cj_train_extra_fetch_log.json"
+MODEL_TRAIN_EXTRA_PER_CATEGORY = 25
+MODEL_TRAIN_EXTRA_CANDIDATES = 60
+JEWELRY_ROOT_CATEGORY = "Jewelry & Watches"   # gốc danh mục CJ của trang sức, để đo riêng nhóm này khi đánh giá model A
 # Bộ sản phẩm tham chiếu của Research = nối các file này theo thứ tự (trang sức trước, ngành khác sau).
 REFERENCE_PRODUCT_PATHS = [PROCESSED_PRODUCTS_PATH, CJ_EXTRA_PRODUCTS_PATH]
 EMBEDDINGS_PATH = BASE_DIR / "data" / "processed" / "embeddings.npz"
@@ -48,6 +55,7 @@ PRODUCT_ID_FIELD = "pid"
 NAME_FIELD = "productNameEn"
 CATEGORY_ID_FIELD = "categoryId"
 CATEGORY_NAME_FIELD = "categoryName"
+CATEGORY_ID_FIELD = "categoryId"
 LISTED_NUM_FIELD = "listedNum"
 DESCRIPTION_FIELD = "description"
 VARIANTS_FIELD = "variants"
@@ -125,11 +133,15 @@ DEMAND_MIN_AGE_MONTHS = 1                           # sản phẩm dưới 1 th�
 RESEARCH_SCORE_SCALE = 100
 RESEARCH_SCORE_DECIMALS = 2                         # Contract: tối đa 2 chữ số lẻ
 RESEARCH_SIMILARITY_DECIMALS = 3
+# Tên tiếng Việt (product_names_vi.json) của từng phần tử similarProducts. Trường tùy chọn: sản phẩm chưa có bản dịch thì không có khóa này.
+# BẬT từ 02/12/2026: Backend Contract V2.11 đã nhận nameVi trong similarProducts.
+RESEARCH_INCLUDE_SIMILAR_NAME_VI = True
+RESEARCH_SIMILAR_NAME_VI_FIELD = "nameVi"
 
 # --- Giải thích điểm Research (src/score_explainer.py) ---
-# Thêm scoreBreakdown và explanations vào response /research/score. Để False cho tới khi Khoa thêm hai trường này
-# vào Contract C.1 (hiện C.1 quy định đúng 4 khóa). Bật lên thì không cần đổi gì khác.
-RESEARCH_INCLUDE_EXPLANATION = False
+# Thêm scoreBreakdown và explanations vào response /research/score. BẬT từ 02/12/2026: Backend Contract V2.11 đã nhận hai trường này.
+# Tắt đi (False) thì response về đúng 4 khóa như C.1 cũ.
+RESEARCH_INCLUDE_EXPLANATION = True
 EXPLAIN_BREAKDOWN_FIELD = "scoreBreakdown"
 EXPLAIN_SENTENCES_FIELD = "explanations"
 EXPLAIN_TEMPLATES_PATH = BASE_DIR / "data" / "explain" / "score_explain_vi.json"   # tên thành phần, mẫu câu tiếng Việt
@@ -313,7 +325,14 @@ CATALOG_CATEGORY_MAP_PATH = BASE_DIR / "data" / "glossary" / "catalog_categories
 CJ_IMAGE_FIELD = "productImage"                      # chuỗi JSON của mảng link; phần tử đầu là ảnh chính
 CJ_MAIN_IMAGE_FIELD = "bigImage"                     # dự phòng: link ảnh chính
 CATALOG_IMAGE_URL_PREFIX = "https://"
-CATALOG_ALLOWED_CATEGORIES = ("Nhẫn", "Bông tai", "Dây chuyền & mặt dây", "Vòng tay", "Bộ trang sức")   # Contract F.8
+# Contract F.8: 5 tên trang sức, cộng 10 tên nhóm ngành khác (Khoa thêm 03/12/2026 khi đưa 91 sản phẩm CJ ngành khác vào Kho).
+# Tên nhóm của 91 sản phẩm lấy từ trường "group" trong cj_selected_categories.json, khớp theo categoryId (không theo tên danh mục:
+# CJ đổi cách ghi tên nên 15/91 sản phẩm không khớp được theo tên).
+CATALOG_ALLOWED_CATEGORIES = ("Nhẫn", "Bông tai", "Dây chuyền & mặt dây", "Vòng tay", "Bộ trang sức",
+                              "Đồ gia dụng nhà bếp", "Đồ gia đình", "Mỹ phẩm và chăm sóc da", "Thời trang nam", "Thời trang nữ",
+                              "Đồ chơi trẻ em", "Thể thao và dã ngoại", "Điện tử nhỏ", "Văn phòng phẩm", "Thú cưng")
+CATALOG_EXCLUDED_PIDS_PATH = BASE_DIR / "data" / "sources" / "catalog_excluded_pids.json"   # mã không đưa vào Kho, kèm lý do
+CATALOG_DESCRIPTION_MAX_CHARS = 5000     # giới hạn cột mô tả của Backend (description và descriptionVi)
 CATALOG_PID_LENGTH = 19                              # pid CJ gồm 19 chữ số
 CATALOG_PRICE_DECIMALS = 2                           # cột DECIMAL(10,2) của Backend
 # True: điểm tính sẵn dùng giá nguồn CJ làm giá vốn (phần lợi nhuận ~93%, do giá gợi ý CJ chỉ là giá nhập nhân ~10-26 lần).
@@ -323,9 +342,12 @@ CATALOG_SCORE_USES_SOURCE_COST = False
 CATALOG_ZERO_SUFFIX = "00"                           # đuôi pid CJ: chỉ để báo thông tin, không phải lỗi
 CATALOG_FIELDS = ("referenceId", "name", "description", "category", "sourceCostUsd", "suggestedPriceUsd",
                   "listedNum", "overallScore", "competitivenessScore", "imageUrl")
-# Thêm cột tên tiếng Việt vào file Kho. Để False cho tới khi Khoa thêm cột này vào Contract A.12
-# (hiện Contract chỉ có `name` là tên gốc tiếng Anh, F.9). Bật lên rồi chạy: python export_catalog.py --skip-images
-CATALOG_INCLUDE_NAME_VI = False
+# Cột tên tiếng Việt `nameVi` của file Kho (Contract: cột name_vi). False thì file seed về đúng các cột A.12 gốc.
+CATALOG_INCLUDE_NAME_VI = True       # BẬT 03/12/2026: Khoa báo Backend V2.11 đã có cột name_vi
+# Cột mô tả tiếng Việt `descriptionVi` của Kho (cột description_vi), dịch bằng python translate_descriptions.py cho mọi sản phẩm Kho.
+# False thì file seed không có khóa này.
+CATALOG_INCLUDE_DESCRIPTION_VI = True       # BẬT 03/12/2026 theo yêu cầu của Khoa (Contract V2.12, descriptionVi tối đa 5000 ký tự)
+CATALOG_DESCRIPTION_VI_FIELD = "descriptionVi"
 CATALOG_NAME_VI_FIELD = "nameVi"
 
 # --- Tên sản phẩm tiếng Việt (translate_names.py): chỉ để hiển thị, chấm điểm vẫn dùng tên tiếng Anh gốc ---
@@ -336,6 +358,16 @@ NAME_VI_MAX_CHARS = 120                  # tên dài hơn coi là dịch hỏng 
 NAME_VI_TEMPERATURE = 0.2                # thấp: dịch sát nghĩa, không sáng tác
 NAME_VI_BUDGET_SECONDS = 50              # thời gian tối đa cho một lần gọi (kể cả chuyển model dự phòng)
 NAME_VI_ROUNDS = 2                       # tên dịch hỏng được gửi lại thêm một vòng
+
+# --- Dịch mô tả sản phẩm Kho sang tiếng Việt (src/description_translator.py, translate_descriptions.py) ---
+DESC_VI_PATH = BASE_DIR / "data" / "processed" / "product_descriptions_vi.json"   # {pid: mô tả tiếng Việt}
+DESC_VI_PROMPT_PATH = BASE_DIR / "prompts" / "translate_descriptions.txt"
+DESC_VI_BATCH_SIZE = 8                   # số mô tả gửi trong một lần gọi Gemini (49 sản phẩm = 7 lần); mô tả dài hơn tên nên lô nhỏ hơn
+DESC_VI_MAX_CHARS = 5000                 # dài hơn coi là dịch hỏng (giới hạn cột của Backend; mô tả gốc dài nhất 1.380 ký tự)
+DESC_VI_MIN_RATIO = 0.5                  # bản dịch ngắn hơn một nửa bản gốc coi là bị cắt bớt
+DESC_VI_TEMPERATURE = 0.2                # thấp: dịch sát nghĩa, không sáng tác
+DESC_VI_BUDGET_SECONDS = 90              # thời gian tối đa cho một lần gọi (kể cả chuyển model dự phòng)
+DESC_VI_ROUNDS = 2                       # mô tả dịch hỏng được gửi lại thêm một vòng
 
 # --- Đánh giá công thức điểm (evaluate_weights.py, prepare_human_eval.py, evaluate_human_eval.py) ---
 EVAL_DIR = BASE_DIR / "data" / "eval"
@@ -355,3 +387,33 @@ HUMAN_EVAL_SEED = 2026                   # thứ tự hiển thị xáo trộn c
 HUMAN_EVAL_SCALE = (1, 5)                # thang điểm người chấm
 HUMAN_EVAL_CODE_PREFIX = "SP"            # mã hiển thị SP01..SP20 thay cho pid
 HUMAN_EVAL_CSV_ENCODING = "utf-8-sig"    # có BOM để Excel mở đúng tiếng Việt
+
+# --- Model A: đoán tốc độ niêm yết (D) từ embedding của tên + mô tả (src/demand_model.py, train_demand_model.py) ---
+MODEL_TRAIN_EMBEDDINGS_PATH = BASE_DIR / "data" / "processed" / "train_embeddings.npz"   # vector của products_cj_train.json (git bỏ qua *.npz)
+DEMAND_MODEL_RESULT_PATH = EVAL_DIR / "results" / "demand_model_comparison.json"
+DEMAND_MODEL_FOLDS = 5                   # chia dữ liệu thành 5 phần; lần lượt 1 phần làm đề thi, 4 phần còn lại để học (80/20 năm lần)
+DEMAND_MODEL_SEED = 2026                 # cách chia và khởi tạo mạng nơ-ron cố định, để chạy lại ra đúng kết quả cũ
+DEMAND_RIDGE_ALPHAS = (0.001, 0.01, 0.1, 1.0, 10.0)   # mức "phạt" của Ridge; chọn bằng kiểm tra chéo trong phần học, không nhìn đề thi
+DEMAND_RIDGE_INNER_FOLDS = 5
+DEMAND_MLP_HIDDEN = (64,)                # mạng nơ-ron nhỏ: một lớp ẩn 64 nút
+DEMAND_MLP_L2 = 0.01
+DEMAND_MLP_MAX_ITER = 500
+DEMAND_BOOTSTRAP_ROUNDS = 2000           # số lần lấy mẫu lại để ước lượng khoảng tin cậy của chênh lệch giữa hai cách
+DEMAND_CI_LEVEL = 0.95
+DEMAND_MODEL_DECIMALS = 3
+DEMAND_SOURCE_IMPACT_PATH = EVAL_DIR / "results" / "demand_source_impact.json"   # tác động của việc bật DEMAND_SOURCE = "model"
+DEMAND_MIN_GROUP_SIZE = 20               # nhóm hàng ít hơn số này sản phẩm thì không đo riêng (quá ít để kết luận)
+# Nguồn của D trong /research/score: "neighbors" = trung bình tốc độ niêm yết của 5 sản phẩm giống nhất (cách cũ);
+# "model" = model A đoán thẳng từ embedding (file DEMAND_MODEL_PATH, tạo bằng export_demand_model.py). Chỉ D đổi:
+# C, P, danh sách similarProducts vẫn tính trên bộ tham chiếu. Để "neighbors" cho tới khi Khoa cập nhật khoảng D trong Contract C.1.
+DEMAND_SOURCE = "neighbors"
+DEMAND_SOURCES = ("neighbors", "model")
+DEMAND_SOURCE_MODEL = "model"
+DEMAND_MODEL_PATH = BASE_DIR / "data" / "models" / "demand_model.json"
+DEMAND_MODEL_TYPE = "ridge"
+DEMAND_MODEL_TYPE_FIELD = "type"
+DEMAND_MODEL_COEF_FIELD = "coef"
+DEMAND_MODEL_INTERCEPT_FIELD = "intercept"
+DEMAND_MODEL_EMBEDDING_FIELD = "embeddingModel"          # model embedding lúc train; khác với EMBEDDING_MODEL_NAME thì từ chối nạp
+DEMAND_MODEL_REQUIRED_FIELDS = (DEMAND_MODEL_TYPE_FIELD, DEMAND_MODEL_COEF_FIELD, DEMAND_MODEL_INTERCEPT_FIELD,
+                                DEMAND_MODEL_EMBEDDING_FIELD)

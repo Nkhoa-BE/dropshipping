@@ -1,0 +1,64 @@
+{
+  "measuredAt": "2026-12-02T17:27:02+07:00",
+  "products": 140,
+  "demandRange": {
+    "neighbors": [
+      0.0,
+      3.596
+    ],
+    "model": [
+      0.298,
+      2.837
+    ]
+  },
+  "demandVsTruth": {
+    "all": {
+      "count": 140,
+      "neighbors": 0.029,
+      "model": 0.239,
+      "difference": {
+        "difference": 0.21,
+        "low": -0.026,
+        "high": 0.439,
+        "excludesZero": false
+      }
+    },
+    "jewelry": {
+      "count": 49,
+      "neighbors": 0.244,
+      "model": -0.047,
+      "difference": {
+        "difference": -0.291,
+        "low": -0.674,
+        "high": 0.147,
+        "excludesZero": false
+      }
+    },
+    "other": {
+      "count": 91,
+      "neighbors": -0.082,
+      "model": 0.333,
+      "difference": {
+        "difference": 0.415,
+        "low": 0.137,
+        "high": 0.692,
+        "excludesZero": true
+      }
+    }
+  },
+  "spread": {
+    "stdDemandNeighbors": 0.097,
+    "stdDemandModel": 0.186,
+    "stdOneMinusC": 0.228,
+    "corrDemandWithOneMinusCNeighbors": -0.056,
+    "corrDemandWithOneMinusCModel": 0.243
+  },
+  "overallScore": {
+    "spearmanOldVsNew": 0.81,
+    "meanAbsChange": 7.73,
+    "maxAbsChange": 37.23,
+    "meanOld": 36.31,
+    "meanNew": 40.34,
+    "top10Overlap": 4
+  }
+}

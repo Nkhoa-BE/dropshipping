@@ -1,4 +1,4 @@
-"""Giải thích điểm Research: chia overallScore thành phần đóng góp của lợi nhuận, độ phổ biến, cạnh tranh, kèm vài câu
+"""Giải thích điểm Research: chia overallScore thành phần đóng góp của lợi nhuận, nhu cầu thị trường, cạnh tranh, kèm vài câu
 tiếng Việt ghép từ mẫu (data/explain/score_explain_vi.json). Không gọi Gemini: cùng đầu vào luôn ra cùng câu."""
 import bisect
 import json
@@ -44,6 +44,8 @@ def validate_templates(templates):
             problems.append(f"{name}: cần label và inverted (true/false)")
         for level in levels:
             texts.append((f"{name}.sentences.{level}", comp.get("sentences", {}).get(level)))
+            if name == "demand":     # câu dùng khi D lấy từ model A (config.DEMAND_SOURCE = "model")
+                texts.append((f"demand.modelSentences.{level}", comp.get("modelSentences", {}).get(level)))
         for level, hint in comp.get("hints", {}).items():
             if level not in levels:
                 problems.append(f"{name}.hints: mức {level!r} không có trong levels")
@@ -141,9 +143,15 @@ def explanations(parts, items, neighbor_products, overall_score, templates):
         sentences.append(profit["sentences"][by_name["profit"]["level"]].format(
             margin=vi_number(raw_margin * 100, config.EXPLAIN_PERCENT_DECIMALS)))
 
-    rate = statistics.median(listing_rate(p) for p in neighbor_products)
-    sentences.append(comps["demand"]["sentences"][by_name["demand"]["level"]].format(
-        rate=vi_number(rate, config.EXPLAIN_RATE_DECIMALS)))
+    predicted_rate = parts.get("predictedRate")
+    if predicted_rate is not None:       # D lấy từ model A: nêu số model dự đoán
+        demand_sentence = comps["demand"]["modelSentences"][by_name["demand"]["level"]].format(
+            rate=vi_number(predicted_rate, config.EXPLAIN_RATE_DECIMALS))
+    else:                                # D lấy từ láng giềng: nêu tốc độ niêm yết thật của các sản phẩm giống
+        rate = statistics.median(listing_rate(p) for p in neighbor_products)
+        demand_sentence = comps["demand"]["sentences"][by_name["demand"]["level"]].format(
+            rate=vi_number(rate, config.EXPLAIN_RATE_DECIMALS))
+    sentences.append(demand_sentence)
     similarity = statistics.mean(s for _, s in parts["neighbors"])
     sentences.append(comps["competition"]["sentences"][by_name["competition"]["level"]].format(
         similarity=vi_number(similarity, config.EXPLAIN_SIMILARITY_DECIMALS)))
