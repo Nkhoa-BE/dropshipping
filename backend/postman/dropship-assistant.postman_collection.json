@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "AI Dropship Assistant – Kiểm thử tích hợp (Contract V2.9)",
-    "description": "Bộ kiểm thử tích hợp 56 Public API theo API Contract V2.9 (docs/api-contract.md trên nhánh main).\n\nChạy toàn bộ theo thứ tự (00 → 99). Thư mục \"AI tắt\" chạy riêng sau khi dừng AI Service: xem backend/postman/README.md.\n\nMỗi request có tên \"TC-<NHÓM>-<SỐ> | mô tả\" là một test case trong bảng báo cáo; request có tên \"[Chuẩn bị]\" hoặc \"[Dọn dữ liệu]\" chỉ tạo/dọn dữ liệu.\n\nKiểm tra ai_usage_logs: không có API đọc trực tiếp bảng này, nên test so số liệu aiUsage của #43 trước và sau lời gọi AI.",
+    "name": "AI Dropship Assistant – Kiểm thử tích hợp (Contract V2.11)",
+    "description": "Bộ kiểm thử tích hợp 56 Public API theo API Contract V2.11 (docs/api-contract.md trên nhánh main).\n\nChạy toàn bộ theo thứ tự (00 → 99). Thư mục \"AI tắt\" chạy riêng sau khi dừng AI Service; thư mục \"AI giả lập (WireMock)\" chạy riêng khi Backend gọi WireMock thay cho AI Service: xem backend/postman/README.md.\n\nMỗi request có tên \"TC-<NHÓM>-<SỐ> | mô tả\" là một test case trong bảng báo cáo; request có tên \"[Chuẩn bị]\" hoặc \"[Dọn dữ liệu]\" chỉ tạo/dọn dữ liệu.\n\nKiểm tra ai_usage_logs: không có API đọc trực tiếp bảng này, nên test so số liệu aiUsage của #43 trước và sau lời gọi AI.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1574,6 +1574,99 @@
               }
             },
             {
+              "name": "TC-CAT-20 | q tiếng Việt tìm theo nameVi (Kho chưa có tên Việt thì tìm theo tên gốc) (V2.11)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "api('GET', '/api/catalog', 'A', undefined, function (e, r, j) {",
+                      "  var items = (j && j.items) || [];",
+                      "  var vi = items.filter(function (x) { return typeof x.nameVi === 'string' && x.nameVi.trim() !== ''; })[0];",
+                      "  var pick = vi || items[0] || {};",
+                      "  v('catQMode', vi ? 'vi' : 'en');",
+                      "  v('catQId', pick.id);",
+                      "  v('catQ', encodeURIComponent(vi ? vi.nameVi : (pick.name || '')));",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "var items = (body() || {}).items || [];",
+                      "t('Mọi phần tử có khóa nameVi, descriptionVi', function () { pm.expect(items.length).to.be.above(0); items.forEach(function (x) { pm.expect(x).to.have.property('nameVi'); pm.expect(x).to.have.property('descriptionVi'); }); });",
+                      "if (v('catQMode') === 'vi') {",
+                      "  t('Tìm bằng tên tiếng Việt ra đúng sản phẩm', function () { pm.expect(items.map(function (x) { return String(x.id); })).to.include(v('catQId')); });",
+                      "} else {",
+                      "  t('Kho chưa có nameVi: tìm theo tên gốc vẫn ra đúng sản phẩm (phần name_vi kiểm khi nạp seed có nameVi)', function () { pm.expect(items.map(function (x) { return String(x.id); })).to.include(v('catQId')); });",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/catalog?q={{catQ}}",
+                "description": "Mã TC: TC-CAT-20\nNhóm: Kho sản phẩm\nAPI: #49 GET /api/catalog\nMô tả: q tiếng Việt tìm theo nameVi (Kho chưa có tên Việt thì tìm theo tên gốc) (V2.11)\nDữ liệu vào: q = nameVi của một sản phẩm kho; Kho chưa có nameVi (seed trước V2.11) thì q = name gốc\nKết quả mong đợi: 200; kết quả có đúng sản phẩm đó; mọi phần tử có khóa nameVi, descriptionVi"
+              }
+            },
+            {
+              "name": "TC-CAT-21 | sort=name → A–Z theo tên đang hiển thị (nameVi, không có thì name), trùng tên thì id tăng dần (V2.11)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "var j = body() || {}; var items = j.items || [];",
+                      "// Không dùng Intl/localeCompare theo locale (sandbox newman không có Intl): bỏ dấu, đ → d, chữ thường rồi so chuỗi thường.",
+                      "// Gần với collation utf8mb4_0900_ai_ci (không phân biệt hoa thường, dấu) cho tên chữ cái; ký tự đặc biệt có thể lệch.",
+                      "function key(s) {",
+                      "  s = String(s === null || s === undefined ? '' : s);",
+                      "  if (typeof s.normalize === 'function') s = s.normalize('NFD');",
+                      "  return s.replace(/[\\u0300-\\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();",
+                      "}",
+                      "function shown(x) { return x.nameVi !== null && x.nameVi !== undefined ? x.nameVi : x.name; }",
+                      "t('catalogSize = số phần tử (không lọc)', function () { pm.expect(j.catalogSize).to.eql(items.length); });",
+                      "t('Tên hiển thị tăng dần (không phân biệt hoa thường, dấu), trùng thì id tăng dần', function () {",
+                      "  for (var i = 1; i < items.length; i++) {",
+                      "    var a = key(shown(items[i - 1])), b = key(shown(items[i]));",
+                      "    pm.expect(a <= b, '\"' + shown(items[i - 1]) + '\" trước \"' + shown(items[i]) + '\"').to.eql(true);",
+                      "    if (a === b) pm.expect(items[i - 1].id, 'id khi trùng tên \"' + shown(items[i]) + '\"').to.be.below(items[i].id);",
+                      "  }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/catalog?sort=name",
+                "description": "Mã TC: TC-CAT-21\nNhóm: Kho sản phẩm\nAPI: #49 GET /api/catalog\nMô tả: sort=name → A–Z theo tên đang hiển thị (nameVi, không có thì name), trùng tên thì id tăng dần (V2.11)\nDữ liệu vào: sort=name\nKết quả mong đợi: 200; thứ tự theo COALESCE(nameVi, name), không phân biệt hoa thường/dấu; catalogSize = số phần tử"
+              }
+            },
+            {
               "name": "TC-CAT-04 | sort không hợp lệ → 400",
               "event": [
                 {
@@ -2035,6 +2128,59 @@
                 ],
                 "url": "{{baseUrl}}/api/catalog",
                 "description": "Mã TC: TC-CAT-19\nNhóm: Kho sản phẩm\nAPI: #49 GET /api/catalog\nMô tả: adoptedProductId chỉ thấy của chính mình (A thấy, B không)\nDữ liệu vào: Token B, sau khi A chọn sản phẩm kho\nKết quả mong đợi: 200; với B adoptedProductId của món A vừa chọn = null; với A = id sản phẩm A"
+              }
+            },
+            {
+              "name": "TC-CAT-22 | Chọn sản phẩm kho → tên, mô tả là bản tiếng Việt nếu có, không có thì bản gốc (V2.11)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "api('GET', '/api/catalog', 'A', undefined, function (e, r, j) {",
+                      "  var used = [v('catPick'), v('catPick2')];",
+                      "  var free = ((j && j.items) || []).filter(function (x) { return x.adoptedProductId === null && used.indexOf(String(x.id)) < 0; });",
+                      "  var pick = free.filter(function (x) { return x.nameVi !== null; })[0] || free[0];",
+                      "  v('catPick3', pick && pick.id);",
+                      "  if (!pick) return;",
+                      "  api('GET', '/api/catalog/' + pick.id, 'A', undefined, function (e2, r2, d) {",
+                      "    v('catPick3Ref', d.referenceId);",
+                      "    v('catPick3Mode', d.nameVi !== null ? 'vi' : 'en');",
+                      "    v('catPick3Name', d.nameVi !== null ? d.nameVi : d.name);",
+                      "    v('catPick3Desc', d.descriptionVi !== null ? d.descriptionVi : d.description);",
+                      "  });",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(201);",
+                      "var j = body() || {};",
+                      "v('adopted3Id', j.id);",
+                      "t('referenceId = pid kho', function () { pm.expect(j.referenceId).to.eql(v('catPick3Ref')); });",
+                      "t('name = ' + (v('catPick3Mode') === 'vi' ? 'nameVi' : 'name gốc (kho chưa có nameVi)'), function () { pm.expect(j.name).to.eql(v('catPick3Name')); });",
+                      "t('description = descriptionVi nếu có, không có thì description gốc', function () { pm.expect(j.description === null ? '' : j.description).to.eql(v('catPick3Desc')); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/catalog/{{catPick3}}/adopt",
+                "description": "Mã TC: TC-CAT-22\nNhóm: Kho sản phẩm\nAPI: #51 POST /api/catalog/{id}/adopt\nMô tả: Chọn sản phẩm kho → tên, mô tả là bản tiếng Việt nếu có, không có thì bản gốc (V2.11)\nDữ liệu vào: Một sản phẩm kho A chưa chọn (ưu tiên món có nameVi), không body\nKết quả mong đợi: 201; name = nameVi ?? name, description = descriptionVi ?? description của #50; referenceId = pid kho"
               }
             }
           ]
@@ -4669,6 +4815,64 @@
               }
             },
             {
+              "name": "TC-RES-16 | Phân tích: luôn có scoreBreakdown, explanations; AI bật giải thích thì đúng dạng (V2.11)",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "aiSnap();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "",
+                      "function checkExplanation(j) {",
+                      "  t('Luôn có 2 khóa scoreBreakdown, explanations (V2.11)', function () { pm.expect(j).to.have.property('scoreBreakdown'); pm.expect(j).to.have.property('explanations'); });",
+                      "  if (j.scoreBreakdown === null || j.scoreBreakdown === undefined) {",
+                      "    t('Không có phần giải thích: scoreBreakdown và explanations cùng null', function () { pm.expect(j.scoreBreakdown).to.eql(null); pm.expect(j.explanations).to.eql(null); });",
+                      "    return false;",
+                      "  }",
+                      "  t('scoreBreakdown: đúng 3 phần tử profit, demand, competition; points trong 0..maxPoints', function () {",
+                      "    pm.expect(j.scoreBreakdown.map(function (x) { return x.component; })).to.eql(['profit', 'demand', 'competition']);",
+                      "    j.scoreBreakdown.forEach(function (x) { pm.expect(num(x.points), x.component).to.be.within(0, num(x.maxPoints)); });",
+                      "  });",
+                      "  t('Tổng 3 points ≈ overallScore (lệch ≤ 0,05 so với điểm gốc)', function () { var s = j.scoreBreakdown.reduce(function (a, x) { return a + num(x.points); }, 0); pm.expect(Math.abs(s - num(j.overallScore))).to.be.at.most(0.056); });",
+                      "  t('explanations: 4–6 câu, mỗi câu khác rỗng', function () { pm.expect(j.explanations).to.be.an('array'); pm.expect(j.explanations.length).to.be.within(4, 6); j.explanations.forEach(function (s) { pm.expect(s).to.be.a('string'); pm.expect(s.trim()).to.not.eql(''); }); });",
+                      "  return true;",
+                      "}",
+                      "var j = body() || {};",
+                      "v('scoreA', j.overallScore);",
+                      "var explained = checkExplanation(j);",
+                      "v('resBreakdown', JSON.stringify(j.scoreBreakdown === undefined ? null : j.scoreBreakdown));",
+                      "v('resExplanations', JSON.stringify(j.explanations === undefined ? null : j.explanations));",
+                      "console.log('TC-RES-16: AI Service ' + (explained ? 'BẬT' : 'TẮT') + ' giải thích điểm');",
+                      "aiCheck('PRODUCT_RESEARCH', { total: 1, success: 1, failed: 0 });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/products/{{productA}}/analyze",
+                "description": "Mã TC: TC-RES-16\nNhóm: Phân tích AI\nAPI: #17 POST /api/products/{id}/analyze\nMô tả: Phân tích: luôn có scoreBreakdown, explanations; AI bật giải thích thì đúng dạng (V2.11)\nDữ liệu vào: id P1; AI Service thật, RESEARCH_INCLUDE_EXPLANATION bật hoặc tắt\nKết quả mong đợi: 200; có 2 khóa scoreBreakdown, explanations. AI tắt giải thích: cả hai null. AI bật: 3 phần tử profit, demand, competition, points trong 0..maxPoints, tổng ≈ overallScore, 4–6 câu; #43 PRODUCT_RESEARCH +1 thành công"
+              }
+            },
+            {
               "name": "TC-RES-03 | Sản phẩm thuộc nhóm cấm → 422, xóa kết quả cũ, ghi log",
               "event": [
                 {
@@ -4885,6 +5089,51 @@
                 ],
                 "url": "{{baseUrl}}/api/products/{{productA}}/analysis",
                 "description": "Mã TC: TC-RES-09\nNhóm: Phân tích AI\nAPI: #18 GET /api/products/{id}/analysis\nMô tả: Đọc kết quả phân tích → 200\nDữ liệu vào: id P1\nKết quả mong đợi: 200; overallScore = lần phân tích gần nhất; rank ≥ 1"
+              }
+            },
+            {
+              "name": "TC-RES-17 | Đọc kết quả: scoreBreakdown, explanations khớp lần phân tích gần nhất (V2.11)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "",
+                      "function checkExplanation(j) {",
+                      "  t('Luôn có 2 khóa scoreBreakdown, explanations (V2.11)', function () { pm.expect(j).to.have.property('scoreBreakdown'); pm.expect(j).to.have.property('explanations'); });",
+                      "  if (j.scoreBreakdown === null || j.scoreBreakdown === undefined) {",
+                      "    t('Không có phần giải thích: scoreBreakdown và explanations cùng null', function () { pm.expect(j.scoreBreakdown).to.eql(null); pm.expect(j.explanations).to.eql(null); });",
+                      "    return false;",
+                      "  }",
+                      "  t('scoreBreakdown: đúng 3 phần tử profit, demand, competition; points trong 0..maxPoints', function () {",
+                      "    pm.expect(j.scoreBreakdown.map(function (x) { return x.component; })).to.eql(['profit', 'demand', 'competition']);",
+                      "    j.scoreBreakdown.forEach(function (x) { pm.expect(num(x.points), x.component).to.be.within(0, num(x.maxPoints)); });",
+                      "  });",
+                      "  t('Tổng 3 points ≈ overallScore (lệch ≤ 0,05 so với điểm gốc)', function () { var s = j.scoreBreakdown.reduce(function (a, x) { return a + num(x.points); }, 0); pm.expect(Math.abs(s - num(j.overallScore))).to.be.at.most(0.056); });",
+                      "  t('explanations: 4–6 câu, mỗi câu khác rỗng', function () { pm.expect(j.explanations).to.be.an('array'); pm.expect(j.explanations.length).to.be.within(4, 6); j.explanations.forEach(function (s) { pm.expect(s).to.be.a('string'); pm.expect(s.trim()).to.not.eql(''); }); });",
+                      "  return true;",
+                      "}",
+                      "var j = body() || {};",
+                      "checkExplanation(j);",
+                      "// So sánh sâu (không so chuỗi): cột JSON của MySQL sắp lại thứ tự khóa khi lưu",
+                      "t('Khớp lần phân tích gần nhất (#17, TC-RES-16)', function () { pm.expect(j.scoreBreakdown).to.eql(JSON.parse(v('resBreakdown'))); pm.expect(j.explanations).to.eql(JSON.parse(v('resExplanations'))); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/products/{{productA}}/analysis",
+                "description": "Mã TC: TC-RES-17\nNhóm: Phân tích AI\nAPI: #18 GET /api/products/{id}/analysis\nMô tả: Đọc kết quả: scoreBreakdown, explanations khớp lần phân tích gần nhất (V2.11)\nDữ liệu vào: id P1 (sau TC-RES-16)\nKết quả mong đợi: 200; có 2 khóa scoreBreakdown, explanations; giá trị bằng đúng response #17 gần nhất (null nếu lần đó không có)"
               }
             },
             {
@@ -12252,6 +12501,31 @@
           }
         },
         {
+          "name": "[Dọn dữ liệu] Xóa sản phẩm chọn từ kho (3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "t('204', function () { pm.expect(pm.response.code).to.be.oneOf([204]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{adopted3Id}}"
+          }
+        },
+        {
           "name": "[Dọn dữ liệu] Xóa sản phẩm nhóm cấm",
           "event": [
             {
@@ -12655,6 +12929,407 @@
           }
         }
       ]
+    },
+    {
+      "name": "AI giả lập (WireMock)",
+      "description": "CHẠY RIÊNG khi Backend gọi WireMock (backend/wiremock-ai) thay cho AI Service: postman collection run ... -i \"AI giả lập (WireMock)\" --env-var runWireMock=true. Kiểm các trường hợp AI Service thật không tạo ra được (V2.11: có giải thích chắc chắn, sai hợp đồng phần giải thích).",
+      "item": [
+        {
+          "name": "[Chuẩn bị] WireMock: đăng nhập Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "if (pm.environment.get('runWireMock') !== 'true') { stopRun(); }",
+                  "st(200);",
+                  "pm.environment.set('tokenAdmin', (body() || {}).accessToken || '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Thư mục này chỉ chạy khi truyền --env-var runWireMock=true và Backend đang gọi WireMock (backend/wiremock-ai) thay cho AI Service."
+          }
+        },
+        {
+          "name": "[Chuẩn bị] WireMock: đăng nhập người bán A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "pm.environment.set('tokenA', (body() || {}).accessToken || '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerEmail}}\",\n  \"password\": \"{{sellerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Chuẩn bị] WireMock: A tạo 4 sản phẩm thử ([EXPLAIN], [HALF], [SUMOFF], không đánh dấu)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "v('wmRun', Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(201);",
+                  "v('wmExplain', (body() || {}).id);",
+                  "var rest = { wmHalf: '[HALF]', wmSum: '[SUMOFF]', wmPlain: '' };",
+                  "Object.keys(rest).forEach(function (k) {",
+                  "  api('POST', '/api/products', 'A', { name: (rest[k] ? rest[k] + ' ' : '') + 'Nhẫn thử WM ' + v('wmRun'), price: 350000, description: 'Nhẫn bạc thời trang', category: 'Nhẫn' }, function (e, r, p) {",
+                  "    t('Tạo sản phẩm ' + (rest[k] || 'không đánh dấu') + ' → 201', function () { pm.expect(r.code).to.eql(201); });",
+                  "    v(k, p && p.id);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"[EXPLAIN] Nhẫn thử WM {{wmRun}}\",\n  \"price\": 350000,\n  \"description\": \"Nhẫn bạc thời trang\",\n  \"category\": \"Nhẫn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-RES-18 | WireMock: AI trả đủ scoreBreakdown, explanations, nameVi → 200, lưu và trả đúng (V2.11)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "",
+                  "function checkExplanation(j) {",
+                  "  t('Luôn có 2 khóa scoreBreakdown, explanations (V2.11)', function () { pm.expect(j).to.have.property('scoreBreakdown'); pm.expect(j).to.have.property('explanations'); });",
+                  "  if (j.scoreBreakdown === null || j.scoreBreakdown === undefined) {",
+                  "    t('Không có phần giải thích: scoreBreakdown và explanations cùng null', function () { pm.expect(j.scoreBreakdown).to.eql(null); pm.expect(j.explanations).to.eql(null); });",
+                  "    return false;",
+                  "  }",
+                  "  t('scoreBreakdown: đúng 3 phần tử profit, demand, competition; points trong 0..maxPoints', function () {",
+                  "    pm.expect(j.scoreBreakdown.map(function (x) { return x.component; })).to.eql(['profit', 'demand', 'competition']);",
+                  "    j.scoreBreakdown.forEach(function (x) { pm.expect(num(x.points), x.component).to.be.within(0, num(x.maxPoints)); });",
+                  "  });",
+                  "  t('Tổng 3 points ≈ overallScore (lệch ≤ 0,05 so với điểm gốc)', function () { var s = j.scoreBreakdown.reduce(function (a, x) { return a + num(x.points); }, 0); pm.expect(Math.abs(s - num(j.overallScore))).to.be.at.most(0.056); });",
+                  "  t('explanations: 4–6 câu, mỗi câu khác rỗng', function () { pm.expect(j.explanations).to.be.an('array'); pm.expect(j.explanations.length).to.be.within(4, 6); j.explanations.forEach(function (s) { pm.expect(s).to.be.a('string'); pm.expect(s.trim()).to.not.eql(''); }); });",
+                  "  return true;",
+                  "}",
+                  "var j = body() || {};",
+                  "t('Có phần giải thích', function () { pm.expect(checkExplanation(j)).to.eql(true); });",
+                  "t('Giá trị đúng như AI trả', function () {",
+                  "  pm.expect(j.scoreBreakdown.map(function (x) { return num(x.points); })).to.eql([4.86, 13.27, 16.52]);",
+                  "  pm.expect(num(j.overallScore)).to.eql(34.65);",
+                  "  pm.expect(j.explanations).to.have.length(5);",
+                  "  pm.expect(j.explanations[0]).to.include('Điểm 34,65/100');",
+                  "  pm.expect(j.explanations[4].indexOf('Gợi ý:')).to.eql(0);",
+                  "});",
+                  "t('similarProducts: nameVi lưu nguyên khi có, không thêm khóa khi AI không trả', function () {",
+                  "  pm.expect(j.similarProducts[0].nameVi).to.eql('Nhẫn Valentine thiết kế riêng khắc chữ đính đá tháng 12');",
+                  "  pm.expect(j.similarProducts[1]).to.not.have.property('nameVi');",
+                  "});",
+                  "aiCheck('PRODUCT_RESEARCH', { total: 1, success: 1, failed: 0 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{wmExplain}}/analyze",
+            "description": "Mã TC: TC-RES-18\nNhóm: Phân tích AI\nAPI: #17 POST /api/products/{id}/analyze\nMô tả: WireMock: AI trả đủ scoreBreakdown, explanations, nameVi → 200, lưu và trả đúng (V2.11)\nDữ liệu vào: Sản phẩm tên có [EXPLAIN] (mapping research-14-explain.json)\nKết quả mong đợi: 200; scoreBreakdown 4,86 / 13,27 / 16,52, overallScore 34,65; 5 câu giải thích; similarProducts[0].nameVi có, [1] không có; #43 PRODUCT_RESEARCH +1 thành công"
+          }
+        },
+        {
+          "name": "TC-RES-19 | WireMock: đọc lại đúng phần giải thích đã lưu (V2.11)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "var j = body() || {};",
+                  "t('Phần giải thích đã lưu', function () { pm.expect(j.scoreBreakdown).to.have.length(3); pm.expect(j.explanations).to.have.length(5); pm.expect(j.similarProducts[0].nameVi).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{wmExplain}}/analysis",
+            "description": "Mã TC: TC-RES-19\nNhóm: Phân tích AI\nAPI: #18 GET /api/products/{id}/analysis\nMô tả: WireMock: đọc lại đúng phần giải thích đã lưu (V2.11)\nDữ liệu vào: Sản phẩm [EXPLAIN] sau TC-RES-18\nKết quả mong đợi: 200; scoreBreakdown, explanations, similarProducts[].nameVi giống response #17"
+          }
+        },
+        {
+          "name": "TC-RES-20 | WireMock: AI không trả phần giải thích → 200, scoreBreakdown và explanations null (V2.11)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "var j = body() || {};",
+                  "t('Có 2 khóa, cùng null', function () { pm.expect(j).to.have.property('scoreBreakdown', null); pm.expect(j).to.have.property('explanations', null); });",
+                  "api('GET', '/api/products/' + v('wmPlain') + '/analysis', 'A', undefined, function (e, r, a) { t('#18 cũng null', function () { pm.expect(a.scoreBreakdown).to.eql(null); pm.expect(a.explanations).to.eql(null); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{wmPlain}}/analyze",
+            "description": "Mã TC: TC-RES-20\nNhóm: Phân tích AI\nAPI: #17 POST /api/products/{id}/analyze\nMô tả: WireMock: AI không trả phần giải thích → 200, scoreBreakdown và explanations null (V2.11)\nDữ liệu vào: Sản phẩm không đánh dấu (mapping research-1-ok.json)\nKết quả mong đợi: 200; scoreBreakdown = null, explanations = null; #18 cũng null"
+          }
+        },
+        {
+          "name": "TC-RES-21 | WireMock: phân tích lại sản phẩm đã có giải thích, lần này AI không trả → ghi đè NULL (V2.11)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "api('PUT', '/api/products/' + v('wmExplain'), 'A', { name: 'Nhẫn thử WM đổi tên ' + v('wmRun'), price: 350000, description: 'Nhẫn bạc thời trang', category: 'Nhẫn' }, function () {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "var j = body() || {};",
+                  "t('Response mới không có giải thích: cả hai null', function () { pm.expect(j.scoreBreakdown).to.eql(null); pm.expect(j.explanations).to.eql(null); });",
+                  "api('GET', '/api/products/' + v('wmExplain') + '/analysis', 'A', undefined, function (e, r, a) { t('#18: giá trị cũ đã bị ghi đè NULL', function () { pm.expect(a.scoreBreakdown).to.eql(null); pm.expect(a.explanations).to.eql(null); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{wmExplain}}/analyze",
+            "description": "Mã TC: TC-RES-21\nNhóm: Phân tích AI\nAPI: #17 POST /api/products/{id}/analyze\nMô tả: WireMock: phân tích lại sản phẩm đã có giải thích, lần này AI không trả → ghi đè NULL (V2.11)\nDữ liệu vào: Sản phẩm [EXPLAIN] đổi tên bỏ dấu [EXPLAIN] (#6), phân tích lại\nKết quả mong đợi: 200; scoreBreakdown = null, explanations = null; #18 null (không giữ giá trị cũ)"
+          }
+        },
+        {
+          "name": "TC-RES-22 | WireMock: chỉ có scoreBreakdown, thiếu explanations → 502, không lưu, ghi log thất bại (V2.11)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(502);",
+                  "err('AI_SERVICE_ERROR');",
+                  "aiCheck('PRODUCT_RESEARCH', { total: 1, success: 0, failed: 1 });",
+                  "api('GET', '/api/products/' + v('wmHalf') + '/analysis', 'A', undefined, function (e, r) { t('#18 → 404, không lưu kết quả', function () { pm.expect(r.code).to.eql(404); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{wmHalf}}/analyze",
+            "description": "Mã TC: TC-RES-22\nNhóm: Phân tích AI\nAPI: #17 POST /api/products/{id}/analyze\nMô tả: WireMock: chỉ có scoreBreakdown, thiếu explanations → 502, không lưu, ghi log thất bại (V2.11)\nDữ liệu vào: Sản phẩm tên có [HALF] (mapping research-15-explain-half.json)\nKết quả mong đợi: 502 AI_SERVICE_ERROR; #18 → 404 (không lưu); #43 PRODUCT_RESEARCH +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-RES-23 | WireMock: tổng points lệch overallScore quá 0,05 → 502, không lưu (V2.11)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(502);",
+                  "err('AI_SERVICE_ERROR');",
+                  "aiCheck('PRODUCT_RESEARCH', { total: 1, success: 0, failed: 1 });",
+                  "api('GET', '/api/products/' + v('wmSum') + '/analysis', 'A', undefined, function (e, r) { t('#18 → 404, không lưu kết quả', function () { pm.expect(r.code).to.eql(404); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{wmSum}}/analyze",
+            "description": "Mã TC: TC-RES-23\nNhóm: Phân tích AI\nAPI: #17 POST /api/products/{id}/analyze\nMô tả: WireMock: tổng points lệch overallScore quá 0,05 → 502, không lưu (V2.11)\nDữ liệu vào: Sản phẩm tên có [SUMOFF] (mapping research-16-explain-sum.json: tổng 34,75, overallScore 34,65)\nKết quả mong đợi: 502 AI_SERVICE_ERROR; #18 → 404; #43 PRODUCT_RESEARCH +1 thất bại"
+          }
+        },
+        {
+          "name": "[Dọn dữ liệu] WireMock: xóa 4 sản phẩm thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "t('204', function () { pm.expect(pm.response.code).to.eql(204); });",
+                  "['wmHalf', 'wmSum', 'wmPlain'].forEach(function (k) {",
+                  "  api('DELETE', '/api/products/' + v(k), 'A', undefined, function (e, r) { t('Xóa ' + k + ' → 204', function () { pm.expect(r.code).to.eql(204); }); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{wmExplain}}"
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -12955,6 +13630,86 @@
     },
     {
       "key": "adminProfile",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catQ",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catQId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catQMode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick3",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick3Ref",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick3Mode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick3Name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick3Desc",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adopted3Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resBreakdown",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resExplanations",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wmRun",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wmExplain",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wmHalf",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wmSum",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wmPlain",
       "value": "",
       "type": "string"
     }

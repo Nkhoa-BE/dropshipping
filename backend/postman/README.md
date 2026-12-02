@@ -1,10 +1,10 @@
 # Kiểm thử tích hợp Backend bằng Postman
 
-Bộ kiểm thử 56 Public API theo **API Contract V2.9** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
+Bộ kiểm thử 56 Public API theo **API Contract V2.11** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`; V2.11 thêm giải thích điểm ở #17, #18 và tên, mô tả tiếng Việt của Kho ở #49, #50, #51) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
 
 | File | Nội dung |
 |---|---|
-| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 353 test case |
+| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 364 test case |
 | `local.postman_environment.example.json` | Environment mẫu (commit được, không có mật khẩu thật) |
 | `local.postman_environment.json` | Bản bạn điền, **bị `.gitignore` chặn** |
 | `tools/build-testcases.mjs` | Sinh `test-cases.md` từ file kết quả chạy |
@@ -42,7 +42,7 @@ npx -y newman@6 run backend\postman\dropship-assistant.postman_collection.json -
 
 Muốn có thêm báo cáo HTML của newman thì thêm `htmlextra` (gói `newman-reporter-htmlextra`, cũng chạy qua `npx`), hoặc dùng `--reporters cli,json,junit` để có JUnit XML cho CI.
 
-Trong Postman app: Import collection và environment, chọn environment, rồi Run collection (Collection Runner) với các thư mục `00` đến `99`, **bỏ chọn thư mục "AI tắt"**.
+Trong Postman app: Import collection và environment, chọn environment, rồi Run collection (Collection Runner) với các thư mục `00` đến `99`, **bỏ chọn thư mục "AI tắt" và "AI giả lập (WireMock)"**.
 
 ## 3. Chạy thư mục "AI tắt" (riêng, sau phần chính)
 
@@ -55,6 +55,36 @@ Trong Postman app: Import collection và environment, chọn environment, rồi 
 3. Bật lại AI Service.
 
 Thư mục này dùng sản phẩm và nội dung mà phần chính đã tạo, nên phải chạy phần chính ít nhất một lần trước.
+
+## 3b. Chạy thư mục "AI giả lập (WireMock)" (riêng, V2.11)
+
+AI Service thật chỉ trả phần giải thích điểm khi bật `RESEARCH_INCLUDE_EXPLANATION`, và không bao giờ trả sai hợp đồng. Thư mục này cho Backend gọi WireMock (`backend/wiremock-ai`) để kiểm chắc chắn các trường hợp đó (TC-RES-18 đến TC-RES-23):
+
+| Tên sản phẩm có | Mapping | Mong đợi |
+|---|---|---|
+| `[EXPLAIN]` | `research-14-explain.json` | 200, đủ `scoreBreakdown`, `explanations`, `similarProducts[0].nameVi` |
+| (không đánh dấu) | `research-1-ok.json` | 200, hai trường giải thích `null`; phân tích lại sản phẩm đã có giải thích thì ghi đè `NULL` |
+| `[HALF]` | `research-15-explain-half.json` | 502 `AI_SERVICE_ERROR` (chỉ có `scoreBreakdown`), không lưu |
+| `[SUMOFF]` | `research-16-explain-sum.json` | 502 (tổng `points` lệch `overallScore` 0,10), không lưu |
+
+Thư mục tự tạo 4 sản phẩm thử cho A (tên gắn số lượt chạy) và xóa chúng ở cuối, không cần chạy phần chính trước.
+
+1. Chạy WireMock với response templating toàn cục (các mapping lấy `productId` từ request). Repo chưa có script khởi động WireMock; lệnh dưới đây là **giả định**, dùng jar `wiremock-standalone` 3.13.2 mà Maven đã tải về theo `pom.xml`, cổng 8089:
+   ```powershell
+   java -jar "$env:USERPROFILE\.m2\repository\org\wiremock\wiremock-standalone\3.13.2\wiremock-standalone-3.13.2.jar" --port 8089 --root-dir backend\wiremock-ai --global-response-templating
+   ```
+2. Chạy Backend trỏ `ai-service.base-url` vào WireMock, khóa nội bộ khớp mapping (`dev-key-123`):
+   ```powershell
+   $env:SPRING_APPLICATION_JSON = '{"ai-service.base-url":"http://localhost:8089"}'; $env:AI_SERVICE_API_KEY = 'dev-key-123'; .\mvnw spring-boot:run
+   ```
+   (chạy trong thư mục `backend`; xong thì `Remove-Item Env:SPRING_APPLICATION_JSON` rồi khởi động lại Backend với AI Service thật.)
+3. Chạy:
+   ```powershell
+   postman collection run backend\postman\dropship-assistant.postman_collection.json -e backend\postman\local.postman_environment.json -i "AI giả lập (WireMock)" --env-var runWireMock=true --timeout-request 90000 --reporters cli,json --reporter-json-export backend\postman\reports\wiremock.json
+   ```
+   (newman: `--folder "AI giả lập (WireMock)"`.) Thiếu `runWireMock=true` thì thư mục dừng ngay sau bước đăng nhập Admin.
+
+Trong lúc Backend trỏ vào WireMock, đừng chạy phần chính: các ca 422 `PRODUCT_PROHIBITED` sẽ không đạt (xem Giới hạn).
 
 ## 4. Sinh bảng test case
 
@@ -133,3 +163,5 @@ Dòng `che_do` đầu tiên cho biết đang chạy thử hay xóa thật; dòng
 - Gia hạn token `X-New-Token` (sau 15 phút) và token hết hạn (30 phút) không đưa vào lượt chạy tự động; thay bằng ca token sai chữ ký → 401.
 - Ca 422 `PRODUCT_PROHIBITED` cần AI Service thật có luật `BANNED-*` (dùng tên "Thuốc lá điện tử …"). Chạy với WireMock (`backend/wiremock-ai`) thì các ca này và ca đếm `ai_usage_logs` có thể không đạt vì stub không có luật này.
 - #19 gọi Gemini thật nên có thể chậm hoặc lỗi tạm thời: đó là kết quả thật, ghi vào bảng như các ca khác.
+- V2.11, phần chính chạy với AI Service thật: TC-RES-16, TC-RES-17 đạt ở cả hai trạng thái của `RESEARCH_INCLUDE_EXPLANATION` (tắt thì kiểm hai trường cùng `null`, bật thì kiểm đúng dạng); log của TC-RES-16 ghi AI đang bật hay tắt giải thích. Kiểm chắc chắn có giải thích và các ca sai hợp đồng ở thư mục WireMock (mục 3b).
+- V2.11, tên tiếng Việt của Kho: khi seed chưa có `nameVi`, TC-CAT-20 tìm theo tên gốc và TC-CAT-22 kiểm tên gốc (vẫn đạt). Phần `name_vi` chỉ được kiểm thật sau khi nạp seed có `nameVi` (`CATALOG_SYNC_ON_STARTUP=true`). TC-CAT-21 không dùng `Intl` (sandbox của newman không có): tên được chuẩn hóa NFD, bỏ dấu, đổi `đ/Đ` thành `d`, chữ thường rồi so chuỗi thường. Cách này gần với collation `utf8mb4_0900_ai_ci` cho tên chữ cái, có thể lệch ở tên có ký tự đặc biệt.
