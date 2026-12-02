@@ -1,8 +1,26 @@
-# API Contract V2.10 - AI Dropship Assistant
+# API Contract V2.11 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.10): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin); V2.10 không đổi endpoint. Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.11): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin); V2.10, V2.11 không đổi endpoint. Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.10 → V2.11 (02/12/2026)
+
+V2.11 cập nhật theo AI Service (nhánh `duy-ai-service`, commit `43cc053`, `ccf89e5`): **giải thích điểm Product Research**, bỏ 1 sản phẩm khỏi bộ tham chiếu, và **hiển thị tiếng Việt** cho Kho và sản phẩm tham chiếu. **Không đổi endpoint hay request**; chỉ thêm trường tùy chọn vào response C.1, #17, #18, #49, #50 và 4 cột CSDL cho phép `NULL`. Công thức điểm, trọng số và khoảng chuẩn hóa `D`, `C` giữ nguyên.
+
+Nguyên tắc hiển thị (dòng 4–7): giao diện luôn ưu tiên tên hoặc mô tả tiếng Việt, không có thì dùng bản gốc tiếng Anh. Chấm điểm của AI Service và điểm Kho tính sẵn vẫn dùng bản gốc tiếng Anh.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Product Research | Response `/research/score` (C.1) thêm 2 trường **tùy chọn** `scoreBreakdown` (đúng 3 phần tử `profit`, `demand`, `competition`; ba `points` cộng lại bằng `overallScore`) và `explanations` (4–6 câu tiếng Việt, câu đầu tóm tắt, câu gợi ý bắt đầu bằng "Gợi ý:"). Hai trường **luôn đi cùng nhau**: có cả hai hoặc không có cả hai. AI Service bật bằng công tắc `RESEARCH_INCLUDE_EXPLANATION`; tắt thì response vẫn đúng 4 khóa như cũ | Người dùng chỉ thấy một con số mà không biết vì sao. Câu ghép từ mẫu, **không gọi LLM**: không tốn hạn mức, cùng đầu vào luôn ra cùng câu, thêm khoảng 0,03 giây mỗi lần chấm |
+| 2 | Product Research, Dữ liệu | Backend kiểm tra rồi lưu nguyên 2 trường vào `product_analyses`, **2 cột mới** `score_breakdown JSON NULL`, `explanations JSON NULL` (như `similarProducts`); không tính lại gì. Sai hợp đồng → 502 `AI_INVALID_RESPONSE`, không lưu. Response không có hai trường → lưu `NULL`, kể cả khi ghi đè kết quả cũ đã có. #17, #18 trả thêm 2 trường; kết quả chấm trước V2.11 trả `null`, Frontend ẩn phần giải thích | Giữ đúng lần chấm mới nhất (UPSERT); `ddl-auto=update` tự thêm cột, dòng cũ nhận `NULL` |
+| 3 | Product Research | Bộ tham chiếu (C.1) từ 141 còn **140 sản phẩm** = 49 trang sức + **91** sản phẩm ngành khác. Loại thủ công 1 dụng cụ xay thuốc lá (`pid` `2406150919131616300`, ngày 30/11/2026, ghi trong `ai-service/data/sources/cj_excluded_pids.json`). Khoảng chuẩn hóa `D` 0..3,596 và `C` 0,305..0,863 **không đổi**; Kho và file seed Kho **không đổi** (cả 49 sản phẩm Kho vẫn giữ) | Tên tiếng Anh lọt bộ chặn sản phẩm cấm (bộ chặn chỉ có từ khóa tiếng Việt); lộ ra khi dịch tên sang tiếng Việt thì trúng `BANNED-TOBACCO-KEYWORD` |
+| 4 | Catalog, Dữ liệu | Bảng `catalog_products` (A.12) thêm `name_vi VARCHAR(255) NULL`, `description_vi TEXT NULL`, do AI Service dịch bằng Gemini; `name`, `description` giữ bản gốc tiếng Anh để chấm điểm. File seed thêm khóa tùy chọn `nameVi`, `descriptionVi`; seeder cắt khoảng trắng hai đầu rồi từ chối cả file khi khóa có mặt nhưng rỗng (kể cả chỉ có khoảng trắng), `nameVi` dài quá 255 ký tự hoặc `descriptionVi` dài quá 5000 ký tự. Đồng bộ seed (V2.10 dòng 7) cập nhật cả hai cột: file thiếu khóa hoặc để `null` thì ghi `NULL`. #49, #50 trả thêm `nameVi`, `descriptionVi`; #49 tham số `q` tìm trong cả `name` và `name_vi`, `sort=name` sắp theo tên đang hiển thị `COALESCE(name_vi, name)` | Tên gốc tiếng Anh khó đọc với người bán Việt; điểm Kho vẫn tính bằng bản gốc nên không đổi. Giới hạn 5000 khớp `description` của Product (A.4) để #51 không lỗi; không thêm giới hạn cho `description` gốc |
+| 5 | Catalog | #51: sản phẩm mới có `name` = `nameVi` nếu có, không có thì `name` gốc; `description` = `descriptionVi` nếu có, không có thì `description` gốc. Sau khi chọn, điểm #17 có thể lệch điểm Kho (A.12) | Người bán nhận sản phẩm tiếng Việt, không phải sửa tay qua #6 (sửa F.9) |
+| 6 | Product Research | `similarProducts[]` (C.1) thêm trường **tùy chọn** `nameVi` (tên tiếng Việt của sản phẩm tham chiếu, lấy từ `product_names_vi.json` của AI Service; `null` nếu chưa có). Không có trường này thì không coi là sai hợp đồng; Backend không kiểm, lưu nguyên cùng `similarProducts` và trả ở #17, #18. Dùng chung công tắc với dòng 1 hay tách riêng do AI Service quyết | Hiển thị sản phẩm tương tự bằng tiếng Việt |
+| 7 | Tài liệu | Sửa B (bảng Internal API), C.1 (response, ví dụ JSON, bảng Backend xử lý, bộ tham chiếu, hằng số chuẩn hóa), A.12, #49–#51, F.9 theo dòng 1–6; số tổng ở đầu tài liệu và mục E ghi "V2.11". Các bảng thay đổi của phiên bản cũ giữ nguyên làm lịch sử | Đồng bộ toàn tài liệu |
 
 ---
 
@@ -1166,8 +1184,10 @@ Không có request body. **Response 200**: Content với trạng thái mới. Ch
 |---|---|---|
 | `id` | BIGINT PK | |
 | `reference_id` | VARCHAR(30) UNIQUE NOT NULL | `pid` CJ dạng chuỗi (19 chữ số) |
-| `name` | VARCHAR(255) NOT NULL | Tên gốc tiếng Anh (`productNameEn`), giữ nguyên (F.9) |
-| `description` | TEXT | `description_clean` |
+| `name` | VARCHAR(255) NOT NULL | Tên gốc tiếng Anh (`productNameEn`), giữ nguyên để chấm điểm (F.9) |
+| `description` | TEXT | `description_clean`, bản gốc tiếng Anh, giữ nguyên để chấm điểm |
+| `name_vi` | VARCHAR(255) NULL | (V2.11 dòng 4) Tên tiếng Việt do AI Service dịch bằng Gemini, chỉ để hiển thị; `null` nếu chưa có |
+| `description_vi` | TEXT NULL | (V2.11 dòng 4) Mô tả tiếng Việt do AI Service dịch bằng Gemini, chỉ để hiển thị, tối đa 5000 ký tự (seeder kiểm); `null` nếu chưa có |
 | `category` | VARCHAR(100) NOT NULL | Một trong 5 tên (F.8): `Nhẫn`, `Bông tai`, `Dây chuyền & mặt dây`, `Vòng tay`, `Bộ trang sức`. Duy chuyển từ đường dẫn danh mục CJ lúc xuất file seed |
 | `source_cost_usd` | DECIMAL(10,2) NOT NULL | `avg_cost` |
 | `suggested_price_usd` | DECIMAL(10,2) NOT NULL | `avg_suggested_price` (giá bán gợi ý của CJ) |
@@ -1181,13 +1201,16 @@ Seeder (`CatalogSeeder`) nạp cả file khi bảng trống, hoặc đồng bộ
 - `referenceId` rỗng, trùng, hoặc không phải chuỗi chữ số;
 - `imageUrl` có giá trị nhưng không bắt đầu bằng `https://` hoặc dài quá 1000 ký tự (V2.5 dòng 11; để trống thì hợp lệ);
 - `category` không thuộc 5 tên ở trên;
-- điểm ngoài 0–100; giá USD ≤ 0, hoặc giá sau quy đổi bằng 0 ₫.
+- điểm ngoài 0–100; giá USD ≤ 0, hoặc giá sau quy đổi bằng 0 ₫;
+- (V2.11 dòng 4) `nameVi`, `descriptionVi` được cắt khoảng trắng hai đầu trước khi kiểm; từ chối khi khóa có mặt nhưng rỗng (kể cả chuỗi chỉ có khoảng trắng), `nameVi` dài quá 255 ký tự, hoặc `descriptionVi` dài quá 5000 ký tự (khớp giới hạn `description` của Product ở A.4, để #51 không lỗi). Hai khóa đều tùy chọn: thiếu khóa hoặc `null` thì hợp lệ (cột nhận `NULL`). Không thêm giới hạn độ dài cho `description` gốc.
 
-Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`; V2.10 dòng 4: xuất lại ở commit `7ce0b97`, cùng 49 sản phẩm, chỉ đổi `overallScore`, `competitivenessScore`), Backend chép vào `src/main/resources/seed/`.
+Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`; V2.10 dòng 4: xuất lại ở commit `7ce0b97`, cùng 49 sản phẩm, chỉ đổi `overallScore`, `competitivenessScore`), Backend chép vào `src/main/resources/seed/`. V2.11 (dòng 3) không đổi file seed.
+
+**Tên, mô tả tiếng Việt (V2.11 dòng 4):** `name`, `description` giữ bản gốc tiếng Anh để chấm điểm (điểm Kho tính sẵn dùng bản gốc); `name_vi`, `description_vi` chỉ để hiển thị và để #51 tạo sản phẩm bằng tiếng Việt. Thứ tự triển khai: Backend thêm 2 cột và đọc 2 khóa xong thì AI Service bật `CATALOG_INCLUDE_NAME_VI` và xuất lại file seed (có `nameVi`); Backend chép file, nạp bằng cờ đồng bộ (dưới). `descriptionVi` chỉ có sau khi AI Service dịch mô tả; trước đó cột `description_vi` là `NULL`.
 
 **Đồng bộ file seed mới vào bảng đã có dữ liệu (V2.10 dòng 7)** — thay cách cũ "`DELETE FROM catalog_products;` rồi khởi động lại" (cách cũ làm đổi `id` nên đường dẫn #50, #51 cũ không còn đúng):
 - Bật cờ `app.catalog.sync-on-startup=true` (biến môi trường `CATALOG_SYNC_ON_STARTUP`; mặc định `false` = bảng có dữ liệu thì bỏ qua như trước), khởi động Backend, kiểm tra log rồi tắt cờ.
-- So khớp theo `referenceId`: có trong file và trong bảng → cập nhật các trường dữ liệu (`name`, `description`, `category`, `source_cost_usd`, `suggested_price_usd`, `listed_num`, `overall_score`, `competitiveness_score`, `image_url`) nếu khác; giữ `id`, `reference_id`, `created_at`. Chỉ có trong file → thêm. **Chỉ có trong bảng → giữ nguyên, không xóa** (người bán có thể đã chọn), log WARN liệt kê `referenceId`.
+- So khớp theo `referenceId`: có trong file và trong bảng → cập nhật các trường dữ liệu (`name`, `description`, `category`, `source_cost_usd`, `suggested_price_usd`, `listed_num`, `overall_score`, `competitiveness_score`, `image_url`; V2.11 thêm `name_vi`, `description_vi`: file thiếu khóa hoặc `null` thì ghi `NULL`) nếu khác; giữ `id`, `reference_id`, `created_at`. Chỉ có trong file → thêm. **Chỉ có trong bảng → giữ nguyên, không xóa** (người bán có thể đã chọn), log WARN liệt kê `referenceId`.
 - **Không đụng `products` của người bán**: sản phẩm chọn từ kho (#51) đã chép dữ liệu riêng lúc chọn; chỉ điểm và hạng hiển thị ở #49, #50 đổi theo kho.
 - File sai thì không đổi dòng nào và Backend vẫn khởi động (kho giữ dữ liệu cũ); mọi thao tác ghi nằm trong một transaction, lỗi CSDL thì hoàn tác toàn bộ. Chạy lại với cùng file thì không đổi dòng nào. Log tổng kết số sản phẩm thêm, cập nhật, bỏ qua và số sản phẩm đổi theo từng trường.
 
@@ -1195,7 +1218,7 @@ Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog
 
 #### #49 `GET /api/catalog`
 
-Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `name`, không phân biệt hoa thường/dấu theo collation `utf8mb4_0900_ai_ci`), `sort` = `score` (mặc định, điểm giảm dần) | `price` (giá gợi ý tăng dần) | `name` (A–Z). Giá trị `sort` khác → 400 `VALIDATION_ERROR`. Trùng giá trị sắp xếp thì `id` tăng dần.
+Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `name` và (V2.11) `name_vi`, không phân biệt hoa thường/dấu theo collation `utf8mb4_0900_ai_ci`), `sort` = `score` (mặc định, điểm giảm dần) | `price` (giá gợi ý tăng dần) | `name` (A–Z; V2.11 dòng 4: theo tên đang hiển thị `COALESCE(name_vi, name)`, không phân biệt hoa thường/dấu theo cùng collation). Giá trị `sort` khác → 400 `VALIDATION_ERROR`. Trùng giá trị sắp xếp thì `id` tăng dần.
 
 **Response 200**
 ```json
@@ -1208,6 +1231,8 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
       "id": 3,
       "referenceId": "<pid CJ 19 chữ số, lấy từ file seed Duy xuất lại>",
       "name": "Personalized Valentine's Day Ring With Birthday Stone Inscriptions In December",
+      "nameVi": "Nhẫn Valentine thiết kế riêng khắc chữ đính đá tháng 12",
+      "descriptionVi": null,
       "category": "Nhẫn",
       "imageUrl": "https://oss-cf.cjdropshipping.com/product/2026/09/16/07/....jpg",
       "suggestedPrice": 2250000,
@@ -1223,10 +1248,11 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
 ```
 - `catalogRank` = 1 + số sản phẩm **trong toàn kho** có `overallScore` lớn hơn (bằng điểm thì cùng hạng: 1, 1, 3), tính khi đọc; không đổi theo bộ lọc. `catalogSize` = tổng số sản phẩm kho (49), không phải số dòng sau lọc.
 - `adoptedProductId` = `id` sản phẩm **của người đang đăng nhập** có cùng `referenceId`; `null` nếu chưa chọn. Tính bằng một truy vấn gộp theo tài khoản; không lộ sản phẩm của người khác.
+- `nameVi`, `descriptionVi` (V2.11 dòng 4): từ `name_vi`, `description_vi`; `null` nếu chưa có. Frontend hiện bản tiếng Việt, không có thì hiện `name`, `description` gốc tiếng Anh.
 
 #### #50 `GET /api/catalog/{id}`
 
-**Response 200**: các trường như một phần tử #49 (kể cả `imageUrl`), thêm `description`, `usdVndRate`, `rateDate`. Không tồn tại → 404.
+**Response 200**: các trường như một phần tử #49 (kể cả `imageUrl`, (V2.11) `nameVi`, `descriptionVi`), thêm `description`, `usdVndRate`, `rateDate`. Không tồn tại → 404.
 
 #### #51 `POST /api/catalog/{id}/adopt`
 
@@ -1237,7 +1263,7 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
 - `price`: cùng quy tắc với #3 (> 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ). Không gửi body, hoặc `price` = `null` → dùng `suggestedPrice` (giá gợi ý CJ đã quy đổi). Frontend mở hộp xác nhận, điền sẵn giá gợi ý CJ, hiện giá nguồn và biên lợi nhuận tạm tính để người dùng chỉnh trước khi lưu.
 
 Xử lý trong **một giao dịch**:
-1. Tạo Product cho người đang đăng nhập: `name`, `description`, `category` lấy từ kho; `price` như trên; `cost` = `null`; `referenceId` gắn kèm.
+1. Tạo Product cho người đang đăng nhập: `name`, `description`, `category` lấy từ kho; `price` như trên; `cost` = `null`; `referenceId` gắn kèm. (V2.11 dòng 5) `name` = `name_vi` nếu có, không có thì `name` gốc; `description` = `description_vi` nếu có, không có thì `description` gốc.
 2. (V2.6 dòng 8) Dùng nhà cung cấp hệ thống **"CJ Dropshipping"** dùng chung (tìm theo tên; `SupplierSeeder` đã tạo khi khởi động). Mọi người bán chọn từ kho đều gắn vào **cùng một** nhà cung cấp này. Nếu thiếu (ví dụ bảng bị xóa tay khi Backend đang chạy) thì tạo lại với `link` = `https://cjdropshipping.com`, không gắn với người dùng nào. (V2.7) Thông tin tham khảo của CJ (danh mục, phương thức thanh toán, năng lực) do `SupplierSeeder` điền khi khởi động, xem A.5.
 3. Tạo Product Source (sản phẩm vừa tạo – nhà cung cấp CJ) với `sourcePrice` = `sourceCost`.
 4. **Không** gọi apply-cost: `cost` vẫn `null`, người dùng tự bấm "Áp dụng làm giá vốn" (#16).
@@ -1254,7 +1280,7 @@ Lỗi ở bất kỳ bước nào thì không lưu gì.
 | Đã chọn rồi xóa sản phẩm đó (#7) | Chọn lại được (bản ghi cũ đã xóa) |
 | Admin gọi #49–#51 | 403 `FORBIDDEN` (Admin không dùng API kinh doanh) |
 
-Sau khi chọn, sản phẩm đi luồng bình thường; gọi #17 sẽ gửi kèm `referenceId` (C.1), nên điểm có thể khác điểm tính sẵn trong kho khi người dùng đổi giá bán hoặc chọn giá vốn.
+Sau khi chọn, sản phẩm đi luồng bình thường; gọi #17 sẽ gửi kèm `referenceId` (C.1), nên điểm có thể khác điểm tính sẵn trong kho khi người dùng đổi giá bán hoặc chọn giá vốn. (V2.11 dòng 5) Điểm còn có thể lệch vì điểm Kho tính bằng tên, mô tả tiếng Anh gốc, còn #17 gửi tên, mô tả của sản phẩm (tiếng Việt nếu Kho có bản dịch); AI Service chỉ nối thêm từ tiếng Anh vào phía câu hỏi theo bảng dịch Việt–Anh, nên kết quả so khớp không trùng hẳn.
 
 ---
 
@@ -1262,7 +1288,7 @@ Sau khi chọn, sản phẩm đi luồng bình thường; gọi #17 sẽ gửi k
 
 | STT | MODULE | METHOD | ENDPOINT | REQUEST | RESPONSE | MỤC ĐÍCH |
 |--:|---|---|---|---|---|---|
-| 1 | Product Research | POST | `/research/score` | Product (kèm category) + Source data | competitivenessScore, similarProducts[], overallScore | Embedding, Similarity, Scoring |
+| 1 | Product Research | POST | `/research/score` | Product (kèm category) + Source data | competitivenessScore, similarProducts[], overallScore; scoreBreakdown[], explanations[] (tùy chọn, V2.11) | Embedding, Similarity, Scoring |
 | 2 | AI Content | POST | `/content/generate` | Product info (kèm category), contentType | title, description, keywords[], hashtags[], missingInfo[] (tùy chọn) | Sinh nội dung bằng LLM |
 | 3 | Compliance | POST | `/compliance/check` | Nội dung + rules[] | status, warningDetails[] | Phát hiện và cảnh báo nguy cơ vi phạm |
 
@@ -1302,25 +1328,53 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 ```
 - `referenceId` (V2.5, tùy chọn): `pid` CJ khi sản phẩm được tạo từ kho (#51); `null` hoặc không gửi với sản phẩm tự nhập. Khác `null` thì AI Service loại sản phẩm tham chiếu có cùng `pid` khỏi tập so sánh (cả `similarProducts` và cách tính D, C). `referenceId` không có trong bộ tham chiếu thì bỏ qua, không báo lỗi.
 
-**Response**
+**Response** (V2.11: ví dụ khi AI Service bật giải thích điểm; tắt thì không có `scoreBreakdown`, `explanations`)
 ```json
 {
   "productId": 15,
-  "competitivenessScore": 72.5,
+  "competitivenessScore": 36.72,
   "similarProducts": [
-    { "referenceId": "<pid CJ 19 chữ số>", "name": "Personalized Birthstone Ring", "similarityScore": 0.87 }
+    { "referenceId": "<pid CJ 19 chữ số>", "name": "Personalized Birthstone Ring", "nameVi": "Nhẫn đá sinh nhật cá nhân hóa", "similarityScore": 0.87 }
   ],
-  "overallScore": 78.4
+  "overallScore": 34.65,
+  "scoreBreakdown": [
+    { "component": "profit", "label": "lợi nhuận", "score": 0.486, "weight": 0.1, "points": 4.86, "maxPoints": 10.0, "level": "Trung bình" },
+    { "component": "demand", "label": "độ phổ biến", "score": 0.295, "weight": 0.45, "points": 13.27, "maxPoints": 45.0, "level": "Thấp" },
+    { "component": "competition", "label": "mức cạnh tranh", "score": 0.367, "weight": 0.45, "points": 16.52, "maxPoints": 45.0, "level": "Trung bình" }
+  ],
+  "explanations": [
+    "Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là độ phổ biến (được 13,27/45 điểm).",
+    "Biên lợi nhuận ở mức trung bình: lãi 48,6% trên giá bán.",
+    "Các sản phẩm tương tự trên CJ được người bán đưa lên cửa hàng chậm: trung vị khoảng 2,7 lượt mỗi tháng.",
+    "Có một số sản phẩm khá giống trong bộ tham chiếu CJ (độ giống trung bình 0,66 trên thang 0 đến 1).",
+    "Gợi ý: có thể kiểm tra thêm nhu cầu thực tế trên các sàn trước khi nhập hàng, hoặc cân nhắc nhóm hàng được quan tâm nhiều hơn."
+  ]
 }
 ```
 
 - `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ; ngoài khoảng → Backend trả 502. AI Service **không trả `rank`**; Backend tính theo mục A.3.
 - `similarProducts[]` (V2.4, đính chính dòng 17: AI Service trả 5 phần tử, cũng là 5 sản phẩm tham chiếu dùng tính D và C; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
+  - `nameVi` (V2.11 dòng 6, **tùy chọn**): tên tiếng Việt của sản phẩm tham chiếu, lấy từ `product_names_vi.json` của AI Service (Gemini dịch, chỉ để hiển thị); `null` nếu chưa có. Không có trường này thì không coi là sai hợp đồng; Backend không kiểm, lưu nguyên cùng mảng. Bật cùng công tắc với `scoreBreakdown`, `explanations` hay tách riêng do AI Service quyết.
+- `scoreBreakdown`, `explanations` (V2.11 dòng 1, **tùy chọn**): phần chia nhỏ điểm và câu giải thích tiếng Việt. **Luôn đi cùng nhau**: có cả hai hoặc không có cả hai. AI Service bật bằng công tắc `RESEARCH_INCLUDE_EXPLANATION`; tắt thì response đúng 4 khóa như trên.
+
+  | TRƯỜNG | QUY TẮC |
+  |---|---|
+  | `scoreBreakdown` | Đúng 3 phần tử theo thứ tự `profit`, `demand`, `competition` |
+  | `component` | Một trong `profit`, `demand`, `competition` |
+  | `label` | Tên tiếng Việt để hiển thị ("lợi nhuận", "độ phổ biến", "mức cạnh tranh") |
+  | `score` | 0..1, 3 chữ số lẻ: giá trị dùng để tính điểm. Với `competition` là 1 − `C` (càng cao càng ít cạnh tranh), khớp `competitivenessScore / 100` |
+  | `weight` | Trọng số trong công thức (0,1; 0,45; 0,45); ba trọng số cộng lại bằng 1 |
+  | `points` | 0..`maxPoints`, 2 chữ số lẻ. **Ba `points` cộng lại bằng `overallScore`** |
+  | `maxPoints` | `weight` × 100 (10, 45, 45) |
+  | `level` | `Thấp` \| `Trung bình` \| `Cao` của chính đại lượng ghi ở `label` (ngưỡng 0,33 và 0,66). **Với `competition`, `Cao` là bất lợi** (nhiều hàng giống) |
+  | `explanations` | 4–6 câu tiếng Việt, câu đầu là câu tóm tắt; câu gợi ý bắt đầu bằng "Gợi ý:". Ghép từ mẫu, **không gọi LLM**: cùng đầu vào luôn ra cùng câu |
+
+  Phần giải thích chỉ để tham khảo, dựa trên bộ tham chiếu 140 sản phẩm CJ, không phải doanh số thật.
 - Công thức khởi tạo (V2.3): `overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100`, làm tròn 2 chữ số lẻ. Trọng số là giá trị khởi tạo, chưa kiểm chứng thực nghiệm, chốt ở tuần 12.
 - `P` (biên lợi nhuận): `(price − cost) / price` của chính sản phẩm, giới hạn về [0, 1] (lỗ thì 0). `cost = null` hoặc `price ≤ 0` thì `P = 0`. **Không** chuẩn hóa theo bộ tham chiếu.
 - `D` (tín hiệu mức độ phổ biến, V2.10 dòng 2): **tốc độ được niêm yết**, không phải tổng `listedNum`. Với mỗi sản phẩm tham chiếu: `d = log(1 + listedNum / số tháng tuổi)`, số tháng tuổi = (`fetchedAt` − `createrTime`) / 30,4375 ngày, tối thiểu 1 tháng (`log` là logarit tự nhiên). `D` của sản phẩm người dùng = trung bình `d` của 5 sản phẩm tham chiếu giống nhất, chuẩn hóa min-max theo khoảng cố định **0..3,596**, cắt về [0, 1]. Lý do: `listedNum` cộng dồn theo thời gian nên so trực tiếp thì hàng cũ luôn thắng hàng mới (trang sức tạo 09/2026 có 0..15, hàng tạo 2020–2025 tới 1379; theo tháng hai nhóm như nhau, trung vị 2,7 và 2,0 lượt/tháng).
 - `C` (mức độ cạnh tranh): độ tương đồng trung bình với 5 sản phẩm tham chiếu gần nhất, chuẩn hóa min-max theo khoảng cố định **0,305..0,863** (V2.10 dòng 3), cắt về [0, 1].
-- Hằng số chuẩn hóa (V2.10 dòng 3): khoảng 0..3,596 của `d` và 0,305..0,863 của độ tương đồng trung bình (với mỗi sản phẩm tham chiếu: trung bình độ giống với 5 sản phẩm giống nhất khác nó) là min và max của từng đại lượng trên **141 sản phẩm** của bộ tham chiếu, làm tròn 3 chữ số; AI Service tính khi khởi động (in ra log), không viết cứng. Khi bộ tham chiếu thay đổi, AI Service phải tính lại và thông báo để cập nhật Contract, báo cáo và file seed Kho (A.12).
+- Hằng số chuẩn hóa (V2.10 dòng 3): khoảng 0..3,596 của `d` và 0,305..0,863 của độ tương đồng trung bình (với mỗi sản phẩm tham chiếu: trung bình độ giống với 5 sản phẩm giống nhất khác nó) là min và max của từng đại lượng trên **140 sản phẩm** của bộ tham chiếu (V2.11 dòng 3), làm tròn 3 chữ số; AI Service tính khi khởi động (in ra log), không viết cứng. Khi bộ tham chiếu thay đổi, AI Service phải tính lại và thông báo để cập nhật Contract, báo cáo và file seed Kho (A.12). V2.11 bỏ 1 sản phẩm, hai khoảng không đổi.
 - `competitivenessScore = (1 − C) × 100`: càng cao thì càng ít sản phẩm tương tự trong bộ tham chiếu.
 - Sản phẩm người dùng **không** được ghép vào bộ tham chiếu; chấm điểm sản phẩm này không làm thay đổi điểm của sản phẩm khác.
 
@@ -1328,34 +1382,54 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 ```json
 {
   "productId": 15,
-  "competitivenessScore": 72.5,
+  "competitivenessScore": 36.72,
   "similarProducts": [
-    { "referenceId": "<pid CJ 19 chữ số>", "name": "Personalized Birthstone Ring", "similarityScore": 0.87 }
+    { "referenceId": "<pid CJ 19 chữ số>", "name": "Personalized Birthstone Ring", "nameVi": "Nhẫn đá sinh nhật cá nhân hóa", "similarityScore": 0.87 }
   ],
-  "overallScore": 78.4,
+  "overallScore": 34.65,
   "rank": 3,
-  "analyzedAt": "2026-10-07T21:30:00"
+  "analyzedAt": "2026-12-02T21:30:00",
+  "scoreBreakdown": [
+    { "component": "profit", "label": "lợi nhuận", "score": 0.486, "weight": 0.1, "points": 4.86, "maxPoints": 10.0, "level": "Trung bình" },
+    { "component": "demand", "label": "độ phổ biến", "score": 0.295, "weight": 0.45, "points": 13.27, "maxPoints": 45.0, "level": "Thấp" },
+    { "component": "competition", "label": "mức cạnh tranh", "score": 0.367, "weight": 0.45, "points": 16.52, "maxPoints": 45.0, "level": "Trung bình" }
+  ],
+  "explanations": [
+    "Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là độ phổ biến (được 13,27/45 điểm).",
+    "Biên lợi nhuận ở mức trung bình: lãi 48,6% trên giá bán.",
+    "Các sản phẩm tương tự trên CJ được người bán đưa lên cửa hàng chậm: trung vị khoảng 2,7 lượt mỗi tháng.",
+    "Có một số sản phẩm khá giống trong bộ tham chiếu CJ (độ giống trung bình 0,66 trên thang 0 đến 1).",
+    "Gợi ý: có thể kiểm tra thêm nhu cầu thực tế trên các sàn trước khi nhập hàng, hoặc cân nhắc nhóm hàng được quan tâm nhiều hơn."
+  ]
 }
 ```
+- (V2.11) `scoreBreakdown`, `explanations` luôn có mặt trong response #17, #18: là `null` (cả hai) khi kết quả chấm trước V2.11 hoặc AI Service đang tắt giải thích. Frontend ẩn phần giải thích khi `null`; khi có thì hiện thanh ngang 3 phần theo `points` và đoạn giải thích. Nên tô màu theo `points / maxPoints` thay vì theo chữ `level` (với `competition`, `level` = `Cao` là bất lợi).
+- (V2.11 dòng 6) Sản phẩm tương tự: Frontend hiện `nameVi`, không có (thiếu, `null` hoặc rỗng) thì hiện `name`.
 
 **Backend xử lý phản hồi `/research/score` và #17, #18 (V2.4, dòng 9)**
 
 | NỘI DUNG | QUY TẮC |
 |---|---|
 | Sai hợp đồng → 502, log `AI_INVALID_RESPONSE`, không lưu | `productId` khác sản phẩm gửi đi; `competitivenessScore` hoặc `overallScore` thiếu, `null` hoặc ngoài 0–100; `similarProducts` là `null` hoặc quá 10 phần tử; phần tử có `referenceId` hoặc `name` rỗng, `similarityScore` thiếu hoặc ngoài 0–1, hoặc `referenceId` trùng trong cùng mảng |
+| (V2.11 dòng 2) Sai hợp đồng phần giải thích → 502, log `AI_INVALID_RESPONSE`, không lưu | Chỉ có một trong hai trường `scoreBreakdown`, `explanations`; `scoreBreakdown` không đủ 3 phần tử, sai thứ tự hoặc sai `component` (phải là `profit`, `demand`, `competition`); `points` ngoài 0..`maxPoints`; tổng 3 `points` lệch `overallScore` quá 0,05; `explanations` không phải mảng chuỗi khác rỗng, hoặc ngoài 4–6 phần tử |
+| (V2.11 dòng 6) `similarProducts[].nameVi` | Không kiểm (thiếu, `null`, rỗng hay sai kiểu đều không phải sai hợp đồng); lưu nguyên cùng mảng `similarProducts` |
 | Làm tròn điểm | Điểm có hơn 2 chữ số lẻ (ví dụ `46.199999999999996` do sai số số thực) **không** bị coi là sai hợp đồng. Backend kiểm tra khoảng 0–100 trên giá trị gốc, rồi làm tròn `HALF_UP` về 2 chữ số khi lưu cho khớp cột `decimal(5,2)`. `similarProducts` lưu nguyên |
 | `sources[]` | Lấy từ các nguồn hàng (Product Source) của sản phẩm; chưa có nguồn → `[]` |
 | Lưu kết quả | Mỗi sản phẩm chỉ giữ kết quả mới nhất. Lưu bằng một câu `INSERT … ON DUPLICATE KEY UPDATE` theo khóa duy nhất `product_id`, nên hai lượt phân tích cùng lúc không lỗi trùng khóa; lượt ghi sau thắng. `analyzedAt` là thời điểm Backend lưu. Gọi AI nằm ngoài transaction; chỉ mở transaction khi lưu |
+| (V2.11 dòng 2) Lưu `scoreBreakdown`, `explanations` | Bảng `product_analyses` thêm 2 cột `score_breakdown JSON NULL`, `explanations JSON NULL` (giống cách lưu `similarProducts`); lưu nguyên mảng, không tính lại gì. Response không có hai trường thì lưu `NULL`, **kể cả khi ghi đè kết quả cũ đã có hai trường**, để UPSERT luôn ghi đúng lần chấm mới nhất |
 | #17 | Luôn trả **200** (kể cả lần phân tích đầu tiên) vì thao tác là UPSERT. Product không tồn tại hoặc không thuộc người dùng → 404; AI Service lỗi → 502/503, giữ nguyên kết quả cũ (nếu có). AI Service trả 422 `PRODUCT_PROHIBITED` (V2.5 dòng 12) → **xóa kết quả cũ** trong transaction riêng, trả 422 kèm `message` của AI Service |
 | #18 | 200; chưa phân tích, hoặc kết quả đã bị xóa vì sản phẩm thuộc nhóm cấm → 404. `rank` tính khi đọc theo mục A.3 |
+| #17, #18: `scoreBreakdown`, `explanations` (V2.11 dòng 2) | Trả nguyên giá trị đã lưu; cột `NULL` (kết quả chấm trước V2.11, hoặc AI Service tắt giải thích) → trả `null` |
 
 **Sản phẩm thuộc nhóm cấm** (V2.5 dòng 12): trước khi chấm điểm, AI Service so `name`, `category`, `description` với cùng bộ luật ERROR `BANNED-*`/`COUNTERFEIT-*` như C.2; trúng thì trả **422** `{ "error": "PRODUCT_PROHIBITED", "message": "...", "ruleCode": "..." }` và không chấm điểm.
 
-**Bộ dữ liệu tham chiếu (V2.10, dòng 1): 141 sản phẩm CJ thật**
+**Bộ dữ liệu tham chiếu (V2.10 dòng 1, V2.11 dòng 3): 140 sản phẩm CJ thật**
 - 49 sản phẩm trang sức (nhóm Jewelry & Watches, `products_clean.json`, lấy dữ liệu 22/10/2026), cũng là nguồn của Kho (A.12).
-- 92 sản phẩm của 10 ngành khác (`products_cj_extra.json`, lấy dữ liệu 27/11/2026): đồ gia dụng nhà bếp, đồ gia đình, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng. Mỗi ngành 5 danh mục cấp 3 của CJ (50 danh mục), mỗi danh mục tối đa 2 sản phẩm theo thứ tự mặc định của CJ (không sắp theo `listedNum`); một số danh mục CJ trả ít hơn nên mỗi ngành có 6–10 sản phẩm. **Chỉ dùng làm tham chiếu chấm điểm, không vào Kho.** `similarProducts[]` vì vậy có thể chứa sản phẩm ngoài trang sức; cấu trúc không đổi.
+- 91 sản phẩm của 10 ngành khác (`products_cj_extra.json`, lấy dữ liệu 27/11/2026): đồ gia dụng nhà bếp, đồ gia đình, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng. Mỗi ngành 5 danh mục cấp 3 của CJ (50 danh mục), mỗi danh mục tối đa 2 sản phẩm theo thứ tự mặc định của CJ (không sắp theo `listedNum`); một số danh mục CJ trả ít hơn nên mỗi ngành có 6–10 sản phẩm. **Chỉ dùng làm tham chiếu chấm điểm, không vào Kho.** `similarProducts[]` vì vậy có thể chứa sản phẩm ngoài trang sức; cấu trúc không đổi.
 - 50 sản phẩm bổ sung do nhóm tự đặt của V2.4 dòng 13 **đã bỏ**.
 - Thu thập từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`, sản phẩm cấm và mã trùng.
+- (V2.11 dòng 3) Mã loại thủ công ghi kèm lý do trong `ai-service/data/sources/cj_excluded_pids.json`; script lấy dữ liệu bỏ qua các mã này. Ngày 30/11/2026 loại 1 dụng cụ xay thuốc lá (ngành đồ gia dụng nhà bếp, `pid` `2406150919131616300`): tên tiếng Anh lọt bộ chặn, tên tiếng Việt trúng `BANNED-TOBACCO-KEYWORD`.
+- (V2.11) Tên tiếng Việt của sản phẩm tham chiếu (`product_names_vi.json`, Gemini dịch) chỉ để hiển thị (`similarProducts[].nameVi`, `catalog_products.name_vi`); embedding và chấm điểm vẫn dùng tên tiếng Anh gốc.
 - Mỗi sản phẩm có `listedNum` (số nguyên ≥ 0), `createrTime` (ngày CJ tạo sản phẩm; tên trường do CJ đặt) và `fetchedAt` (thời điểm nhóm lấy dữ liệu) để tính `d`; thiếu hoặc sai thì AI Service không khởi động và nêu `pid` lỗi.
 - Giá CJ tính bằng USD; AI Service quy đổi sang VND bằng tỷ giá cố định 26.050 VND/USD (nguồn: Vietcombank, ngày áp dụng 22/10/2026), cấu hình ở AI Service.
 - Giá của một sản phẩm tham chiếu là trung bình giá các biến thể (không còn dạng khoảng giá).
@@ -1490,7 +1564,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
 - Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; các API khác dùng mặc định.
-- Tổng (V2.10): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
+- Tổng (V2.11): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
 
 ---
 
@@ -1506,5 +1580,5 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | 6 | Cập nhật Use Case Diagram và Chương 3 theo tác nhân Admin | Nhóm |
 | 7 | Bổ sung nguồn dữ liệu trong nước / tác nhân Nhà cung cấp. **V2.6 đã làm phần quản lý:** theo góp ý GVHD, nhà cung cấp do Admin quản lý, hồ sơ doanh nghiệp đầy đủ. Còn mở: nhà cung cấp có tài khoản riêng (tác nhân thứ 3), nguồn dữ liệu sản phẩm trong nước cho kho | Nhóm |
 | 8 | ~~(V2.5) Tên danh mục trong kho~~ | **Đã chốt V2.5**: 5 tên tiếng Việt (Nhẫn, Bông tai, Dây chuyền & mặt dây, Vòng tay, Bộ trang sức); Duy chuyển lúc xuất seed và thống nhất dấu phân cách ở nguồn; seeder từ chối tên khác |
-| 9 | ~~(V2.5) Ngôn ngữ tên, mô tả kho~~ | **Đã chốt V2.5**: giữ tiếng Anh gốc CJ, giao diện ghi "tên gốc từ CJ"; người dùng sửa qua #6 sau khi chọn |
+| 9 | ~~(V2.5) Ngôn ngữ tên, mô tả kho~~ | **Đã chốt V2.5**: giữ tiếng Anh gốc CJ, giao diện ghi "tên gốc từ CJ"; người dùng sửa qua #6 sau khi chọn. **Sửa V2.11** (dòng 4, 5): `name`, `description` vẫn là bản gốc tiếng Anh (dùng chấm điểm); thêm `name_vi`, `description_vi` do AI Service dịch. Giao diện ưu tiên bản tiếng Việt, không có thì dùng bản gốc; #51 tạo sản phẩm bằng bản tiếng Việt nếu có |
 | 10 | ~~(V2.5) Giá gợi ý CJ cao bất thường~~ (ví dụ 86,38 USD so với giá nguồn 5,99 USD) | **Đã chốt V2.5**: #51 nhận `price` tùy chọn; Frontend bắt người dùng xác nhận giá bán (điền sẵn giá gợi ý CJ, hiện giá nguồn và biên tạm tính) |
