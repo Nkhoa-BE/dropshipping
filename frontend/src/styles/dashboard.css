@@ -4,8 +4,9 @@
 /* ---------- Bộ chọn khoảng ngày ---------- */
 .range { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .range-custom { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-.range-custom label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); }
-.range-custom input { width: 160px; }
+.range-field { display: flex; flex-direction: column; gap: 4px; }
+.range-field label { font-size: var(--fs-xs); color: var(--text-2); }
+.range-custom .date-in { width: 160px; }
 
 /* ---------- Khối Doanh thu ---------- */
 .rev-hero { display: flex; flex-direction: column; gap: 20px; padding: 24px; position: relative; }

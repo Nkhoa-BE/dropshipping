@@ -167,8 +167,8 @@ export default function SupplierProfile({ supplier: s, admin = false, actions })
           <Fields className="sp-fields-capacity" items={[
             ['Danh mục hàng', has(s.productCategories) ? <Chips items={s.productCategories} /> : null],
             ['Năng lực cung ứng', s.supplyCapacity],
-            ['Lead time', leadTimeText(s.leadTimeDays)],
-            ['MOQ', moqText(s.moq)],
+            ['Thời gian giao hàng', leadTimeText(s.leadTimeDays)],
+            ['Số lượng đặt tối thiểu', moqText(s.moq)],
           ]} />
         </Block>
       </div>

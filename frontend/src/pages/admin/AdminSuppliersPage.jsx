@@ -103,7 +103,7 @@ export default function AdminSuppliersPage() {
               <table className="table sup-table">
                 <thead>
                   <tr>
-                    <th>Tên</th><th>Địa chỉ kho</th><th>Danh mục hàng</th><th className="num">Lead time</th><th className="num">MOQ</th>
+                    <th>Tên</th><th>Địa chỉ kho</th><th>Danh mục hàng</th><th className="num" title="Thời gian giao hàng">Giao hàng</th><th className="num" title="Số lượng đặt tối thiểu">Đặt tối thiểu</th>
                     <th className="num">Liên kết</th><th>Trạng thái</th><th className="num">Thao tác</th>
                   </tr>
                 </thead>

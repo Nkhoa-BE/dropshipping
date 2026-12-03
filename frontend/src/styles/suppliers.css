@@ -165,7 +165,7 @@
   .adm-kpis-5 { grid-template-columns: minmax(0, 1fr); }
   .sp-subs { grid-template-columns: minmax(0, 1fr); }
   .sp-sub + .sp-sub { padding-left: 0; border-left: 0; }
-  /* Danh mục hàng và Năng lực cung ứng chiếm cả dòng; Lead time | MOQ chung một dòng */
+  /* Danh mục hàng và Năng lực cung ứng chiếm cả dòng; Thời gian giao hàng | Số lượng đặt tối thiểu chung một dòng */
   .sp-fields-capacity > :nth-child(-n+2) { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {

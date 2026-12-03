@@ -16,7 +16,7 @@ import { fold, initialOf } from '../utils/supplier';
 /**
  * Danh bạ nhà cung cấp (#9), CHỈ XEM: quản trị viên quản lý, người bán chọn khi gắn nguồn hàng.
  * #9 đã lọc nhà cung cấp đang hoạt động và sắp A–Z. Tìm theo tên (?q=, ô tìm ở thanh trên cũng ghi vào đây)
- * Thẻ (V2.7): tên, địa chỉ kho 1 dòng, tối đa 3 chip danh mục + "+n", lead time, MOQ, liên hệ nhanh, số sản phẩm đang gắn.
+ * Thẻ (V2.7): tên, địa chỉ kho 1 dòng, tối đa 3 chip danh mục + "+n", thời gian giao hàng, số lượng đặt tối thiểu, liên hệ nhanh, số sản phẩm đang gắn.
  * và lọc theo danh mục hàng (?cat=) ngay phía Frontend; so khớp không phân biệt hoa thường và dấu.
  */
 const MAX_CHIPS = 3;
@@ -99,8 +99,8 @@ export default function SuppliersPage() {
                     </ul>
                   ) : <p className="faint small">Chưa cập nhật danh mục hàng</p>}
                   <dl className="sup-facts">
-                    <div><dt>Lead time</dt><dd>{s.leadTimeDays == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(s.leadTimeDays)} ngày`}</dd></div>
-                    <div><dt>MOQ</dt><dd>{s.moq == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(s.moq)} sản phẩm`}</dd></div>
+                    <div><dt>Giao hàng</dt><dd>{s.leadTimeDays == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(s.leadTimeDays)} ngày`}</dd></div>
+                    <div><dt>Đặt tối thiểu</dt><dd>{s.moq == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(s.moq)} sản phẩm`}</dd></div>
                   </dl>
                   <QuickContacts s={s} compact />
                   <div className="sup-card-foot">

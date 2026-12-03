@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { researchApi } from '../../api/research';
-import { errorMessage, isRetryable } from '../../api/client';
+import { isRetryable, runErrorText } from '../../api/client';
 import { useAsync } from '../../hooks/useAsync';
 import { useCatalogIndex } from '../../hooks/useCatalogImages';
 import { useToast } from '../../components/Toast';
@@ -215,7 +215,7 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
         </div>
         {runError && (
           <div className="alert alert-amber" role="alert">
-            <span>{runError.status ? `(${runError.status}) ` : ''}{errorMessage(runError)}</span>
+            <span>{runErrorText(runError, true)}</span>
           </div>
         )}
         <AiNote>Cảnh báo dựa trên bộ quy tắc tuân thủ của hệ thống, không phải kết luận pháp lý.</AiNote>
@@ -230,7 +230,7 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
       {busy && <div className="progress-note"><Spinner small />Đang phân tích bằng AI, thường dưới 15 giây…</div>}
       {runError && (
         <div className="alert alert-amber" role="alert">
-          <span>{runError.status ? `(${runError.status}) ` : ''}{errorMessage(runError)}</span>
+          <span>{runErrorText(runError, !!data)}</span>
           {isRetryable(runError) && <Button variant="secondary" onClick={analyze}>Thử lại</Button>}
         </div>
       )}

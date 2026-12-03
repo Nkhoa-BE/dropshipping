@@ -7,7 +7,7 @@ import Icon from './Icon';
 const STATE_TEXT = { done: 'đã xong', todo: 'chưa xong', locked: 'đang khóa', open: 'luôn mở' };
 
 /**
- * compact (thẻ sản phẩm): thanh chia đoạn + "x/y bước · Tiếp: …".
+ * compact (thẻ sản phẩm): thanh chia đoạn các bước bắt buộc + "Tiếp: Bước 4/5 · …" (đánh số giống trang chi tiết).
  * Đầy đủ (thanh bước đầu trang chi tiết): mỗi bước { label, to, state: done | todo | locked | open, current, lockReason }.
  * - Bước mở được là liên kết (bấm quay lại để sửa); bước hiện tại có aria-current="step".
  * - Bước khóa: aria-disabled, vẫn nhận Tab để đọc được lý do; tooltip hiện khi rê chuột/focus (aria-describedby).
@@ -18,11 +18,15 @@ export default function ProgressSteps({ steps, compact = false }) {
   const done = steps.filter((s) => s.done || s.state === 'done').length;
   if (compact) {
     const next = steps.find((s) => !s.done);
+    const nextNo = next && next.no ? `Bước ${next.no}/${next.total}` : '';
     return (
-      <div className="steps-bar" role="img" aria-label={`Đã xong ${done}/${steps.length} bước${next ? `, tiếp theo: ${next.label}` : ''}`}>
+      <div className="steps-bar" role="img"
+        aria-label={`Đã xong ${done}/${steps.length} bước bắt buộc${next ? `, tiếp theo: ${nextNo ? `${nextNo} ` : ''}${next.label}` : ''}`}>
         <div className="steps-seg" aria-hidden="true">{steps.map((s) => <span key={s.label} className={s.done ? 'on' : ''} title={s.label} />)}</div>
         <span className="steps-text" aria-hidden="true">
-          <strong>{done}/{steps.length}</strong> bước{next ? <> · Tiếp: <span className="steps-next">{next.label}</span></> : ' · Hoàn tất'}
+          {next
+            ? <>Tiếp: {nextNo && <strong>{nextNo}</strong>}{nextNo && ' · '}<span className="steps-next">{next.label}</span></>
+            : <><strong>Đã xong</strong> {steps.length} bước chuẩn bị</>}
         </span>
       </div>
     );

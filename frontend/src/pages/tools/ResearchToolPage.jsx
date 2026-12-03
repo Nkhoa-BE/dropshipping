@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { researchApi } from '../../api/research';
-import { errorMessage, isRetryable } from '../../api/client';
+import { isRetryable, runErrorText } from '../../api/client';
 import { useAsync } from '../../hooks/useAsync';
 import { useCatalogIndex } from '../../hooks/useCatalogImages';
 import { useToast } from '../../components/Toast';
@@ -285,7 +285,7 @@ export default function ResearchToolPage() {
                           <span className="row-action">
                             <Button onClick={() => analyze(r.p)} loading={st.busy} aria-label={`Phân tích ngay ${r.p.name}`}><Icon name="sparkle" size={16} />Phân tích ngay</Button>
                             {st.error && (
-                              <span className="row-error" role="alert">{st.error.status ? `(${st.error.status}) ` : ''}{errorMessage(st.error)}
+                              <span className="row-error" role="alert">{runErrorText(st.error)}
                                 {isRetryable(st.error) && <button type="button" className="link-btn" onClick={() => analyze(r.p)}>Thử lại</button>}</span>
                             )}
                           </span>

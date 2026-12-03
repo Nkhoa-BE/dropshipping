@@ -260,10 +260,10 @@ export default function SupplierForm({ initial, onSubmit, onCancel, submitLabel 
             </Field>
           </div>
           <div className="sf-wide">{input('supplyCapacity', 'Năng lực cung ứng', { placeholder: 'VD: 5.000 sản phẩm/tháng' })}</div>
-          <Field id="sf-leadTimeDays" label="Lead time (ngày)" error={errors.leadTimeDays} hint="Số ngày từ lúc đặt đến khi giao">
+          <Field id="sf-leadTimeDays" label="Thời gian giao hàng (ngày)" error={errors.leadTimeDays} hint="Số ngày từ lúc đặt đến khi giao">
             <input id="sf-leadTimeDays" inputMode="numeric" autoComplete="off" value={form.leadTimeDays} onChange={onDigits('leadTimeDays')} placeholder="2" />
           </Field>
-          <Field id="sf-moq" label="MOQ (sản phẩm)" error={errors.moq} hint="Số lượng đặt tối thiểu">
+          <Field id="sf-moq" label="Số lượng đặt tối thiểu (sản phẩm)" error={errors.moq} hint="Ít nhất bao nhiêu sản phẩm mỗi lần đặt">
             <input id="sf-moq" inputMode="numeric" autoComplete="off" value={form.moq} onChange={onDigits('moq')} placeholder="20" />
           </Field>
         </>)}

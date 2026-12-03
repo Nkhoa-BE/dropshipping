@@ -107,7 +107,10 @@ export function flowState(p, ctx = {}) {
 
 /** 4 bước đầu cho thẻ sản phẩm (ProgressSteps compact), cùng điều kiện với trang chi tiết. */
 export function productSteps(p) {
-  return flowState(p).steps.filter((s) => !s.open).map((s) => ({ label: s.label, done: s.done }));
+  // no/total: số thứ tự trong cả 5 bước, để thẻ ghi "Bước 4/5" giống thanh bước ở trang chi tiết
+  const all = flowState(p).steps;
+  return all.map((s, i) => ({ label: s.label, done: s.done, open: s.open, no: i + 1, total: all.length }))
+    .filter((s) => !s.open).map(({ open, ...s }) => s);
 }
 
 /**

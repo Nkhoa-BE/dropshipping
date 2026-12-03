@@ -189,7 +189,7 @@ function BusinessAlerts({ alerts, products, images, range }) {
                 <Link to={`/products/${a.productId}/finance`} className={`alert-row alert-${s.tone}-edge`}>
                   <ProductThumb product={byId[a.productId] || { name: a.productName }} images={images} size={40} />
                   <span className="alert-body">
-                    <strong className="clamp-1">{a.productName}</strong>
+                    <strong className="clamp-2" title={a.productName}>{a.productName}</strong>
                     <span className={`alert-reason reason-${s.tone}`} title={a.message}>{reasonOf(a)}</span>
                     <span className="muted small">Doanh thu {formatVnd(a.totalRevenue)} · Chi phí {formatVnd(a.totalCost)}</span>
                   </span>
@@ -308,11 +308,11 @@ function Performance({ items, products, images }) {
           <>
             <div className="sum-row"><span className="muted">Lợi nhuận các sản phẩm này</span><strong className={profitTone(totalProfit)}>{formatVnd(totalProfit)}</strong></div>
             <div className="sum-pick"><span className="muted small">Lợi nhuận cao nhất</span>
-              <Link to={`/products/${best.productId}/finance`} className="clamp-1" title={best.name}>{best.name}</Link>
+              <Link to={`/products/${best.productId}/finance`} className="clamp-2" title={best.name}>{best.name}</Link>
               <span className={`small strong ${profitTone(best.profit)}`}>{formatVnd(best.profit)}</span></div>
             {worst && (
               <div className="sum-pick"><span className="muted small">{Number(worst.profit) < 0 ? 'Lỗ nhiều nhất' : 'Lợi nhuận thấp nhất'}</span>
-                <Link to={`/products/${worst.productId}/finance`} className="clamp-1" title={worst.name}>{worst.name}</Link>
+                <Link to={`/products/${worst.productId}/finance`} className="clamp-2" title={worst.name}>{worst.name}</Link>
                 <span className={`small strong ${profitTone(worst.profit)}`}>{formatVnd(worst.profit)}</span></div>
             )}
           </>

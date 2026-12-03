@@ -151,6 +151,16 @@ export function errorMessage(err) {
   return err.message || 'Đã có lỗi xảy ra, vui lòng thử lại.';
 }
 
+/**
+ * Lỗi khi chạy lại tác vụ (AI phân tích, tạo nội dung, kiểm tra tuân thủ): chỉ câu tiếng Việt, không kèm mã HTTP.
+ * keptPrevious: đang có kết quả cũ trên màn hình → nói rõ kết quả đó vẫn được giữ.
+ */
+export function runErrorText(err, keptPrevious = false) {
+  const msg = errorMessage(err);
+  if (!keptPrevious) return msg;
+  return `${/[.!?…]$/.test(msg) ? msg : `${msg}.`} Kết quả trước đó vẫn được giữ.`;
+}
+
 /** Lỗi tạm thời, đáng có nút "Thử lại". */
 export function isRetryable(err) {
   return err && [0, 502, 503].includes(err.status);

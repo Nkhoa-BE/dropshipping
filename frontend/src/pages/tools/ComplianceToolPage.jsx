@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { contentApi } from '../../api/contents';
 import { complianceApi } from '../../api/compliance';
-import { errorMessage, isRetryable } from '../../api/client';
+import { errorMessage, isRetryable, runErrorText } from '../../api/client';
 import { useToast } from '../../components/Toast';
 import StatCard from '../../components/StatCard';
 import Badge from '../../components/Badge';
@@ -49,6 +49,14 @@ async function loadRow(p) {
   if (!content) return { content: null, check: null };
   const history = await complianceApi.history(content.id); // mới nhất trước
   return { content, check: history[0] || null };
+}
+
+/** "Đoạn khớp: “hotline”, “zalo” +2" (tối đa 2 đoạn, mỗi đoạn tối đa 24 ký tự) hoặc null nếu không có. */
+function matchedSummary(list) {
+  if (!list.length) return null;
+  const cut = (t) => (t.length > 24 ? `${t.slice(0, 23)}…` : t);
+  const shown = list.slice(0, 2).map((t) => `“${cut(t)}”`).join(', ');
+  return `Đoạn khớp: ${shown}${list.length > 2 ? ` +${list.length - 2}` : ''}`;
 }
 
 export default function ComplianceToolPage() {
@@ -122,17 +130,21 @@ export default function ComplianceToolPage() {
   const noContent = products.data.length - targets.length + (loaded.length - evaluated.length);
   const count = Object.fromEntries(LEVELS.map((l) => [l.key, evaluated.filter((p) => levelOf(rows[p.id]) === l.key).length]));
 
-  // Quy tắc bị vi phạm nhiều nhất: đếm cảnh báo trong lần kiểm tra mới nhất; cảnh báo do AI (LLM) gộp một nhóm
+  // Quy tắc bị vi phạm nhiều nhất: đếm cảnh báo trong lần kiểm tra mới nhất; cảnh báo do AI (LLM) gộp một nhóm.
+  // Vẫn gộp theo mã quy tắc nhưng không hiện mã (mã kỹ thuật dành cho quản trị viên); hai quy tắc trùng nhận xét
+  // được phân biệt bằng vài đoạn khớp tiêu biểu.
   const ruleMap = {};
   evaluated.forEach((p) => (rows[p.id].check?.warningDetails || []).forEach((w) => {
     const key = w.source === 'LLM' ? 'LLM' : w.ruleCode || 'KHAC';
-    const e = ruleMap[key] || (ruleMap[key] = { key, value: 0, error: false,
-      label: key === 'LLM' ? 'AI phát hiện' : w.message || w.ruleCode || 'Quy tắc khác', sub: key === 'LLM' || key === 'KHAC' ? null : w.ruleCode });
+    const e = ruleMap[key] || (ruleMap[key] = { key, value: 0, error: false, matched: [],
+      label: key === 'LLM' ? 'AI phát hiện' : w.message || 'Quy tắc khác' });
     e.value += 1;
     if (w.severity === 'ERROR') e.error = true;
+    const m = (w.matched || '').trim();
+    if (m && !e.matched.some((x) => x.toLowerCase() === m.toLowerCase())) e.matched.push(m);
   }));
   const topRules = Object.values(ruleMap).sort((a, b) => b.value - a.value).slice(0, 5)
-    .map((r) => ({ ...r, tone: r.error ? 'red' : 'amber', sub: r.sub && r.sub !== r.label ? r.sub : null }));
+    .map((r) => ({ ...r, tone: r.error ? 'red' : 'amber', sub: r.key === 'LLM' ? null : matchedSummary(r.matched) }));
 
   const totalEval = evaluated.length;
 
@@ -209,7 +221,7 @@ export default function ComplianceToolPage() {
                           {prev && ` · lần trước: ${prev}`}
                         </span>
                         {held[p.id] && <span className="sr-only">Vừa kiểm tra, tạm giữ vị trí cũ trong danh sách cho tới khi đổi trang.</span>}
-                        {r.runError && <span className="row-error" role="alert">{r.runError.status ? `(${r.runError.status}) ` : ''}{errorMessage(r.runError)}{isRetryable(r.runError) ? ' Bấm kiểm tra lại để thử lần nữa.' : ''}</span>}
+                        {r.runError && <span className="row-error" role="alert">{runErrorText(r.runError, !!r.check)}{isRetryable(r.runError) ? ' Bấm kiểm tra lại để thử lần nữa.' : ''}</span>}
                       </span>
                       <span className="risk-actions">
                         {step.unlocked ? (

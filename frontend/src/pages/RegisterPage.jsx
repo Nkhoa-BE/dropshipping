@@ -32,7 +32,8 @@ export default function RegisterPage() {
   const submit = async (e) => {
     e.preventDefault();
     const local = {};
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) local.email = 'Email không đúng định dạng';
+    if (!form.email.trim()) local.email = 'Vui lòng nhập email';
+    else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) local.email = 'Email không đúng định dạng';
     if (!passOk) local.password = 'Mật khẩu chưa đạt yêu cầu';
     if (form.confirm !== form.password) local.confirm = 'Mật khẩu nhập lại không khớp';
     if (!agreed) local.agreed = 'Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật để tạo tài khoản';

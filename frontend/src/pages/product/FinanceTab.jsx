@@ -6,6 +6,7 @@ import { useToast } from '../../components/Toast';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import MoneyInput from '../../components/MoneyInput';
+import DateInput from '../../components/DateInput';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import StatCard from '../../components/StatCard';
 import ErrorState from '../../components/ErrorState';
@@ -26,7 +27,7 @@ function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
   const submit = async (e) => {
     e.preventDefault();
     const local = {};
-    if (!form.date) local.date = 'Chọn ngày';
+    if (!form.date) local.date = 'Nhập ngày theo dạng dd/mm/yyyy';
     else if (form.date > todayIso()) local.date = 'Không được ở tương lai';
     if (!(Number(form.amount) > 0)) local.amount = 'Số tiền phải lớn hơn 0';
     if (!form.description.trim()) local.description = 'Nhập mô tả';
@@ -52,9 +53,9 @@ function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
     <section className="card">
       <div className="card-head"><h2>{title}</h2><span className="strong">{formatVnd(total)}</span></div>
       <form className="quick-add" onSubmit={submit} noValidate>
-        <div className="field">
+        <div className="field field-date">
           <label htmlFor={`${p}date`}>Ngày</label>
-          <input id={`${p}date`} type="date" max={todayIso()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+          <DateInput id={`${p}date`} max={todayIso()} value={form.date} onChange={(v) => setForm({ ...form, date: v })} />
           {errors.date && <span className="field-error">{errors.date}</span>}
         </div>
         <div className="field">

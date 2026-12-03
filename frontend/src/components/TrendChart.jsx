@@ -19,6 +19,14 @@ const INSET = 14; // điểm đầu/cuối không dính mép
 
 export const rangeText = (p) => (p.from === p.to ? formatDate(p.from) : `${dayMonth(p.from)} – ${formatDate(p.to)}`);
 
+/** Chú thích nhóm đầu chưa đủ ngày, viết theo cách người bán đọc: "Tuần đầu chưa đủ 7 ngày nên …". */
+function partialNote(size, kind) {
+  const mark = kind === 'bar' ? 'cột nhạt' : 'điểm rỗng';
+  return size === 7
+    ? `Tuần đầu chưa đủ 7 ngày nên số liệu thường thấp hơn các tuần khác (${mark}).`
+    : `Nhóm ${size} ngày đầu tiên chưa đủ ngày nên số liệu thường thấp hơn các nhóm khác (${mark}).`;
+}
+
 export default function TrendChart({
   points, series, kind = 'line', caption, size = 1, compact = false, integer = false, area = false, height: fixedHeight,
   axisFormat = shortVnd, valueFormat = formatInt, tipMain, tipExtra, emptyText = 'Chưa có dữ liệu trong khoảng đã chọn',
@@ -183,7 +191,7 @@ export default function TrendChart({
           </div>
         )}
       </div>
-      {hasPartial && <p className="tc-note muted">{kind === 'bar' ? 'Cột nhạt' : 'Điểm rỗng'}: nhóm chưa đủ {size} ngày (đầu khoảng thời gian).</p>}
+      {hasPartial && <p className="tc-note muted">{partialNote(size, kind)}</p>}
       {/* sr-only đặt ở div bọc: <table> bỏ qua width 1px nên tự nó vẫn đẩy rộng trang */}
       <div className="sr-only">
         <table>

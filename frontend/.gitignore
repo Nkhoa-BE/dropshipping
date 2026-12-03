@@ -3,3 +3,6 @@ dist/
 .env
 .env.local
 *.log
+
+# Ảnh và báo cáo rà soát giao diện (không commit)
+.ui-audit/

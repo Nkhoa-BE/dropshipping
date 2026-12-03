@@ -22,8 +22,8 @@ import { formatInt, formatVnd } from '../../utils/format';
  * đã ngừng hiện nhãn "Ngừng hợp tác" nhưng vẫn sửa giá, gỡ và áp giá vốn được.
  */
 const supplierHint = (s) => [
-  s.leadTimeDays == null ? null : `giao ${formatInt(s.leadTimeDays)} ngày`,
-  s.moq == null ? null : `MOQ ${formatInt(s.moq)}`,
+  s.leadTimeDays == null ? null : `giao hàng ${formatInt(s.leadTimeDays)} ngày`,
+  s.moq == null ? null : `đặt tối thiểu ${formatInt(s.moq)}`,
 ].filter(Boolean).join(' · ');
 const INACTIVE_MSG = 'Nhà cung cấp đã ngừng sử dụng nên không gắn được nguồn mới. Danh sách đã được tải lại, hãy chọn nhà cung cấp khác.';
 
@@ -94,8 +94,8 @@ function AddSourceForm({ productId, linkedIds, onAdded }) {
       </div>
       {picked && (
         <dl className="src-pick" aria-live="polite">
-          <div><dt>Lead time</dt><dd>{picked.leadTimeDays == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(picked.leadTimeDays)} ngày`}</dd></div>
-          <div><dt>MOQ</dt><dd>{picked.moq == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(picked.moq)} sản phẩm`}</dd></div>
+          <div><dt>Thời gian giao hàng</dt><dd>{picked.leadTimeDays == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(picked.leadTimeDays)} ngày`}</dd></div>
+          <div><dt>Số lượng đặt tối thiểu</dt><dd>{picked.moq == null ? <span className="faint">Chưa cập nhật</span> : `${formatInt(picked.moq)} sản phẩm`}</dd></div>
           {(picked.productCategories || []).length > 0 && <div><dt>Danh mục hàng</dt><dd>{picked.productCategories.join(', ')}</dd></div>}
           <div><dt>Hồ sơ</dt><dd><Link to={`/suppliers/${picked.id}`}>Xem chi tiết nhà cung cấp</Link></dd></div>
         </dl>

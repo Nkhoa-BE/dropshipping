@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import DateInput from './DateInput';
 import { todayIso } from '../utils/format';
 
 export const PRESETS = [
@@ -17,11 +18,12 @@ export default function RangePicker({ onChange, initial = '30' }) {
   const [mode, setMode] = useState(initial);
   const [custom, setCustom] = useState(presetRange(30));
   const [error, setError] = useState('');
+  const uid = useId();
 
   const pick = (p) => { setMode(p.key); setError(''); onChange(presetRange(p.days)); };
   const applyCustom = (e) => {
     e.preventDefault();
-    if (!custom.from || !custom.to) { setError('Chọn đủ từ ngày và đến ngày'); return; }
+    if (!custom.from || !custom.to) { setError('Nhập đủ từ ngày và đến ngày theo dạng dd/mm/yyyy'); return; }
     if (custom.from > custom.to) { setError('Từ ngày phải trước hoặc bằng đến ngày'); return; }
     setError('');
     onChange(custom);
@@ -37,8 +39,10 @@ export default function RangePicker({ onChange, initial = '30' }) {
       </div>
       {mode === 'custom' && (
         <form className="range-custom" onSubmit={applyCustom}>
-          <label>Từ ngày<input type="date" value={custom.from} max={todayIso()} onChange={(e) => setCustom({ ...custom, from: e.target.value })} /></label>
-          <label>Đến ngày<input type="date" value={custom.to} onChange={(e) => setCustom({ ...custom, to: e.target.value })} /></label>
+          <div className="range-field"><label htmlFor={`${uid}-from`}>Từ ngày</label>
+            <DateInput id={`${uid}-from`} value={custom.from} max={todayIso()} label="Chọn từ ngày trên lịch" onChange={(v) => setCustom({ ...custom, from: v })} /></div>
+          <div className="range-field"><label htmlFor={`${uid}-to`}>Đến ngày</label>
+            <DateInput id={`${uid}-to`} value={custom.to} label="Chọn đến ngày trên lịch" onChange={(v) => setCustom({ ...custom, to: v })} /></div>
           <button type="submit" className="btn btn-secondary">Xem</button>
           {error && <span className="field-error" role="alert">{error}</span>}
         </form>

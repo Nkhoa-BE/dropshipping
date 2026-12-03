@@ -17,6 +17,7 @@ export default function ForgotPasswordPage() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!email.trim()) { setError('Vui lòng nhập email'); return; }
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Email không đúng định dạng'); return; }
     setBusy(true);
     setError('');

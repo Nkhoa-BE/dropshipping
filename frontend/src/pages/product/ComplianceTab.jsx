@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { contentApi } from '../../api/contents';
 import { complianceApi } from '../../api/compliance';
-import { errorMessage, isRetryable } from '../../api/client';
+import { errorMessage, isRetryable, runErrorText } from '../../api/client';
 import { useAsync } from '../../hooks/useAsync';
 import { useToast } from '../../components/Toast';
 import Badge from '../../components/Badge';
@@ -158,7 +158,7 @@ export default function ComplianceTab({ product, productId, onChanged }) {
       {busy && <div className="progress-note"><Spinner small />Đang rà soát nội dung theo các quy tắc đang bật…</div>}
       {runError && (
         <div className="alert alert-amber" role="alert">
-          <span>{runError.status ? `(${runError.status}) ` : ''}{errorMessage(runError)}</span>
+          <span>{runErrorText(runError, !!check)}</span>
           {isRetryable(runError) && <Button variant="secondary" onClick={run}>Thử lại</Button>}
         </div>
       )}
@@ -179,20 +179,21 @@ export default function ComplianceTab({ product, productId, onChanged }) {
                 {content && <ContentPreview content={content} warnings={warnings} />}
                 {warnings.length > 0 && (
                   <div className="card table-wrap">
-                    <table className="table">
-                      <thead><tr><th>Trường</th><th>Mức</th><th>Nguồn</th><th>Mã quy tắc</th><th>Đoạn khớp</th><th>Nhận xét</th></tr></thead>
+                    {/* Mã quy tắc là mã kỹ thuật cho quản trị viên nên không hiện với người bán; hai cảnh báo cùng nhận xét
+                        được phân biệt bằng đoạn khớp. Điện thoại: mỗi dòng thành một thẻ, không cuộn ngang. */}
+                    <table className="table cw-table">
+                      <thead><tr><th>Trường</th><th>Mức</th><th>Nguồn</th><th>Đoạn khớp</th><th>Nhận xét</th></tr></thead>
                       <tbody>
                         {warnings.map((w, i) => {
                           const sev = labelOf(SEVERITY, w.severity);
                           const src = labelOf(SOURCE, w.source);
                           return (
                             <tr key={i}>
-                              <td>{FIELD_LABEL[w.field] || w.field}{w.itemIndex != null ? ` #${w.itemIndex + 1}` : ''}</td>
-                              <td><Badge tone={sev.tone}>{sev.label}</Badge></td>
-                              <td><Badge tone={src.tone}>{src.label}</Badge></td>
-                              <td className="mono small">{w.ruleCode || DASH}</td>
-                              <td>{w.matched ? <mark className={`hl hl-${w.severity === 'ERROR' ? 'red' : 'amber'}`}>{w.matched}</mark> : DASH}</td>
-                              <td>{w.message}</td>
+                              <td className="cw-field">{FIELD_LABEL[w.field] || w.field}{w.itemIndex != null ? ` #${w.itemIndex + 1}` : ''}</td>
+                              <td className="cw-sev"><Badge tone={sev.tone}>{sev.label}</Badge></td>
+                              <td className="cw-src"><Badge tone={src.tone}>{src.label}</Badge></td>
+                              <td className="cw-match" data-label="Đoạn khớp">{w.matched ? <mark className={`hl hl-${w.severity === 'ERROR' ? 'red' : 'amber'}`}>{w.matched}</mark> : DASH}</td>
+                              <td className="cw-msg">{w.message}</td>
                             </tr>
                           );
                         })}

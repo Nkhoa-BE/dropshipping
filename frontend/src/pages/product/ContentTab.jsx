@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { contentApi } from '../../api/contents';
-import { errorMessage, isRetryable } from '../../api/client';
+import { errorMessage, isRetryable, runErrorText } from '../../api/client';
 import { useAsync } from '../../hooks/useAsync';
 import { useToast } from '../../components/Toast';
 import Badge from '../../components/Badge';
@@ -260,7 +260,7 @@ export default function ContentTab({ product, productId, onChanged }) {
         </div>
       ) : genError && (
         <div className="alert alert-amber" role="alert">
-          <span>{genError.status ? `(${genError.status}) ` : ''}{errorMessage(genError)}</span>
+          <span>{runErrorText(genError, !!data?.length)}</span>
           {isRetryable(genError) && <Button variant="secondary" onClick={generate}>Thử lại</Button>}
         </div>
       )}

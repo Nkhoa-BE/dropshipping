@@ -96,7 +96,7 @@ export default function FinanceAdvisor({ perfItems, products, images }) {
                   <li key={x.productId} className={`alert-row adv-row adv-${meta.tone}-edge`}>
                     <ProductThumb product={p} images={images} size={40} />
                     <span className="alert-body">
-                      <Link to={`/products/${x.productId}`} className="adv-name clamp-1" title={x.name}>{x.name}</Link>
+                      <Link to={`/products/${x.productId}`} className="adv-name clamp-2" title={x.name}>{x.name}</Link>
                       <span className="adv-reason">{x.reason}</span>
                       {lines.map((l) => <span key={l} className="adv-do">{l}</span>)}
                     </span>
