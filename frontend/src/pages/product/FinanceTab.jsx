@@ -109,7 +109,7 @@ export default function FinanceTab({ productId, onChanged }) {
   return (
     <div className="stack">
       {eff.error ? <ErrorState error={eff.error} onRetry={eff.reload} /> : (
-        <div className="grid-4">
+        <div className="grid-4 fin-kpis">
           <StatCard label="Tổng doanh thu" icon="wallet" iconTone="blue" value={e ? formatVnd(e.totalRevenue) : '…'} sub="Toàn thời gian" />
           <StatCard label="Tổng chi phí" icon="receipt" iconTone="slate" value={e ? formatVnd(e.totalCost) : '…'} sub="Toàn thời gian" />
           <StatCard label="Lợi nhuận" icon="trendUp" iconTone={tone === 'red' ? 'red' : 'green'} value={e ? formatVnd(e.profit) : '…'} tone={tone} sub="Doanh thu − chi phí" />

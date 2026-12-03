@@ -79,7 +79,7 @@ export default function AdminUsersPage() {
           action={<button type="button" className="btn btn-secondary" onClick={() => setParams({}, { replace: true })}>Xem tất cả</button>} /> : (
           <>
             <div className="card table-wrap">
-              <table className="table">
+              <table className="table adm-cards">
                 <thead><tr><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th className="num">Thao tác</th></tr></thead>
                 <tbody>
                   {paged.pageItems.map((u) => {
@@ -87,11 +87,11 @@ export default function AdminUsersPage() {
                     const admin = u.role === 'ADMIN';
                     return (
                       <tr key={u.id}>
-                        <td className="strong">{u.email}</td>
+                        <td className="strong ac-title">{u.email}</td>
                         <td>{admin ? <Badge tone="blue">Quản trị viên</Badge> : 'Người bán'}</td>
                         <td><Badge tone={s.tone}>{s.label}</Badge></td>
-                        <td><span className="adm-date">{formatDate(u.createdAt)}<span className="muted small">{daysAgo(u.createdAt)}</span></span></td>
-                        <td className="num">
+                        <td className="ac-full ac-labeled" data-label="Ngày tạo"><span className="adm-date">{formatDate(u.createdAt)}<span className="muted small">{daysAgo(u.createdAt)}</span></span></td>
+                        <td className="num ac-full">
                           {admin ? <span className="muted small adm-nolock"><Icon name="info" size={14} />Không khóa được quản trị viên</span>
                             : u.status === 'LOCKED'
                               ? <Button variant="secondary" onClick={() => setConfirm({ user: u, action: 'unlock' })} aria-label={`Mở khóa ${u.email}`}>Mở khóa</Button>

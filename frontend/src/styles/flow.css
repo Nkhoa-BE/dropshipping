@@ -106,3 +106,9 @@ a.fs-link:hover .fs-label { text-decoration: underline; }
   .fs-label { font-size: var(--fs-2xs); font-weight: 600; }
   .flow-title h2 { font-size: var(--fs-xl); }
 }
+/* U06: điện thoại chỉ hiện số/dấu của bước; tên bước vẫn đọc được (ẩn bằng clip), tên bước hiện tại ở đầu khối bước */
+@media (max-width: 560px) {
+  .fs-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fs-link { min-width: 44px; min-height: 44px; justify-content: center; }
+  .fs-item:not(.fs-last)::after { top: 21px; }
+}

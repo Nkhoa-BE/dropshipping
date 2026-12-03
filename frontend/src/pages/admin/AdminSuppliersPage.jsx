@@ -105,7 +105,7 @@ export default function AdminSuppliersPage() {
               action={<Link to="/admin/suppliers/new" className="btn btn-primary">Thêm nhà cung cấp</Link>} />) : (
           <>
             <div className="card table-wrap" tabIndex={0} role="region" aria-label="Bảng nhà cung cấp, cuộn ngang khi màn hình hẹp">
-              <table className="table sup-table">
+              <table className="table sup-table adm-cards">
                 <thead>
                   <tr>
                     <th>Tên</th><th>Địa chỉ kho</th><th>Danh mục hàng</th><th className="num" title="Thời gian giao hàng">Giao hàng</th><th className="num" title="Số lượng đặt tối thiểu">Đặt tối thiểu</th>
@@ -118,7 +118,7 @@ export default function AdminSuppliersPage() {
                     const cats = s.productCategories || [];
                     return (
                       <tr key={s.id} className={s.active ? '' : 'row-off'}>
-                        <td>
+                        <td className="ac-title">
                           <span className="sup-cell">
                             <span className="sup-avatar sup-avatar-sm" aria-hidden="true">{initialOf(s)}</span>
                             <span className="sup-cell-text">
@@ -126,8 +126,8 @@ export default function AdminSuppliersPage() {
                             </span>
                           </span>
                         </td>
-                        <td className="small sup-addr">{s.address ? <span className="clamp-2" title={s.address}>{s.address}</span> : EMPTY}</td>
-                        <td>
+                        <td className="small sup-addr ac-hide">{s.address ? <span className="clamp-2" title={s.address}>{s.address}</span> : EMPTY}</td>
+                        <td className="ac-hide">
                           {cats.length ? (
                             <ul className="chips sup-chips">
                               {cats.slice(0, MAX_CHIPS).map((c) => <li key={c} className="chip chip-static">{c}</li>)}
@@ -135,11 +135,11 @@ export default function AdminSuppliersPage() {
                             </ul>
                           ) : EMPTY}
                         </td>
-                        <td className="num">{s.leadTimeDays == null ? EMPTY : `${formatInt(s.leadTimeDays)} ngày`}</td>
-                        <td className="num">{s.moq == null ? EMPTY : formatInt(s.moq)}</td>
-                        <td className="num">{formatInt(s.linkedProductCount || 0)}</td>
-                        <td>{s.active ? <Badge tone="green">Đang hoạt động</Badge> : <Badge tone="gray">Ngừng sử dụng</Badge>}</td>
-                        <td className="num">
+                        <td className="num ac-hide">{s.leadTimeDays == null ? EMPTY : `${formatInt(s.leadTimeDays)} ngày`}</td>
+                        <td className="num ac-hide">{s.moq == null ? EMPTY : formatInt(s.moq)}</td>
+                        <td className="num ac-grow ac-labeled" data-label="Liên kết">{formatInt(s.linkedProductCount || 0)}</td>
+                        <td className="ac-first">{s.active ? <Badge tone="green">Đang hoạt động</Badge> : <Badge tone="gray">Ngừng sử dụng</Badge>}</td>
+                        <td className="num ac-full">
                           <span className="sup-actions">
                             <Link to={`/admin/suppliers/${s.id}`} className="btn btn-ghost btn-sm" aria-label={`Xem ${s.name}`}><Icon name="eye" size={15} />Xem</Link>
                             <Link to={`/admin/suppliers/${s.id}/edit`} className="btn btn-secondary btn-sm" aria-label={`Sửa ${s.name}`}><Icon name="pen" size={15} />Sửa</Link>

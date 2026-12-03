@@ -188,7 +188,7 @@ export default function ProductDetailPage() {
           <div><h1>{p.name}</h1><p className="muted row">{p.category || 'Chưa phân loại'}<CjBadge referenceId={p.referenceId} /></p></div>
         </div>
         <div className="ph-actions">
-          <Button variant="secondary" onClick={() => setEditing(true)}><Icon name="pen" size={16} />Sửa</Button>
+          <Button variant="secondary" className="ph-edit" onClick={() => setEditing(true)}><Icon name="pen" size={16} /><span className="ph-edit-text">Sửa</span></Button>
           <MoreMenu onDelete={() => setDeleting(true)} />
         </div>
         <dl className="ph-stats">

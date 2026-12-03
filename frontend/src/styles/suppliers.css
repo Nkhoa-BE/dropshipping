@@ -162,11 +162,18 @@
   .sf-sec { scroll-margin-top: 72px; }
 }
 @media (max-width: 600px) {
-  .adm-kpis-5 { grid-template-columns: minmax(0, 1fr); }
+  .adm-kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* U33 */
+  .adm-kpis-5 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .sp-subs { grid-template-columns: minmax(0, 1fr); }
   .sp-sub + .sp-sub { padding-left: 0; border-left: 0; }
   /* Danh mục hàng và Năng lực cung ứng chiếm cả dòng; Thời gian giao hàng | Số lượng đặt tối thiểu chung một dòng */
   .sp-fields-capacity > :nth-child(-n+2) { grid-column: 1 / -1; }
+}
+/* U13: danh mục hàng của Danh bạ thành một hàng cuộn ngang (giống Kho), không chiếm nhiều dòng trước danh sách */
+@media (max-width: 560px) {
+  .sup-cats { flex-direction: column; align-items: stretch; gap: 6px; }
+  .sup-cats .chips-filter { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .sup-cats .chips-filter button { flex: none; white-space: nowrap; scroll-snap-align: start; }
 }
 @media (max-width: 480px) {
   .sf-nav ol { grid-template-columns: minmax(0, 1fr); }

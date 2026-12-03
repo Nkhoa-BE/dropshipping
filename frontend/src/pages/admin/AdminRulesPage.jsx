@@ -118,27 +118,27 @@ export default function AdminRulesPage() {
           action={filtered ? <button type="button" className="btn btn-secondary" onClick={() => setParams({}, { replace: true })}>Xem tất cả</button> : undefined} /> : (
           <>
             <div className="card table-wrap">
-              <table className="table">
+              <table className="table adm-cards">
                 <thead><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Mức</th><th>Trường áp dụng</th><th>Mẫu</th><th>Bật</th><th className="num">Thao tác</th></tr></thead>
                 <tbody>
                   {paged.pageItems.map((r) => {
                     const sev = labelOf(SEVERITY, r.severity);
                     return (
                       <tr key={r.id} className={r.active ? '' : 'row-off'}>
-                        <td className="mono small">{r.ruleCode}</td>
-                        <td>{r.name}</td>
+                        <td className="mono small ac-sub">{r.ruleCode}</td>
+                        <td className="ac-title">{r.name}</td>
                         <td>{r.ruleType === 'REGEX' ? 'Mẫu ký tự' : 'Từ khóa'}</td>
-                        <td><Badge tone={sev.tone}>{sev.label}</Badge></td>
-                        <td className="small">{r.fields && r.fields.length ? r.fields.map((x) => FIELD_LABEL[x] || x).join(', ') : 'Mọi trường'}</td>
-                        <td className="small">{(r.keywords || []).length} mẫu</td>
-                        <td>
+                        <td className="ac-first"><Badge tone={sev.tone}>{sev.label}</Badge></td>
+                        <td className="small ac-full ac-labeled" data-label="Áp dụng">{r.fields && r.fields.length ? r.fields.map((x) => FIELD_LABEL[x] || x).join(', ') : 'Mọi trường'}</td>
+                        <td className="small ac-grow">{(r.keywords || []).length} mẫu</td>
+                        <td className="ac-labeled" data-label="Bật">
                           <label className="switch">
                             <input type="checkbox" checked={!!r.active} disabled={busyId === r.id} onChange={() => toggle(r)}
                               aria-label={`${r.active ? 'Tắt' : 'Bật'} quy tắc ${r.ruleCode}`} />
                             <span />
                           </label>
                         </td>
-                        <td className="num"><Button variant="secondary" onClick={() => setEditing(r)} aria-label={`Sửa quy tắc ${r.ruleCode}`}>Sửa</Button></td>
+                        <td className="num ac-act"><Button variant="secondary" onClick={() => setEditing(r)} aria-label={`Sửa quy tắc ${r.ruleCode}`}>Sửa</Button></td>
                       </tr>
                     );
                   })}

@@ -75,7 +75,34 @@
   .adm-main, .adm-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .adm-kpis { grid-template-columns: minmax(0, 1fr); }
+  .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* U33: 2 cột, thẻ gọn ở components.css */
   .adm-rule-grid { grid-template-columns: minmax(0, 1fr); }
   .adm-search { max-width: none; }
+}
+
+/* ---------- Bảng quản trị thành thẻ trên điện thoại (U30 Người dùng, U31 Quy tắc, U32 Nhà cung cấp) ----------
+   Mỗi dòng là một thẻ, không cuộn ngang. Ô gắn class: ac-title (dòng đầu, đậm), ac-sub (dòng phụ dưới tiêu đề),
+   ac-first (đứng đầu hàng chip), ac-full (chiếm cả dòng), ac-grow (giãn hết chỗ còn lại), ac-act (đẩy sang phải),
+   ac-hide (ẩn, xem ở trang chi tiết), ac-labeled + data-label (hiện nhãn cột trước giá trị). Desktop giữ bảng. */
+@media (max-width: 560px) {
+  .card.table-wrap:has(> .adm-cards) { overflow: visible; }
+  .adm-cards, .adm-cards.sup-table { min-width: 0; }
+  .adm-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .adm-cards, .adm-cards tbody { display: block; width: 100%; }
+  .adm-cards tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 16px; border-bottom: 1px solid var(--row-line); }
+  .adm-cards tr:last-child { border-bottom: 0; }
+  .adm-cards td { display: block; padding: 0; border: 0; min-width: 0; }
+  .adm-cards td.num { text-align: left; }
+  .adm-cards .ac-title { order: -3; flex-basis: 100%; font-weight: 600; overflow-wrap: anywhere; }
+  .adm-cards .ac-sub { order: -2; flex-basis: 100%; margin-top: -6px; color: var(--text-2); overflow-wrap: anywhere; }
+  .adm-cards .ac-first { order: -1; }
+  .adm-cards .ac-full { flex-basis: 100%; }
+  .adm-cards .ac-grow { flex: 1 1 auto; }
+  .adm-cards .ac-act { margin-left: auto; }
+  .adm-cards .ac-hide { display: none; }
+  .adm-cards .ac-labeled { display: flex; align-items: center; gap: 6px; }
+  .adm-cards .ac-labeled::before { content: attr(data-label) ":"; font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
+  .adm-cards .adm-date { flex-direction: row; flex-wrap: wrap; gap: 0 6px; }
+  .adm-cards .sup-cell { min-width: 0; max-width: none; }
+  .adm-cards .sup-actions { flex-wrap: wrap; justify-content: flex-start; white-space: normal; }
 }

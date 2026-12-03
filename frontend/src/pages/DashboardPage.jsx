@@ -369,7 +369,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page home-page">
       <PageHeader title="Trang chủ"
         description={`Hiệu quả kinh doanh từ ${formatDate(range.from)} đến ${formatDate(range.to)}`}
         actions={<RangePicker onChange={onRange} />} />

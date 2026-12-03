@@ -190,3 +190,27 @@
   .rev-side .stat-sub { grid-column: 1 / -1; }
   .sk-hero-side { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Điện thoại (U09): chỉ đổi thứ tự hiển thị và thu gọn khối rỗng; desktop giữ bố cục ----------
+   Thứ tự: tiêu đề + khối Doanh thu (4 số liệu) → Cố vấn tài chính → Hoàn thiện / Cảnh báo → Hiệu quả → Gợi ý từ kho.
+   Chỉ đổi thứ tự nhìn thấy (order), thứ tự đọc của trình đọc màn hình giữ như desktop. */
+@media (max-width: 560px) {
+  .home-page > * { order: 3; }
+  .home-page > :nth-child(-n+2) { order: 0; }
+  .home-page > .adv { order: 1; }
+  .home-page > .home-cols { order: 2; }
+  /* Khối rỗng ("Kinh doanh ổn định", "Tất cả đã sẵn sàng"): một dòng có biểu tượng nhỏ */
+  .home-col .state-compact { flex-direction: row; align-items: center; text-align: left; gap: 12px; padding: 12px 14px; }
+  .home-col .state-compact .empty-art { width: 36px; margin: 0; flex: none; }
+  .home-col .state-compact .state-title { font-size: var(--fs-md); }
+  .home-col .state-compact > p { display: none; }
+  .home-col:has(> .state-compact) .block-head p, .home-col:has(> .state-compact) .home-note { display: none; }
+  /* Biểu đồ trống, bảng hiệu quả trống: bỏ minh họa lớn */
+  .home-page .rev-chart-empty .rev-chart-empty-ico, .home-page .perf .state-compact .empty-art { display: none; }
+  .home-page .rev-chart-empty { padding: 12px 14px; gap: 10px; }
+  /* Cố vấn: nhóm 0 sản phẩm chỉ còn một dòng tên + số */
+  .adv-tile:disabled { padding: 10px 14px; gap: 0; }
+  .adv-tile:disabled .adv-advice { display: none; }
+  .adv-tile:disabled .step-ico { width: 28px; height: 28px; }
+  .adv-tile:disabled .adv-count { font-size: var(--fs-xl); }
+}

@@ -163,3 +163,18 @@ a.tool-mini-name:hover { color: var(--tool-text); }
   .tool-search { width: 100%; }
   .top-score strong { font-size: var(--fs-4xl); }
 }
+/* ---------- Điện thoại ---------- */
+@media (max-width: 560px) {
+  /* U25: 3 cột bảng nội dung chung một hàng, mỗi nút chia đều, chữ dài xuống dòng trong nút */
+  .kb-switch { display: flex; flex-wrap: nowrap; width: 100%; }
+  .kb-switch button { flex: 1 1 0; min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.25; text-align: center; }
+  /* U26: Top 3 ảnh nhỏ 64px bên trái tên, thẻ thấp hơn */
+  .top-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: 0 12px; padding: 14px; }
+  .top-media { width: 64px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); }
+  .top-media .pv, .top-media .pv-img { aspect-ratio: 1; }
+  .top-media .pv-label { display: none; }
+  .top-badge { top: auto; bottom: 0; left: 0; right: 0; min-width: 0; padding: 0; border-radius: 0; border-width: 1px 0 0; font-size: var(--fs-xs); box-shadow: none; }
+  .top-dot { width: 7px; height: 7px; margin-right: 3px; }
+  .top-body { padding: 0; gap: 8px; }
+  .top-score strong { font-size: var(--fs-3xl); }
+}

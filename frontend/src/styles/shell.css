@@ -135,6 +135,7 @@
 .chips-filter button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: var(--fs-base); font-weight: 500; cursor: pointer; transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease); }
 .chips-filter button:hover { border-color: var(--accent); }
 .chips-filter button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+@media (pointer: coarse) { .chips-filter button { min-height: 44px; } } /* U14: vùng chạm 44px trên màn cảm ứng */
 .chip-n { min-width: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--soft); color: var(--text-2); font-size: var(--fs-xs); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .chips-filter button.on .chip-n { background: rgb(255 255 255 / .22); color: #fff; }
 /* Ghi chú AI nổi bật hơn */
