@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "AI Dropship Assistant – Kiểm thử tích hợp (Contract V2.11)",
-    "description": "Bộ kiểm thử tích hợp 56 Public API theo API Contract V2.11 (docs/api-contract.md trên nhánh main).\n\nChạy toàn bộ theo thứ tự (00 → 99). Thư mục \"AI tắt\" chạy riêng sau khi dừng AI Service; thư mục \"AI giả lập (WireMock)\" chạy riêng khi Backend gọi WireMock thay cho AI Service: xem backend/postman/README.md.\n\nMỗi request có tên \"TC-<NHÓM>-<SỐ> | mô tả\" là một test case trong bảng báo cáo; request có tên \"[Chuẩn bị]\" hoặc \"[Dọn dữ liệu]\" chỉ tạo/dọn dữ liệu.\n\nKiểm tra ai_usage_logs: không có API đọc trực tiếp bảng này, nên test so số liệu aiUsage của #43 trước và sau lời gọi AI.",
+    "name": "AI Dropship Assistant – Kiểm thử tích hợp (Contract V2.12)",
+    "description": "Bộ kiểm thử tích hợp 56 Public API theo API Contract V2.12 (docs/api-contract.md trên nhánh main).\n\nChạy toàn bộ theo thứ tự (00 → 99). Thư mục \"AI tắt\" chạy riêng sau khi dừng AI Service; thư mục \"AI giả lập (WireMock)\" chạy riêng khi Backend gọi WireMock thay cho AI Service: xem backend/postman/README.md.\n\nMỗi request có tên \"TC-<NHÓM>-<SỐ> | mô tả\" là một test case trong bảng báo cáo; request có tên \"[Chuẩn bị]\" hoặc \"[Dọn dữ liệu]\" chỉ tạo/dọn dữ liệu.\n\nKiểm tra ai_usage_logs: không có API đọc trực tiếp bảng này, nên test so số liệu aiUsage của #43 trước và sau lời gọi AI.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1496,6 +1496,9 @@
                       "",
                       "var j = body() || {}; var items = j.items || [];",
                       "t('catalogSize = số phần tử (không lọc) và > 0', function () { pm.expect(items.length).to.be.above(0); pm.expect(j.catalogSize).to.eql(items.length); });",
+                      "v('catSize', j.catalogSize);",
+                      "var CAT15 = [\"Nhẫn\",\"Bông tai\",\"Dây chuyền & mặt dây\",\"Vòng tay\",\"Bộ trang sức\",\"Đồ gia dụng nhà bếp\",\"Đồ gia đình\",\"Mỹ phẩm và chăm sóc da\",\"Thời trang nam\",\"Thời trang nữ\",\"Đồ chơi trẻ em\",\"Thể thao và dã ngoại\",\"Điện tử nhỏ\",\"Văn phòng phẩm\",\"Thú cưng\"];",
+                      "t('Mọi category thuộc 15 danh mục F.8 (V2.12 dòng 2)', function () { items.forEach(function (x) { pm.expect(CAT15, 'id ' + x.id + ': ' + x.category).to.include(x.category); }); });",
                       "t('usdVndRate = 26050, rateDate = 2026-10-22', function () { pm.expect(num(j.usdVndRate)).to.eql(26050); pm.expect(j.rateDate).to.eql('2026-10-22'); });",
                       "t('overallScore giảm dần', function () { for (var i = 1; i < items.length; i++) pm.expect(num(items[i - 1].overallScore)).to.be.at.least(num(items[i].overallScore)); });",
                       "t('catalogRank = 1 + số sản phẩm điểm cao hơn', function () { items.forEach(function (x) { var higher = items.filter(function (y) { return num(y.overallScore) > num(x.overallScore); }).length; pm.expect(x.catalogRank, 'id ' + x.id).to.eql(1 + higher); }); });",
@@ -1516,7 +1519,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/api/catalog",
-                "description": "Mã TC: TC-CAT-01\nNhóm: Kho sản phẩm\nAPI: #49 GET /api/catalog\nMô tả: Danh sách kho mặc định → 200, sắp xếp theo điểm\nDữ liệu vào: Không query\nKết quả mong đợi: 200; catalogSize = số phần tử, usdVndRate 26050, rateDate 2026-10-22; overallScore giảm dần; catalogRank đúng"
+                "description": "Mã TC: TC-CAT-01\nNhóm: Kho sản phẩm\nAPI: #49 GET /api/catalog\nMô tả: Danh sách kho mặc định → 200, sắp xếp theo điểm\nDữ liệu vào: Không query\nKết quả mong đợi: 200; catalogSize = số phần tử (V2.12: 132 sau khi đồng bộ seed), mọi category thuộc 15 danh mục F.8, usdVndRate 26050, rateDate 2026-10-22; overallScore giảm dần; catalogRank đúng"
               }
             },
             {
@@ -1571,6 +1574,36 @@
                 ],
                 "url": "{{baseUrl}}/api/catalog?category=Nh%E1%BA%ABn",
                 "description": "Mã TC: TC-CAT-03\nNhóm: Kho sản phẩm\nAPI: #49 GET /api/catalog\nMô tả: Lọc category=Nhẫn → chỉ Nhẫn, catalogSize vẫn là tổng kho\nDữ liệu vào: category=Nhẫn\nKết quả mong đợi: 200; mọi phần tử category = Nhẫn; catalogSize ≥ số phần tử"
+              }
+            },
+            {
+              "name": "TC-CAT-23 | Lọc category=Thú cưng (ngành mới V2.12) → chỉ Thú cưng, catalogSize vẫn là tổng kho",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "var j = body() || {}; var items = j.items || [];",
+                      "t('Có sản phẩm ngành Thú cưng (Kho đã đồng bộ seed V2.12)', function () { pm.expect(items.length).to.be.above(0); });",
+                      "t('Mọi phần tử là Thú cưng', function () { items.forEach(function (x) { pm.expect(x.category).to.eql('Thú cưng'); }); });",
+                      "t('catalogSize = tổng kho, không đổi theo bộ lọc', function () { pm.expect(String(j.catalogSize)).to.eql(v('catSize')); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/catalog?category=Th%C3%BA%20c%C6%B0ng",
+                "description": "Mã TC: TC-CAT-23\nNhóm: Kho sản phẩm\nAPI: #49 GET /api/catalog\nMô tả: Lọc category=Thú cưng (ngành mới V2.12) → chỉ Thú cưng, catalogSize vẫn là tổng kho\nDữ liệu vào: category=Thú cưng\nKết quả mong đợi: 200; có ít nhất 1 phần tử; mọi phần tử category = Thú cưng; catalogSize = tổng kho ở TC-CAT-01 (không đổi theo bộ lọc)"
               }
             },
             {
@@ -1634,12 +1667,12 @@
                       "eval(pm.collectionVariables.get('lib'));",
                       "st(200);",
                       "var j = body() || {}; var items = j.items || [];",
-                      "// Không dùng Intl/localeCompare theo locale (sandbox newman không có Intl): bỏ dấu, đ → d, chữ thường rồi so chuỗi thường.",
-                      "// Gần với collation utf8mb4_0900_ai_ci (không phân biệt hoa thường, dấu) cho tên chữ cái; ký tự đặc biệt có thể lệch.",
+                      "// Không dùng Intl/localeCompare theo locale (sandbox newman không có Intl): bỏ dấu, đ → 'd~', chữ thường rồi so chuỗi thường.",
+                      "// Gần với collation utf8mb4_0900_ai_ci cho tên chữ cái: không phân biệt hoa thường và dấu thanh, nhưng Đ là chữ riêng đứng sau D ('~' lớn hơn mọi chữ thường nên 'đ…' đứng sau cả 'dz…'). Ký tự đặc biệt có thể lệch.",
                       "function key(s) {",
                       "  s = String(s === null || s === undefined ? '' : s);",
                       "  if (typeof s.normalize === 'function') s = s.normalize('NFD');",
-                      "  return s.replace(/[\\u0300-\\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();",
+                      "  return s.replace(/[\\u0300-\\u036f]/g, '').replace(/[đĐ]/g, 'd~').toLowerCase();",
                       "}",
                       "function shown(x) { return x.nameVi !== null && x.nameVi !== undefined ? x.nameVi : x.name; }",
                       "t('catalogSize = số phần tử (không lọc)', function () { pm.expect(j.catalogSize).to.eql(items.length); });",
@@ -2181,6 +2214,59 @@
                 ],
                 "url": "{{baseUrl}}/api/catalog/{{catPick3}}/adopt",
                 "description": "Mã TC: TC-CAT-22\nNhóm: Kho sản phẩm\nAPI: #51 POST /api/catalog/{id}/adopt\nMô tả: Chọn sản phẩm kho → tên, mô tả là bản tiếng Việt nếu có, không có thì bản gốc (V2.11)\nDữ liệu vào: Một sản phẩm kho A chưa chọn (ưu tiên món có nameVi), không body\nKết quả mong đợi: 201; name = nameVi ?? name, description = descriptionVi ?? description của #50; referenceId = pid kho"
+              }
+            },
+            {
+              "name": "TC-CAT-24 | Chọn sản phẩm ngành mới (V2.12) → tên, mô tả tiếng Việt, category là tên ngành",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "var INDUSTRIES = [\"Đồ gia dụng nhà bếp\",\"Đồ gia đình\",\"Mỹ phẩm và chăm sóc da\",\"Thời trang nam\",\"Thời trang nữ\",\"Đồ chơi trẻ em\",\"Thể thao và dã ngoại\",\"Điện tử nhỏ\",\"Văn phòng phẩm\",\"Thú cưng\"];",
+                      "v('catPick4', ''); v('catPick4Ref', ''); v('catPick4Name', ''); v('catPick4Desc', ''); v('catPick4Cat', '');",
+                      "api('GET', '/api/catalog', 'A', undefined, function (e, r, j) {",
+                      "  var used = [v('catPick'), v('catPick2'), v('catPick3')];",
+                      "  var free = ((j && j.items) || []).filter(function (x) { return x.adoptedProductId === null && used.indexOf(String(x.id)) < 0 && INDUSTRIES.indexOf(x.category) >= 0; });",
+                      "  var pick = free.filter(function (x) { return x.category === 'Thú cưng'; })[0] || free[0];",
+                      "  if (!pick) return;",
+                      "  api('GET', '/api/catalog/' + pick.id, 'A', undefined, function (e2, r2, d) {",
+                      "    v('catPick4', pick.id); v('catPick4Ref', d.referenceId); v('catPick4Cat', d.category);",
+                      "    v('catPick4Name', d.nameVi); v('catPick4Desc', d.descriptionVi);",
+                      "  });",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "t('Tìm được sản phẩm ngành mới chưa chọn (Kho đã đồng bộ seed V2.12)', function () { pm.expect(v('catPick4')).to.not.eql(''); });",
+                      "st(201);",
+                      "var j = body() || {};",
+                      "v('adopted4Id', j.id);",
+                      "t('Kho có tên, mô tả tiếng Việt cho sản phẩm này', function () { pm.expect(v('catPick4Name')).to.not.eql(''); pm.expect(v('catPick4Desc')).to.not.eql(''); });",
+                      "t('name = nameVi, description = descriptionVi', function () { pm.expect(j.name).to.eql(v('catPick4Name')); pm.expect(j.description).to.eql(v('catPick4Desc')); });",
+                      "t('category = tên ngành ' + v('catPick4Cat') + ', referenceId = pid kho', function () { pm.expect(j.category).to.eql(v('catPick4Cat')); pm.expect(j.referenceId).to.eql(v('catPick4Ref')); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/catalog/{{catPick4}}/adopt",
+                "description": "Mã TC: TC-CAT-24\nNhóm: Kho sản phẩm\nAPI: #51 POST /api/catalog/{id}/adopt\nMô tả: Chọn sản phẩm ngành mới (V2.12) → tên, mô tả tiếng Việt, category là tên ngành\nDữ liệu vào: Một sản phẩm kho A chưa chọn thuộc 10 ngành mới (ưu tiên Thú cưng), không body\nKết quả mong đợi: 201; name = nameVi, description = descriptionVi của #50 (khác rỗng); category = tên ngành; referenceId = pid kho"
               }
             }
           ]
@@ -12526,6 +12612,31 @@
           }
         },
         {
+          "name": "[Dọn dữ liệu] Xóa sản phẩm chọn từ kho (4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "t('204', function () { pm.expect(pm.response.code).to.be.oneOf([204]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{adopted4Id}}"
+          }
+        },
+        {
           "name": "[Dọn dữ liệu] Xóa sản phẩm nhóm cấm",
           "event": [
             {
@@ -13710,6 +13821,41 @@
     },
     {
       "key": "wmPlain",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catSize",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick4",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick4Ref",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick4Name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick4Desc",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catPick4Cat",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adopted4Id",
       "value": "",
       "type": "string"
     }

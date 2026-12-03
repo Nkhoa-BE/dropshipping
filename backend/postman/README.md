@@ -1,10 +1,10 @@
 # Kiểm thử tích hợp Backend bằng Postman
 
-Bộ kiểm thử 56 Public API theo **API Contract V2.11** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`; V2.11 thêm giải thích điểm ở #17, #18 và tên, mô tả tiếng Việt của Kho ở #49, #50, #51) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
+Bộ kiểm thử 56 Public API theo **API Contract V2.12** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`; V2.11 thêm giải thích điểm ở #17, #18 và tên, mô tả tiếng Việt của Kho ở #49, #50, #51; V2.12 mở rộng Kho lên 132 sản phẩm, 15 danh mục) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
 
 | File | Nội dung |
 |---|---|
-| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 364 test case |
+| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 366 test case |
 | `local.postman_environment.example.json` | Environment mẫu (commit được, không có mật khẩu thật) |
 | `local.postman_environment.json` | Bản bạn điền, **bị `.gitignore` chặn** |
 | `tools/build-testcases.mjs` | Sinh `test-cases.md` từ file kết quả chạy |
@@ -164,4 +164,5 @@ Dòng `che_do` đầu tiên cho biết đang chạy thử hay xóa thật; dòng
 - Ca 422 `PRODUCT_PROHIBITED` cần AI Service thật có luật `BANNED-*` (dùng tên "Thuốc lá điện tử …"). Chạy với WireMock (`backend/wiremock-ai`) thì các ca này và ca đếm `ai_usage_logs` có thể không đạt vì stub không có luật này.
 - #19 gọi Gemini thật nên có thể chậm hoặc lỗi tạm thời: đó là kết quả thật, ghi vào bảng như các ca khác.
 - V2.11, phần chính chạy với AI Service thật: TC-RES-16, TC-RES-17 đạt ở cả hai trạng thái của `RESEARCH_INCLUDE_EXPLANATION` (tắt thì kiểm hai trường cùng `null`, bật thì kiểm đúng dạng); log của TC-RES-16 ghi AI đang bật hay tắt giải thích. Kiểm chắc chắn có giải thích và các ca sai hợp đồng ở thư mục WireMock (mục 3b).
-- V2.11, tên tiếng Việt của Kho: khi seed chưa có `nameVi`, TC-CAT-20 tìm theo tên gốc và TC-CAT-22 kiểm tên gốc (vẫn đạt). Phần `name_vi` chỉ được kiểm thật sau khi nạp seed có `nameVi` (`CATALOG_SYNC_ON_STARTUP=true`). TC-CAT-21 không dùng `Intl` (sandbox của newman không có): tên được chuẩn hóa NFD, bỏ dấu, đổi `đ/Đ` thành `d`, chữ thường rồi so chuỗi thường. Cách này gần với collation `utf8mb4_0900_ai_ci` cho tên chữ cái, có thể lệch ở tên có ký tự đặc biệt.
+- V2.12, Kho 132 sản phẩm, 15 danh mục: TC-CAT-23 (lọc `category=Thú cưng`) và TC-CAT-24 (chọn sản phẩm ngành mới, kiểm tên tiếng Việt) chỉ đạt sau khi Backend đã đồng bộ file seed V2.12 (`CATALOG_SYNC_ON_STARTUP=true`, xem `backend/src/main/resources/seed/`); trước đó hai ca báo rõ "Kho đã đồng bộ seed V2.12". TC-CAT-01 kiểm mọi `category` thuộc 15 tên F.8 nhưng không kiểm cứng `catalogSize` = 132.
+- V2.11, tên tiếng Việt của Kho: khi seed chưa có `nameVi`, TC-CAT-20 tìm theo tên gốc và TC-CAT-22 kiểm tên gốc (vẫn đạt). Phần `name_vi` chỉ được kiểm thật sau khi nạp seed có `nameVi` (`CATALOG_SYNC_ON_STARTUP=true`). TC-CAT-21 không dùng `Intl` (sandbox của newman không có): tên được chuẩn hóa NFD, bỏ dấu, đổi `đ/Đ` thành `d~`, chữ thường rồi so chuỗi thường. Đ là chữ riêng đứng sau D (MySQL xếp "Dụng cụ…", "Dzô…" trước "Đầm…"); `~` lớn hơn mọi chữ thường nên tên bắt đầu bằng "đ" đứng sau mọi tên bắt đầu bằng "d". Cách này gần với collation `utf8mb4_0900_ai_ci` cho tên chữ cái, có thể lệch ở tên có ký tự đặc biệt.
