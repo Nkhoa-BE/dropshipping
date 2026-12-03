@@ -105,12 +105,43 @@ class CatalogSeederTest {
                 new BigDecimal("50"), new BigDecimal("50"), null));
 
         assertThatThrownBy(() -> CatalogSeeder.toEntities(items, PRICING))
-                .hasMessageContaining("category 'Rings' không thuộc 5 danh mục")
+                .hasMessageContaining("category 'Rings' không thuộc 15 danh mục")
                 .hasMessageContaining("overallScore thiếu hoặc ngoài 0–100: 100.01")
                 .hasMessageContaining("competitivenessScore thiếu hoặc ngoài 0–100: -1")
                 .hasMessageContaining("Dòng 3 (13): sourceCostUsd thiếu hoặc ≤ 0")
                 .hasMessageContaining("suggestedPriceUsd thiếu hoặc ≤ 0: null")
                 .hasMessageContaining("Dòng 4 (14): sourceCostUsd = 0.01 USD quy đổi thành 0 ₫");
+    }
+
+    private static CatalogSeedItem withCategory(String pid, String category) {
+        return new CatalogSeedItem(pid, "Item " + pid, "Mô tả", category, new BigDecimal("0.835"),
+                new BigDecimal("11.88"), 4, new BigDecimal("50"), new BigDecimal("50"), null);
+    }
+
+    /** V2.12 dòng 2: 15 tên F.8 (5 trang sức + 10 ngành) đều hợp lệ. */
+    @Test
+    void allFifteenCategories_areAccepted() {
+        assertThat(CatalogCategories.ALL).hasSize(15).doesNotHaveDuplicates();
+        List<CatalogSeedItem> items = new ArrayList<>();
+        for (int i = 0; i < CatalogCategories.ALL.size(); i++) {
+            items.add(withCategory(String.valueOf(100 + i), CatalogCategories.ALL.get(i)));
+        }
+
+        assertThat(CatalogSeeder.toEntities(items, PRICING)).extracting(CatalogProduct::getCategory)
+                .containsExactlyElementsOf(CatalogCategories.ALL);
+    }
+
+    /** Tên ngoài 15 tên (kể cả tên nhóm "Trang sức" của giao diện, hay sai chính tả/hoa thường) → từ chối cả file. */
+    @Test
+    void categoryOutsideFifteen_rejectsWholeFile() {
+        List<CatalogSeedItem> items = List.of(withCategory("1", "Thú cưng"), withCategory("2", "Trang sức"),
+                withCategory("3", "thú cưng"), withCategory("4", "Đồ gia dụng"));
+
+        assertThatThrownBy(() -> CatalogSeeder.toEntities(items, PRICING))
+                .hasMessageNotContaining("Dòng 1")
+                .hasMessageContaining("Dòng 2 (2): category 'Trang sức' không thuộc 15 danh mục")
+                .hasMessageContaining("Dòng 3 (3): category 'thú cưng'")
+                .hasMessageContaining("Dòng 4 (4): category 'Đồ gia dụng'");
     }
 
     // ------------------------------------------------------------ run(): nạp lần đầu, bỏ qua, đồng bộ (V2.10)
@@ -178,13 +209,24 @@ class CatalogSeederTest {
         verify(repo, never()).saveAll(any());
     }
 
-    /** File 49 sản phẩm của AI Service đi kèm mã nguồn phải qua được mọi kiểm tra trên. */
+    /**
+     * File seed của AI Service đi kèm mã nguồn (V2.12, commit cbdf522: 132 sản phẩm, 15 danh mục, đủ tên và mô tả
+     * tiếng Việt) phải qua được mọi kiểm tra trên.
+     */
     @Test
     void bundledSeedFile_isValid() {
         seeder("classpath:seed/catalog_products.json", false).run(null);
 
-        assertThat(savedOnce()).hasSize(49)
-                .allSatisfy(c -> assertThat(c.getImageUrl()).startsWith("https://"));
+        List<CatalogProduct> saved = savedOnce();
+        assertThat(saved).hasSize(132)
+                .allSatisfy(c -> {
+                    assertThat(c.getImageUrl()).startsWith("https://");
+                    assertThat(c.getNameVi()).isNotBlank();
+                    assertThat(c.getDescriptionVi()).isNotBlank();
+                });
+        assertThat(saved).extracting(CatalogProduct::getCategory).containsOnlyElementsOf(CatalogCategories.ALL)
+                .containsAll(CatalogCategories.ALL);
+        assertThat(saved.stream().filter(c -> CatalogCategories.JEWELRY.contains(c.getCategory()))).hasSize(49);
         verify(txManager).commit(txStatus);
     }
 

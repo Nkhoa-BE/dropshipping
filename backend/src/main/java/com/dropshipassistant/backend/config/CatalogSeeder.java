@@ -61,8 +61,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CatalogSeeder implements ApplicationRunner {
 
-    /** 5 tên danh mục tiếng Việt (F.8). */
-    static final Set<String> CATEGORIES = Set.of("Nhẫn", "Bông tai", "Dây chuyền & mặt dây", "Vòng tay", "Bộ trang sức");
+    /** 15 tên danh mục hợp lệ (F.8, V2.12 dòng 2), khai báo ở {@link CatalogCategories}. */
+    static final Set<String> CATEGORIES = Set.copyOf(CatalogCategories.ALL);
     /** Giới hạn của #3/#6, để sản phẩm tạo từ kho vẫn sửa được bằng #6 mà không bị báo lỗi độ dài. */
     static final int MAX_NAME = 255;
     static final int MAX_DESCRIPTION = 5000;
@@ -202,7 +202,7 @@ public class CatalogSeeder implements ApplicationRunner {
                 errors.add(label + "description quá " + MAX_DESCRIPTION + " ký tự");
             }
             if (!CATEGORIES.contains(it.category())) {
-                errors.add(label + "category '" + it.category() + "' không thuộc 5 danh mục " + CATEGORIES);
+                errors.add(label + "category '" + it.category() + "' không thuộc " + CatalogCategories.ALL.size() + " danh mục " + CatalogCategories.ALL);
             }
             checkScore(errors, label, "overallScore", it.overallScore());
             checkScore(errors, label, "competitivenessScore", it.competitivenessScore());

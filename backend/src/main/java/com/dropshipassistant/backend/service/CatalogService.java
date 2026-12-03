@@ -49,7 +49,7 @@ public class CatalogService {
 
     /**
      * #49: đúng 3 truy vấn bất kể số dòng (danh sách đã lọc, điểm toàn kho, sản phẩm đã chọn của người dùng).
-     * Kho chỉ 49 dòng nên tính hạng trong Java thay vì window function RANK() của MySQL: JPQL không hỗ trợ
+     * Kho chỉ vài trăm dòng (V2.12: 132) nên tính hạng trong Java thay vì window function RANK() của MySQL: JPQL không hỗ trợ
      * RANK(), dùng native query thì mất kiểm tra kiểu của JPQL mà không nhanh hơn đáng kể.
      */
     @Transactional(readOnly = true)

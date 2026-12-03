@@ -49,7 +49,7 @@ public interface CatalogProductRepository extends JpaRepository<CatalogProduct, 
     List<BigDecimal> findAllScoresDesc();
 
     /**
-     * V2.7: danh mục thật của Kho (5 tên tiếng Việt), SupplierSeeder ghi làm productCategories tham khảo của CJ.
+     * V2.7: danh mục thật của Kho (V2.12: tối đa 15 tên F.8), SupplierSeeder ghi làm productCategories tham khảo của CJ.
      * Sắp theo tên để danh sách lưu ra giống nhau giữa các lần nạp.
      */
     @Query("SELECT DISTINCT c.category FROM CatalogProduct c ORDER BY c.category")
