@@ -10,7 +10,7 @@ import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import Icon from '../../components/Icon';
 import { SkeletonList, SkeletonStats } from '../../components/Skeleton';
-import { formatDate, formatInt, formatPercent } from '../../utils/format';
+import { formatDate, formatDecimal, formatInt, formatPercent } from '../../utils/format';
 import { bucketLabel, changeOf, previousRange } from '../../utils/periods';
 import {
   CALL_SERIES, FEATURES, SUCCESS_RATE_DISPLAY_THRESHOLD, seconds, sellerSignups, sumUsage, useUsageSeries,
@@ -23,7 +23,7 @@ import {
  * Không có dữ liệu kinh doanh của người bán, không có nhật ký hoạt động hay tình trạng máy chủ (không có API).
  */
 const SELLER_SERIES = [{ key: 'sellers', label: 'Người bán mới', color: 'var(--rev)' }];
-const pct1 = (v) => `${Number(v).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+const pct1 = (v) => `${formatDecimal(v, 1)}%`;
 
 function changeSub(change) {
   if (!change) return null;
@@ -118,10 +118,10 @@ function RuleSummary({ rules }) {
   const on = rules.filter((r) => r.active).length;
   const by = (k, v) => rules.filter((r) => r[k] === v);
   const rows = [
-    { label: 'Mức cao (ERROR)', all: by('severity', 'ERROR'), to: '/admin/rules?severity=ERROR' },
-    { label: 'Cần xem lại (WARNING)', all: by('severity', 'WARNING'), to: '/admin/rules?severity=WARNING' },
+    { label: 'Mức cao', all: by('severity', 'ERROR'), to: '/admin/rules?severity=ERROR' },
+    { label: 'Cần xem lại', all: by('severity', 'WARNING'), to: '/admin/rules?severity=WARNING' },
     { label: 'Từ khóa', all: by('ruleType', 'KEYWORD'), to: '/admin/rules?type=KEYWORD' },
-    { label: 'Regex', all: by('ruleType', 'REGEX'), to: '/admin/rules?type=REGEX' },
+    { label: 'Mẫu ký tự', all: by('ruleType', 'REGEX'), to: '/admin/rules?type=REGEX' },
   ];
   return (
     <section className="card adm-rules" aria-labelledby="adm-rules-title">

@@ -1,5 +1,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }
+/* Khu đăng nhập: luôn chừa chỗ thanh cuộn để thanh trên không xê dịch ~15px khi chuyển giữa trang ngắn/dài.
+   Chỉ áp cho khung ứng dụng (.shell), không áp cho Landing/Đăng nhập có ảnh nền tràn mép. */
+html:has(.shell) { scrollbar-gutter: stable; }
 body { margin: 0; font-family: var(--font); font-size: var(--fs-md); line-height: 1.5; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { margin: 0; line-height: 1.25; }
 h1 { font-size: 26px; font-weight: 700; }

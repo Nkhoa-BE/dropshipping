@@ -23,7 +23,10 @@
 .source-on { border-color: var(--blue-fg); box-shadow: 0 0 0 1px var(--blue-fg); }
 .source-price { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .content-layout { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
-.version-list { flex: 0 1 280px; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+.version-list { flex: 0 1 320px; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+/* Bộ lọc 4 trạng thái nằm gọn một hàng, chia đều bề rộng cột (không để "Lưu trữ" rơi xuống hàng 2) */
+.version-list .seg { display: flex; flex-wrap: nowrap; width: 100%; }
+.version-list .seg button { flex: 1 1 auto; padding: 0 6px; white-space: nowrap; }
 .version-list ul, .history ul { display: flex; flex-direction: column; gap: 6px; max-height: 560px; overflow-y: auto; }
 .version { width: 100%; display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; min-height: 44px; align-items: stretch; }
 .version .badge { align-self: flex-start; }
@@ -42,11 +45,19 @@
 .verdict-amber { background: var(--tint-amber); border-color: var(--tint-amber-line); }
 .verdict-red { background: var(--tint-red); border-color: var(--tint-red-line); }
 .preview .listing-title { margin: 0; }
-.quick-add { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-.quick-add .field { flex: 1 1 130px; }
-.quick-add .field.grow { flex: 3 1 180px; }
-.quick-add .field-date { flex: 1 0 150px; }
-.quick-add .field-btn { flex: 0 0 auto; align-self: flex-end; }
+/* Dòng thêm nhanh ở Bước 5 (U28): nút "Thêm" luôn cùng hàng với ô Mô tả, căn đáy.
+   Thẻ hẹp: Ngày | Số tiền / Mô tả | Thêm. Thẻ rộng (≥ 560px): cả 4 trên một hàng. */
+.entry-card { container-type: inline-size; }
+.quick-add { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 1fr) auto; grid-template-areas: "date amount amount" "desc desc btn";
+  gap: 10px; align-items: start; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.quick-add .field { min-width: 0; }
+.quick-add .field-date { grid-area: date; }
+.quick-add .field-amount { grid-area: amount; }
+.quick-add .field.grow { grid-area: desc; }
+.quick-add .field-btn { grid-area: btn; align-self: end; }
+@container (min-width: 560px) {
+  .quick-add { grid-template-columns: 150px minmax(110px, 1fr) minmax(140px, 2fr) auto; grid-template-areas: "date amount desc btn"; }
+}
 .supplier-card { display: flex; flex-direction: column; gap: 12px; }
 .contact { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-base); flex: 1; }
 .contact dd { word-break: break-word; }
@@ -60,7 +71,10 @@
 /* Bảng cảnh báo tuân thủ (Bước 4). Điện thoại (≤560px): mỗi cảnh báo thành một thẻ, không cuộn ngang:
    dòng 1 = Mức + Trường, dòng 2 = đoạn khớp tô màu, dòng 3 = nhận xét (ẩn cột Nguồn) */
 .cw-table .cw-field { font-weight: 600; white-space: nowrap; }
-.cw-table .cw-match { white-space: nowrap; }
+.cw-table .cw-match { min-width: 7em; max-width: 18em; } /* đoạn khớp do AI tìm có thể dài: xuống dòng trong cột, không kéo rộng bảng */
+/* Desktop (U23): các cột ngắn không xuống dòng, "Nhận xét" chiếm phần bề rộng còn lại */
+.cw-table .cw-sev, .cw-table .cw-src { white-space: nowrap; width: 1%; }
+.cw-table .cw-msg { width: 100%; min-width: 240px; }
 @media (max-width: 560px) {
   .cw-table { min-width: 0; }
   .cw-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -69,6 +83,7 @@
   .cw-table tr:last-child { border-bottom: 0; }
   .cw-table td { display: block; padding: 0; border: 0; }
   .cw-table .cw-sev { order: -1; }
+  .cw-table .cw-sev, .cw-table .cw-match, .cw-table .cw-msg { width: auto; min-width: 0; max-width: none; }
   .cw-table .cw-src { display: none; }
   .cw-table .cw-match, .cw-table .cw-msg { flex-basis: 100%; white-space: normal; }
   .cw-table .cw-match::before { content: attr(data-label) ": "; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }

@@ -13,7 +13,7 @@ import ScoreRadar from '../../components/ScoreRadar';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { SkeletonPanels } from '../../components/Skeleton';
-import { formatDateTime, formatPercent, formatScore, formatVnd } from '../../utils/format';
+import { formatDateTime, formatDecimal, formatInt, formatPercent, formatScore, formatVnd } from '../../utils/format';
 import { explainScore, explanationsOf, fillLevel, isTip } from '../../utils/scoreBreakdown';
 import { displayName, hasVi } from '../../utils/displayText';
 import { PROHIBITED_TEXT, readBlocked, writeBlocked } from '../../utils/productSteps';
@@ -53,11 +53,10 @@ function ScoreCard({ icon, tone, label, value, of, sub, help, featured, children
   );
 }
 
-// Điểm hiện bằng dấu chấm như formatScore (thiết kế: 78.40); phần trăm dùng dấu phẩy như formatPercent
-const fmt1 = (v) => Number(v).toFixed(1);
-const pct1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const signedPct = (v) => `${v < 0 ? '−' : ''}${pct1.format(Math.abs(v))}%`;
-const fmt2 = (v) => Number(v).toFixed(2);
+// Điểm và phần trăm đều dùng dấu phẩy thập phân kiểu Việt Nam (formatDecimal, formatScore, formatPercent)
+const fmt1 = (v) => formatDecimal(v, 1);
+const signedPct = (v) => `${v < 0 ? '−' : ''}${formatDecimal(Math.abs(v), 1)}%`;
+const fmt2 = (v) => formatDecimal(v, 2);
 // Nhãn mức của API (V2.11): level nói về chính đại lượng — với cạnh tranh "Cao" nghĩa là nhiều hàng giống (bất lợi)
 const LEVEL_PREFIX = { profit: 'Mức', demand: 'Mức', competition: 'Mức cạnh tranh' };
 const FILL_TEXT = { low: 'thấp', mid: 'trung bình', high: 'cao' };
@@ -112,7 +111,7 @@ function ScoreBreakdown({ product, data, onReanalyze, busy }) {
                         {api && x.level && <span className={`rs-level rs-level-${lv}`}>{LEVEL_PREFIX[x.key]}: {x.level}</span>}
                         {x.derived && <span className="rs-derived">Nhu cầu được suy ra từ công thức</span>}</span>
                       {api ? (
-                        <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt2(x.points)}</strong>/{Number(x.maxPoints)} điểm
+                        <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt2(x.points)}</strong>/{formatInt(x.maxPoints)} điểm
                           <span className="sr-only">, mức {FILL_TEXT[lv]} so với điểm tối đa</span></span>
                       ) : (
                         <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt1(x.points)}</strong> điểm</span>

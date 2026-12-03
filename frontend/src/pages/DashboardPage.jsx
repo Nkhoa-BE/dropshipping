@@ -91,6 +91,16 @@ function RevenueHero({ range, cur, prev, prevRange, series, split }) {
           </div>
         ) : !series.data ? (
           <div className="rev-chart-msg" role="status"><span className="sk rev-chart-sk" aria-hidden="true" /><span className="sr-only">Đang tải biểu đồ…</span></div>
+        ) : series.data.every((p) => !Number(p.revenue)) ? (
+          // Cả khoảng không có doanh thu: khung thấp kèm việc cần làm, thay cho biểu đồ phẳng cao ~250px
+          <div className="rev-chart-empty" role="status">
+            <span className="rev-chart-empty-ico" aria-hidden="true"><Icon name="chart" size={20} /></span>
+            <span className="rev-chart-empty-text">
+              <strong>Chưa có doanh thu trong khoảng đã chọn</strong>
+              <span className="muted small">Mở một sản phẩm, ghi doanh thu ở tab Tài chính để thấy xu hướng tại đây.</span>
+            </span>
+            <Link className="btn btn-secondary" to="/products">Ghi doanh thu ở tab Tài chính<Icon name="arrowRight" size={16} /></Link>
+          </div>
         ) : (
           <RevenueChart points={series.data} caption={caption} size={split.size} />
         )}

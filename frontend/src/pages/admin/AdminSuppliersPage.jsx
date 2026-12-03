@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminSupplierApi } from '../../api/admin';
 import { useAsync } from '../../hooks/useAsync';
@@ -21,9 +21,12 @@ import SupplierStatusDialog from './SupplierStatusDialog';
  * Quản lý nhà cung cấp (#53 danh sách, #57/#58 ngừng/kích hoạt). Tìm và lọc trên URL (?q=&active=&page=&size=).
  * #53 lọc phía Backend (V2.7: q chỉ tìm theo tên, mới nhất trước). Hàng KPI luôn tính trên toàn bộ danh sách
  * (một lần gọi không lọc); khi có bộ lọc mới gọi thêm #53 kèm tham số.
+ * Hiển thị (U37): nhà cung cấp đang hoạt động lên trước, giữ thứ tự của #53 trong mỗi nhóm; ô trống trong bảng là "—".
  */
 const SIZES = [10, 20, 50];
 const MAX_CHIPS = 3;
+/** Ô trống trong bảng: gạch ngang cho gọn, trình đọc màn hình vẫn đọc "Chưa cập nhật". */
+const EMPTY = <span className="faint" title="Chưa cập nhật"><span aria-hidden="true">—</span><span className="sr-only">Chưa cập nhật</span></span>;
 
 function useDebounced(value, ms = 300) {
   const [v, setV] = useState(value);
@@ -44,7 +47,9 @@ export default function AdminSuppliersPage() {
   const list = useAsync(() => (filtered ? adminSupplierApi.list({ q: qDebounced, active }) : Promise.resolve(null)), [qDebounced, active]);
   const [confirm, setConfirm] = useState(null); // { supplier, action: 'deactivate' | 'activate' }
 
-  const items = filtered ? list.data : all.data;
+  const raw = filtered ? list.data : all.data;
+  // Sắp xếp chỉ ở giao diện (sort ổn định): đang hoạt động trước, ngừng sử dụng sau
+  const items = useMemo(() => (raw ? [...raw].sort((a, b) => Number(!!b.active) - Number(!!a.active)) : raw), [raw]);
   const loading = filtered ? list.loading && !list.data : all.loading && !all.data;
   const error = filtered ? list.error : all.error;
   const paged = usePaged(items || [], params, setParams, { sizes: SIZES, defaultSize: 20, anchorRef: listRef });
@@ -121,17 +126,17 @@ export default function AdminSuppliersPage() {
                             </span>
                           </span>
                         </td>
-                        <td className="small sup-addr">{s.address ? <span className="clamp-2" title={s.address}>{s.address}</span> : <span className="faint">Chưa cập nhật</span>}</td>
+                        <td className="small sup-addr">{s.address ? <span className="clamp-2" title={s.address}>{s.address}</span> : EMPTY}</td>
                         <td>
                           {cats.length ? (
                             <ul className="chips sup-chips">
                               {cats.slice(0, MAX_CHIPS).map((c) => <li key={c} className="chip chip-static">{c}</li>)}
                               {cats.length > MAX_CHIPS && <li className="chip chip-static chip-more" title={cats.slice(MAX_CHIPS).join(', ')}>+{cats.length - MAX_CHIPS}</li>}
                             </ul>
-                          ) : <span className="faint small">Chưa cập nhật</span>}
+                          ) : EMPTY}
                         </td>
-                        <td className="num">{s.leadTimeDays == null ? <span className="faint">—</span> : `${formatInt(s.leadTimeDays)} ngày`}</td>
-                        <td className="num">{s.moq == null ? <span className="faint">—</span> : formatInt(s.moq)}</td>
+                        <td className="num">{s.leadTimeDays == null ? EMPTY : `${formatInt(s.leadTimeDays)} ngày`}</td>
+                        <td className="num">{s.moq == null ? EMPTY : formatInt(s.moq)}</td>
                         <td className="num">{formatInt(s.linkedProductCount || 0)}</td>
                         <td>{s.active ? <Badge tone="green">Đang hoạt động</Badge> : <Badge tone="gray">Ngừng sử dụng</Badge>}</td>
                         <td className="num">

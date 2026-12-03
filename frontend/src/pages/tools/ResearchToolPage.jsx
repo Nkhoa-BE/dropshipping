@@ -16,7 +16,7 @@ import Pagination from '../../components/Pagination';
 import MiniBars from '../../components/MiniBars';
 import Icon from '../../components/Icon';
 import { SkeletonList, SkeletonStats } from '../../components/Skeleton';
-import { formatInt, formatScore } from '../../utils/format';
+import { formatDecimal, formatInt, formatScore } from '../../utils/format';
 import { flowState, readBlocked, writeBlocked } from '../../utils/productSteps';
 import { explainScore } from '../../utils/scoreBreakdown';
 import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, matchName, useToolPaging, useToolProducts } from './shared';
@@ -27,8 +27,7 @@ import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, 
  * Chia nhỏ điểm của Top 3: (V2.11) #18 có scoreBreakdown thì dùng nguyên số của AI Service; null (kết quả trước V2.11 hoặc
  * AI tắt giải thích) thì như cũ: cần competitivenessScore + analyzedAt để tính lại P và suy ngược D.
  */
-const pct1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const signedPct = (v) => (v == null ? '—' : `${v < 0 ? '−' : ''}${pct1.format(Math.abs(v))}%`);
+const signedPct = (v) => (v == null ? '—' : `${v < 0 ? '−' : ''}${formatDecimal(Math.abs(v), 1)}%`);
 /** Biên lợi nhuận % từ price, cost của #4 (null khi chưa có giá vốn). */
 const marginOf = (p) => (p.cost == null || !(Number(p.price) > 0) ? null : ((Number(p.price) - Number(p.cost)) * 100) / Number(p.price));
 const SCORE_SERIES = [{ key: 'score', label: 'Điểm tổng', color: 'var(--tool)' }];
@@ -102,7 +101,7 @@ function TopCard({ row, place, analysis, loading, imageUrl }) {
               <ul className="top-parts" aria-label="Chia nhỏ điểm">
                 {b.parts.map((x) => (
                   <li key={x.key}>
-                    <span className="top-part-row"><span>{PART_LABEL[x.key]}</span><span>{x.score.toFixed(1)}</span></span>
+                    <span className="top-part-row"><span>{PART_LABEL[x.key]}</span><span>{formatDecimal(x.score, 1)}</span></span>
                     <span className="top-track" aria-hidden="true"><span style={{ width: `${x.score}%` }} /></span>
                   </li>
                 ))}

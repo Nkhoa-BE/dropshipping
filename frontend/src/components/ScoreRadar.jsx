@@ -1,5 +1,6 @@
 import RadarChart from './RadarChart';
 import { WEIGHTS } from '../utils/scoreBreakdown';
+import { formatDecimal } from '../utils/format';
 
 /**
  * Radar 3 thành phần của Điểm tổng (bước Phân tích AI, Công cụ AI → Phân tích sản phẩm).
@@ -24,7 +25,7 @@ export default function ScoreRadar({ items, caption }) {
   return (
     <figure className="score-radar">
       <RadarChart axes={SCORE_AXES} series={series} caption={caption} max={100}
-        valueFormat={(v) => `${Number(v).toFixed(1)}/100`} />
+        valueFormat={(v) => `${formatDecimal(v, 1)}/100`} />
       <figcaption className="muted small">{SCORE_RADAR_NOTE}</figcaption>
     </figure>
   );

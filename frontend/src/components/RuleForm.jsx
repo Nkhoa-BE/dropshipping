@@ -43,11 +43,11 @@ export default function RuleForm({ initial, onSubmit, onCancel }) {
     const code = form.ruleCode.trim();
     if (!editing && !/^[A-Z0-9_-]{1,50}$/.test(code)) { setFormError('Mã quy tắc gồm chữ IN HOA, số, _ hoặc -, tối đa 50 ký tự'); return; }
     if (!form.name.trim()) { setFormError('Nhập tên quy tắc'); return; }
-    if (!form.keywords.length) { setFormError(isRegex ? 'Nhập ít nhất một mẫu regex' : 'Nhập ít nhất một từ khóa'); return; }
+    if (!form.keywords.length) { setFormError(isRegex ? 'Nhập ít nhất một mẫu ký tự' : 'Nhập ít nhất một từ khóa'); return; }
     if (!form.message.trim()) { setFormError('Nhập thông báo hiển thị cho người bán'); return; }
     if (isRegex) {
       for (const k of form.keywords) {
-        try { new RegExp(k); } catch { setFormError(`Regex không hợp lệ: ${k}`); return; }
+        try { new RegExp(k); } catch { setFormError(`Mẫu ký tự không hợp lệ: ${k}`); return; }
       }
     }
     setBusy(true);
@@ -81,14 +81,14 @@ export default function RuleForm({ initial, onSubmit, onCancel }) {
         </Field>
         <Field id="r-type" label="Loại">
           <select id="r-type" value={form.ruleType} onChange={(e) => set('ruleType', e.target.value)}>
-            <option value="KEYWORD">Từ khóa</option><option value="REGEX">Biểu thức chính quy (REGEX)</option>
+            <option value="KEYWORD">Từ khóa</option><option value="REGEX">Mẫu ký tự (biểu thức chính quy)</option>
           </select>
         </Field>
       </div>
       <Field id="r-name" label="Tên quy tắc" required counter={`${form.name.length}/255`}>
         <input id="r-name" maxLength={255} value={form.name} onChange={(e) => set('name', e.target.value)} />
       </Field>
-      <Field id="r-kw" label={isRegex ? 'Mẫu regex' : 'Từ khóa'} required>
+      <Field id="r-kw" label={isRegex ? 'Mẫu ký tự (biểu thức chính quy)' : 'Từ khóa'} required>
         <ChipInput id="r-kw" value={form.keywords} onChange={(v) => set('keywords', v)} maxItems={50} maxLength={isRegex ? 200 : 100} mono={isRegex} />
       </Field>
       <fieldset className="field">

@@ -10,7 +10,7 @@ import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
 import { SkeletonStats } from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
-import { formatDate, formatInt, formatPercent } from '../../utils/format';
+import { formatDate, formatDecimal, formatInt, formatPercent } from '../../utils/format';
 import { bucketLabel } from '../../utils/periods';
 import { CALL_SERIES, FEATURES, SUCCESS_RATE_DISPLAY_THRESHOLD, sumUsage, useUsageSeries } from './adminData';
 
@@ -25,7 +25,7 @@ const FEATURE_INFO = {
   COMPLIANCE_CHECK: { icon: 'shield', tone: 'green', text: 'AI rà nội dung tin đăng theo bộ quy tắc tuân thủ đang bật và cảnh báo đoạn có rủi ro.' },
 };
 const EMPTY = { total: 0, success: 0, failed: 0, successRate: null, avgDurationMs: null };
-const num1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const num1 = { format: (v) => formatDecimal(v, 1) };
 const isLow = (rate) => rate != null && Number(rate) < SUCCESS_RATE_DISPLAY_THRESHOLD;
 
 /** Một chức năng AI: tiêu đề + mô tả, 5 ô số liệu, biểu đồ xu hướng rộng hết khối. */

@@ -5,7 +5,7 @@
 .brand-logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 .side-sub { margin: -10px 8px 0; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--side-sub); font-weight: 600; }
 .side-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.side-group { margin: 14px 12px 4px; font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .08em; color: var(--side-muted); font-weight: 600; }
+.side-group { margin: 14px 12px 4px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--side-muted); font-weight: 600; }
 .nav { display: flex; align-items: center; gap: 12px; min-height: 42px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 12px; border-radius: var(--radius-sm); color: var(--side-fg-2); font-size: var(--fs-base); font-weight: 500; border: 0; background: none; cursor: pointer; text-align: left; width: 100%; }
 .nav:hover { background: rgba(255,255,255,.07); color: #fff; text-decoration: none; }
 .nav-on, .nav-on:hover { background: var(--accent); color: #fff; font-weight: 600; }
@@ -85,7 +85,9 @@
 .stat { gap: 4px; }
 .brand-plain { color: var(--text); padding: 0; }
 .brand-plain:hover { color: var(--text); text-decoration: none; }
-.side-legal { padding: 0 12px; font-size: var(--fs-xs); }
+/* Mỗi liên kết pháp lý một dòng, không bị ngắt giữa chừng như "Điều khoản / sử dụng" */
+.side-legal { padding: 0 12px; font-size: var(--fs-xs); display: flex; flex-direction: column; gap: 4px; }
+.side-legal > span[aria-hidden] { display: none; }
 .side-legal a { color: var(--side-muted); }
 .side-legal a:hover { color: #fff; }
 .who { color: var(--text); border-radius: var(--radius-sm); padding: 4px 6px; }

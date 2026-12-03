@@ -1,4 +1,5 @@
-// Định dạng hiển thị: tiền "1.250.000 ₫", ngày dd/MM/yyyy, % "54,81%", null → "—".
+// Định dạng hiển thị: tiền "1.250.000 ₫", ngày dd/MM/yyyy, % "54,81%", điểm "33,04", null → "—".
+// Mọi số lẻ không phải tiền dùng dấu phẩy thập phân kiểu Việt Nam (formatDecimal); giá trị gửi API không đổi.
 export const DASH = '—';
 
 const vnd = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -20,9 +21,21 @@ export function formatPercent(v) {
   return isEmpty(v) ? DASH : `${num2.format(Number(v))}%`;
 }
 
-/** Điểm AI thang 0–100, 2 chữ số lẻ dạng 78.40 như bản thiết kế. */
+const decimalFormats = {};
+/**
+ * Số lẻ không phải tiền theo kiểu Việt Nam: dấu phẩy thập phân, cố định `digits` chữ số lẻ, nhóm nghìn bằng dấu chấm
+ * (33,04 · 52,9 · 1.234,50). Rỗng hoặc không phải số → "—".
+ */
+export function formatDecimal(v, digits = 2) {
+  if (isEmpty(v) || !Number.isFinite(Number(v))) return DASH;
+  const f = decimalFormats[digits]
+    || (decimalFormats[digits] = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+  return f.format(Number(v));
+}
+
+/** Điểm AI thang 0–100, 2 chữ số lẻ, dấu phẩy thập phân: 78,40. */
 export function formatScore(v) {
-  return isEmpty(v) ? DASH : Number(v).toFixed(2);
+  return formatDecimal(v, 2);
 }
 
 export function formatInt(v) {

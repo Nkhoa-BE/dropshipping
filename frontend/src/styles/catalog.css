@@ -7,6 +7,8 @@
 .pv svg { width: 64%; height: 64%; filter: drop-shadow(0 8px 12px hsl(var(--h) 45% 35% / .2)); }
 .pv-label { position: absolute; left: 8px; bottom: 8px; font-size: var(--fs-2xs); line-height: 1.4; padding: 1px 6px; border-radius: var(--radius-xs); background: rgb(255 255 255 / .78); color: #4B5563; }
 .pv-img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--soft); }
+/* Chế độ tối: ảnh nền trắng của nhà cung cấp dịu lại và có viền mảnh, không thành khối sáng chói giữa thẻ tối */
+:root[data-theme="dark"] .pv-img, :root[data-theme="dark"] .thumb-img { filter: brightness(.88); outline: 1px solid var(--border); outline-offset: -1px; }
 :root[data-theme="dark"] .pv { --pv-metal: #E3B05A; background: radial-gradient(circle at 30% 22%, hsl(var(--h) 26% 26%), hsl(var(--h) 22% 17%)); }
 :root[data-theme="dark"] .pv-label { background: rgb(0 0 0 / .45); color: #D1D5DB; }
 .pv-mini { width: 44px; height: 44px; flex: none; border-radius: var(--radius-sm); overflow: hidden; }
@@ -230,3 +232,11 @@
   .cat-tile { flex: 0 0 156px; min-height: 56px; padding: 8px 10px; gap: 8px; scroll-snap-align: start; }
   .cat-tile-art { width: 36px; height: 36px; }
 }
+
+/* Mô tả sản phẩm Kho (U22): giữ xuống dòng của dữ liệu, thu gọn ~6 dòng, mờ dần ở mép dưới khi còn chữ */
+.cd-desc { display: flex; flex-direction: column; gap: 8px; white-space: pre-line; overflow-wrap: anywhere; }
+.cd-desc p { line-height: 1.6; }
+.cd-desc-clamp { max-height: 9.6em; overflow: hidden; }
+.cd-desc-clamp.is-long { -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
+.cd-desc-more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }
+.cd-desc-more[aria-expanded="true"] svg { transform: rotate(180deg); }

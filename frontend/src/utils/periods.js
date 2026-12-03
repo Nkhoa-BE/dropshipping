@@ -1,6 +1,8 @@
 // Tính toán khoảng ngày cho Trang chủ: kỳ liền trước, chia khoảng thành các điểm biểu đồ, % thay đổi.
 // Mọi phép tính ngày theo UTC trên chuỗi yyyy-MM-dd để không lệch ngày do múi giờ.
 
+import { formatDecimal } from './format.js';
+
 const DAY = 86400000;
 const toUtc = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
@@ -42,7 +44,7 @@ export function bucketLabel(size) {
   return `theo từng ${size} ngày`;
 }
 
-const pct1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct1 = { format: (v) => formatDecimal(v, 1) };
 const PCT_CAP = 999;
 
 /**

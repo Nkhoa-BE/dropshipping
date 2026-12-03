@@ -95,7 +95,7 @@ export default function AdminUsersPage() {
                           {admin ? <span className="muted small adm-nolock"><Icon name="info" size={14} />Không khóa được quản trị viên</span>
                             : u.status === 'LOCKED'
                               ? <Button variant="secondary" onClick={() => setConfirm({ user: u, action: 'unlock' })} aria-label={`Mở khóa ${u.email}`}>Mở khóa</Button>
-                              : <Button variant="danger" onClick={() => setConfirm({ user: u, action: 'lock' })} aria-label={`Khóa ${u.email}`}>Khóa</Button>}
+                              : <Button variant="danger-outline" onClick={() => setConfirm({ user: u, action: 'lock' })} aria-label={`Khóa ${u.email}`}>Khóa</Button>}
                         </td>
                       </tr>
                     );

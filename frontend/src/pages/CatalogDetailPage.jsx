@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { useAsync } from '../hooks/useAsync';
@@ -30,6 +30,33 @@ function splitDescription(text) {
   let t = ` ${text}`;
   HEADINGS.forEach((h) => { t = t.split(` ${h}`).join(`\n${h}`); });
   return t.split('\n').map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * Mô tả dài (thường là một khối chữ liền của nguồn dữ liệu): giữ xuống dòng có sẵn, thu gọn còn khoảng 6 dòng
+ * kèm "Xem thêm"; mô tả ngắn thì hiện đủ, không có nút.
+ */
+function Description({ paragraphs }) {
+  const id = useId();
+  const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && !open) setLong(el.scrollHeight > el.clientHeight + 2);
+  }, [paragraphs, open]);
+  return (
+    <>
+      <div ref={ref} id={id} className={`cd-desc${open ? '' : ' cd-desc-clamp'}${long && !open ? ' is-long' : ''}`}>
+        {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+      </div>
+      {(long || open) && (
+        <button type="button" className="link-btn cd-desc-more" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          {open ? 'Thu gọn' : 'Xem thêm'}<Icon name="chevronDown" size={14} />
+        </button>
+      )}
+    </>
+  );
 }
 
 function Meter({ label, value, hint }) {
@@ -144,7 +171,7 @@ export default function CatalogDetailPage() {
       <div className="pd-cols">
         <section className="card pd-desc" aria-labelledby="desc">
           <h2 id="desc">Mô tả sản phẩm <span className="muted small">{viDesc ? '(bản dịch tiếng Việt)' : '(bản gốc từ nguồn dữ liệu)'}</span></h2>
-          {paragraphs.length ? paragraphs.map((p, i) => <p key={i}>{p}</p>) : <p className="muted">Nguồn dữ liệu không cung cấp mô tả.</p>}
+          {paragraphs.length ? <Description paragraphs={paragraphs} /> : <p className="muted">Nguồn dữ liệu không cung cấp mô tả.</p>}
           <p className="muted small">Sau khi chọn bán, bạn có thể sửa tên, mô tả và dùng “Nội dung AI” để viết mô tả bán hàng.</p>
         </section>
         <aside className="card pd-ai" aria-labelledby="ai">

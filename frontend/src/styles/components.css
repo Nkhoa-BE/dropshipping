@@ -11,6 +11,9 @@
 .btn-secondary:hover:not(:disabled) { background: var(--soft); color: var(--text); border-color: var(--accent); }
 .btn-danger { background: var(--loss); color: #fff; }
 .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+/* Thao tác nguy hiểm lặp ở nhiều hàng (vd Khóa tài khoản): viền đỏ, không đặc, để không nổi bật nhất trang */
+.btn-danger-outline { background: var(--surface); color: var(--red-fg); border-color: var(--tint-red-line); }
+.btn-danger-outline:hover:not(:disabled) { background: var(--tint-red); color: var(--red-fg); border-color: var(--loss); }
 .btn-ghost { background: transparent; color: var(--gray-fg); }
 .btn-ghost:hover:not(:disabled) { background: var(--soft); }
 .btn-block { width: 100%; }

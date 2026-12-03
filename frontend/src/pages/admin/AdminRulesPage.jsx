@@ -34,7 +34,7 @@ const toBody = (r, patch = {}) => ({
 const FILTERS = [
   { key: 'status', label: 'Trạng thái', options: [['', 'Tất cả'], ['on', 'Đang bật'], ['off', 'Đang tắt']] },
   { key: 'severity', label: 'Mức độ', options: [['', 'Tất cả'], ['ERROR', 'Mức cao'], ['WARNING', 'Cần xem lại']] },
-  { key: 'type', label: 'Loại', options: [['', 'Tất cả'], ['KEYWORD', 'Từ khóa'], ['REGEX', 'Regex']] },
+  { key: 'type', label: 'Loại', options: [['', 'Tất cả'], ['KEYWORD', 'Từ khóa'], ['REGEX', 'Mẫu ký tự']] },
 ];
 
 export default function AdminRulesPage() {
@@ -91,7 +91,7 @@ export default function AdminRulesPage() {
       {loading && !data ? <SkeletonStats /> : data && (
         <section className="adm-kpis" aria-label="Chỉ số quy tắc">
           <StatCard label="Tổng quy tắc" icon="shield" iconTone="blue" value={formatInt(data.length)}
-            sub={`${formatInt(count((r) => r.ruleType === 'KEYWORD'))} từ khóa · ${formatInt(count((r) => r.ruleType === 'REGEX'))} regex`} />
+            sub={`${formatInt(count((r) => r.ruleType === 'KEYWORD'))} từ khóa · ${formatInt(count((r) => r.ruleType === 'REGEX'))} mẫu ký tự`} />
           <StatCard label="Đang bật" icon="check" iconTone="green" value={formatInt(count((r) => r.active))}
             sub={`${formatInt(count((r) => !r.active))} quy tắc đang tắt`} />
           <StatCard label="Mức cao" icon="alert" iconTone="red" value={formatInt(count((r) => r.severity === 'ERROR'))}
@@ -127,7 +127,7 @@ export default function AdminRulesPage() {
                       <tr key={r.id} className={r.active ? '' : 'row-off'}>
                         <td className="mono small">{r.ruleCode}</td>
                         <td>{r.name}</td>
-                        <td>{r.ruleType === 'REGEX' ? 'Regex' : 'Từ khóa'}</td>
+                        <td>{r.ruleType === 'REGEX' ? 'Mẫu ký tự' : 'Từ khóa'}</td>
                         <td><Badge tone={sev.tone}>{sev.label}</Badge></td>
                         <td className="small">{r.fields && r.fields.length ? r.fields.map((x) => FIELD_LABEL[x] || x).join(', ') : 'Mọi trường'}</td>
                         <td className="small">{(r.keywords || []).length} mẫu</td>

@@ -50,7 +50,7 @@ function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
 
   const total = (list.data || []).reduce((s, x) => s + Number(x.amount), 0);
   return (
-    <section className="card">
+    <section className="card entry-card">
       <div className="card-head"><h2>{title}</h2><span className="strong">{formatVnd(total)}</span></div>
       <form className="quick-add" onSubmit={submit} noValidate>
         <div className="field field-date">
@@ -58,7 +58,7 @@ function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
           <DateInput id={`${p}date`} max={todayIso()} value={form.date} onChange={(v) => setForm({ ...form, date: v })} />
           {errors.date && <span className="field-error">{errors.date}</span>}
         </div>
-        <div className="field">
+        <div className="field field-amount">
           <label htmlFor={`${p}amount`}>Số tiền</label>
           <MoneyInput id={`${p}amount`} value={form.amount} onChange={(v) => setForm({ ...form, amount: v })} />
           {errors.amount && <span className="field-error">{errors.amount}</span>}
