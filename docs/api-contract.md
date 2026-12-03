@@ -8,17 +8,18 @@ Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) v
 
 ## Thay đổi V2.11 → V2.12 (02/12/2026)
 
-V2.12 **mở rộng Kho sản phẩm** (A.12) từ 49 lên **140 sản phẩm**: đưa 91 sản phẩm CJ của 10 ngành khác, trước đây chỉ dùng làm tham chiếu chấm điểm (C.1, V2.10 dòng 1), vào Kho. Kho trùng với toàn bộ bộ tham chiếu. **Không đổi endpoint, request, response, cột CSDL hay trường API**; chỉ đổi dữ liệu file seed, tập giá trị hợp lệ của `category` và điều kiện của seeder.
+V2.12 **mở rộng Kho sản phẩm** (A.12) từ 49 lên **132 sản phẩm**: đưa 83 trong 91 sản phẩm CJ của 10 ngành khác, trước đây chỉ dùng làm tham chiếu chấm điểm (C.1, V2.10 dòng 1), vào Kho. Kho gồm 132 trên 140 sản phẩm của bộ tham chiếu; 8 sản phẩm còn lại vẫn chỉ dùng chấm điểm (đính chính ở dòng 8). **Không đổi endpoint, request, response, cột CSDL hay trường API**; chỉ đổi dữ liệu file seed, tập giá trị hợp lệ của `category` và điều kiện của seeder.
 
 | # | MODULE | THAY ĐỔI | LÝ DO |
 |--:|---|---|---|
-| 1 | Catalog | Kho gồm **cả 140 sản phẩm** của bộ tham chiếu C.1: 49 trang sức (`products_clean.json`) và 91 sản phẩm của 10 ngành (`products_cj_extra.json`). #49 trả `catalogSize` = 140 (số trong bảng, không phải số dòng sau lọc); `catalogRank` vẫn xếp trên toàn Kho, nên trang sức và hàng ngành khác xếp chung một bảng | Kho chỉ có trang sức trong khi bộ tham chiếu đã có 91 sản phẩm thật của 10 ngành; người bán có thêm lựa chọn ngoài trang sức |
+| 1 | Catalog | Kho gồm **132 sản phẩm** của bộ tham chiếu C.1 (đính chính dòng 8): cả 49 trang sức (`products_clean.json`) và 83 trong 91 sản phẩm của 10 ngành (`products_cj_extra.json`). #49 trả `catalogSize` = 132 (số trong bảng, không phải số dòng sau lọc); `catalogRank` vẫn xếp trên toàn Kho, nên trang sức và hàng ngành khác xếp chung một bảng | Kho chỉ có trang sức trong khi bộ tham chiếu đã có 91 sản phẩm thật của 10 ngành; người bán có thêm lựa chọn ngoài trang sức |
 | 2 | Catalog | `category` của Kho có **15 giá trị**: 5 tên trang sức cũ (`Nhẫn`, `Bông tai`, `Dây chuyền & mặt dây`, `Vòng tay`, `Bộ trang sức`) và 10 tên ngành, đúng chính tả trường `group` của `ai-service/data/sources/cj_selected_categories.json`: `Đồ gia dụng nhà bếp`, `Đồ gia đình`, `Mỹ phẩm và chăm sóc da`, `Thời trang nam`, `Thời trang nữ`, `Đồ chơi trẻ em`, `Thể thao và dã ngoại`, `Điện tử nhỏ`, `Văn phòng phẩm`, `Thú cưng`. Seeder từ chối cả file khi `category` không thuộc 15 tên (A.12). Không thêm cột hay trường API (không có trường "nhóm"). AI Service thêm 50 đường dẫn danh mục cấp 3 vào bảng đổi tên `catalog_categories_vi.json` (đổi về tên ngành) và mở `CATALOG_ALLOWED_CATEGORIES` lên 15 tên | Dùng lại tên ngành sẵn có trong file chọn danh mục; không cần đổi CSDL |
-| 3 | Catalog | Điểm tính sẵn của 91 sản phẩm mới tính **cùng cách** với 49 sản phẩm cũ: đúng công thức C.1, gửi `referenceId` để loại chính nó khỏi tập so sánh, `cost` = `null` (`CATALOG_SCORE_USES_SOURCE_COST = False`). AI Service xuất lại cả file nên khoảng `overallScore` của Kho (V2.10 dòng 4: 14,14..45,67) sẽ đổi; **số mới cập nhật khi AI Service xuất seed** | Điểm Kho phải khớp điểm #17 trả cho cùng sản phẩm khi chưa có giá vốn |
-| 4 | Catalog | **Hạn chế:** mỗi ngành chỉ có **6–10 sản phẩm** (Thời trang nữ 6; Đồ gia đình, Thể thao và dã ngoại 8; Đồ gia dụng nhà bếp 9; 6 ngành còn lại 10), vì mỗi danh mục cấp 3 của CJ lấy tối đa 2 sản phẩm và một số danh mục trả ít hơn. Bộ tham chiếu của mỗi ngành nhỏ nên **điểm của sản phẩm ngoài trang sức chỉ mang tính minh họa**; ghi vào phần hạn chế của báo cáo | Dữ liệu ngành khác lấy để làm tham chiếu (V2.10 dòng 1), không đủ để đánh giá thị trường từng ngành |
+| 3 | Catalog | Điểm tính sẵn của 83 sản phẩm mới tính **cùng cách** với 49 sản phẩm cũ: đúng công thức C.1, gửi `referenceId` để loại chính nó khỏi tập so sánh, `cost` = `null` (`CATALOG_SCORE_USES_SOURCE_COST = False`). AI Service xuất lại cả file (commit `cbdf522`): khoảng `overallScore` của Kho đổi từ 14,14..45,67 (V2.10 dòng 4) thành **14,14..60,33** (trang sức 14,14..45,67, ngành khác 17,39..60,33); điểm của 49 sản phẩm trang sức **không đổi** so với seed `7ce0b97` | Điểm Kho phải khớp điểm #17 trả cho cùng sản phẩm khi chưa có giá vốn |
+| 4 | Catalog | **Hạn chế:** mỗi ngành trong Kho chỉ có **6–10 sản phẩm**, vì mỗi danh mục cấp 3 của CJ lấy tối đa 2 sản phẩm, một số danh mục trả ít hơn, và 8 sản phẩm không vào Kho (dòng 8). Số sản phẩm theo danh mục trong file seed `cbdf522`: trang sức — Dây chuyền & mặt dây 14, Bông tai 12, Vòng tay 10, Nhẫn 7, Bộ trang sức 6; ngành khác — Thời trang nam 10, Điện tử nhỏ 10, Thú cưng 10, Đồ chơi trẻ em 9, Văn phòng phẩm 9, Đồ gia dụng nhà bếp 8, Mỹ phẩm và chăm sóc da 8, Thể thao và dã ngoại 7, Đồ gia đình 6, Thời trang nữ 6. Bộ tham chiếu của mỗi ngành nhỏ nên **điểm của sản phẩm ngoài trang sức chỉ mang tính minh họa**; ghi vào phần hạn chế của báo cáo | Dữ liệu ngành khác lấy để làm tham chiếu (V2.10 dòng 1), không đủ để đánh giá thị trường từng ngành |
 | 5 | Supplier | `productCategories` của nhà cung cấp hệ thống "CJ Dropshipping" lấy từ các `category` DISTINCT của Kho (A.5, V2.7), nên với CSDL mới sẽ thành **15 tên**. `SupplierSeeder` của V2.7 chỉ ghi vào trường đang trống, nên CSDL đã có dữ liệu sẽ giữ 5 tên cũ. **Cách cập nhật (chốt F.11):** `SupplierSeeder` bổ sung danh mục khi đồng bộ Kho: chỉ chạy khi `app.catalog.sync-on-startup=true`, ngay sau khi `CatalogSeeder` đồng bộ xong (cùng lần khởi động); thêm vào `productCategories` của CJ các `category` DISTINCT của Kho mà danh sách hiện tại chưa có (so khớp không phân biệt hoa thường và dấu), giữ nguyên thứ tự cũ, tên mới thêm vào cuối theo thứ tự tên A–Z; không xóa, không sửa tên Admin đã nhập; nếu vượt giới hạn 20 phần tử thì thêm tới đủ 20 và log WARN các tên không thêm được; log INFO các tên đã thêm; chạy lại với cùng dữ liệu thì không đổi gì. Cờ tắt thì giữ hành vi V2.7 (chỉ ghi khi trường đang trống) | Mỗi máy trong nhóm tự cập nhật trong cùng lần đồng bộ Kho, không cần SQL tay; chỉ thêm, không ghi đè dữ liệu Admin đã nhập (A.5) |
-| 6 | Triển khai | Thứ tự: (1) AI Service xuất file seed 140 sản phẩm, kèm `nameVi`, `descriptionVi` (V2.11 dòng 4); (2) Backend nới điều kiện `category` lên 15 tên, chép file seed vào `src/main/resources/seed/`, đồng bộ bằng `CATALOG_SYNC_ON_STARTUP=true` (V2.10 dòng 7), kiểm tra log rồi tắt cờ; (3) Frontend sửa phần danh mục (bộ lọc, nhãn). Backend chép file khi chưa nới điều kiện thì seeder từ chối cả file, Kho giữ dữ liệu cũ. Gợi ý cho Frontend: bộ lọc có thể gom 5 danh mục trang sức dưới một mục "Trang sức" (gọi #49 không có `category` rồi lọc ở giao diện, hoặc gọi lần lượt từng tên); API không đổi | Mỗi bước không làm hỏng bước trước; đồng bộ theo `referenceId` nên 49 sản phẩm cũ giữ `id`, đường dẫn #50, #51 cũ vẫn đúng |
+| 6 | Triển khai | Thứ tự: (1) AI Service xuất file seed 132 sản phẩm (đã xuất ở commit `cbdf522`), kèm `nameVi`, `descriptionVi` (V2.11 dòng 4); (2) Backend nới điều kiện `category` lên 15 tên, chép file seed vào `src/main/resources/seed/`, đồng bộ bằng `CATALOG_SYNC_ON_STARTUP=true` (V2.10 dòng 7), kiểm tra log rồi tắt cờ; (3) Frontend sửa phần danh mục (bộ lọc, nhãn). Backend chép file khi chưa nới điều kiện thì seeder từ chối cả file, Kho giữ dữ liệu cũ. Gợi ý cho Frontend: bộ lọc có thể gom 5 danh mục trang sức dưới một mục "Trang sức" (gọi #49 không có `category` rồi lọc ở giao diện, hoặc gọi lần lượt từng tên); API không đổi | Mỗi bước không làm hỏng bước trước; đồng bộ theo `referenceId` nên 49 sản phẩm cũ giữ `id`, đường dẫn #50, #51 cũ vẫn đúng |
 | 7 | Tài liệu | Sửa A.5 (thông tin tham khảo của CJ), A.12 (cột `category`, điều kiện seeder, file seed, phạm vi Kho), #49 (ví dụ và ghi chú `catalogSize`), C.1 (mục "Bộ dữ liệu tham chiếu"), F.8; thêm F.11; số tổng ở đầu tài liệu và mục E ghi "V2.12". Các bảng thay đổi của phiên bản cũ giữ nguyên làm lịch sử | Đồng bộ toàn tài liệu |
+| 8 | Đính chính (03/12/2026) | **Kho 132 sản phẩm, không phải 140** (dòng 1, 3, 4, 6 và A.12, #49, C.1 đã sửa tại chỗ). AI Service xuất seed (nhánh `duy-ai-service`, commit `cbdf522`): 49 trang sức + 83 sản phẩm ngành khác, đủ 15 danh mục, mọi dòng có `nameVi`, `descriptionVi`. **8 sản phẩm không vào Kho** vì `pid` dạng UUID 36 ký tự (ví dụ `ECAC663E-87ED-4D84-B320-A8E7FD76AE41`): không vừa cột `reference_id VARCHAR(30)` và sai quy tắc chuỗi chữ số 19 ký tự của seeder; danh sách và lý do ở `ai-service/data/sources/catalog_excluded_pids.json` (xóa một dòng trong file đó thì sản phẩm vào Kho ở lần xuất sau). 8 sản phẩm này **vẫn nằm trong bộ tham chiếu 140** của Research: bộ tham chiếu, khoảng `D` 0..3,596 và `C` 0,305..0,863 **không đổi**. Vì vậy `similarProducts[].referenceId` (C.1, #17, #18) có thể là UUID 36 ký tự (đã có thể xảy ra từ V2.10, nay ghi rõ): Backend lưu nguyên trong cột JSON `similar_products` nên không ảnh hưởng; Frontend không tìm thấy `referenceId` trong Kho thì dùng ảnh minh họa. **Nhãn của `demand`:** AI Service (`cbdf522`, `data/explain/score_explain_vi.json`) đổi `scoreBreakdown[].label` của `demand` từ "độ phổ biến" thành **"nhu cầu thị trường"**, kéo theo câu tóm tắt đầu `explanations` khi phần này kéo điểm xuống nhiều nhất; đã sửa C.1 (bảng quy tắc `label`, ví dụ JSON `scoreBreakdown`, `explanations` ở C.1 và #17, #18). Backend không kiểm `label` nên không đổi code; kết quả chấm trước đó giữ nhãn cũ trong CSDL tới khi chấm lại. What-if và Model A (`DEMAND_SOURCE`) trong cùng commit **không đưa vào Contract**: nhóm đã hoãn What-if; `DEMAND_SOURCE` giữ `neighbors` (cách tính `D` ở C.1 không đổi) | Chưa có code nào làm theo con số 140 nên đính chính tại chỗ, không lên V2.13 |
 
 ---
 
@@ -1195,7 +1196,7 @@ Không có request body. **Response 200**: Content với trạng thái mới. Ch
 
 ### A.12 Request/Response JSON — Kho sản phẩm (Catalog, V2.5)
 
-**Phạm vi Kho (V2.12 dòng 1):** Kho gồm cả 140 sản phẩm của bộ tham chiếu C.1: 49 trang sức và 91 sản phẩm của 10 ngành. Mỗi ngành chỉ có 6–10 sản phẩm (V2.12 dòng 4), nên điểm của sản phẩm ngoài trang sức chỉ mang tính minh họa.
+**Phạm vi Kho (V2.12 dòng 1, 8):** Kho gồm 132 trên 140 sản phẩm của bộ tham chiếu C.1: 49 trang sức và 83 sản phẩm của 10 ngành. 8 sản phẩm có `pid` dạng UUID không vào Kho (`ai-service/data/sources/catalog_excluded_pids.json`) nhưng vẫn dùng chấm điểm. Mỗi ngành chỉ có 6–10 sản phẩm (V2.12 dòng 4), nên điểm của sản phẩm ngoài trang sức chỉ mang tính minh họa.
 
 **Dữ liệu** — bảng `catalog_products` (chỉ đọc):
 
@@ -1223,11 +1224,11 @@ Seeder (`CatalogSeeder`) nạp cả file khi bảng trống, hoặc đồng bộ
 - điểm ngoài 0–100; giá USD ≤ 0, hoặc giá sau quy đổi bằng 0 ₫;
 - (V2.11 dòng 4) `nameVi`, `descriptionVi` được cắt khoảng trắng hai đầu trước khi kiểm; từ chối khi khóa có mặt nhưng rỗng (kể cả chuỗi chỉ có khoảng trắng), `nameVi` dài quá 255 ký tự, hoặc `descriptionVi` dài quá 5000 ký tự (khớp giới hạn `description` của Product ở A.4, để #51 không lỗi). Hai khóa đều tùy chọn: thiếu khóa hoặc `null` thì hợp lệ (cột nhận `NULL`). Không thêm giới hạn độ dài cho `description` gốc.
 
-Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`; V2.10 dòng 4: xuất lại ở commit `7ce0b97`, cùng 49 sản phẩm, chỉ đổi `overallScore`, `competitivenessScore`), Backend chép vào `src/main/resources/seed/`. V2.11 (dòng 3) không đổi file seed. **V2.12 (dòng 1, 3):** AI Service xuất lại file với 140 sản phẩm (thêm 91 sản phẩm của 10 ngành, kèm `nameVi`, `descriptionVi`); điểm tính sẵn của sản phẩm mới tính cùng cách (công thức C.1, loại chính nó, `cost` = `null`). Khoảng `overallScore` của Kho cập nhật khi AI Service xuất seed; commit ghi khi có.
+Không có API thêm/sửa/xóa kho. File seed là `ai-service/data/seed/catalog_products.json` do AI Service xuất (commit `13b7f20`, 49 sản phẩm, có `imageUrl`; V2.10 dòng 4: xuất lại ở commit `7ce0b97`, cùng 49 sản phẩm, chỉ đổi `overallScore`, `competitivenessScore`), Backend chép vào `src/main/resources/seed/`. V2.11 (dòng 3) không đổi file seed. **V2.12 (dòng 1, 3, 8):** AI Service xuất lại file ở commit `cbdf522` với 132 sản phẩm (thêm 83 sản phẩm của 10 ngành; mọi dòng có `nameVi`, `descriptionVi`); điểm tính sẵn của sản phẩm mới tính cùng cách (công thức C.1, loại chính nó, `cost` = `null`). Khoảng `overallScore` của Kho: 14,14..60,33; điểm 49 sản phẩm trang sức không đổi so với `7ce0b97`.
 
 **Tên, mô tả tiếng Việt (V2.11 dòng 4):** `name`, `description` giữ bản gốc tiếng Anh để chấm điểm (điểm Kho tính sẵn dùng bản gốc); `name_vi`, `description_vi` chỉ để hiển thị và để #51 tạo sản phẩm bằng tiếng Việt. Thứ tự triển khai: Backend thêm 2 cột và đọc 2 khóa xong thì AI Service bật `CATALOG_INCLUDE_NAME_VI` và xuất lại file seed (có `nameVi`); Backend chép file, nạp bằng cờ đồng bộ (dưới). `descriptionVi` chỉ có sau khi AI Service dịch mô tả; trước đó cột `description_vi` là `NULL`.
 
-**Thứ tự triển khai V2.12 (dòng 6):** AI Service xuất file seed 140 sản phẩm (kèm `nameVi`, `descriptionVi`) → Backend nới điều kiện `category` lên 15 tên, chép file seed, đồng bộ bằng `CATALOG_SYNC_ON_STARTUP=true` (dưới) → Frontend sửa phần danh mục. Chép file trước khi nới điều kiện thì seeder từ chối cả file, Kho giữ dữ liệu cũ. Gợi ý cho Frontend: có thể gom 5 danh mục trang sức dưới một mục "Trang sức" ở bộ lọc; API không đổi.
+**Thứ tự triển khai V2.12 (dòng 6):** AI Service xuất file seed 132 sản phẩm (commit `cbdf522`) (kèm `nameVi`, `descriptionVi`) → Backend nới điều kiện `category` lên 15 tên, chép file seed, đồng bộ bằng `CATALOG_SYNC_ON_STARTUP=true` (dưới) → Frontend sửa phần danh mục. Chép file trước khi nới điều kiện thì seeder từ chối cả file, Kho giữ dữ liệu cũ. Gợi ý cho Frontend: có thể gom 5 danh mục trang sức dưới một mục "Trang sức" ở bộ lọc; API không đổi.
 
 **Đồng bộ file seed mới vào bảng đã có dữ liệu (V2.10 dòng 7)** — thay cách cũ "`DELETE FROM catalog_products;` rồi khởi động lại" (cách cũ làm đổi `id` nên đường dẫn #50, #51 cũ không còn đúng):
 - Bật cờ `app.catalog.sync-on-startup=true` (biến môi trường `CATALOG_SYNC_ON_STARTUP`; mặc định `false` = bảng có dữ liệu thì bỏ qua như trước), khởi động Backend, kiểm tra log rồi tắt cờ.
@@ -1244,7 +1245,7 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
 **Response 200**
 ```json
 {
-  "catalogSize": 140,
+  "catalogSize": 132,
   "usdVndRate": 26050,
   "rateDate": "2026-10-22",
   "items": [
@@ -1267,7 +1268,7 @@ Query (đều tùy chọn): `category` (khớp chính xác), `q` (tìm trong `na
   ]
 }
 ```
-- `catalogRank` = 1 + số sản phẩm **trong toàn kho** có `overallScore` lớn hơn (bằng điểm thì cùng hạng: 1, 1, 3), tính khi đọc; không đổi theo bộ lọc. `catalogSize` = tổng số sản phẩm kho (140 từ V2.12; trước đó 49), không phải số dòng sau lọc.
+- `catalogRank` = 1 + số sản phẩm **trong toàn kho** có `overallScore` lớn hơn (bằng điểm thì cùng hạng: 1, 1, 3), tính khi đọc; không đổi theo bộ lọc. `catalogSize` = tổng số sản phẩm kho (132 từ V2.12; trước đó 49), không phải số dòng sau lọc.
 - `adoptedProductId` = `id` sản phẩm **của người đang đăng nhập** có cùng `referenceId`; `null` nếu chưa chọn. Tính bằng một truy vấn gộp theo tài khoản; không lộ sản phẩm của người khác.
 - `nameVi`, `descriptionVi` (V2.11 dòng 4): từ `name_vi`, `description_vi`; `null` nếu chưa có. Frontend hiện bản tiếng Việt, không có thì hiện `name`, `description` gốc tiếng Anh.
 
@@ -1360,11 +1361,11 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   "overallScore": 34.65,
   "scoreBreakdown": [
     { "component": "profit", "label": "lợi nhuận", "score": 0.486, "weight": 0.1, "points": 4.86, "maxPoints": 10.0, "level": "Trung bình" },
-    { "component": "demand", "label": "độ phổ biến", "score": 0.295, "weight": 0.45, "points": 13.27, "maxPoints": 45.0, "level": "Thấp" },
+    { "component": "demand", "label": "nhu cầu thị trường", "score": 0.295, "weight": 0.45, "points": 13.27, "maxPoints": 45.0, "level": "Thấp" },
     { "component": "competition", "label": "mức cạnh tranh", "score": 0.367, "weight": 0.45, "points": 16.52, "maxPoints": 45.0, "level": "Trung bình" }
   ],
   "explanations": [
-    "Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là độ phổ biến (được 13,27/45 điểm).",
+    "Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là nhu cầu thị trường (được 13,27/45 điểm).",
     "Biên lợi nhuận ở mức trung bình: lãi 48,6% trên giá bán.",
     "Các sản phẩm tương tự trên CJ được người bán đưa lên cửa hàng chậm: trung vị khoảng 2,7 lượt mỗi tháng.",
     "Có một số sản phẩm khá giống trong bộ tham chiếu CJ (độ giống trung bình 0,66 trên thang 0 đến 1).",
@@ -1374,7 +1375,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 ```
 
 - `competitivenessScore`, `overallScore`: thang 0–100, tối đa 2 chữ số lẻ; ngoài khoảng → Backend trả 502. AI Service **không trả `rank`**; Backend tính theo mục A.3.
-- `similarProducts[]` (V2.4, đính chính dòng 17: AI Service trả 5 phần tử, cũng là 5 sản phẩm tham chiếu dùng tính D và C; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
+- `similarProducts[]` (V2.4, đính chính dòng 17: AI Service trả 5 phần tử, cũng là 5 sản phẩm tham chiếu dùng tính D và C; Backend chấp nhận tối đa 10): `referenceId` là chuỗi (`pid` của sản phẩm trong bộ dữ liệu tham chiếu CJ; thường 19 chữ số, nhưng (V2.12 đính chính dòng 8) 8 sản phẩm có `pid` dạng UUID 36 ký tự, không có trong Kho: Frontend không tìm thấy trong Kho thì dùng ảnh minh họa); `name` là tên tiếng Anh (`productNameEn`); `similarityScore` thang 0–1. Không tìm thấy → `[]`. Backend lưu nguyên mảng vào cột JSON.
   - `nameVi` (V2.11 dòng 6, **tùy chọn**): tên tiếng Việt của sản phẩm tham chiếu, lấy từ `product_names_vi.json` của AI Service (Gemini dịch, chỉ để hiển thị); `null` nếu chưa có. Không có trường này thì không coi là sai hợp đồng; Backend không kiểm, lưu nguyên cùng mảng. Bật cùng công tắc với `scoreBreakdown`, `explanations` hay tách riêng do AI Service quyết.
 - `scoreBreakdown`, `explanations` (V2.11 dòng 1, **tùy chọn**): phần chia nhỏ điểm và câu giải thích tiếng Việt. **Luôn đi cùng nhau**: có cả hai hoặc không có cả hai. AI Service bật bằng công tắc `RESEARCH_INCLUDE_EXPLANATION`; tắt thì response đúng 4 khóa như trên.
 
@@ -1382,7 +1383,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   |---|---|
   | `scoreBreakdown` | Đúng 3 phần tử theo thứ tự `profit`, `demand`, `competition` |
   | `component` | Một trong `profit`, `demand`, `competition` |
-  | `label` | Tên tiếng Việt để hiển thị ("lợi nhuận", "độ phổ biến", "mức cạnh tranh") |
+  | `label` | Tên tiếng Việt để hiển thị ("lợi nhuận", "nhu cầu thị trường", "mức cạnh tranh") |
   | `score` | 0..1, 3 chữ số lẻ: giá trị dùng để tính điểm. Với `competition` là 1 − `C` (càng cao càng ít cạnh tranh), khớp `competitivenessScore / 100` |
   | `weight` | Trọng số trong công thức (0,1; 0,45; 0,45); ba trọng số cộng lại bằng 1 |
   | `points` | 0..`maxPoints`, 2 chữ số lẻ. **Ba `points` cộng lại bằng `overallScore`** |
@@ -1412,11 +1413,11 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
   "analyzedAt": "2026-12-02T21:30:00",
   "scoreBreakdown": [
     { "component": "profit", "label": "lợi nhuận", "score": 0.486, "weight": 0.1, "points": 4.86, "maxPoints": 10.0, "level": "Trung bình" },
-    { "component": "demand", "label": "độ phổ biến", "score": 0.295, "weight": 0.45, "points": 13.27, "maxPoints": 45.0, "level": "Thấp" },
+    { "component": "demand", "label": "nhu cầu thị trường", "score": 0.295, "weight": 0.45, "points": 13.27, "maxPoints": 45.0, "level": "Thấp" },
     { "component": "competition", "label": "mức cạnh tranh", "score": 0.367, "weight": 0.45, "points": 16.52, "maxPoints": 45.0, "level": "Trung bình" }
   ],
   "explanations": [
-    "Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là độ phổ biến (được 13,27/45 điểm).",
+    "Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là nhu cầu thị trường (được 13,27/45 điểm).",
     "Biên lợi nhuận ở mức trung bình: lãi 48,6% trên giá bán.",
     "Các sản phẩm tương tự trên CJ được người bán đưa lên cửa hàng chậm: trung vị khoảng 2,7 lượt mỗi tháng.",
     "Có một số sản phẩm khá giống trong bộ tham chiếu CJ (độ giống trung bình 0,66 trên thang 0 đến 1).",
@@ -1445,8 +1446,8 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 **Sản phẩm thuộc nhóm cấm** (V2.5 dòng 12): trước khi chấm điểm, AI Service so `name`, `category`, `description` với cùng bộ luật ERROR `BANNED-*`/`COUNTERFEIT-*` như C.2; trúng thì trả **422** `{ "error": "PRODUCT_PROHIBITED", "message": "...", "ruleCode": "..." }` và không chấm điểm.
 
 **Bộ dữ liệu tham chiếu (V2.10 dòng 1, V2.11 dòng 3): 140 sản phẩm CJ thật**
-- 49 sản phẩm trang sức (nhóm Jewelry & Watches, `products_clean.json`, lấy dữ liệu 22/10/2026). (V2.12) Cả 140 sản phẩm của bộ tham chiếu đều có trong Kho (A.12).
-- 91 sản phẩm của 10 ngành khác (`products_cj_extra.json`, lấy dữ liệu 27/11/2026): đồ gia dụng nhà bếp, đồ gia đình, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng. Mỗi ngành 5 danh mục cấp 3 của CJ (50 danh mục), mỗi danh mục tối đa 2 sản phẩm theo thứ tự mặc định của CJ (không sắp theo `listedNum`); một số danh mục CJ trả ít hơn nên mỗi ngành có 6–10 sản phẩm. (V2.12 dòng 1, 2) Cũng vào Kho, `category` là tên ngành (trường `group` của `cj_selected_categories.json`); điểm của các ngành này chỉ mang tính minh họa (V2.12 dòng 4). `similarProducts[]` vì vậy có thể chứa sản phẩm ngoài trang sức; cấu trúc không đổi.
+- 49 sản phẩm trang sức (nhóm Jewelry & Watches, `products_clean.json`, lấy dữ liệu 22/10/2026). (V2.12, đính chính dòng 8) Kho (A.12) gồm 132 trên 140 sản phẩm của bộ tham chiếu: cả 49 trang sức và 83 trong 91 sản phẩm ngành khác.
+- 91 sản phẩm của 10 ngành khác (`products_cj_extra.json`, lấy dữ liệu 27/11/2026): đồ gia dụng nhà bếp, đồ gia đình, mỹ phẩm và chăm sóc da, thời trang nam, thời trang nữ, đồ chơi trẻ em, thể thao và dã ngoại, điện tử nhỏ, văn phòng phẩm, thú cưng. Mỗi ngành 5 danh mục cấp 3 của CJ (50 danh mục), mỗi danh mục tối đa 2 sản phẩm theo thứ tự mặc định của CJ (không sắp theo `listedNum`); một số danh mục CJ trả ít hơn nên mỗi ngành có 6–10 sản phẩm. (V2.12 dòng 1, 2, 8) 83 sản phẩm cũng vào Kho, `category` là tên ngành (trường `group` của `cj_selected_categories.json`); 8 sản phẩm có `pid` dạng UUID 36 ký tự không vào Kho (`catalog_excluded_pids.json`) nhưng vẫn dùng chấm điểm; điểm của các ngành này chỉ mang tính minh họa (V2.12 dòng 4). `similarProducts[]` vì vậy có thể chứa sản phẩm ngoài trang sức; cấu trúc không đổi.
 - 50 sản phẩm bổ sung do nhóm tự đặt của V2.4 dòng 13 **đã bỏ**.
 - Thu thập từ API của CJ Dropshipping; ghi ngày lấy dữ liệu trong báo cáo. Đã lọc bỏ `productType = SUPPLIER_PRODUCT`, sản phẩm cấm và mã trùng.
 - (V2.11 dòng 3) Mã loại thủ công ghi kèm lý do trong `ai-service/data/sources/cj_excluded_pids.json`; script lấy dữ liệu bỏ qua các mã này. Ngày 30/11/2026 loại 1 dụng cụ xay thuốc lá (ngành đồ gia dụng nhà bếp, `pid` `2406150919131616300`): tên tiếng Anh lọt bộ chặn, tên tiếng Việt trúng `BANNED-TOBACCO-KEYWORD`.
