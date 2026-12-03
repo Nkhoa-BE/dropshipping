@@ -1,28 +1,15 @@
 import { useState } from 'react';
 import Icon from './Icon';
-import { iconFor } from './CategoryThumb';
+import { visualOf } from '../utils/categoryArt';
 
 /**
  * Ảnh sản phẩm kho. Có imageUrl (khi dữ liệu kho có ảnh CJ) thì hiện ảnh thật; ảnh lỗi hoặc chưa có
- * thì hiện ảnh minh họa vẽ bằng SVG theo danh mục (nhẫn, bông tai, dây chuyền, vòng tay, bộ trang sức),
+ * thì hiện ảnh minh họa: 5 danh mục trang sức vẽ bằng SVG (nhẫn, bông tai, dây chuyền, vòng tay, bộ trang sức);
+ * 10 ngành của Kho (V2.12) và danh mục khác dùng icon trên nền màu theo ngành (utils/categoryArt.js);
  * có nhãn "Ảnh minh họa" để không ai hiểu nhầm là ảnh thật của sản phẩm.
  * Màu đá quý đổi theo seed (id) để các sản phẩm cùng danh mục không giống hệt nhau.
  */
 const GEMS = ['#E11D48', '#2563EB', '#059669', '#7C3AED', '#0891B2', '#DB2777', '#D97706'];
-const HUES = { ring: 345, earring: 28, necklace: 205, bracelet: 155, set: 265, gem: 220 };
-
-const plain = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-
-function kindOf(category, name) {
-  const t = `${plain(category)} ${plain(name)}`;
-  if (t.includes('bo trang suc') || /\bset\b/.test(t)) return 'set';
-  if (t.includes('bong tai') || t.includes('earring')) return 'earring';
-  if (t.includes('day chuyen') || t.includes('necklace') || t.includes('pendant')) return 'necklace';
-  if (t.includes('vong') || t.includes('bracelet') || t.includes('bangle')) return 'bracelet';
-  if (t.includes('nhan') || t.includes('ring')) return 'ring';
-  return 'gem';
-}
-
 function Gem({ x, y, r, color }) {
   return (
     <g>
@@ -92,15 +79,13 @@ export default function ProductVisual({ imageUrl, category, name, seed = 0, labe
   if (imageUrl && !failed) {
     return <img className="pv-img" src={imageUrl} alt={name} loading="lazy" onError={() => setFailed(true)} />;
   }
-  const kind = kindOf(category, name);
+  const v = visualOf(category, name);
   const gem = GEMS[Math.abs(Number(seed) || 0) % GEMS.length];
-  // Ngoài nhóm trang sức (sản phẩm tự nhập: túi, đồ chơi…) thì dùng biểu tượng danh mục, không vẽ đá quý
-  const generic = kind === 'gem' && (category || name);
   return (
-    <div className="pv" style={{ '--h': HUES[kind] }} role="img" aria-label={`Ảnh minh họa ${category || 'sản phẩm'}`}>
-      {generic
-        ? <span className="pv-icon" aria-hidden="true"><Icon name={iconFor(category, name)} size={64} /></span>
-        : <svg viewBox="0 0 120 120" aria-hidden="true"><Drawing kind={kind} gem={gem} /></svg>}
+    <div className="pv" style={{ '--h': v.hue }} role="img" aria-label={`Ảnh minh họa ${category || 'sản phẩm'}`}>
+      {v.type === 'icon'
+        ? <span className="pv-icon" aria-hidden="true"><Icon name={v.icon} size={64} /></span>
+        : <svg viewBox="0 0 120 120" aria-hidden="true"><Drawing kind={v.kind} gem={gem} /></svg>}
       {label && <span className="pv-label">Ảnh minh họa</span>}
     </div>
   );

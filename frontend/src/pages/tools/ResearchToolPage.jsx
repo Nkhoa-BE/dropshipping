@@ -18,12 +18,14 @@ import Icon from '../../components/Icon';
 import { SkeletonList, SkeletonStats } from '../../components/Skeleton';
 import { formatInt, formatScore } from '../../utils/format';
 import { flowState, readBlocked, writeBlocked } from '../../utils/productSteps';
-import { scoreBreakdown } from '../../utils/scoreBreakdown';
+import { explainScore } from '../../utils/scoreBreakdown';
 import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, matchName, useToolPaging, useToolProducts } from './shared';
 
 /**
  * Phân tích sản phẩm — "Nên ưu tiên bán sản phẩm nào?". Dữ liệu: #4 (điểm, hạng, giá, giá vốn), #18 chỉ cho Top 3
- * (cần competitivenessScore + analyzedAt để chia nhỏ điểm bằng utils/scoreBreakdown — không viết công thức lần hai), #17 khi bấm "Phân tích ngay".
+ * (chia nhỏ điểm bằng explainScore của utils/scoreBreakdown — không viết công thức lần hai), #17 khi bấm "Phân tích ngay".
+ * Chia nhỏ điểm của Top 3: (V2.11) #18 có scoreBreakdown thì dùng nguyên số của AI Service; null (kết quả trước V2.11 hoặc
+ * AI tắt giải thích) thì như cũ: cần competitivenessScore + analyzedAt để tính lại P và suy ngược D.
  */
 const pct1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const signedPct = (v) => (v == null ? '—' : `${v < 0 ? '−' : ''}${pct1.format(Math.abs(v))}%`);
@@ -48,13 +50,13 @@ const SORTS = {
 };
 
 /**
- * So sánh Top 3 bằng radar: chỉ lấy sản phẩm có phần chia nhỏ điểm (đã tải #18 và scoreBreakdown ok);
+ * So sánh Top 3 bằng radar: chỉ lấy sản phẩm có phần chia nhỏ điểm (đã tải #18 và explainScore ok — số API hoặc suy ngược);
  * còn dưới 2 sản phẩm thì không vẽ. Màu theo hạng (TOP_COLORS), khớp chấm màu trên huy hiệu.
  */
 function TopCompare({ top, analyses, loading }) {
   if (top.length < 2) return null;
   const items = top.map((r, i) => {
-    const b = analyses?.[i] ? scoreBreakdown(r.p, analyses[i]) : null;
+    const b = analyses?.[i] ? explainScore(r.p, analyses[i]) : null;
     return { r, place: i + 1, b };
   });
   const ok = items.filter((x) => x.b?.ok);
@@ -81,7 +83,7 @@ function TopCompare({ top, analyses, loading }) {
 /** Thẻ Top 3: ảnh, huy hiệu hạng, điểm tổng, 3 thanh chia nhỏ điểm (hàm dùng chung của bước Phân tích AI). */
 function TopCard({ row, place, analysis, loading, imageUrl }) {
   const { p } = row;
-  const b = analysis ? scoreBreakdown(p, analysis) : null;
+  const b = analysis ? explainScore(p, analysis) : null;
   return (
     <article className="card top-card" aria-labelledby={`top-${p.id}`}>
       <div className="top-media">

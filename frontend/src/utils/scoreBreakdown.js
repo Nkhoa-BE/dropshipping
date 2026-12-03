@@ -1,13 +1,17 @@
-// Chia nhỏ Điểm tổng của bước Phân tích AI theo đúng công thức của AI Service
-// (dropship-ai/ai-service/src/scoring.py, research_scorer.py):
+// Chia nhỏ Điểm tổng của bước Phân tích AI (ResearchTab, Công cụ Phân tích). Công thức của AI Service (Contract C.1):
 //   Điểm tổng = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100
 //   P Lợi nhuận   = (giá bán − giá vốn) / giá bán, cắt 0–1; chưa có giá vốn (hoặc giá bán ≤ 0) → 0
 //   D Nhu cầu     = trung bình d = log(1 + listedNum / số tháng tuổi) của 5 sản phẩm tham chiếu giống nhất
 //                   (tuổi = fetchedAt − createrTime của sản phẩm tham chiếu, tối thiểu 1 tháng), chuẩn hóa min-max 0–1
 //                   theo bộ tham chiếu (Contract V2.10 C.1; trước V2.10 là trung bình listedNum)
 //   C Cạnh tranh  = độ giống trung bình với 5 sản phẩm đó, chuẩn hóa 0–1; competitivenessScore = (1 − C) × 100
-// API #18 không trả P và D: P tính lại từ giá của sản phẩm, D suy ngược từ overallScore (chỉ đúng khi giá chưa đổi sau lần phân tích).
-// Vì D suy ngược từ công thức tổng nên không phụ thuộc AI Service tính D thế nào; chỉ cần trọng số và cách tính P, C không đổi.
+//
+// Hai nguồn số liệu, chọn bằng explainScore():
+// 1. (V2.11) #17, #18 trả scoreBreakdown của AI Service → breakdownFromApi: dùng nguyên score, points, weight, level của API,
+//    ba points cộng bằng overallScore. Không còn suy ngược, không cần so giá với lần phân tích.
+// 2. scoreBreakdown = null (kết quả chấm trước V2.11, hoặc AI Service tắt RESEARCH_INCLUDE_EXPLANATION) → scoreBreakdown():
+//    P tính lại từ giá của sản phẩm, D suy ngược từ overallScore (chỉ đúng khi giá chưa đổi sau lần phân tích).
+//    Vì D suy ngược từ công thức tổng nên không phụ thuộc AI Service tính D thế nào; chỉ cần trọng số và cách tính P, C không đổi.
 
 export const WEIGHTS = { profit: 0.10, demand: 0.45, competition: 0.45 };
 const D_TOLERANCE = 0.02;   // D suy ra lệch khỏi [0; 1] quá mức này → dữ liệu không còn khớp lần phân tích
@@ -56,4 +60,62 @@ export function scoreBreakdown(product, analysis) {
   // Tổng các phần đã làm tròn 1 chữ số để hiện "a + b + c = / ≈ Điểm tổng"
   const sum = round(parts.reduce((s, x) => s + x.points, 0), 2);
   return { ok: true, parts, sum, overall, exact: Math.abs(sum - overall) < 0.005, rawD };
+}
+
+// ---------- V2.11: phần chia nhỏ do AI Service trả (scoreBreakdown của #17, #18) ----------
+const API_ORDER = ['profit', 'demand', 'competition'];
+const API_SUM_TOLERANCE = 0.05; // cùng mức Backend kiểm (C.1): tổng 3 points lệch overallScore quá 0,05 là sai hợp đồng
+const finite = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+
+/**
+ * Chuyển scoreBreakdown của API sang cùng dạng parts của scoreBreakdown(): { key, weight, value (0–1), score (0–100),
+ * points, maxPoints, level }. score hiển thị = score × 100; points, weight lấy nguyên. Mảng không hợp lệ (không đủ 3 phần tử
+ * theo thứ tự profit, demand, competition; số sai; points ngoài 0..maxPoints; tổng lệch overallScore > 0,05) hoặc null → null.
+ */
+export function breakdownFromApi(analysis) {
+  const arr = analysis?.scoreBreakdown;
+  const overall = finite(analysis?.overallScore);
+  if (!Array.isArray(arr) || arr.length !== 3 || !Number.isFinite(overall)) return null;
+  const parts = [];
+  for (let i = 0; i < 3; i += 1) {
+    const x = arr[i];
+    if (!x || typeof x !== 'object' || x.component !== API_ORDER[i]) return null;
+    const value = finite(x.score);
+    const weight = finite(x.weight);
+    const points = finite(x.points);
+    const maxPoints = finite(x.maxPoints);
+    if (![value, weight, points, maxPoints].every(Number.isFinite)) return null;
+    if (value < 0 || value > 1 || !(weight > 0) || !(maxPoints > 0) || points < 0 || points > maxPoints + 1e-9) return null;
+    parts.push({
+      key: x.component, weight, value, score: round(value * 100, 1), points, maxPoints,
+      level: typeof x.level === 'string' && x.level.trim() ? x.level.trim() : null,
+    });
+  }
+  const sum = round(parts.reduce((s, x) => s + x.points, 0), 2);
+  if (Math.abs(sum - overall) > API_SUM_TOLERANCE + 1e-9) return null;
+  return { ok: true, source: 'api', parts, sum, overall, exact: true };
+}
+
+/** Chọn nguồn: scoreBreakdown của API hợp lệ thì dùng API, không thì suy ngược như trước V2.11 (giữ nguyên hành vi cũ). */
+export function explainScore(product, analysis) {
+  return breakdownFromApi(analysis) || { ...scoreBreakdown(product, analysis), source: 'derived' };
+}
+
+/** Câu giải thích (V2.11): mảng chuỗi khác rỗng của API; null, không phải mảng hoặc không còn câu nào → null (ẩn đoạn). */
+export function explanationsOf(analysis) {
+  const arr = analysis?.explanations;
+  if (!Array.isArray(arr)) return null;
+  const list = arr.filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim());
+  return list.length ? list : null;
+}
+
+/** Câu gợi ý của API bắt đầu bằng "Gợi ý:". */
+export const isTip = (text) => /^gợi ý\s*:/i.test(text);
+
+/** Mức màu của thanh theo points / maxPoints, ngưỡng 0,33 và 0,66 như level của Contract: low | mid | high. */
+export function fillLevel(points, maxPoints) {
+  const raw = Number(points) / Number(maxPoints);
+  if (!Number.isFinite(raw)) return 'mid';
+  const r = round(raw, 3); // score của API có 3 chữ số lẻ; bỏ sai số số thực ngay ngưỡng (vd 0,32999…)
+  return r < 0.33 ? 'low' : r < 0.66 ? 'mid' : 'high';
 }

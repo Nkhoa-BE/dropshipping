@@ -14,14 +14,19 @@ import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { SkeletonPanels } from '../../components/Skeleton';
 import { formatDateTime, formatPercent, formatScore, formatVnd } from '../../utils/format';
-import { scoreBreakdown } from '../../utils/scoreBreakdown';
+import { explainScore, explanationsOf, fillLevel, isTip } from '../../utils/scoreBreakdown';
+import { displayName, hasVi } from '../../utils/displayText';
 import { PROHIBITED_TEXT, readBlocked, writeBlocked } from '../../utils/productSteps';
 
 /**
  * Bước Phân tích AI (#17 phân tích, #18 xem kết quả): overallScore, competitivenessScore, rank, analyzedAt, similarProducts;
- * mẫu số thứ hạng lấy từ analyzedCount của #5. API không trả P (lợi nhuận) và D (nhu cầu): khối "Điểm được tính thế nào"
- * tính lại P từ giá của sản phẩm và suy ngược D theo đúng công thức của AI Service (utils/scoreBreakdown.js).
- * Không có nhận định "điểm mạnh/rủi ro" (AI không sinh ra).
+ * mẫu số thứ hạng lấy từ analyzedCount của #5.
+ * Khối "Điểm được tính thế nào" lấy số qua explainScore (utils/scoreBreakdown.js):
+ * - (V2.11) #17, #18 có scoreBreakdown → dùng nguyên số của AI Service (score, points, level); thanh tô màu theo
+ *   points / maxPoints (ngưỡng 0,33 / 0,66), không theo chữ level vì với cạnh tranh level "Cao" là bất lợi;
+ * - scoreBreakdown = null (kết quả trước V2.11 hoặc AI tắt giải thích) → như cũ: tính lại P từ giá, suy ngược D.
+ * Khối "Vì sao có điểm này" chỉ hiện khi explanations khác null (câu ghép từ mẫu của AI Service, không gọi LLM).
+ * Sản phẩm tham chiếu hiện nameVi (V2.11 dòng 6), không có thì name gốc.
  */
 const LOW_SIMILARITY = 0.5;
 
@@ -52,9 +57,15 @@ function ScoreCard({ icon, tone, label, value, of, sub, help, featured, children
 const fmt1 = (v) => Number(v).toFixed(1);
 const pct1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const signedPct = (v) => `${v < 0 ? '−' : ''}${pct1.format(Math.abs(v))}%`;
+const fmt2 = (v) => Number(v).toFixed(2);
+// Nhãn mức của API (V2.11): level nói về chính đại lượng — với cạnh tranh "Cao" nghĩa là nhiều hàng giống (bất lợi)
+const LEVEL_PREFIX = { profit: 'Mức', demand: 'Mức', competition: 'Mức cạnh tranh' };
+const FILL_TEXT = { low: 'thấp', mid: 'trung bình', high: 'cao' };
 const PART = {
   profit: {
     label: 'Lợi nhuận',
+    // Số của API là của lần phân tích; giá hiện tại có thể đã đổi nên không ghép giá bán, giá vốn hiện tại vào câu
+    explainApi: () => 'Tính từ giá bán và giá vốn lúc phân tích: biên lợi nhuận càng cao, phần này càng cao; chưa có giá vốn thì tính bằng 0.',
     explain: (x, p) => (x.margin == null
       ? 'Sản phẩm chưa có giá vốn nên phần lợi nhuận được tính bằng 0.'
       : `Giá bán ${formatVnd(p.price)}, giá vốn ${formatVnd(p.cost)}: biên lợi nhuận ${signedPct(x.margin * 100)}${x.margin < 0 ? ' (đang lỗ nên tính bằng 0)' : ''}. Biên càng cao, phần này càng cao.`),
@@ -71,10 +82,12 @@ const PART = {
 
 /**
  * "Điểm được tính thế nào": 3 thanh có trọng số + radar cùng số liệu; tổng đóng góp = (≈) Điểm tổng.
- * Dữ liệu không còn khớp (ok = false) thì chỉ hiện công thức và thông báo, không vẽ thanh lẫn radar.
+ * Số của API (V2.11): thanh màu theo points / maxPoints kèm nhãn mức bằng chữ, đóng góp 2 chữ số lẻ, tổng luôn "=".
+ * Suy ngược (không có số API) mà dữ liệu không còn khớp (ok = false) thì chỉ hiện công thức và thông báo, không vẽ thanh lẫn radar.
  */
 function ScoreBreakdown({ product, data, onReanalyze, busy }) {
-  const b = scoreBreakdown(product, data);
+  const b = explainScore(product, data);
+  const api = b.source === 'api';
   return (
     <section className="card rs-break" aria-labelledby="rs-break-title">
       <div className="rs-break-head">
@@ -90,17 +103,29 @@ function ScoreBreakdown({ product, data, onReanalyze, busy }) {
         <>
           <div className="rs-break-grid">
             <ul className="rs-parts">
-              {b.parts.map((x) => (
-                <li key={x.key}>
-                  <div className="rs-part-top">
-                    <span className="rs-part-name">{PART[x.key].label}<span className="rs-weight">{Math.round(x.weight * 100)}%</span>
-                      {x.derived && <span className="rs-derived">Nhu cầu được suy ra từ công thức</span>}</span>
-                    <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt1(x.points)}</strong> điểm</span>
-                  </div>
-                  <span className="rs-track" aria-hidden="true"><span className="rs-fill" style={{ width: `${x.score}%` }} /></span>
-                  <p className="muted small">{PART[x.key].explain(x, product)}</p>
-                </li>
-              ))}
+              {b.parts.map((x) => {
+                const lv = api ? fillLevel(x.points, x.maxPoints) : null;
+                return (
+                  <li key={x.key}>
+                    <div className="rs-part-top">
+                      <span className="rs-part-name">{PART[x.key].label}<span className="rs-weight">{Math.round(x.weight * 100)}%</span>
+                        {api && x.level && <span className={`rs-level rs-level-${lv}`}>{LEVEL_PREFIX[x.key]}: {x.level}</span>}
+                        {x.derived && <span className="rs-derived">Nhu cầu được suy ra từ công thức</span>}</span>
+                      {api ? (
+                        <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt2(x.points)}</strong>/{Number(x.maxPoints)} điểm
+                          <span className="sr-only">, mức {FILL_TEXT[lv]} so với điểm tối đa</span></span>
+                      ) : (
+                        <span className="rs-part-val"><strong>{fmt1(x.score)}</strong>/100 · đóng góp <strong>{fmt1(x.points)}</strong> điểm</span>
+                      )}
+                    </div>
+                    <span className="rs-track" aria-hidden="true">
+                      <span className={api ? `rs-fill rs-fill-${lv}` : 'rs-fill'}
+                        style={{ width: `${api ? Math.min(100, (x.points / x.maxPoints) * 100) : x.score}%` }} />
+                    </span>
+                    <p className="muted small">{api && PART[x.key].explainApi ? PART[x.key].explainApi() : PART[x.key].explain(x, product)}</p>
+                  </li>
+                );
+              })}
             </ul>
             <div className="rs-radar">
               <ScoreRadar items={[{ key: 'product', label: product?.name || 'Sản phẩm', color: 'var(--rev)', parts: b.parts }]}
@@ -108,11 +133,32 @@ function ScoreBreakdown({ product, data, onReanalyze, busy }) {
             </div>
           </div>
           <p className="rs-sum">
-            {b.parts.map((x) => fmt1(x.points)).join(' + ')} {b.exact ? '=' : '≈'} <strong>{formatScore(b.overall)}</strong> (Điểm tổng)
+            {b.parts.map((x) => (api ? fmt2 : fmt1)(x.points)).join(' + ')} {b.exact ? '=' : '≈'} <strong>{formatScore(b.overall)}</strong> (Điểm tổng)
             {!b.exact && <span className="muted small"> · lệch do làm tròn</span>}
           </p>
         </>
       )}
+    </section>
+  );
+}
+
+/** "Vì sao có điểm này" (V2.11): câu giải thích của AI Service; câu đầu là tóm tắt, câu "Gợi ý:" hiện kiểu gợi ý. null → ẩn. */
+function ScoreReasons({ data }) {
+  const list = explanationsOf(data);
+  if (!list) return null;
+  const [lead, ...rest] = list;
+  return (
+    <section className="card rs-why" aria-labelledby="rs-why-title">
+      <h2 id="rs-why-title">Vì sao có điểm này</h2>
+      <p className="rs-why-lead">{lead}</p>
+      {rest.length > 0 && (
+        <ul className="rs-why-list">
+          {rest.map((t, i) => (isTip(t)
+            ? <li key={i} className="rs-tip"><Icon name="sparkle" size={16} /><span>{t}</span></li>
+            : <li key={i}>{t}</li>))}
+        </ul>
+      )}
+      <p className="muted small">Tham khảo, dựa trên 140 sản phẩm CJ, không phải doanh số thật.</p>
     </section>
   );
 }
@@ -252,6 +298,7 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
       </section>
 
       <ScoreBreakdown product={product} data={data} onReanalyze={analyze} busy={busy} />
+      <ScoreReasons data={data} />
 
       <section className="card rs-summary" aria-labelledby="rs-sum">
         <span className="stat-icon tint-orange" aria-hidden="true"><Icon name="sparkle" size={18} /></span>
@@ -291,7 +338,8 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
               <ul className="rs-near">
                 {nearest.map((s) => (
                   <li key={s.referenceId}>
-                    <span className="rs-near-name"><span className="clamp-1" title={s.name}>{s.name}</span>
+                    <span className="rs-near-name"><span className="clamp-1" title={displayName(s)}>{displayName(s)}</span>
+                      {hasVi(s) && s.name && <span className="muted small clamp-1" title={s.name} lang="en">{s.name}</span>}
                       <span className="muted small">{index[s.referenceId]?.category || 'Nhóm tham chiếu khác'}</span></span>
                     <span className="meter" aria-hidden="true"><span style={{ width: `${Number(s.similarityScore) * 100}%` }} /></span>
                     <strong className="num">{formatPercent(Number(s.similarityScore) * 100)}</strong>
@@ -301,7 +349,7 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
             )}
           </div>
           <ul className="rs-notes">
-            <li>Bộ tham chiếu gồm sản phẩm thật thu thập từ danh mục công khai của CJ Dropshipping, đã làm sạch: trang sức (cũng là nguồn của Kho) và một số sản phẩm của các ngành khác chỉ dùng để so sánh. Mỗi ngành ngoài trang sức có ít sản phẩm tham chiếu nên điểm ở các ngành này chỉ mang tính minh họa.</li>
+            <li>Điểm được so với 140 sản phẩm CJ tham chiếu (trang sức và 10 ngành hàng); Kho gồm 132 trong số đó. Điểm ở các ngành ngoài trang sức chỉ mang tính minh họa.</li>
             <li>Sản phẩm thuộc nhóm hàng cấm không được chấm điểm.</li>
             <li>Trọng số là giá trị khởi tạo, chưa được kiểm chứng thực nghiệm; điểm không phải dự báo doanh số.</li>
           </ul>

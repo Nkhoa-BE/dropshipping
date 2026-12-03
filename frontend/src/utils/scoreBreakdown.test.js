@@ -7,7 +7,7 @@
 // #18 và #49/#50 không trả hai trường này nên Frontend không tính lại D độc lập được — xem các test khứ hồi bên dưới.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { demandOf, profitOf, scoreBreakdown } from './scoreBreakdown.js';
+import { breakdownFromApi, demandOf, explainScore, explanationsOf, fillLevel, isTip, profitOf, scoreBreakdown } from './scoreBreakdown.js';
 
 const REAL = [
   { id: 34, name: 'Stainless Steel Gold-plated', price: 303000, cost: 24000, overall: 30.53, comp: 14.05, expectP: 0.9208, expectD: 0.3333,
@@ -126,4 +126,118 @@ test('mép dung sai: D suy ra hơi vượt 1 hoặc hơi dưới 0 — tổng l�
   const outLo = scoreBreakdown({ price: 100000, cost: null }, { overallScore: 22.36, competitivenessScore: 50 });
   assert.deepEqual([outLo.ok, outLo.reason], [false, 'mismatch']);
   assert.ok(outLo.rawD > -0.02);
+});
+
+// ---------- V2.11: scoreBreakdown do AI Service trả (#17, #18) ----------
+// Ví dụ trong Contract V2.11 C.1 (overallScore 34,65)
+const API_EXAMPLE = () => ({
+  overallScore: 34.65,
+  competitivenessScore: 36.72,
+  analyzedAt: '2026-12-02T21:30:00',
+  scoreBreakdown: [
+    { component: 'profit', label: 'lợi nhuận', score: 0.486, weight: 0.1, points: 4.86, maxPoints: 10.0, level: 'Trung bình' },
+    { component: 'demand', label: 'độ phổ biến', score: 0.295, weight: 0.45, points: 13.27, maxPoints: 45.0, level: 'Thấp' },
+    { component: 'competition', label: 'mức cạnh tranh', score: 0.367, weight: 0.45, points: 16.52, maxPoints: 45.0, level: 'Trung bình' },
+  ],
+  explanations: [
+    'Điểm 34,65/100. Phần kéo điểm xuống nhiều nhất là độ phổ biến (được 13,27/45 điểm).',
+    'Biên lợi nhuận ở mức trung bình: lãi 48,6% trên giá bán.',
+    'Các sản phẩm tương tự trên CJ được người bán đưa lên cửa hàng chậm: trung vị khoảng 2,7 lượt mỗi tháng.',
+    'Có một số sản phẩm khá giống trong bộ tham chiếu CJ (độ giống trung bình 0,66 trên thang 0 đến 1).',
+    'Gợi ý: có thể kiểm tra thêm nhu cầu thực tế trên các sàn trước khi nhập hàng, hoặc cân nhắc nhóm hàng được quan tâm nhiều hơn.',
+  ],
+});
+
+test('breakdownFromApi: score × 100, points và weight giữ nguyên, ba points cộng bằng overallScore', () => {
+  const b = breakdownFromApi(API_EXAMPLE());
+  assert.equal(b.ok, true);
+  assert.equal(b.source, 'api');
+  assert.deepEqual(b.parts.map((x) => x.key), ['profit', 'demand', 'competition']);
+  assert.deepEqual(b.parts.map((x) => x.score), [48.6, 29.5, 36.7]);
+  assert.deepEqual(b.parts.map((x) => x.points), [4.86, 13.27, 16.52]);
+  assert.deepEqual(b.parts.map((x) => x.weight), [0.1, 0.45, 0.45]);
+  assert.deepEqual(b.parts.map((x) => x.maxPoints), [10, 45, 45]);
+  assert.deepEqual(b.parts.map((x) => x.level), ['Trung bình', 'Thấp', 'Trung bình']);
+  assert.equal(b.sum, 34.65);
+  assert.equal(b.overall, 34.65);
+  assert.equal(b.exact, true);
+  assert.ok(b.parts.every((x) => !x.derived)); // không còn nhãn "suy ra từ công thức"
+  // competition.score khớp competitivenessScore / 100
+  assert.ok(Math.abs(b.parts[2].score - 36.72) < 0.05);
+});
+
+test('explainScore: có scoreBreakdown → dùng API kể cả khi giá đã đổi sau lần phân tích (không còn trạng thái "changed")', () => {
+  const a = API_EXAMPLE();
+  const b = explainScore({ price: 999999, cost: 1, updatedAt: '2026-12-03T00:00:00' }, a);
+  assert.equal(b.ok, true);
+  assert.equal(b.source, 'api');
+  assert.equal(b.parts[0].points, 4.86); // không tính lại P từ giá hiện tại
+});
+
+test('breakdownFromApi: null, sai cấu trúc hoặc số sai → null; explainScore lùi về cách suy ngược cũ', () => {
+  const bad = [
+    null,
+    undefined,
+    'abc',
+    {},
+    [],
+    API_EXAMPLE().scoreBreakdown.slice(0, 2), // thiếu phần tử
+    [...API_EXAMPLE().scoreBreakdown].reverse(), // sai thứ tự
+    API_EXAMPLE().scoreBreakdown.map((x, i) => (i === 1 ? { ...x, component: 'popularity' } : x)), // sai component
+    API_EXAMPLE().scoreBreakdown.map((x, i) => (i === 0 ? { ...x, points: 10.5 } : x)), // points > maxPoints
+    API_EXAMPLE().scoreBreakdown.map((x, i) => (i === 0 ? { ...x, points: -1 } : x)), // points < 0
+    API_EXAMPLE().scoreBreakdown.map((x, i) => (i === 2 ? { ...x, points: 16.62 } : x)), // tổng lệch 0,1 > 0,05
+    API_EXAMPLE().scoreBreakdown.map((x, i) => (i === 1 ? { ...x, score: null } : x)), // thiếu score
+    API_EXAMPLE().scoreBreakdown.map((x, i) => (i === 1 ? { ...x, score: 1.2 } : x)), // score ngoài 0..1
+    API_EXAMPLE().scoreBreakdown.map((x, i) => (i === 1 ? { ...x, maxPoints: 0 } : x)),
+    API_EXAMPLE().scoreBreakdown.map((x, i) => (i === 1 ? null : x)),
+  ];
+  // Cặp sản phẩm/kết quả cũ thật (#5) → cách cũ cho D = 0,1867
+  const product = { price: 350000, cost: 160000, updatedAt: '2026-10-12T00:29:31.257617' };
+  const old = { overallScore: 53.03, competitivenessScore: 87.11, analyzedAt: '2026-11-09T01:47:40.226093' };
+  for (const sb of bad) {
+    assert.equal(breakdownFromApi({ ...old, scoreBreakdown: sb }), null, JSON.stringify(sb)?.slice(0, 80));
+    const b = explainScore(product, { ...old, scoreBreakdown: sb });
+    assert.equal(b.source, 'derived');
+    assert.equal(b.ok, true);
+    assert.ok(Math.abs(b.parts[1].value - 0.1867) < 1e-3);
+    assert.equal(b.parts[1].derived, true);
+  }
+  // overallScore hỏng thì cũng không dùng số API
+  assert.equal(breakdownFromApi({ ...API_EXAMPLE(), overallScore: null }), null);
+});
+
+test('explainScore không có số API: giữ nguyên hành vi cũ, kể cả trạng thái "giá đã đổi"', () => {
+  const b = explainScore(
+    { price: 500000, cost: 290000, updatedAt: '2026-11-11T14:08:18.512199' },
+    { overallScore: 67.2, competitivenessScore: 100, analyzedAt: '2026-11-11T14:08:12.928492', scoreBreakdown: null, explanations: null },
+  );
+  assert.deepEqual([b.ok, b.reason, b.source], [false, 'changed', 'derived']);
+});
+
+test('explanationsOf: mảng chuỗi → giữ câu khác rỗng; null, không phải mảng, rỗng → null', () => {
+  assert.equal(explanationsOf(API_EXAMPLE()).length, 5);
+  assert.deepEqual(explanationsOf({ explanations: [' Câu một. ', '', 3, null, 'Gợi ý: thử lại.'] }), ['Câu một.', 'Gợi ý: thử lại.']);
+  for (const explanations of [null, undefined, 'abc', {}, [], ['  ', 5]]) {
+    assert.equal(explanationsOf({ explanations }), null, JSON.stringify(explanations));
+  }
+  assert.equal(explanationsOf(null), null);
+});
+
+test('isTip: câu bắt đầu bằng "Gợi ý:"', () => {
+  assert.equal(isTip(API_EXAMPLE().explanations[4]), true);
+  assert.equal(isTip('Gợi ý : nên kiểm tra thêm.'), true);
+  assert.equal(isTip(API_EXAMPLE().explanations[0]), false);
+  assert.equal(isTip('Không có gợi ý: gì.'), false);
+});
+
+test('fillLevel theo points / maxPoints, ngưỡng 0,33 và 0,66', () => {
+  assert.equal(fillLevel(13.27, 45), 'low'); // 0,295
+  assert.equal(fillLevel(4.86, 10), 'mid'); // 0,486
+  assert.equal(fillLevel(16.52, 45), 'mid'); // 0,367
+  assert.equal(fillLevel(14.85, 45), 'mid'); // 0,33 đúng ngưỡng → trung bình
+  assert.equal(fillLevel(29.7, 45), 'high'); // 0,66 đúng ngưỡng → cao
+  assert.equal(fillLevel(0, 10), 'low');
+  assert.equal(fillLevel(10, 10), 'high');
+  assert.equal(fillLevel(1, 0), 'mid'); // không chia được → không tô màu cảnh báo
 });

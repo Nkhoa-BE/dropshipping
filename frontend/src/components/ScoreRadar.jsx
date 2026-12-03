@@ -4,7 +4,8 @@ import { WEIGHTS } from '../utils/scoreBreakdown';
 /**
  * Radar 3 thành phần của Điểm tổng (bước Phân tích AI, Công cụ AI → Phân tích sản phẩm).
  * Giá trị lấy từ parts[].score của utils/scoreBreakdown (cùng số với các thanh chia nhỏ điểm); không tính lại công thức.
- * items: [{ key, label, color, parts }] – parts là b.parts của một kết quả scoreBreakdown có ok = true.
+ * items: [{ key, label, color, parts }] – parts là b.parts của một kết quả explainScore có ok = true
+ * (số của AI Service ở V2.11, hoặc suy ngược khi API chưa có scoreBreakdown; cùng dạng parts).
  */
 export const SCORE_AXES = [
   { key: 'profit', label: 'Lợi nhuận' },

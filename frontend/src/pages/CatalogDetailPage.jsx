@@ -11,12 +11,15 @@ import { SkeletonDetail } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { CatalogCard, RateNote } from './CatalogPage';
+import { isIndustry } from '../api/catalog';
 import { formatDate, formatInt, formatPercent, formatScore, formatVnd } from '../utils/format';
+import { displayDescription, displayName, hasVi } from '../utils/displayText';
 
 /**
  * Chi tiết một món kho (UC35, #50), bố cục kiểu trang sản phẩm của sàn (Shopee/Lazada/CJ):
  * ảnh lớn bên trái; bên phải tên, dòng chỉ số, khối giá, các dòng thông tin "nhãn – giá trị", nút hành động.
- * Bên dưới: điểm AI có giải thích, mô tả gốc, sản phẩm cùng danh mục (#49 lọc theo category).
+ * Bên dưới: điểm AI có giải thích, mô tả, sản phẩm cùng danh mục (#49 lọc theo category).
+ * Tên, mô tả hiển thị (V2.11 dòng 4): nameVi, descriptionVi nếu có, không có thì bản gốc tiếng Anh; có tên Việt thì kèm tên gốc CJ.
  * Chỉ hiện dữ liệu #50 trả về: API có 1 ảnh nên không làm dải ảnh nhỏ; không có đánh giá/lượt bán.
  */
 
@@ -73,26 +76,30 @@ export default function CatalogDetailPage() {
   const c = item.data;
   const gap = Number(c.suggestedPrice) - Number(c.sourceCost);
   const gapPct = Number(c.suggestedPrice) > 0 ? (gap * 100) / Number(c.suggestedPrice) : null;
-  const paragraphs = c.description ? splitDescription(c.description) : [];
+  const name = displayName(c);
+  const viDesc = hasVi(c, 'description');
+  const desc = displayDescription(c);
+  const paragraphs = desc ? splitDescription(desc) : [];
 
   return (
     <div className="page">
       <nav className="crumbs" aria-label="Đường dẫn">
         <Link to="/catalog">Kho sản phẩm</Link><span>/</span>
         <Link to={`/catalog?category=${encodeURIComponent(c.category)}`}>{c.category}</Link><span>/</span>
-        <span className="clamp-1">{c.name}</span>
+        <span className="clamp-1">{name}</span>
       </nav>
 
       <section className="card pd" aria-labelledby="pd-name">
         <div className="pd-media">
-          <ProductVisual imageUrl={c.imageUrl} category={c.category} name={c.name} seed={c.id} />
+          <ProductVisual imageUrl={c.imageUrl} category={c.category} name={name} seed={c.id} />
           <span className="cat-rank">#{c.catalogRank}</span>
           {c.adoptedProductId && <span className="cat-adopted">Đã chọn</span>}
         </div>
 
         <div className="pd-info">
           <div className="pd-tags"><span className="badge badge-blue">Kho sản phẩm</span><span className="badge badge-gray">{c.category}</span></div>
-          <h1 id="pd-name" className="pd-name">{c.name}</h1>
+          <h1 id="pd-name" className="pd-name">{name}</h1>
+          {hasVi(c) && c.name && <p className="muted small pd-orig">Tên gốc CJ: <span lang="en">{c.name}</span></p>}
 
           <ul className="pd-metrics" aria-label="Chỉ số">
             <li><strong className="pd-score">{formatScore(c.overallScore)}</strong><span className="muted">Điểm AI</span></li>
@@ -136,7 +143,7 @@ export default function CatalogDetailPage() {
 
       <div className="pd-cols">
         <section className="card pd-desc" aria-labelledby="desc">
-          <h2 id="desc">Mô tả sản phẩm <span className="muted small">(bản gốc từ nguồn dữ liệu)</span></h2>
+          <h2 id="desc">Mô tả sản phẩm <span className="muted small">{viDesc ? '(bản dịch tiếng Việt)' : '(bản gốc từ nguồn dữ liệu)'}</span></h2>
           {paragraphs.length ? paragraphs.map((p, i) => <p key={i}>{p}</p>) : <p className="muted">Nguồn dữ liệu không cung cấp mô tả.</p>}
           <p className="muted small">Sau khi chọn bán, bạn có thể sửa tên, mô tả và dùng “Nội dung AI” để viết mô tả bán hàng.</p>
         </section>
@@ -144,7 +151,7 @@ export default function CatalogDetailPage() {
           <h2 id="ai">Điểm AI</h2>
           <Meter label="Điểm tổng" value={c.overallScore} hint="Dùng để xếp hạng các sản phẩm trong kho." />
           <Meter label="Điểm cạnh tranh" value={c.competitivenessScore} hint="Càng cao càng ít sản phẩm tương tự trong bộ tham chiếu." />
-          <AiNote>Điểm do AI tính sẵn khi so với các sản phẩm còn lại trong kho, chỉ để gợi ý. Sau khi chọn bán, phân tích lại sẽ tính theo giá bán và giá vốn của bạn.</AiNote>
+          <AiNote>Điểm do AI tính sẵn khi so với các sản phẩm còn lại trong kho, chỉ để gợi ý. Sau khi chọn bán, phân tích lại sẽ tính theo giá bán và giá vốn của bạn.{isIndustry(c.category) && ' Ngành này có ít sản phẩm tham chiếu nên điểm chỉ mang tính minh họa.'}</AiNote>
         </aside>
       </div>
 

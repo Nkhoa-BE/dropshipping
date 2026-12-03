@@ -159,6 +159,23 @@
 .rs-part-val strong { color: var(--text); font-size: var(--fs-md); }
 .rs-track { display: block; height: 10px; border-radius: var(--radius-pill); background: var(--soft); border: 1px solid var(--border); overflow: hidden; }
 .rs-fill { display: block; height: 100%; min-width: 2px; border-radius: var(--radius-pill); background: var(--rev); }
+/* V2.11: số của AI Service — thanh màu theo points / maxPoints (< 0,33 đỏ, < 0,66 vàng cam, còn lại xanh lá), luôn kèm nhãn mức bằng chữ */
+.rs-fill-low { background: var(--loss); }
+.rs-fill-mid { background: var(--warn); }
+.rs-fill-high { background: var(--profit); }
+.rs-level { padding: 1px 8px; border-radius: var(--radius-pill); font-size: var(--fs-2xs); font-weight: 600; border: 1px solid transparent; }
+.rs-level-low { background: var(--tint-red); border-color: var(--tint-red-line); color: var(--tint-red-fg); }
+.rs-level-mid { background: var(--tint-amber); border-color: var(--tint-amber-line); color: var(--tint-amber-fg); }
+.rs-level-high { background: var(--tint-green); border-color: var(--tint-green-line); color: var(--green-fg); }
+/* "Vì sao có điểm này": câu đầu tóm tắt, câu "Gợi ý:" có icon và nền nhẹ */
+.rs-why { display: flex; flex-direction: column; gap: 10px; }
+.rs-why h2 { font-size: var(--fs-xl); font-weight: 700; }
+.rs-why-lead { margin: 0; font-weight: 700; color: var(--text); }
+.rs-why-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); }
+.rs-why-list .rs-tip { list-style: none; margin-left: -20px; display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px;
+  border-radius: var(--radius-md); background: var(--tint-amber); border: 1px solid var(--tint-amber-line); color: var(--tint-amber-fg); }
+.rs-tip svg { flex: none; margin-top: 2px; }
+.rs-why > .muted.small { margin: 0; }
 .rs-sum { margin: 0; padding-top: 12px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; color: var(--text-2); }
 .rs-sum strong { color: var(--accent-text); font-size: var(--fs-lg); }
 /* Thanh chia nhỏ điểm bên trái, radar cùng số liệu bên phải; màn hình hẹp thì radar xuống dưới */

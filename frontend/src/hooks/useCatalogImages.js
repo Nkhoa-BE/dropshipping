@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { catalogApi } from '../api/catalog';
+import { displayName } from '../utils/displayText';
 
 /**
  * Chỉ mục kho theo referenceId (pid nguồn): Product (#4, #5) và similarProducts (#17, #18) chỉ có referenceId,
@@ -14,7 +15,7 @@ function load() {
   if (!pending) {
     pending = catalogApi.list({})
       .then((d) => {
-        cache = Object.fromEntries(d.items.map((i) => [i.referenceId, { imageUrl: i.imageUrl || null, category: i.category, name: i.name }]));
+        cache = Object.fromEntries(d.items.map((i) => [i.referenceId, { imageUrl: i.imageUrl || null, category: i.category, name: displayName(i) }]));
         return cache;
       })
       .catch(() => { pending = null; return {}; });
@@ -25,7 +26,7 @@ function load() {
 /** Xóa bộ nhớ đệm khi đăng xuất hoặc kho được nạp lại (gọi từ nơi cần). */
 export function resetCatalogImages() { cache = null; pending = null; }
 
-/** referenceId → { imageUrl, category, name }. */
+/** referenceId → { imageUrl, category, name } (name = tên hiển thị: nameVi nếu có, không có thì name gốc). */
 export function useCatalogIndex(enabled = true) {
   const [index, setIndex] = useState(cache || {});
   useEffect(() => {

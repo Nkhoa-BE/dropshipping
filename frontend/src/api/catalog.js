@@ -1,4 +1,4 @@
-// API kho sản phẩm tham khảo (Contract V2.5, A.12).
+// API kho sản phẩm tham khảo (Contract V2.5, A.12; V2.12: 15 danh mục).
 import { api } from './client';
 
 export const catalogApi = {
@@ -9,5 +9,5 @@ export const catalogApi = {
   adopt: (id, price) => api.post(`/api/catalog/${id}/adopt`, { price: price ?? null }),
 };
 
-/** 5 danh mục cố định của kho (F.8); dùng cho bộ lọc, không cần gọi API. */
-export const CATALOG_CATEGORIES = ['Nhẫn', 'Bông tai', 'Dây chuyền & mặt dây', 'Vòng tay', 'Bộ trang sức'];
+// Danh mục (15 tên, 2 nhóm) khai báo ở api/categories.js (không gọi API nên test được bằng node --test); xuất lại ở đây.
+export { JEWELRY, INDUSTRIES, CATALOG_CATEGORIES, CATEGORY_GROUPS, isIndustry, countByCategory } from './categories.js';
