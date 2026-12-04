@@ -1,73 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import ThemeToggle from '../components/ThemeToggle';
 import LandingArt from './LandingArt';
+import LandingMock, { ScoreBar } from './LandingMock';
+import { visualOf } from '../utils/categoryArt';
+import {
+  BENEFITS, CONS, FEATURES, FOOTER_FEATURES, FOOTER_SUPPORT, HERO_FACTS, LANDING_CATEGORIES, MODEL_STEPS, NAV, PROS,
+  START_STEPS,
+} from './landingData';
 import '../styles/landing.css';
 
 /**
- * Trang giới thiệu công khai ở "/" khi chưa đăng nhập (góp ý hội đồng giữa kỳ: web hướng tới cả người mới
- * tìm hiểu Dropshipping). Viết theo góc nhìn người bán: làm gì để được lợi ích gì; nhấn giá trị (giá, lợi nhuận,
- * nhu cầu, điểm), không lấy nguồn gốc dữ liệu làm điểm chính và không ghi cứng số lượng dữ liệu tham chiếu.
- * Chỉ mô tả chức năng ĐANG CÓ; không gọi API nào. Đã đăng nhập thì App.jsx chuyển thẳng về trang chủ của vai trò.
+ * Trang giới thiệu công khai ở "/" khi chưa đăng nhập. Viết theo góc nhìn người bán nhỏ: làm gì để được lợi ích gì.
+ * Phần mở đầu luôn nền tối; các mục bên dưới theo giao diện sáng/tối. Không gọi API; nội dung và số liệu minh họa
+ * ở landingData.js. Đã đăng nhập thì App.jsx chuyển thẳng về trang chủ của vai trò.
+ * Hiệu ứng: vào trang (CSS, chạy một lần), hiện dần khi cuộn tới (IntersectionObserver), tắt hết khi giảm chuyển động.
+ * Màu: cam thương hiệu + trung tính; xanh lá chỉ cho nghĩa "lãi/tốt". Không chữ gradient, không nhãn chữ hoa trên tiêu đề.
  */
-
-const NAV = [
-  { id: 'dropshipping', label: 'Dropshipping là gì' },
-  { id: 'ho-tro', label: 'Cách hệ thống hỗ trợ' },
-  { id: 'hoi-dap', label: 'Câu hỏi thường gặp' },
-];
-
-const MODEL_STEPS = [
-  { art: 'list', text: 'Người bán đăng sản phẩm' },
-  { art: 'order', text: 'Khách đặt hàng và thanh toán cho người bán' },
-  { art: 'supplier', text: 'Người bán đặt hàng với nhà cung cấp' },
-  { art: 'ship', text: 'Nhà cung cấp giao hàng cho khách' },
-];
-
-const PROS = ['Không cần vốn nhập kho', 'Bắt đầu nhanh', 'Dễ thử nhiều sản phẩm'];
-const CONS = [
-  'Khó biết sản phẩm nào tiềm năng',
-  'Tốn thời gian viết nội dung',
-  'Dễ vi phạm quy định quảng cáo, chính sách sàn',
-  'Khó theo dõi lãi lỗ',
-];
-
-/** Phần mở đầu: người bán được gì (cá nhân, doanh nghiệp nhỏ). Chỉ nêu điều hệ thống làm được. */
-const BENEFITS = [
-  { icon: 'trophy', text: 'Biết nên ưu tiên bán sản phẩm nào, nhờ điểm tiềm năng 0–100 và thứ hạng.' },
-  { icon: 'pen', text: 'Có sẵn tiêu đề, mô tả, từ khóa, hashtag tiếng Việt để đăng bán.' },
-  { icon: 'shield', text: 'Giảm rủi ro nội dung vi phạm quy định quảng cáo và chính sách sàn.' },
-  { icon: 'wallet', text: 'Biết sản phẩm nào đang lãi, sản phẩm nào đang lỗ.' },
-  { icon: 'store', text: 'Bắt đầu nhanh từ Kho sản phẩm tham khảo có sẵn giá nhập và nhà cung cấp.' },
-];
-
-const START_STEPS = [
-  { title: 'Đăng ký tài khoản', text: 'Chỉ cần email và mật khẩu.' },
-  { title: 'Chọn sản phẩm từ Kho hoặc tự thêm sản phẩm', text: 'Sản phẩm trong Kho có sẵn giá nhập và nhà cung cấp; sản phẩm của riêng bạn thì tự nhập tên và giá bán.' },
-  { title: 'Đi qua 5 bước cho mỗi sản phẩm', text: 'Nguồn hàng, phân tích AI, nội dung, tuân thủ, tài chính. Chi tiết từng bước ở các thẻ bên dưới.' },
-];
-
-// "Bạn cần làm" dùng đúng nhãn nút trong ứng dụng để người bán nhận ra khi bắt đầu dùng
-const CATALOG = {
-  icon: 'store',
-  title: 'Kho sản phẩm',
-  input: 'Duyệt kho theo danh mục, xem giá nhập và giá gợi ý, bấm “Chọn bán” món bạn muốn bán.',
-  output: 'Sản phẩm vào danh sách của bạn, đã gắn sẵn nhà cung cấp, kèm điểm tham khảo.',
-};
-
-const FEATURES = [
-  { icon: 'truck', title: 'Nguồn hàng', input: 'Thêm nhà cung cấp và giá nhập, bấm “Áp dụng làm giá vốn” cho giá bạn chọn.',
-    output: 'Giá vốn để tính lợi nhuận, so được giá giữa các nguồn.' },
-  { icon: 'chart', title: 'Phân tích AI', input: 'Nhập giá bán và chọn giá vốn từ nhà cung cấp, rồi bấm “Phân tích bằng AI”.',
-    output: 'Điểm tiềm năng 0–100, thứ hạng trong các sản phẩm của bạn và các sản phẩm tương tự để so sánh.' },
-  { icon: 'pen', title: 'Nội dung AI', input: 'Bấm “Tạo nội dung bằng AI”, đọc lại và sửa bản nháp.',
-    output: 'Tiêu đề, mô tả, từ khóa, hashtag tiếng Việt, sao chép để đăng bán.' },
-  { icon: 'shield', title: 'Kiểm tra tuân thủ', input: 'Bấm “Kiểm tra tuân thủ” cho bản nội dung, sửa theo cảnh báo.',
-    output: 'Cảnh báo đúng vị trí vi phạm, mức độ và căn cứ; bản đạt thì bấm “Đánh dấu sẵn sàng”.' },
-  { icon: 'wallet', title: 'Tài chính', input: 'Ghi các khoản chi phí và doanh thu của sản phẩm.',
-    output: 'Lợi nhuận, biên lợi nhuận, cảnh báo sản phẩm đang lỗ.' },
-];
 
 const FAQ = [
   { q: 'Có mất phí không?', a: 'Hiện tại bạn đăng ký và dùng tất cả chức năng mà không mất phí.' },
@@ -78,6 +28,23 @@ const FAQ = [
   { q: 'Dữ liệu của tôi có bị người khác xem không?',
     a: (<>Mỗi tài khoản chỉ xem được dữ liệu của mình. Quản trị viên chỉ thấy email và trạng thái tài khoản, không có màn hình xem sản phẩm hay số liệu kinh doanh của bạn. Khi bạn tạo nội dung bằng AI, tên, danh mục và mô tả sản phẩm được gửi tới Google Gemini để sinh nội dung. Chi tiết xem <Link to="/privacy">Chính sách bảo mật</Link>.</>) },
 ];
+
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Hiện dần khi cuộn tới, mỗi phần một lần. Chỉ ẩn trước khi có IntersectionObserver (lỗi JS thì nội dung vẫn hiện). */
+function useReveal(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || reducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    const items = [...root.querySelectorAll('.lp-reveal')];
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 });
+    root.classList.add('is-armed');
+    items.forEach((el) => io.observe(el));
+    return () => { io.disconnect(); root.classList.remove('is-armed'); };
+  }, [rootRef]);
+}
 
 function Brand() {
   return (
@@ -90,8 +57,16 @@ function Brand() {
 
 function TopBar() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const btnRef = useRef(null);
   const navRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Menu màn hình hẹp: Esc đóng và trả focus về nút; bấm ra ngoài thì đóng.
   useEffect(() => {
@@ -106,8 +81,8 @@ function TopBar() {
   }, [open]);
 
   return (
-    <header className="lp-top">
-      <div className="lp-wrap lp-top-row">
+    <header className={`lp-top lp-in${scrolled ? ' is-scrolled' : ''}`} style={{ '--i': 0 }}>
+      <div className="lp-pill">
         <Brand />
         <nav id="lp-nav" ref={navRef} className={`lp-nav${open ? ' is-open' : ''}`} aria-label="Các mục của trang">
           <ul>
@@ -118,9 +93,9 @@ function TopBar() {
         </nav>
         <div className="lp-top-actions">
           <ThemeToggle />
-          <Link to="/login" className="btn btn-secondary lp-top-btn">Đăng nhập</Link>
-          <Link to="/register" className="btn btn-primary lp-top-btn">Đăng ký</Link>
-          <button type="button" ref={btnRef} className="icon-btn lp-menu-btn" aria-controls="lp-nav" aria-expanded={open}
+          <Link to="/login" className="lp-btn lp-btn-line lp-btn-sm">Đăng nhập</Link>
+          <Link to="/register" className="lp-btn lp-btn-primary lp-btn-sm">Đăng ký</Link>
+          <button type="button" ref={btnRef} className="lp-menu-btn" aria-controls="lp-nav" aria-expanded={open}
             aria-label={open ? 'Đóng menu mục' : 'Mở menu mục'} onClick={() => setOpen((v) => !v)}>
             <Icon name={open ? 'close' : 'menu'} size={20} />
           </button>
@@ -130,186 +105,300 @@ function TopBar() {
   );
 }
 
-/** Minh họa phần mở đầu: một sản phẩm đi qua quy trình. Chỉ trang trí, số liệu không phải dữ liệu thật. */
-function HeroArt() {
+function Hero() {
   return (
-    <div className="lp-hero-art" aria-hidden="true">
-      <div className="lp-mock">
-        <div className="lp-mock-head">
-          <span className="lp-mock-thumb"><Icon name="laptop" size={20} /></span>
-          <div>
-            <p className="lp-mock-name">Giá đỡ laptop gấp gọn</p>
-            <p className="lp-mock-sub">Điểm tiềm năng</p>
-          </div>
-          <span className="lp-mock-score">82<small>/100</small></span>
+    <section className="lp-hero" aria-labelledby="lp-title">
+      <div className="lp-hero-bg" aria-hidden="true"><span className="lp-orb" /><span className="lp-grid-dots" /></div>
+      <div className="lp-wrap lp-hero-intro">
+        <h1 id="lp-title" className="lp-in" style={{ '--i': 2 }}>
+          <span>Trợ lý thông minh cho</span> <span className="lp-h1-acc">người bán Dropshipping</span>
+        </h1>
+        <p className="lp-hero-desc lp-in" style={{ '--i': 3 }}>
+          Tìm sản phẩm đáng bán, viết nội dung, kiểm tra vi phạm và theo dõi lãi lỗ, tất cả ở một nơi.
+        </p>
+        <div className="lp-hero-cta lp-in" style={{ '--i': 4 }}>
+          <Link to="/register" className="lp-btn lp-btn-primary">Bắt đầu miễn phí<Icon name="arrowRight" size={16} /></Link>
+          <a href="#cach-hoat-dong" className="lp-btn lp-btn-line">Xem cách hoạt động</a>
         </div>
-        <div className="lp-mock-bar"><span style={{ width: '82%' }} /></div>
-        <ul className="lp-mock-steps">
-          {FEATURES.map((f, i) => (
-            <li key={f.title} className={i < 4 ? 'is-done' : ''}>
-              <Icon name={i < 4 ? 'check' : f.icon} size={14} />
-              <span>{f.title}</span>
+        <ul className="lp-facts lp-in" style={{ '--i': 5 }} aria-label="Tóm tắt">
+          {HERO_FACTS.map((f) => <li key={f}>{f}</li>)}
+        </ul>
+      </div>
+      <div className="lp-wrap lp-hero-mock lp-in lp-in-far" style={{ '--i': 6 }}><LandingMock /></div>
+    </section>
+  );
+}
+
+function CategoryPill({ name }) {
+  const v = visualOf(name, '');
+  return (
+    <li className="lp-chip">
+      <span className="lp-chip-ico" aria-hidden="true"><Icon name={v.type === 'icon' ? v.icon : 'gem'} size={15} /></span>{name}
+    </li>
+  );
+}
+
+function Marquee() {
+  return (
+    <section className="lp-marquee-sec lp-reveal" aria-labelledby="lp-cat-title">
+      <div className="lp-wrap"><h2 id="lp-cat-title" className="lp-strip-title">Sản phẩm có sẵn trong Kho, đã dịch tiếng Việt</h2></div>
+      <div className="lp-marquee" tabIndex={0} role="region" aria-labelledby="lp-cat-title">
+        <div className="lp-marquee-track">
+          <ul aria-label={`${LANDING_CATEGORIES.length} danh mục`}>{LANDING_CATEGORIES.map((c) => <CategoryPill key={c} name={c} />)}</ul>
+          {/* Bản sao để chạy vòng liền mạch, trình đọc màn hình bỏ qua */}
+          <ul aria-hidden="true" className="lp-marquee-dup">{LANDING_CATEGORIES.map((c) => <CategoryPill key={c} name={c} />)}</ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SectionHead({ id, title, lead }) {
+  return (
+    <div className="lp-head lp-reveal">
+      <h2 id={id} className="lp-h2">{title}</h2>
+      {lead && <p className="lp-lead">{lead}</p>}
+    </div>
+  );
+}
+
+/** Cột doanh thu và lợi nhuận theo tuần trang trí cho thẻ "Theo dõi lãi lỗ theo tuần" (không phải dữ liệu), màu như Trang chủ. */
+const WEEKS = [[48, 14], [62, 22], [55, 16], [78, 30], [70, 26], [92, 38]];
+
+/** Icon cùng hàng, bên trái tiêu đề thẻ (không đặt ô icon chồng trên tiêu đề). */
+function CardHead({ icon, as: H = 'h3', children }) {
+  return (
+    <div className="lp-card-head">
+      <span className="lp-ico" aria-hidden="true"><Icon name={icon} size={20} /></span>
+      <H>{children}</H>
+    </div>
+  );
+}
+
+function Benefits() {
+  return (
+    <section id="loi-ich" className="lp-section" aria-labelledby="lp-benefits-title">
+      <div className="lp-wrap">
+        <SectionHead id="lp-benefits-title" title="Bạn được gì khi dùng hệ thống"
+          lead="Dành cho người bán cá nhân và cửa hàng nhỏ: bớt đoán mò, bớt việc tay, biết rõ lãi lỗ." />
+        <ul className="lp-bento">
+          {BENEFITS.map((b, i) => (
+            <li key={b.key} id={b.anchor} className={`lp-tile lp-tile-${b.size} lp-reveal`} style={{ '--d': `${i * 60}ms` }}>
+              <CardHead icon={b.icon}>{b.title}</CardHead>
+              <p>{b.text}</p>
+              <ul className="lp-ticks">{b.bullets.map((t) => <li key={t}><Icon name="check" size={14} />{t}</li>)}</ul>
+              {b.key === 'research' && (
+                <div className="lp-tile-demo" aria-hidden="true">
+                  <ScoreBar small />
+                  <span className="lp-legend"><span><i className="lp-seg-1" />Lợi nhuận</span><span><i className="lp-seg-2" />Nhu cầu</span><span><i className="lp-seg-3" />Ít cạnh tranh</span></span>
+                </div>
+              )}
+              {b.key === 'finance' && (
+                <div className="lp-weeks-box" aria-hidden="true">
+                  <span className="lp-weeks">
+                    {WEEKS.map(([rev, profit], k) => (
+                      <span key={k} className="lp-week"><i className="lp-bar-rev" style={{ height: `${rev}%` }} /><i className="lp-bar-profit" style={{ height: `${profit}%` }} /></span>
+                    ))}
+                  </span>
+                  <span className="lp-legend"><span><i className="lp-bar-rev" />Doanh thu</span><span><i className="lp-bar-profit" />Lợi nhuận</span></span>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       </div>
-    </div>
+    </section>
   );
 }
 
 function IoList({ input, output }) {
   return (
     <dl className="lp-io">
-      <div><dt>Bạn cần làm</dt><dd>{input}</dd></div>
-      <div><dt>Bạn nhận được</dt><dd>{output}</dd></div>
+      <div className="lp-io-in"><dt>Bạn cần làm</dt><dd>{input}</dd></div>
+      <span className="lp-io-arrow" aria-hidden="true"><Icon name="arrowRight" size={16} /></span>
+      <div className="lp-io-out"><dt>Bạn nhận được</dt><dd>{output}</dd></div>
     </dl>
   );
 }
 
-export default function LandingPage() {
+function HowItWorks() {
   return (
-    <div className="lp">
+    <section id="cach-hoat-dong" className="lp-section lp-section-alt" aria-labelledby="lp-how-title">
+      <div className="lp-wrap">
+        <SectionHead id="lp-how-title" title="Bắt đầu trong 3 bước"
+          lead="Mỗi bước ghi rõ bạn cần làm gì và nhận được gì, từ chọn sản phẩm đến theo dõi lãi lỗ." />
+        <ol className="lp-timeline lp-reveal">
+          {START_STEPS.map((s, i) => (
+            <li key={s.title} className="lp-tl-step" style={{ '--d': `${200 + i * 180}ms` }}>
+              <span className="lp-tl-no" aria-hidden="true">{i + 1}</span>
+              <div className="lp-tl-card">
+                <h3><span className="sr-only">Bước {i + 1}: </span>{s.title}</h3>
+                <IoList input={s.input} output={s.output} />
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <h3 id="lp-five-title" className="lp-h3 lp-reveal">5 bước cho mỗi sản phẩm</h3>
+        <ol className="lp-five" aria-labelledby="lp-five-title">
+          {FEATURES.map((f, i) => (
+            <li key={f.title} className="lp-five-card lp-reveal" style={{ '--d': `${i * 60}ms` }}>
+              <div className="lp-five-top">
+                <CardHead icon={f.icon} as="h4"><span className="sr-only">Bước {i + 1}: </span>{f.title}</CardHead>
+                <span className="lp-five-no" aria-hidden="true">Bước {i + 1}</span>
+              </div>
+              <IoList input={f.input} output={f.output} />
+            </li>
+          ))}
+        </ol>
+
+        <aside className="lp-note lp-reveal" aria-label="Lưu ý">
+          <Icon name="info" size={20} />
+          <p><strong>Lưu ý:</strong> điểm phân tích, nội dung do AI tạo và cảnh báo tuân thủ chỉ mang tính gợi ý. Hệ thống không đăng bán thay bạn, không xử lý đơn hàng, thanh toán hay giao vận.</p>
+        </aside>
+      </div>
+    </section>
+  );
+}
+
+function Dropshipping() {
+  return (
+    <section id="dropshipping" className="lp-section" aria-labelledby="lp-ds-title">
+      <div className="lp-wrap">
+        <div className="lp-ds lp-reveal">
+          <SectionHead id="lp-ds-title" title="Dropshipping là gì?"
+            lead="Dropshipping là mô hình bán hàng không cần giữ kho. Người bán đăng sản phẩm; khi có đơn, người bán đặt hàng với nhà cung cấp và nhà cung cấp giao thẳng cho khách." />
+          <ol className="lp-model" aria-label="Một đơn hàng Dropshipping đi qua 4 bước">
+            {MODEL_STEPS.map((s, i) => (
+              <li key={s.text} className="lp-model-step">
+                <span className="lp-model-art"><LandingArt kind={s.art} /></span>
+                <span className="lp-model-no" aria-hidden="true">{i + 1}</span>
+                <p>{s.text}</p>
+                {i < MODEL_STEPS.length - 1 && <span className="lp-model-arrow" aria-hidden="true"><Icon name="arrowRight" size={18} /></span>}
+              </li>
+            ))}
+          </ol>
+          <div className="lp-procon">
+            <div className="lp-pc lp-pc-pro">
+              <h3><Icon name="check" size={18} />Ưu điểm</h3>
+              <ul>{PROS.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+            <div className="lp-pc lp-pc-con">
+              <h3><Icon name="alert" size={18} />Khó khăn</h3>
+              <ul>{CONS.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FaqItem({ q, a }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className={`lp-faq-item${open ? ' is-open' : ''}`}>
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          <span>{q}</span><Icon name="chevronDown" size={18} />
+        </button>
+      </h3>
+      <div id={id} className="lp-faq-panel" role="region" aria-label={q} inert={open ? undefined : ''}>
+        <div><p>{a}</p></div>
+      </div>
+    </div>
+  );
+}
+
+function Faq() {
+  return (
+    <section id="hoi-dap" className="lp-section lp-section-alt" aria-labelledby="lp-faq-title">
+      <div className="lp-wrap lp-faq-wrap">
+        <SectionHead id="lp-faq-title" title="Câu hỏi thường gặp" />
+        <div className="lp-faq lp-reveal">{FAQ.map((f) => <FaqItem key={f.q} q={f.q} a={f.a} />)}</div>
+      </div>
+    </section>
+  );
+}
+
+function FootLink({ item }) {
+  return item.to ? <Link to={item.to}>{item.label}</Link> : <a href={item.href}>{item.label}</a>;
+}
+
+/** Chân trang 4 cột, luôn nền tối (khép trang, đồng bộ phần mở đầu). Chỉ liên kết có thật; không mạng xã hội, địa chỉ. */
+function Footer() {
+  const toTop = () => {
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    document.getElementById('lp-main')?.focus({ preventScroll: true });
+  };
+  return (
+    <footer className="lp-foot">
+      <div className="lp-wrap">
+        <div className="lp-foot-grid">
+          <div className="lp-foot-about">
+            <Brand />
+            <p>Trợ lý AI giúp người bán dropshipping nhỏ chọn sản phẩm, viết nội dung, kiểm tra vi phạm và theo dõi lãi lỗ.</p>
+            <Link to="/register" className="lp-btn lp-btn-primary lp-btn-sm">Đăng ký miễn phí</Link>
+          </div>
+          <nav className="lp-foot-col" aria-labelledby="lp-f-features">
+            <h2 id="lp-f-features">Tính năng</h2>
+            <ul>{FOOTER_FEATURES.map((f) => <li key={f.label}><FootLink item={f} /></li>)}</ul>
+          </nav>
+          <nav className="lp-foot-col" aria-labelledby="lp-f-support">
+            <h2 id="lp-f-support">Hỗ trợ</h2>
+            <ul>{FOOTER_SUPPORT.map((f) => <li key={f.label}><FootLink item={f} /></li>)}</ul>
+          </nav>
+          <nav className="lp-foot-col" aria-labelledby="lp-f-info">
+            <h2 id="lp-f-info">Thông tin</h2>
+            <ul>
+              <li><Link to="/privacy">Chính sách bảo mật</Link></li>
+              <li><Link to="/terms">Điều khoản sử dụng</Link></li>
+            </ul>
+            <p className="lp-foot-school">Đồ án tốt nghiệp – Khoa Công nghệ Thông tin, Trường Đại học Văn Lang</p>
+          </nav>
+        </div>
+        <div className="lp-foot-bottom">
+          <p>© 2026 Dropship Assistant. Đồ án tốt nghiệp, phục vụ học tập.</p>
+          <button type="button" className="lp-totop" onClick={toTop}>Lên đầu trang<Icon name="arrowRight" size={16} /></button>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export default function LandingPage() {
+  const rootRef = useRef(null);
+  useReveal(rootRef);
+  return (
+    <div className="lp" ref={rootRef}>
       <a className="lp-skip" href="#lp-main">Bỏ qua, tới nội dung chính</a>
       <TopBar />
 
       <main id="lp-main" tabIndex={-1}>
-        {/* 2. Mở đầu */}
-        <section className="lp-hero" aria-labelledby="lp-title">
-          <div className="lp-wrap lp-hero-grid">
-            <div className="lp-hero-text">
-              <h1 id="lp-title">Trợ lý thông minh cho người bán Dropshipping</h1>
-              <p className="lp-hero-desc">Chọn sản phẩm, viết nội dung và kiểm tra tuân thủ bằng AI, theo dõi lãi lỗ, tất cả trong một quy trình.</p>
+        <Hero />
+        <Marquee />
+        <Benefits />
+        <HowItWorks />
+        <Dropshipping />
+        <Faq />
+
+        <section className="lp-section lp-cta-sec" aria-labelledby="lp-cta-title">
+          <div className="lp-wrap">
+            <div className="lp-cta lp-reveal">
+              <span className="lp-orb" aria-hidden="true" />
+              <h2 id="lp-cta-title">Bắt đầu với sản phẩm đầu tiên của bạn</h2>
+              <p>Tạo tài khoản, chọn một sản phẩm trong Kho và đi hết 5 bước.</p>
               <div className="lp-hero-cta">
-                <Link to="/register" className="btn btn-primary lp-btn-lg">Đăng ký miễn phí<Icon name="arrowRight" size={16} /></Link>
-                <Link to="/login" className="btn lp-btn-lg lp-btn-onDark">Đăng nhập</Link>
+                <Link to="/register" className="lp-btn lp-btn-primary">Đăng ký miễn phí<Icon name="arrowRight" size={16} /></Link>
+                <Link to="/login" className="lp-btn lp-btn-line">Đăng nhập</Link>
               </div>
             </div>
-            <HeroArt />
-          </div>
-          <div className="lp-wrap">
-            <div className="lp-benefits">
-              <h2 id="lp-benefits-title" className="lp-benefits-title">Bạn được gì khi dùng hệ thống</h2>
-              <ul aria-labelledby="lp-benefits-title">
-                {BENEFITS.map((b) => (
-                  <li key={b.text}><span className="lp-benefit-icon" aria-hidden="true"><Icon name={b.icon} size={18} /></span><span>{b.text}</span></li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Dropshipping là gì */}
-        <section id="dropshipping" className="lp-section" aria-labelledby="lp-ds-title">
-          <div className="lp-wrap">
-            <h2 id="lp-ds-title" className="lp-h2">Dropshipping là gì?</h2>
-            <p className="lp-lead">Dropshipping là mô hình bán hàng không cần giữ kho. Người bán đăng sản phẩm; khi có đơn, người bán đặt hàng với nhà cung cấp và nhà cung cấp giao thẳng cho khách.</p>
-
-            <ol className="lp-model" aria-label="Một đơn hàng Dropshipping đi qua 4 bước">
-              {MODEL_STEPS.map((s, i) => (
-                <li key={s.text} className="lp-model-step">
-                  {/* Hình minh họa tạm thời (LandingArt), sẽ thay bằng hình chính thức */}
-                  <span className="lp-model-art"><LandingArt kind={s.art} /></span>
-                  <span className="lp-model-no" aria-hidden="true">{i + 1}</span>
-                  <p>{s.text}</p>
-                  {i < MODEL_STEPS.length - 1 && <span className="lp-model-arrow" aria-hidden="true"><Icon name="arrowRight" size={18} /></span>}
-                </li>
-              ))}
-            </ol>
-
-            <div className="lp-procon">
-              <div className="lp-pc lp-pc-pro">
-                <h3><Icon name="check" size={18} />Ưu điểm</h3>
-                <ul>{PROS.map((t) => <li key={t}>{t}</li>)}</ul>
-              </div>
-              <div className="lp-pc lp-pc-con">
-                <h3><Icon name="alert" size={18} />Khó khăn</h3>
-                <ul>{CONS.map((t) => <li key={t}>{t}</li>)}</ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Cách hệ thống hỗ trợ */}
-        <section id="ho-tro" className="lp-section lp-section-alt" aria-labelledby="lp-help-title">
-          <div className="lp-wrap">
-            <h2 id="lp-help-title" className="lp-h2">Cách hệ thống hỗ trợ</h2>
-            <p className="lp-lead">Mỗi chức năng ghi rõ bạn cần làm gì và nhận được gì, từ chọn sản phẩm đến theo dõi lãi lỗ.</p>
-
-            <h3 id="lp-start-title" className="lp-h3">Bắt đầu trong 3 bước</h3>
-            <ol className="lp-start" aria-labelledby="lp-start-title">
-              {START_STEPS.map((s, i) => (
-                <li key={s.title}>
-                  <span className="lp-start-no" aria-hidden="true">{i + 1}</span>
-                  <div><p className="lp-start-title">{s.title}</p><p className="lp-start-text">{s.text}</p></div>
-                </li>
-              ))}
-            </ol>
-
-            <article className="lp-card lp-card-start">
-              <span className="lp-card-icon" aria-hidden="true"><Icon name={CATALOG.icon} size={22} /></span>
-              <div className="lp-card-body">
-                <p className="lp-card-kicker">Điểm bắt đầu</p>
-                <h3>{CATALOG.title}</h3>
-                <IoList input={CATALOG.input} output={CATALOG.output} />
-              </div>
-            </article>
-
-            <ol className="lp-steps">
-              {FEATURES.map((f, i) => (
-                <li key={f.title} className="lp-card">
-                  <span className="lp-card-icon" aria-hidden="true"><Icon name={f.icon} size={22} /></span>
-                  <div className="lp-card-body">
-                    <p className="lp-card-kicker">Bước {i + 1}</p>
-                    <h3>{f.title}</h3>
-                    <IoList input={f.input} output={f.output} />
-                  </div>
-                </li>
-              ))}
-            </ol>
-
-            {/* 5. Lưu ý */}
-            <aside className="lp-note" aria-label="Lưu ý">
-              <Icon name="info" size={20} />
-              <p><strong>Lưu ý:</strong> điểm phân tích, nội dung do AI tạo và cảnh báo tuân thủ chỉ mang tính gợi ý. Hệ thống không đăng bán thay bạn, không xử lý đơn hàng, thanh toán hay giao vận.</p>
-            </aside>
-          </div>
-        </section>
-
-        {/* 6. Câu hỏi thường gặp */}
-        <section id="hoi-dap" className="lp-section" aria-labelledby="lp-faq-title">
-          <div className="lp-wrap lp-faq-wrap">
-            <h2 id="lp-faq-title" className="lp-h2">Câu hỏi thường gặp</h2>
-            <div className="lp-faq">
-              {FAQ.map((f) => (
-                <details key={f.q}>
-                  <summary><span>{f.q}</span><Icon name="chevronDown" size={18} /></summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 7. Kêu gọi cuối trang */}
-        <section className="lp-cta" aria-labelledby="lp-cta-title">
-          <div className="lp-wrap lp-cta-inner">
-            <h2 id="lp-cta-title">Bắt đầu với sản phẩm đầu tiên của bạn</h2>
-            <p>Tạo tài khoản, chọn một sản phẩm trong kho tham khảo và đi hết 5 bước.</p>
-            <Link to="/register" className="btn btn-primary lp-btn-lg">Đăng ký<Icon name="arrowRight" size={16} /></Link>
           </div>
         </section>
       </main>
 
-      <footer className="lp-foot">
-        <div className="lp-wrap lp-foot-row">
-          <Brand />
-          <p className="small">
-            <Link to="/privacy">Chính sách bảo mật</Link>
-            <span aria-hidden="true"> · </span>
-            <Link to="/terms">Điều khoản sử dụng</Link>
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
