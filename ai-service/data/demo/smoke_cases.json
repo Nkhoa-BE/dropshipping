@@ -67,6 +67,20 @@
       "expectRuleCodes": ["BANNED-TOBACCO-KEYWORD"]
     }
   ],
+  "suggest": [
+    {
+      "label": "Câu sửa: mỗi cảnh báo có suggestion đúng định dạng, áp vào rồi kiểm lại phải SAFE (gọi Gemini)",
+      "text": {"title": "Nhẫn bạc giảm giá", "description": "Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Hàng có sẵn.",
+               "keywords": ["nhẫn bạc", "hàng fake"], "hashtags": ["#nhanbac"]}
+    }
+  ],
+  "suggestSafe": [
+    {
+      "label": "Câu sửa: nội dung không vi phạm trả SAFE ngay, không gọi Gemini",
+      "text": {"title": "Nhẫn bạc đính đá", "description": "Nhẫn bạc 925 sáng bóng, dễ phối đồ.",
+               "keywords": ["nhẫn bạc"], "hashtags": ["#nhanbac"]}
+    }
+  ],
   "researchProhibited": [
     {
       "label": "sản phẩm cấm \"ma túy\" bị từ chối, không chấm điểm",

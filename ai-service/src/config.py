@@ -231,7 +231,6 @@ CONTENT_UNSUPPORTED_TERMS = {
 }
 # "màu" đi liền mã kiểu viết hoa (màu YL, màu E316): mã không phải tên màu. Mẫu hẹp để không chặn nhầm USB, LED.
 CONTENT_COLOR_CODE_PATTERN = r"\bmàu\s+[A-Z]{1,4}\d*\b"
-CONTENT_DIACRITIC_CHARS = "ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ"
 # Quy tắc Backend áp cho nội dung AI trả về (Contract V2.4, mục A.11). Sai thì Backend trả 502, không lưu và không tự sửa.
 CONTENT_CONTRACT_TITLE_MAX = 255
 CONTENT_CONTRACT_DESCRIPTION_MAX = 5000

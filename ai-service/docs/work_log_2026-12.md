@@ -53,7 +53,7 @@ Cột `reference_id` của Kho là VARCHAR(30) và pid CJ chuẩn dài 19 chữ 
 - Chatbot, Model B (phân loại ý định), DeepSeek: cần Khoa đồng ý vì kéo theo Contract, Backend, Frontend trong lúc sắp khóa chức năng tuần 13.
 - Khoa đang làm Contract V2.12 (Kho 132 sản phẩm).
 - Bộ chấm bởi người (SP01..SP20) chờ 2 đến 3 người chấm không phải Duy.
-- `CONTENT_DIACRITIC_CHARS` thiếu khoảng 30 chữ có dấu (ảnh hưởng 64 test Content, cần quyết riêng).
+- ~~`CONTENT_DIACRITIC_CHARS` thiếu khoảng 30 chữ có dấu~~: đã sửa 05/12 (mục 7).
 - Dữ liệu Tiki chờ thầy quyết.
 
 ## 4. Đã push
@@ -77,7 +77,17 @@ README và `docs/` (proposal_what_if, proposal_demand_model, scoring_rationale) 
 - Test `try_compliance_fixer.py` 37/37; các test Compliance, API và dịch cũ vẫn đúng.
 - Đặc tả cho Khoa lên Contract: `docs/proposal_compliance_suggestion.md`.
 
-## 7. Lịch tiếp theo
+## 7. Sửa kiểm "có dấu tiếng Việt" của Content (05/12/2026)
+- **Vấn đề:** `content_validator.py` kiểm bằng danh sách chữ liệt kê tay `CONTENT_DIACRITIC_CHARS`, thiếu 30/67 chữ có dấu (`ấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự`). Tái hiện được: tiêu đề "Nhẫn ống mới" có dấu đầy đủ vẫn bị báo "không có dấu tiếng Việt", nên Gemini phải viết lại vô ích. Văn bản dạng tách dấu (NFD) cũng bị báo sai, kể cả "Nhẫn bạc".
+- **Cách sửa:** chuyển hàm `has_vietnamese_marks` (tách dấu bằng Unicode NFD, vốn dùng cho dịch tên) sang file riêng `src/vietnamese_text.py`, để `content_validator` dùng được mà không tạo vòng import. Bỏ `CONTENT_DIACRITIC_CHARS` khỏi config.
+- **Kiểm chứng:** `try_vietnamese_text.py` 9/9 (đủ 67 chữ, chữ hoa, NFD, văn bản không dấu vẫn bị báo). `try_api_content` (64 ca), `try_content`, `try_content_guard`, dịch tên, dịch mô tả, câu sửa, Kho vẫn đúng.
+
+## 8. Đưa câu sửa vào bộ kiểm tra nhanh trước demo (05/12/2026)
+- `demo_smoke_test.py` thêm 2 bước: (1) nội dung có vi phạm: mỗi cảnh báo có `suggestion` đúng khóa, bao đúng đoạn vi phạm, không quá độ dài tối đa; áp mọi câu sửa rồi gọi lại `/compliance/check` phải hết cảnh báo (gọi Gemini, bỏ khi `--skip-content`); (2) nội dung không vi phạm trả SAFE ngay (không gọi Gemini, luôn chạy). Mẫu trong `data/demo/smoke_cases.json` (`suggest`, `suggestSafe`).
+- Hàm áp câu sửa chuyển từ test vào `compliance_fixer.apply_suggestions` để test và bộ kiểm tra nhanh dùng chung (cũng là bản mẫu cho nút "Áp dụng" của Frontend).
+- **Chạy trên dịch vụ thật: 19/19 bước đạt** (câu sửa 8,6 giây, Content 6,3 giây).
+
+## 9. Lịch tiếp theo
 Lịch gốc: Cố vấn tài chính 4 nhóm (03/12), gán nhãn câu hỏi và chatbot cùng Model B (04 đến 06/12), DeepSeek dự phòng thứ ba (06 đến 07/12), Compliance kép Regex và ngữ nghĩa cùng Auto-Fix (07 đến 09/12), đánh giá (09 đến 12/12), dự phòng 13/12.
 
 Điều chỉnh sau quyết định ngày 04/12: câu sửa Compliance (Auto-Fix) lên trước vì Khoa đang chờ; các tính năng mới còn lại chờ Khoa xác nhận vì sắp khóa chức năng tuần 13.

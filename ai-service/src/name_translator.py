@@ -2,12 +2,12 @@
 Research vẫn chấm điểm bằng tên tiếng Anh gốc nên điểm không đổi."""
 import json
 import time
-import unicodedata
 
 from pydantic import BaseModel, Field
 
 from src import batch_translate, config
 from src.content_generator import call_gemini, get_client
+from src.vietnamese_text import has_vietnamese_marks
 
 
 class NameTranslation(BaseModel):
@@ -34,12 +34,6 @@ def save_names_vi(names_vi):
 def build_batch_input(names):
     """Danh sách đánh số từ 1: Gemini trả lại theo đúng số thứ tự để ghép về sản phẩm."""
     return "\n".join(f"{i}. {name}" for i, name in enumerate(names, start=1))
-
-
-def has_vietnamese_marks(text):
-    """Có ít nhất một chữ mang dấu (ố, ứ, ẫ, ...) hoặc chữ đ. Tách dấu bằng Unicode NFD nên không sót chữ nào,
-    khác với danh sách liệt kê tay CONTENT_DIACRITIC_CHARS (thiếu ố, ứ, ẫ, ầ, ề...)."""
-    return any(c in "đĐ" or unicodedata.combining(c) for c in unicodedata.normalize("NFD", text))
 
 
 def name_problem(name_en, name_vi):

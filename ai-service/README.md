@@ -44,8 +44,8 @@ python -m uvicorn src.api:app --port 8000
 
 **Kiểm tra nhanh** (mở cửa sổ terminal thứ hai, kích hoạt môi trường ảo, rồi chạy):
 ```powershell
-python demo_smoke_test.py                  # 12 bước, gồm cả bước gọi Gemini thật
-python demo_smoke_test.py --skip-content   # bỏ bước gọi Gemini
+python demo_smoke_test.py                  # 19 bước, gồm cả bước gọi Gemini thật (Content và câu sửa Compliance)
+python demo_smoke_test.py --skip-content   # bỏ các bước gọi Gemini (còn 16 bước)
 python demo_smoke_test.py --url http://host:8000
 ```
 In `ĐẠT` hoặc `KHÔNG ĐẠT` cho từng bước; mã thoát 0 khi tất cả đạt, 1 khi có bước hỏng. Dòng `->` dưới bước hỏng nói rõ nguyên nhân. Dữ liệu mẫu nằm ở `data/demo/smoke_cases.json`.

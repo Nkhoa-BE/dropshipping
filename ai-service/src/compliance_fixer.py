@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from src import batch_translate, config
 from src.compliance_checker import check_content
 from src.content_generator import LLMUnavailableError, call_gemini, get_client
-from src.name_translator import has_vietnamese_marks
+from src.vietnamese_text import has_vietnamese_marks
 
 log = logging.getLogger("uvicorn.error")
 _SENTENCE_END = re.compile(config.COMPLIANCE_FIX_SENTENCE_END_PATTERN)
@@ -200,3 +200,24 @@ def suggest(request, fix=None, deadline=None):
     if not store and calls["lastError"] is not None:
         raise LLMUnavailableError(f"không tạo được câu sửa: {calls['lastError']}")
     return {**result, "warningDetails": attach_suggestions(result["warningDetails"], targets, store)}
+
+
+def apply_suggestions(content, details):
+    """Áp mọi câu sửa (khác null) vào bản sao của content: thay đoạn start..end bằng text, từ vị trí lớn đến nhỏ để vị trí
+    không lệch; câu sửa dùng chung bởi nhiều cảnh báo chỉ thay một lần. Đây là cách Frontend làm khi bấm "Áp dụng";
+    dùng trong test và demo_smoke_test.py. Từ khóa/hashtag có text rỗng thì phần tử thành chuỗi rỗng (Frontend nên xóa hẳn)."""
+    out = {k: (list(v) if isinstance(v, list) else v) for k, v in content.items()}
+    spans = {}
+    for w in details:
+        s = w.get(config.COMPLIANCE_SUGGESTION_FIELD)
+        if s:
+            spans.setdefault((w["field"], w["itemIndex"]), set()).add((s["start"], s["end"], s["text"]))
+    for (field, index), items in spans.items():
+        text = item_text(out, field, index)
+        for start, end, new in sorted(items, reverse=True):
+            text = text[:start] + new + text[end:]
+        if index is None:
+            out[field] = text
+        else:
+            out[field][index] = text
+    return out

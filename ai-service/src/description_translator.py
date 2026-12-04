@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 
 from src import batch_translate, config
 from src.content_generator import call_gemini, get_client
-from src.name_translator import build_batch_input, has_vietnamese_marks
+from src.name_translator import build_batch_input
+from src.vietnamese_text import has_vietnamese_marks
 
 
 class DescriptionTranslation(BaseModel):

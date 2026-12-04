@@ -1,4 +1,5 @@
 from src import config
+from src.vietnamese_text import has_vietnamese_marks
 
 
 def _normalize(text: str) -> str:
@@ -24,7 +25,7 @@ def validate_content(content: dict):
             errors.append(f"{name} rỗng")
         elif len(content[name]) > limit:
             errors.append(f"{name} dài {len(content[name])} > {limit} (giới hạn của Backend)")
-        elif not any(c in config.CONTENT_DIACRITIC_CHARS for c in content[name].lower()):
+        elif not has_vietnamese_marks(content[name]):
             errors.append(f"{name} không có dấu tiếng Việt")
 
     for name in ("keywords", "hashtags"):

@@ -1,9 +1,9 @@
-"""Bộ kiểm tra nhanh trước demo: gọi lần lượt ba endpoint của một máy chủ ai-service ĐANG CHẠY
+"""Bộ kiểm tra nhanh trước demo: gọi lần lượt các endpoint của một máy chủ ai-service ĐANG CHẠY
 và in ĐẠT hoặc KHÔNG ĐẠT cho từng bước. Mã thoát 0 nếu tất cả đạt, 1 nếu có bước hỏng.
 
 Cách dùng (mở máy chủ trước: python -m uvicorn src.api:app --port 8000):
     python demo_smoke_test.py                  kiểm tra máy chủ ở địa chỉ mặc định, gồm cả bước gọi Gemini
-    python demo_smoke_test.py --skip-content   bỏ bước gọi Gemini (khi chỉ muốn thử Research và Compliance)
+    python demo_smoke_test.py --skip-content   bỏ các bước gọi Gemini (Content, câu sửa Compliance)
     python demo_smoke_test.py --url http://host:8000 --cases đường_dẫn.json
 
 Khóa API đọc từ .env (AI_SERVICE_API_KEY) và không bao giờ được in ra."""
@@ -15,6 +15,7 @@ import time
 
 import httpx
 
+from src import compliance_fixer as fx
 from src import config
 from src.content_validator import validate_content
 
@@ -25,6 +26,7 @@ EXPLANATION_KEYS = {config.EXPLAIN_BREAKDOWN_FIELD, config.EXPLAIN_SENTENCES_FIE
 SIMILAR_KEYS = {"referenceId", "name", "similarityScore"}
 CONTENT_KEYS = ("title", "description", "keywords", "hashtags")
 WARNING_KEYS = {"field", "itemIndex", "message", "ruleCode", "source", "matched", "start", "end"}
+SUGGESTION_KEYS = {"text", "start", "end"}       # /compliance/suggest (docs/proposal_compliance_suggestion.md)
 
 
 def describe(resp):
@@ -131,6 +133,49 @@ class Smoke:
                 return f"vị trí start/end của {w['ruleCode']} không khớp văn bản gốc"
         return None
 
+    def check_suggest(self, case):
+        """/compliance/suggest: định dạng suggestion của từng cảnh báo, rồi áp mọi câu sửa và kiểm lại bằng /compliance/check."""
+        request = self.compliance_request(case["text"])
+        resp = self.post(config.API_COMPLIANCE_SUGGEST_PATH, request)
+        if resp.status_code == config.API_LLM_UNAVAILABLE_STATUS:
+            return f"Gemini không phản hồi, {describe(resp)}. Lỗi này nằm ở nhà cung cấp mô hình, /compliance/check vẫn chạy"
+        if resp.status_code != 200:
+            return describe(resp)
+        details = resp.json()["warningDetails"]
+        if not details:
+            return "mẫu phải có vi phạm nhưng không có cảnh báo nào"
+        key = config.COMPLIANCE_SUGGESTION_FIELD
+        for w in details:
+            if set(w) != WARNING_KEYS | {key}:
+                return f"cảnh báo sai khóa: {sorted(w)}"
+            s = w[key]
+            if s is None:
+                continue
+            original = fx.item_text(request, w["field"], w["itemIndex"])
+            if set(s) != SUGGESTION_KEYS or not 0 <= s["start"] <= w["start"] < w["end"] <= s["end"] <= len(original):
+                return f"suggestion của {w['ruleCode']} sai định dạng hoặc không bao đoạn vi phạm: {s}"
+            if len(s["text"]) > config.COMPLIANCE_SUGGESTION_MAX_CHARS[w["field"]]:
+                return f"suggestion của {w['ruleCode']} dài {len(s['text'])} ký tự, vượt giới hạn"
+        missing = [w["ruleCode"] for w in details if w[key] is None]
+        if missing:
+            return f"{len(missing)}/{len(details)} cảnh báo không có câu sửa: {missing}"
+        recheck = self.post(config.API_COMPLIANCE_PATH, fx.apply_suggestions(request, details))
+        if recheck.status_code != 200:
+            return describe(recheck)
+        left = recheck.json()["warningDetails"]
+        if left:
+            return f"áp câu sửa rồi kiểm lại vẫn còn cảnh báo: {[(w['ruleCode'], w['matched']) for w in left]}"
+        return None
+
+    def check_suggest_safe(self, case):
+        resp = self.post(config.API_COMPLIANCE_SUGGEST_PATH, self.compliance_request(case["text"]))
+        if resp.status_code != 200:
+            return describe(resp)
+        body = resp.json()
+        if body != {"contentId": 0, "status": config.COMPLIANCE_STATUS_SAFE, "warningDetails": []}:
+            return f"mong đợi SAFE và warningDetails rỗng, nhận {body}"
+        return None
+
     def check_prohibited(self, path, case):
         resp = self.post(path, case["request"])
         body = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
@@ -195,12 +240,16 @@ def main():
                             (config.API_CONTENT_PATH, "contentProhibited", "Content")):
         for case in cases[key]:      # không gọi Gemini nên chạy cả khi --skip-content
             smoke.step(f"{name}: {case['label']}", lambda c=case, p=path: smoke.check_prohibited(p, c))
+    for case in cases["suggestSafe"]:    # không gọi Gemini nên chạy cả khi --skip-content
+        smoke.step(case["label"], lambda c=case: smoke.check_suggest_safe(c))
     if args.skip_content:
-        print("(bỏ qua bước Content theo --skip-content)")
+        print("(bỏ qua các bước gọi Gemini: Content và câu sửa Compliance, theo --skip-content)")
     else:
         for case in cases["content"]:
             smoke.step(f"Content: {case['label']}", lambda c=case: smoke.check_content(c))
         smoke.step("Nội dung AI vừa sinh đi qua Compliance không bị ERROR", smoke.check_generated_is_not_error)
+        for case in cases["suggest"]:
+            smoke.step(case["label"], lambda c=case: smoke.check_suggest(c))
 
     failed = smoke.results.count(False)
     print(f"\nTổng: {smoke.results.count(True)}/{len(smoke.results)} bước đạt" + ("  -> TẤT CẢ ĐẠT" if not failed else f"  -> {failed} bước KHÔNG ĐẠT"))
