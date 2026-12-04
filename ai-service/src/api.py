@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 from src import config
 from src.api_auth import UnauthorizedError, require_api_key
 from src.compliance_checker import ComplianceInputError, check_content
+from src.compliance_fixer import suggest
 from src.content_generator import LLMUnavailableError
 from src.product_guard import ProductProhibitedError
 from src.content_service import ContentGenerationError, ContentInputError, ContentTypeError, generate
@@ -102,6 +103,11 @@ async def _on_http_exception(request: Request, e: HTTPException):
 @app.post(config.API_COMPLIANCE_PATH, dependencies=_PROTECTED)
 def compliance_check(request: dict = Body(...)):
     return check_content(request)
+
+
+@app.post(config.API_COMPLIANCE_SUGGEST_PATH, dependencies=_PROTECTED)
+def compliance_suggest(request: dict = Body(...)):
+    return suggest(request)
 
 
 @app.post(config.API_RESEARCH_PATH, dependencies=_PROTECTED)

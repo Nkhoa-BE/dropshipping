@@ -3,6 +3,13 @@
 Người đề xuất: Duy (AI Service). Người quyết định: Khoa (Contract).
 Trạng thái phía AI Service: đã làm xong và đã kiểm thử. Endpoint đã chạy, dùng cùng khóa `X-Internal-Api-Key`. Backend chưa gọi thì không ảnh hưởng gì. Các endpoint cũ không đổi.
 
+**Quyết định 04/12/2026 (Khoa): HOÃN, đưa vào hướng phát triển.** Không phải vì chất lượng mà vì ba lý do:
+1. Không kịp trước khóa chức năng tuần 13: phía Backend còn Contract (1 Internal API, 1 API công khai), DTO, kiểm tra đầu vào, service, test, Postman; Frontend còn form nhập chi phí, bảng và biểu đồ; báo cáo phải sửa Bảng 3.2 (40 chức năng, 13 nhóm), Use Case, sơ đồ, ảnh Chương 4.
+2. Điểm có thể mâu thuẫn với lãi/lỗ: P chỉ tính theo giá vốn, nên có mức giá đang lỗ (`isLoss: true`) mà điểm vẫn trung bình (ví dụ giá 250.000 lỗ 20.000 nhưng điểm 32,59). Sửa gọn phải đổi công thức C.1, kéo theo điểm Kho, Contract và báo cáo.
+3. Trùng phần đã có: Cố vấn tài chính trên Trang chủ đã cho người bán thấy lãi/lỗ thật của từng sản phẩm, kèm việc nên làm.
+
+Muốn làm tiếp sau này: trừ phí vào P (hoặc tách điểm khỏi lãi/lỗ) trước, rồi mới đưa endpoint này vào Contract.
+
 ## Mục đích
 Người dùng nhập giá vốn, phí ship, phí sàn, chi phí quảng cáo và vài mức giá bán muốn thử. Hệ thống trả về tiền lãi mỗi đơn ở từng mức giá, giá hòa vốn, mức chi quảng cáo tối đa trước khi lỗ, và điểm Research mới. Người dùng nhờ đó quyết định được giá bán trước khi đăng sản phẩm.
 

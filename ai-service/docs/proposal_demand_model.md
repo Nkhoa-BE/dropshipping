@@ -1,7 +1,7 @@
 # Kết quả thử: chuyển điểm D (nhu cầu thị trường) sang model do nhóm tự train
 
 Người thực hiện: Duy (AI Service). Người quyết định: Khoa (Contract C.1).
-Trạng thái phía AI Service: đã làm xong, đã kiểm thử, công tắc `DEMAND_SOURCE` có sẵn nhưng **để `"neighbors"` (cách cũ)**. Bật `"model"` hay không là quyết định của nhóm (xem "Điều rút ra"); chưa bật vì điểm đổi khá nhiều và Contract C.1 phải cập nhật khoảng D. Tài liệu này ghi lại số đo để báo cáo, và không cần Backend làm gì cho đến khi nhóm quyết định.
+Trạng thái phía AI Service: đã làm xong, đã kiểm thử, công tắc `DEMAND_SOURCE` có sẵn và **để `"neighbors"` (cách cũ)**. **Quyết định 04/12/2026 (Khoa): giữ `"neighbors"`, không bật model; số đo trong tài liệu này dùng cho báo cáo.** Lý do không bật: điểm đổi khá nhiều và Contract C.1 phải cập nhật khoảng D. Backend không cần làm gì.
 
 ## Đã thử gì
 Một model hồi quy (Ridge) học từ 956 sản phẩm CJ (831 ngành khác và 125 trang sức, đều ngoài bộ tham chiếu 140 sản phẩm) để đoán tốc độ niêm yết `log(1 + listedNum / tháng)` từ embedding của tên và mô tả. Khi bật công tắc, D lấy từ model; C, P, `similarProducts` không đổi.

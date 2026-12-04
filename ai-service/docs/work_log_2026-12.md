@@ -10,12 +10,12 @@ Người thực hiện: Duy (AI Service). Tài liệu này ghi lại đã làm g
 - Xuất model dạng JSON (`export_demand_model.py` → `data/models/demand_model.json`), nạp có kiểm tra (`src/demand_model_store.py`).
 - Gắn vào dịch vụ qua công tắc `DEMAND_SOURCE` (`src/research_scorer.py`), kèm câu giải thích riêng khi D lấy từ model.
 - Đo tác động khi bật trên 140 sản phẩm tham chiếu (`evaluate_demand_source.py` → `demand_source_impact.json`).
-- Kết quả: ngành khác model tốt hơn cách đang chạy; trang sức chỉ ngang. Bật `"model"` làm điểm đổi trung bình 7,7 điểm và đổi khoảng D, nên **công tắc để tắt**, chờ nhóm quyết. Báo cáo ở `docs/proposal_demand_model.md`.
+- Kết quả: ngành khác model tốt hơn cách đang chạy; trang sức chỉ ngang. Bật `"model"` làm điểm đổi trung bình 7,7 điểm và đổi khoảng D, nên **công tắc để tắt**; Khoa chốt không bật (mục 5). Báo cáo ở `docs/proposal_demand_model.md`.
 
 ### 1.2 Giải thích điểm và What-if
 - Bật `RESEARCH_INCLUDE_EXPLANATION` (Backend V2.11 đã sẵn sàng), đổi nhãn "độ phổ biến" thành "nhu cầu thị trường" ở mọi nơi (mẫu câu, tài liệu, bộ đo).
 - Thêm `nameVi` (tùy chọn) vào `similarProducts`.
-- What-if (`src/what_if.py`) và bản đề xuất `docs/proposal_what_if.md` để gửi Khoa.
+- What-if (`src/what_if.py`) và bản đề xuất `docs/proposal_what_if.md` để gửi Khoa (Khoa hoãn sang hướng phát triển, mục 5).
 
 ### 1.3 Kho sản phẩm mở rộng theo yêu cầu của Khoa (V2.12)
 - Kho tăng từ 49 lên 132 sản phẩm, 15 danh mục (5 trang sức và 10 ngành khác). Danh mục khớp theo `categoryId`.
@@ -44,16 +44,40 @@ Người thực hiện: Duy (AI Service). Tài liệu này ghi lại đã làm g
 - `try_demand_source` bật rồi quên khôi phục `RESEARCH_INCLUDE_EXPLANATION` → khôi phục giá trị gốc sau test.
 - Test 39 của `try_api_research` thiếu `names_vi` → truyền thêm.
 
-### 2.3 Vấn đề còn mở: 8 sản phẩm có mã UUID
-Cột `reference_id` của Kho là VARCHAR(30) và pid CJ chuẩn dài 19 chữ số, nhưng 8 sản phẩm trong bộ tham chiếu có pid UUID 36 ký tự nên không nạp được. Vì vậy Kho là **132 chứ không phải 140**. Ngoài ra khoảng 9% lượt chấm có UUID trong `similarProducts`. Chờ Khoa chọn: giữ 132, nới cột, hoặc thay 8 sản phẩm.
+### 2.3 8 sản phẩm có mã UUID (đã chốt)
+Cột `reference_id` của Kho là VARCHAR(30) và pid CJ chuẩn dài 19 chữ số, nhưng 8 sản phẩm trong bộ tham chiếu có pid UUID 36 ký tự nên không nạp được. Vì vậy Kho là **132 chứ không phải 140**. Khoảng 9% lượt chấm có UUID trong `similarProducts`. Khoa chốt giữ 132, không nới cột; Backend lưu `similarProducts` dạng JSON nên UUID không gây lỗi (xem mục 5).
 
 ## 3. Còn treo (chưa làm trong đợt này)
-- Model A: bật `"model"`, làm cách B (mở rộng bộ tham chiếu) hay giữ nguyên, chờ nhóm quyết. Nghiêng về giữ công tắc tắt.
-- Model B (phân loại ý định cho chatbot): chưa bắt đầu, cần danh sách nhóm ý định và khoảng 200 câu do người gán nhãn.
-- Khoa cần: nhận `proposal_what_if.md`, cập nhật C.1 cho 140 sản phẩm, Contract V2.12, trả lời về 8 pid UUID.
+- Câu sửa cho Compliance: đã xong (mục 6), chờ Khoa đưa vào Contract.
+- Cố vấn tài chính 4 nhóm: Backend đã có Cố vấn tài chính trên Trang chủ, cần hỏi Khoa để tránh làm trùng.
+- Chatbot, Model B (phân loại ý định), DeepSeek: cần Khoa đồng ý vì kéo theo Contract, Backend, Frontend trong lúc sắp khóa chức năng tuần 13.
+- Khoa đang làm Contract V2.12 (Kho 132 sản phẩm).
 - Bộ chấm bởi người (SP01..SP20) chờ 2 đến 3 người chấm không phải Duy.
 - `CONTENT_DIACRITIC_CHARS` thiếu khoảng 30 chữ có dấu (ảnh hưởng 64 test Content, cần quyết riêng).
 - Dữ liệu Tiki chờ thầy quyết.
 
-## 4. Lịch tiếp theo
-Cố vấn tài chính 4 nhóm (03/12), gán nhãn câu hỏi và chatbot cùng Model B (04 đến 06/12), DeepSeek dự phòng thứ ba (06 đến 07/12), Compliance kép Regex và ngữ nghĩa cùng Auto-Fix (07 đến 09/12), đánh giá (09 đến 12/12), dự phòng 13/12.
+## 4. Đã push
+Commit c619fda (Model A bước 1) và cbdf522 (toàn bộ đợt này, 39 file) lên nhánh `duy-ai-service` ngày 04/12/2026.
+
+## 5. Quyết định của Khoa sau khi push (04/12/2026)
+| Việc | Quyết định | Lý do |
+|---|---|---|
+| Kho | Giữ 132 sản phẩm, không nới cột `reference_id`; Contract V2.12 đính chính thành 132 | 8 sản phẩm UUID vẫn chấm điểm bình thường; Backend lưu `similarProducts` dạng JSON, không giới hạn 30 ký tự |
+| What-if | Hoãn, đưa vào hướng phát triển (code giữ lại, Backend không gọi) | Không kịp Contract, Backend, Frontend, báo cáo trước khóa chức năng tuần 13; P chưa trừ phí nên điểm có thể mâu thuẫn với `isLoss`; trùng Cố vấn tài chính trên Trang chủ |
+| Model A | Giữ `DEMAND_SOURCE = "neighbors"`, số đo dùng cho báo cáo | Bật thì điểm đổi trung bình 7,7 điểm, phải sửa C.1 và nạp lại Kho |
+
+README và `docs/` (proposal_what_if, proposal_demand_model, scoring_rationale) đã sửa theo các quyết định này.
+
+## 6. Câu sửa cho Compliance (04 đến 05/12/2026)
+- Phần lõi `src/compliance_fixer.py` và `prompts/compliance_fix.txt`: gom cảnh báo thành mục cần sửa (cả tiêu đề, cả từ khóa/hashtag, hoặc riêng câu chứa vi phạm trong mô tả), gọi Gemini một lần, kiểm lại câu sửa bằng chính bộ luật, gửi lại một vòng nếu hỏng.
+- **Vấn đề gặp phải:** Backend chỉ chờ `/compliance/check` 10 giây, trong khi model chính mất trung bình khoảng 10 giây và có lúc 29 giây. Gắn vào `/check` sẽ làm hỏng chức năng đang chạy. Khoa chọn **cách A**: endpoint riêng `POST /compliance/suggest`, Backend chờ 60 giây, chỉ gọi khi người dùng bấm "Gợi ý sửa". Công tắc `COMPLIANCE_INCLUDE_SUGGESTION` (chỉ dùng cho cách B) đã bỏ.
+- **Lỗi phát hiện khi làm ví dụ:** từ khóa "hàng fake" được sửa thành "nhẫn bạc", trùng từ khóa đã có. Đã sửa: Gemini được báo các phần tử đã có, câu sửa trùng thì bị loại.
+- **Lỗi của tôi:** viết vị trí 52..61 cho ví dụ `null` trong đề xuất mà chưa tính. Đã kiểm bằng code, số đúng là 91..100.
+- Đo thật 05/12/2026 (`evaluate_compliance_suggest.py`): model chính 6/6 thành công, trung vị 10,3 giây, chậm nhất 29,2 giây; model dự phòng 6/6, trung vị 3,4 giây, chậm nhất 7,4 giây; 40/40 cảnh báo có câu sửa.
+- Test `try_compliance_fixer.py` 37/37; các test Compliance, API và dịch cũ vẫn đúng.
+- Đặc tả cho Khoa lên Contract: `docs/proposal_compliance_suggestion.md`.
+
+## 7. Lịch tiếp theo
+Lịch gốc: Cố vấn tài chính 4 nhóm (03/12), gán nhãn câu hỏi và chatbot cùng Model B (04 đến 06/12), DeepSeek dự phòng thứ ba (06 đến 07/12), Compliance kép Regex và ngữ nghĩa cùng Auto-Fix (07 đến 09/12), đánh giá (09 đến 12/12), dự phòng 13/12.
+
+Điều chỉnh sau quyết định ngày 04/12: câu sửa Compliance (Auto-Fix) lên trước vì Khoa đang chờ; các tính năng mới còn lại chờ Khoa xác nhận vì sắp khóa chức năng tuần 13.

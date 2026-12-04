@@ -1,0 +1,193 @@
+{
+  "measuredAt": "2026-12-05T02:13:24+07:00",
+  "budgetSeconds": 50,
+  "repeats": 2,
+  "models": {
+    "gemini-4-hydrogen": {
+      "summary": {
+        "runs": 6,
+        "ok": 6,
+        "secondsMedian": 10.2,
+        "secondsMax": 29.2,
+        "secondsMedianOk": 10.2,
+        "secondsMaxOk": 29.2,
+        "warnings": 20,
+        "withSuggestion": 20
+      },
+      "runs": [
+        {
+          "case": "nhieu-vi-pham",
+          "repeat": 1,
+          "seconds": 9.5,
+          "outcome": "ok",
+          "warnings": 6,
+          "withSuggestion": 6,
+          "suggestions": [
+            "",
+            "Nhẫn bạc",
+            "Nhắn tin qua Shopee Chat để đặt hàng!"
+          ],
+          "error": null
+        },
+        {
+          "case": "chi-tieu-de",
+          "repeat": 1,
+          "seconds": 14.1,
+          "outcome": "ok",
+          "warnings": 2,
+          "withSuggestion": 2,
+          "suggestions": [
+            "Bình giữ nhiệt 500ml"
+          ],
+          "error": null
+        },
+        {
+          "case": "mo-ta-dai",
+          "repeat": 1,
+          "seconds": 4.2,
+          "outcome": "ok",
+          "warnings": 2,
+          "withSuggestion": 2,
+          "suggestions": [
+            "Sản phẩm hỗ trợ giấc ngủ và giảm căng thẳng.",
+            "Đây là món quà phù hợp cho người thân dịp lễ tết."
+          ],
+          "error": null
+        },
+        {
+          "case": "nhieu-vi-pham",
+          "repeat": 2,
+          "seconds": 11.0,
+          "outcome": "ok",
+          "warnings": 6,
+          "withSuggestion": 6,
+          "suggestions": [
+            "",
+            "Nhẫn bạc",
+            "Nhắn tin qua Shopee Chat để đặt hàng!"
+          ],
+          "error": null
+        },
+        {
+          "case": "chi-tieu-de",
+          "repeat": 2,
+          "seconds": 29.2,
+          "outcome": "ok",
+          "warnings": 2,
+          "withSuggestion": 2,
+          "suggestions": [
+            "Bình giữ nhiệt 500ml"
+          ],
+          "error": null
+        },
+        {
+          "case": "mo-ta-dai",
+          "repeat": 2,
+          "seconds": 6.9,
+          "outcome": "ok",
+          "warnings": 2,
+          "withSuggestion": 2,
+          "suggestions": [
+            "Sản phẩm hỗ trợ giấc ngủ và giảm căng thẳng.",
+            "Đây là món quà ý nghĩa cho người thân dịp lễ tết."
+          ],
+          "error": null
+        }
+      ]
+    },
+    "gemini-3.5-flash-lite": {
+      "summary": {
+        "runs": 6,
+        "ok": 6,
+        "secondsMedian": 3.4,
+        "secondsMax": 7.4,
+        "secondsMedianOk": 3.4,
+        "secondsMaxOk": 7.4,
+        "warnings": 20,
+        "withSuggestion": 20
+      },
+      "runs": [
+        {
+          "case": "nhieu-vi-pham",
+          "repeat": 1,
+          "seconds": 2.1,
+          "outcome": "ok",
+          "warnings": 6,
+          "withSuggestion": 6,
+          "suggestions": [
+            "",
+            "Nhẫn bạc",
+            "Nhắn tin qua Shopee Chat để đặt hàng!",
+            "nhẫn"
+          ],
+          "error": null
+        },
+        {
+          "case": "chi-tieu-de",
+          "repeat": 1,
+          "seconds": 3.7,
+          "outcome": "ok",
+          "warnings": 2,
+          "withSuggestion": 2,
+          "suggestions": [
+            "Bình giữ nhiệt 500ml"
+          ],
+          "error": null
+        },
+        {
+          "case": "mo-ta-dai",
+          "repeat": 1,
+          "seconds": 3.1,
+          "outcome": "ok",
+          "warnings": 2,
+          "withSuggestion": 2,
+          "suggestions": [
+            "Sản phẩm giúp hỗ trợ giảm mất ngủ và giảm căng thẳng.",
+            "Đây là món quà phù hợp cho người thân dịp lễ tết."
+          ],
+          "error": null
+        },
+        {
+          "case": "nhieu-vi-pham",
+          "repeat": 2,
+          "seconds": 3.0,
+          "outcome": "ok",
+          "warnings": 6,
+          "withSuggestion": 6,
+          "suggestions": [
+            "",
+            "Nhẫn bạc thời trang",
+            "Nhắn tin qua Shopee Chat để được hỗ trợ đặt hàng!",
+            "nhẫn bạc"
+          ],
+          "error": null
+        },
+        {
+          "case": "chi-tieu-de",
+          "repeat": 2,
+          "seconds": 7.4,
+          "outcome": "ok",
+          "warnings": 2,
+          "withSuggestion": 2,
+          "suggestions": [
+            "Bình giữ nhiệt 500ml"
+          ],
+          "error": null
+        },
+        {
+          "case": "mo-ta-dai",
+          "repeat": 2,
+          "seconds": 3.8,
+          "outcome": "ok",
+          "warnings": 2,
+          "withSuggestion": 2,
+          "suggestions": [
+            "Sản phẩm giúp hỗ trợ giảm mất ngủ và giảm căng thẳng.",
+            "Đây là món quà phù hợp cho người thân dịp lễ tết."
+          ],
+          "error": null
+        }
+      ]
+    }
+  }
+}

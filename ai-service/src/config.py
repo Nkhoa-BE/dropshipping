@@ -284,10 +284,36 @@ COMPLIANCE_MAX_TEXT_LENGTH = 20000                   # ký tự, cho mỗi trư�
 COMPLIANCE_STATUS_SAFE = "SAFE"
 COMPLIANCE_SOURCE_RULE = "RULE"
 
+# --- Compliance: câu sửa do Gemini đề xuất, endpoint riêng POST /compliance/suggest (src/compliance_fixer.py;
+#     Khoa chọn cách A ngày 05/12/2026, đặc tả ở docs/proposal_compliance_suggestion.md). /compliance/check không đổi. ---
+COMPLIANCE_SUGGESTION_FIELD = "suggestion"           # khóa gắn vào từng phần tử warningDetails: {"text", "start", "end"}
+# Độ dài tối đa của câu sửa theo trường (ký tự). Tiêu đề và từ khóa/hashtag theo giới hạn Backend áp cho Content (A.11).
+COMPLIANCE_SUGGESTION_MAX_CHARS = {"title": 255, "description": 1000, "keywords": 100, "hashtags": 100}
+COMPLIANCE_FIX_PROMPT_PATH = BASE_DIR / "prompts" / "compliance_fix.txt"
+COMPLIANCE_FIX_TEMPERATURE = 0.3                     # thấp: sửa sát câu gốc, không sáng tác thêm
+COMPLIANCE_FIX_BUDGET_SECONDS = 50                   # mọi lần gọi Gemini của một lượt đề xuất cộng lại
+COMPLIANCE_FIX_ROUNDS = 2                            # câu sửa hỏng (vẫn vi phạm, rỗng...) được gửi lại thêm một vòng
+COMPLIANCE_FIX_BATCH_SIZE = 20                       # số câu gửi trong một lần gọi; thường một lượt kiểm tra chỉ có vài câu => 1 lần gọi
+# Hết câu: . ! ? đứng trước khoảng trắng hoặc cuối văn bản (dấu chấm giữa link "shop.vn", số "0912.345.678" không tính), hoặc xuống dòng
+COMPLIANCE_FIX_SENTENCE_END_PATTERN = r"[.!?]+(?=\s|$)|\n"
+COMPLIANCE_FIX_FIELD_LABELS = {"title": "tiêu đề", "description": "mô tả", "keywords": "từ khóa", "hashtags": "hashtag"}
+COMPLIANCE_FIX_SENTENCE_FIELDS = ("description",)    # trường dài: chỉ sửa câu chứa đoạn vi phạm; trường khác sửa cả phần tử
+COMPLIANCE_FIX_REQUIRED_FIELDS = ("title",)          # không được đề xuất xóa hẳn (câu sửa rỗng)
+COMPLIANCE_FIX_DIACRITIC_FIELDS = ("title", "description")   # bản gốc có dấu thì câu sửa cũng phải có dấu
+COMPLIANCE_FIX_MAX_RATIO = 2.0                       # câu sửa dài hơn từng này lần câu gốc coi là hỏng (Gemini viết thêm)
+COMPLIANCE_FIX_MIN_BASE_CHARS = 40                   # câu gốc ngắn hơn thì so với độ dài này (từ khóa ngắn vẫn được sửa dài hơn chút)
+COMPLIANCE_FIX_HASHTAG_PREFIX = "#"
+# Đo thời gian /compliance/suggest theo từng model (evaluate_compliance_suggest.py, gọi Gemini thật)
+COMPLIANCE_SUGGEST_EVAL_CASES_PATH = BASE_DIR / "data" / "eval" / "compliance_suggest_cases.json"
+COMPLIANCE_SUGGEST_EVAL_RESULT_PATH = BASE_DIR / "data" / "eval" / "results" / "compliance_suggest_timing.json"
+COMPLIANCE_SUGGEST_EVAL_REPEATS = 2                  # mỗi mẫu chạy từng này lần cho mỗi model
+COMPLIANCE_SUGGEST_EVAL_GAP_SECONDS = 5              # giãn cách giữa các lượt (gói miễn phí 15 yêu cầu/phút)
+
 # --- API (FastAPI) ---
 API_TITLE = "AI Dropship Assistant - AI Service"
 API_VERSION = "0.1.0"
 API_COMPLIANCE_PATH = "/compliance/check"
+API_COMPLIANCE_SUGGEST_PATH = "/compliance/suggest"  # câu sửa bằng Gemini, chỉ gọi khi người dùng bấm "Gợi ý sửa"
 API_RESEARCH_PATH = "/research/score"
 API_WHATIF_PATH = "/research/what-if"                # tính thử nhiều mức giá (chưa có trong Contract, xem docs/proposal_what_if.md)
 API_CONTENT_PATH = "/content/generate"
@@ -314,7 +340,7 @@ SMOKE_CASES_PATH = BASE_DIR / "data" / "demo" / "smoke_cases.json"
 SMOKE_BASE_URL_ENV = "AI_SERVICE_URL"                 # địa chỉ máy chủ cần kiểm tra; bỏ trống thì dùng mặc định
 SMOKE_BASE_URL_DEFAULT = "http://127.0.0.1:8000"
 # Thời gian tối đa Backend chờ mỗi endpoint (Contract A.3); vượt là KHÔNG ĐẠT
-SMOKE_TIMEOUT_SECONDS = {API_RESEARCH_PATH: 15, API_CONTENT_PATH: 60, API_COMPLIANCE_PATH: 10}
+SMOKE_TIMEOUT_SECONDS = {API_RESEARCH_PATH: 15, API_CONTENT_PATH: 60, API_COMPLIANCE_PATH: 10, API_COMPLIANCE_SUGGEST_PATH: 60}
 SMOKE_OPENAPI_PATH = "/openapi.json"                  # dùng để biết máy chủ đã mở chưa
 SMOKE_MAX_SIMILAR_PRODUCTS = 10                       # Backend từ chối similarProducts quá 10 phần tử (Contract C.1)
 

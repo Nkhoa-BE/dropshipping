@@ -25,7 +25,7 @@ overallScore = (0,10·P + 0,45·D + 0,45·(1 − C)) × 100
 
 - **Trọng số 0,10 / 0,45 / 0,45 không lấy từ tài liệu nào và chưa được học từ dữ liệu.** Contract C.1 cũng ghi đây là "giá trị khởi tạo, chưa kiểm chứng thực nghiệm".
 - **Vì sao lợi nhuận chỉ 0,10:**
-  1. Điểm này đánh giá *cơ hội của sản phẩm trên thị trường*. Nhu cầu và cạnh tranh là đặc điểm của thị trường mà người bán không đổi được. Lợi nhuận thì người bán tự quyết định bằng giá, và chức năng What-if tính riêng phần tiền nong.
+  1. Điểm này đánh giá *cơ hội của sản phẩm trên thị trường*. Nhu cầu và cạnh tranh là đặc điểm của thị trường mà người bán không đổi được. Lợi nhuận thì người bán tự quyết định bằng giá, và Cố vấn tài chính trên Trang chủ tính riêng lãi/lỗ thật của từng sản phẩm.
   2. Trên dữ liệu CJ, biên lợi nhuận gần như hằng số (0,903..0,963), vì giá gợi ý của CJ chỉ là giá nhập nhân khoảng 10–26 lần. Tiêu chí này hầu như không phân biệt được sản phẩm.
 - **Vì sao D và C mỗi bên 0,45:** không có cơ sở để coi bên nào quan trọng hơn, nên chia đều theo lập luận ở [5].
 - **Ba tiêu chí lợi nhuận, nhu cầu, cạnh tranh:** **chưa tìm thấy nghiên cứu học thuật** nào về tiêu chí chọn sản phẩm dropshipping. Các nguồn tìm được là blog của công ty bán công cụ. Một nguồn trong số đó (Productlair, phân tích 219 sản phẩm của chính họ) cho rằng *biên lợi nhuận là yếu tố dự báo doanh số mạnh nhất* [6], ngược với trọng số thấp của nhóm. Nguồn này có lợi ích thương mại và không được bình duyệt, nhưng nên nêu ra để hội đồng thấy nhóm đã tìm hiểu.
@@ -73,7 +73,7 @@ python try_score_evaluation.py      # kiểm thử các công cụ trên (21 ca)
 
 ## 7. Mẫu câu trả lời hội đồng
 
-> "Công thức dùng mô hình tổng có trọng số, phương pháp cơ bản của ra quyết định đa tiêu chí, với ba tiêu chí: lợi nhuận, nhu cầu, cạnh tranh. Trọng số do nhóm đặt dựa trên lập luận, không học từ dữ liệu, vì nhóm không có dữ liệu bán hàng thật. Lợi nhuận có trọng số thấp vì người bán tự quyết bằng giá; phần tiền nong được tính riêng ở What-if. Nhu cầu và cạnh tranh được chia đều vì không có cơ sở để ưu tiên bên nào, theo lập luận của Dawes về trọng số bằng nhau. Nhóm đã phân tích độ nhạy: đổi trọng số ±0,05 thì thứ hạng gần như giữ nguyên (Spearman ≥ 0,987), nhưng đổi mạnh tỷ lệ thì top 10 thay đổi. Nhóm cũng phát hiện cạnh tranh đang chi phối điểm vì độ phân tán lớn hơn, và đã ghi vào hạn chế. Để kiểm chứng, nhóm cho người chấm độc lập rồi so bằng Spearman [kết quả]."
+> "Công thức dùng mô hình tổng có trọng số, phương pháp cơ bản của ra quyết định đa tiêu chí, với ba tiêu chí: lợi nhuận, nhu cầu, cạnh tranh. Trọng số do nhóm đặt dựa trên lập luận, không học từ dữ liệu, vì nhóm không có dữ liệu bán hàng thật. Lợi nhuận có trọng số thấp vì người bán tự quyết bằng giá; lãi/lỗ thật được tính riêng ở Cố vấn tài chính. Nhu cầu và cạnh tranh được chia đều vì không có cơ sở để ưu tiên bên nào, theo lập luận của Dawes về trọng số bằng nhau. Nhóm đã phân tích độ nhạy: đổi trọng số ±0,05 thì thứ hạng gần như giữ nguyên (Spearman ≥ 0,987), nhưng đổi mạnh tỷ lệ thì top 10 thay đổi. Nhóm cũng phát hiện cạnh tranh đang chi phối điểm vì độ phân tán lớn hơn, và đã ghi vào hạn chế. Để kiểm chứng, nhóm cho người chấm độc lập rồi so bằng Spearman [kết quả]."
 
 Nếu hội đồng hỏi *"Có tài liệu nào nói chọn sản phẩm theo ba tiêu chí này không?"*: trả lời thật là chưa tìm thấy nghiên cứu học thuật, chỉ có tài liệu thực hành, và một nguồn trong đó cho rằng lợi nhuận quan trọng nhất. Nêu lý do nhóm vẫn để lợi nhuận thấp (mục 3), và nói rằng trọng số chỉnh được trong cấu hình.
 
