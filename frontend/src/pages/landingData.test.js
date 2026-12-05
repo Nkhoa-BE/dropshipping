@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BENEFITS, CATALOG_SIZE, FEATURED, FEATURES, FOOTER_FEATURES, HERO_FACTS, LANDING_CATEGORIES, SAMPLE_PARTS,
-  SAMPLE_PRODUCTS, SAMPLE_TOTAL, START_STEPS, catalogCostVnd, contributionOf, round2,
+  SAMPLE_PRODUCTS, SAMPLE_TOTAL, SITE_CONTACT, START_STEPS, catalogCostVnd, contactItems, contributionOf, round2,
 } from './landingData.js';
 import { JEWELRY } from '../api/categories.js';
 import { formatDecimal, formatVnd } from '../utils/format.js';
@@ -47,6 +47,16 @@ test('giá nhập quy đổi đúng như Kho (CatalogPricing: × 26.050, làm tr
 test('chân trang: cột Tính năng neo tới đúng thẻ có trong mục Lợi ích', () => {
   const anchors = new Set(BENEFITS.map((b) => `#${b.anchor}`));
   FOOTER_FEATURES.forEach((f) => assert.ok(anchors.has(f.href), f.href));
+});
+
+test('chân trang, cột Liên hệ: để trống thì ẩn; chỉ hiện trường có giá trị, email mailto:, hotline tel:', () => {
+  assert.ok(Object.values(SITE_CONTACT).every((v) => v === '')); // không bịa thông tin
+  assert.deepEqual(contactItems(), []);
+  const items = contactItems({ email: ' hotro@vidu.vn ', hotline: '0901 234.567', hours: '' });
+  assert.deepEqual(items.map((i) => i.key), ['email', 'hotline']);
+  assert.equal(items[0].href, 'mailto:hotro@vidu.vn');
+  assert.equal(items[1].href, 'tel:0901234567');
+  assert.equal(contactItems({ hours: '8:00 – 17:00' })[0].href, undefined);
 });
 
 test('đủ 15 danh mục của Kho, thẻ Kho dùng hằng số duy nhất', () => {

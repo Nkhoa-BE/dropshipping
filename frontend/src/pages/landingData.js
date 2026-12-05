@@ -139,3 +139,23 @@ export const FOOTER_SUPPORT = [
   { href: '#hoi-dap', label: 'Câu hỏi thường gặp' },
   { to: '/login', label: 'Đăng nhập' },
 ];
+
+/**
+ * Cột "Liên hệ" ở chân trang. Điền thông tin thật; KHÔNG điền số liệu bịa.
+ * Trường để trống thì ẩn dòng đó; cả 3 trường trống thì ẩn luôn cột.
+ */
+export const SITE_CONTACT = {
+  email: '',
+  hotline: '',
+  hours: '',
+};
+
+/** Các dòng của cột Liên hệ (chỉ trường có giá trị). Email → mailto:, hotline → tel: (bỏ khoảng trắng, dấu chấm, gạch). */
+export function contactItems(c = SITE_CONTACT) {
+  const v = (k) => (c[k] || '').trim();
+  return [
+    v('email') && { key: 'email', label: v('email'), href: `mailto:${v('email')}` },
+    v('hotline') && { key: 'hotline', label: `Hotline: ${v('hotline')}`, href: `tel:${v('hotline').replace(/[^\d+]/g, '')}` },
+    v('hours') && { key: 'hours', label: `Giờ hỗ trợ: ${v('hours')}` },
+  ].filter(Boolean);
+}

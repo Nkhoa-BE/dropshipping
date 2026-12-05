@@ -1,7 +1,7 @@
 /* Đăng nhập, đăng ký, quên mật khẩu, đặt lại mật khẩu (AuthLayout), trang pháp lý, 404 */
 
 /* ---------- Nền phong cảnh (AuthScene): cố định, phủ kín khung nhìn, không đổi theo sáng/tối ---------- */
-.auth { position: relative; min-height: 100vh; min-height: 100dvh; color: var(--text); isolation: isolate; }
+.auth { position: relative; min-height: 100vh; min-height: 100dvh; color: var(--text); isolation: isolate; background: var(--scene-water-deep); } /* màu dự phòng dưới nền cảnh (cố định, phủ khung nhìn) */
 .auth-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--scene-sky-top); }
 .auth-scene-svg, .auth-scene-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .auth-scene-img { object-fit: cover; }
@@ -22,84 +22,171 @@
 @keyframes as-sun { from { transform: translateY(6px); } to { transform: translateY(-6px); } }
 @keyframes as-shimmer { from { opacity: .55; } to { opacity: 1; } }
 
-/* ---------- Bố cục 3 hàng: nút sáng/tối · khung giữa · chân trang ---------- */
+/* ---------- Bố cục 3 hàng: thanh trên · thẻ giữa · chân trang ---------- */
 .auth-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 16px 24px 20px; }
-.auth-top { display: flex; justify-content: flex-end; }
-/* margin: auto (không dùng align-items: center) để khung cao hơn màn hình vẫn cuộn được, không bị cắt mất phần trên */
+/* margin: auto (không dùng align-items: center) để thẻ cao hơn màn hình vẫn cuộn được, không bị cắt mất phần trên */
 .auth-center { flex: 1 0 auto; display: flex; padding: 16px 0 24px; }
-.auth-card {
-  margin: auto; width: 100%; max-width: 460px;
-  display: flex; flex-direction: column; gap: 22px;
-  padding: 36px 36px 30px; border-radius: 24px;
-  background: var(--surface); /* dự phòng khi trình duyệt không hỗ trợ blur */
-  border: 1px solid var(--auth-glass-line);
-  box-shadow: 0 24px 60px rgb(2 6 23 / .35), 0 2px 6px rgb(2 6 23 / .18);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .auth-card { background: var(--auth-glass); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
-}
-/* Link trong khung dùng cam đậm (#9A3412 ở chế độ sáng, ≥ 4.5:1 cả khi nền sau khung tối nhất); chế độ tối tự sáng hơn */
-.auth-card { --accent-text: var(--seller-text-hover); --accent-text-hover: var(--seller-text-hover); }
-.auth-foot { display: flex; justify-content: center; text-align: center; }
-.auth-foot .legal-links { color: var(--on-scene); margin: 0; text-shadow: 0 1px 2px rgb(2 6 23 / .6); }
-.auth-foot a { color: var(--on-scene); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(248 250 252 / .5); }
-.auth-foot a:hover { text-decoration-color: currentColor; }
-/* Viền focus trắng cho phần tử nằm thẳng trên nền phong cảnh (cam khó thấy trên nền cam/tối) */
-.auth-foot a:focus-visible, .auth-top .auth-theme:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 
-/* Nút sáng/tối góc trên phải: nền kính tối để luôn nổi trên trời */
-.auth-top .auth-theme { color: #FFFFFF; background: rgb(15 23 42 / .45); border: 1px solid rgb(255 255 255 / .35); border-radius: var(--radius-pill); }
+/* Chữ nằm thẳng trên nền phong cảnh: trắng + bóng chữ tối nhẹ để đọc rõ trên cả vùng trời sáng */
+.auth-top, .auth-foot { color: #FFFFFF; text-shadow: 0 1px 2px rgb(2 6 23 / .65); }
+.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth-top-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; font-size: 16px; color: #FFFFFF; border-radius: 10px; }
+.auth-top-brand:hover { color: #FFFFFF; text-decoration: none; }
+.auth-top-logo { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: #FFFFFF;
+  background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .35); }
+.auth-top-actions { display: flex; align-items: center; gap: 8px; }
+.auth-top-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #FFFFFF; }
+.auth-top-back:hover { color: #FFFFFF; text-decoration: underline; text-underline-offset: 3px; }
+.auth-top .auth-theme { color: #FFFFFF; background: rgb(15 23 42 / .45); border: 1px solid rgb(255 255 255 / .35); border-radius: var(--radius-pill); text-shadow: none; }
 .auth-top .auth-theme:hover { color: #FFFFFF; background: rgb(15 23 42 / .7); }
 
-/* ---------- Trong khung ---------- */
+.auth-foot { display: flex; justify-content: center; text-align: center; }
+.auth-foot p { margin: 0; font-size: var(--fs-sm); color: rgba(255, 255, 255, .6); }
+.auth-foot a { color: rgba(255, 255, 255, .6); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .35); }
+.auth-foot a:hover { color: #FFFFFF; text-decoration-color: currentColor; }
+/* Viền focus trắng cho phần tử nằm thẳng trên nền phong cảnh (cam khó thấy trên nền cam/tối) */
+.auth-top :focus-visible, .auth-foot :focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+
+/* ---------- Thẻ kính mờ ----------
+   Không đổi theo sáng/tối (nền phong cảnh cũng không đổi). Lớp tối dưới lớp kính trắng 10% giữ chữ trắng ≥ 4,5:1
+   ở vùng sáng nhất của nền (dải cam giữa cảnh); giá trị đo trong báo cáo (--auth-tint). */
+.auth-card {
+  --auth-tint: rgba(8, 12, 26, .60); /* đo: tối thiểu .56 để #FDBA74 đạt 4,5:1 trên vùng cam sáng nhất; chọn .60 chừa biên cho hiệu ứng mặt trời */
+  --glass-text: #FFFFFF;
+  --glass-text-2: rgba(255, 255, 255, .88);
+  --glass-link: #FDBA74;
+  --glass-link-hover: #FFEDD5;
+  --glass-line: rgba(255, 255, 255, .30);
+  --glass-field: rgba(255, 255, 255, .12);
+  margin: auto; width: 100%; max-width: 440px;
+  display: flex; flex-direction: column; gap: 22px;
+  padding: 40px 40px 32px; border-radius: 28px; color: var(--glass-text);
+  background: linear-gradient(rgba(255, 255, 255, .10), rgba(255, 255, 255, .10)), var(--auth-tint);
+  -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 24px 60px rgba(6, 10, 24, .45);
+}
+/* Trình duyệt không làm mờ được phía sau: nền thẻ tối đặc hơn để chữ trắng vẫn đọc được */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .auth-card { background: rgba(15, 20, 38, .82); }
+}
+.auth-card :focus-visible { outline: 2px solid #FDBA74; outline-offset: 3px; }
+
 .auth-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
 .auth-logo {
   width: 56px; height: 56px; border-radius: 16px; margin-bottom: 6px;
   display: inline-flex; align-items: center; justify-content: center; color: #FFFFFF;
-  background: var(--auth-cta); box-shadow: 0 10px 24px rgb(194 65 12 / .35);
+  background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .35);
 }
 .auth-brand-name { margin: 0; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; }
-.auth-brand-link { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); border-radius: var(--radius-md); padding: 2px 8px; }
-.auth-brand-link:hover { color: var(--text); text-decoration: none; }
-.auth-brand-link:hover .auth-brand-name { color: var(--accent-text); }
-.auth-slogan { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; max-width: 34ch; }
+.auth-brand-link { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--glass-text); border-radius: var(--radius-md); padding: 2px 8px; }
+.auth-brand-link:hover { color: var(--glass-text); text-decoration: none; }
+.auth-card a.auth-brand-link, .auth-card a.auth-brand-link:hover { color: var(--glass-text); }
+.auth-brand-link:hover .auth-brand-name { color: var(--glass-link-hover); }
+.auth-slogan { margin: 0; color: var(--glass-text-2); font-size: var(--fs-sm); line-height: 1.5; max-width: 34ch; text-wrap: balance; }
 
 .auth-form { display: flex; flex-direction: column; gap: 16px; }
-.auth-form h1 { font-size: var(--fs-3xl); font-weight: 700; text-align: center; }
+.auth-form h1 { font-size: 28px; font-weight: 800; line-height: 1.2; text-align: center; color: #FFFFFF; }
 .auth-head { display: flex; flex-direction: column; gap: 4px; text-align: center; }
+.auth-card .muted { color: var(--glass-text-2); }
+.auth-card .field label { color: var(--glass-text-2); font-size: 14px; font-weight: 600; }
 
-/* Ô nhập cao 48px, bo tròn, chừa chỗ cho icon trái (44px) — cùng cơ chế .input-icon với ô tìm kiếm */
-.auth-form input:not([type=checkbox]):not([type=radio]) { min-height: 48px; border-radius: var(--radius-md); background: var(--field-bg); }
-.auth-form .input-icon > input:not([type=checkbox]):not([type=radio]) { padding-left: 44px; }
-.auth-form .input-icon > svg { left: 14px; }
-.auth-form input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 30%, transparent); }
-.auth-form .pw-toggle { height: 40px; right: 4px; border-radius: var(--radius-sm); }
-
+/* Liên kết trong thẻ: cam nhạt, rê chuột gần trắng */
+.auth-card a { color: var(--glass-link); }
+.auth-card a:hover { color: var(--glass-link-hover); }
 .auth-forgot { margin: -6px 0 0; text-align: right; font-size: var(--fs-base); }
 .auth-forgot a, .auth-switch a { font-weight: 600; }
+.auth-switch { margin: 0; text-align: center; color: var(--glass-text-2); }
 
-/* Nút chính: rộng hết khung, bo tròn, nền gradient cam (trắng trên #C2410C → #9A3412 đều ≥ 5:1) */
-.auth-submit { min-height: 50px; border-radius: var(--radius-pill); background: var(--auth-cta); font-size: var(--fs-lg); font-weight: 600;
-  box-shadow: 0 10px 22px rgb(194 65 12 / .28); margin-top: 4px; }
-.auth-submit:hover:not(:disabled) { background: var(--auth-cta-hover); }
-.auth-submit:focus-visible { outline-offset: 3px; }
-.auth-submit-arrow { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  background: rgb(255 255 255 / .2); transition: transform var(--dur) var(--ease); }
+/* Ô nhập kiểu kính: cao 50px, bo 14px; focus viền cam nhạt + vòng 3px */
+.auth-card input:not([type=checkbox]):not([type=radio]) {
+  min-height: 50px; border-radius: 14px; font-size: 15px; color: #FFFFFF; caret-color: #FFFFFF;
+  background: var(--glass-field); border: 1px solid var(--glass-line);
+}
+.auth-card input::placeholder { color: rgba(255, 255, 255, .55); }
+.auth-card input:not([type=checkbox]):not([type=radio]):hover:not(:disabled):not(:focus) { border-color: rgba(255, 255, 255, .5); }
+.auth-card input:not([type=checkbox]):not([type=radio]):focus { border-color: #FDBA74; box-shadow: 0 0 0 3px rgba(253, 186, 116, .35); outline: none; }
+.auth-card .input-icon > input:not([type=checkbox]):not([type=radio]) { padding-left: 44px; }
+.auth-card .input-icon > svg { left: 14px; color: #FFFFFF; opacity: .8; }
+.auth-card .pw-toggle { height: 42px; right: 4px; border-radius: 10px; color: rgba(255, 255, 255, .8); }
+.auth-card .pw-toggle:hover { color: #FFFFFF; background: rgba(255, 255, 255, .12); }
+.auth-card .pw-toggle[aria-pressed="true"] { color: #FDBA74; }
+/* Chrome tự điền: thay nền xanh nhạt bằng màu kính, chữ trắng */
+.auth-card input:-webkit-autofill, .auth-card input:-webkit-autofill:hover, .auth-card input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #FFFFFF; caret-color: #FFFFFF;
+  -webkit-box-shadow: 0 0 0 1000px rgba(52, 46, 58, .96) inset; box-shadow: 0 0 0 1000px rgba(52, 46, 58, .96) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+.auth-card input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px rgba(52, 46, 58, .96) inset, 0 0 0 3px rgba(253, 186, 116, .35); }
+
+/* Ô lỗi: viền đỏ nhạt; chữ báo lỗi có icon "!" (không chỉ dựa vào màu) */
+.auth-card .field-invalid input:not([type=checkbox]):not([type=radio]) { border-color: #FCA5A5; }
+.auth-card .field-error { display: flex; align-items: flex-start; gap: 6px; color: #FECACA; font-size: var(--fs-sm); line-height: 1.45; }
+.auth-card .field-error::before { content: '!'; flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; line-height: 1;
+  color: #450A0A; background: #FECACA; }
+
+/* Nút chính: cao 52px, bo 14px, gradient cam dọc, mũi tên bên phải; KHÔNG có bóng phát sáng màu cam */
+.auth-submit { min-height: 52px; margin-top: 4px; border-radius: 14px; border: 0; color: #FFFFFF; font-size: 16px; font-weight: 700;
+  background: linear-gradient(180deg, #F97316, #C2410C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30);
+  transition: filter var(--dur) var(--ease); }
+.auth-submit:hover:not(:disabled) { background: linear-gradient(180deg, #F97316, #C2410C); color: #FFFFFF; filter: brightness(1.08); }
+.auth-submit:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.auth-submit-arrow { display: inline-flex; transition: transform var(--dur) var(--ease); }
 .auth-submit:hover:not(:disabled) .auth-submit-arrow { transform: translateX(3px); }
 
-.auth-switch { margin: 0; text-align: center; color: var(--text-2); }
+/* Hộp thông báo trong thẻ: kính tối hơn, viền theo loại, chữ trắng */
+.auth-card .alert { background: rgba(0, 0, 0, .25); color: #FFFFFF; border: 1px solid; }
+.auth-card .alert-red { border-color: #FCA5A5; }
+.auth-card .alert-amber { border-color: #FCD34D; }
+.auth-card .alert-blue { border-color: #93C5FD; }
+.auth-card .alert a { color: var(--glass-link); font-weight: 600; }
+
+/* Điều kiện mật khẩu, ô đồng ý, dòng "hoặc" trong thẻ */
+.auth-card .checklist { color: var(--glass-text-2); }
+.auth-card .checklist li.ok { color: #86EFAC; }
+.auth-card .consent { color: var(--glass-text-2); }
+.auth-card .consent a { font-weight: 600; }
+.auth-card .consent input[type=checkbox] {
+  -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: 2px; flex: none; cursor: pointer;
+  display: inline-grid; place-content: center; border-radius: 6px;
+  background: var(--glass-field); border: 1px solid rgba(255, 255, 255, .55);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.auth-card .consent input[type=checkbox]::after { content: ''; width: 10px; height: 6px; margin-top: -2px; border: solid #FFFFFF; border-width: 0 0 2px 2px;
+  transform: rotate(-45deg) scale(0); transition: transform var(--dur) var(--ease); }
+.auth-card .consent input[type=checkbox]:checked { background: #C2410C; border-color: #FDBA74; }
+.auth-card .consent input[type=checkbox]:checked::after { transform: rotate(-45deg) scale(1); }
+.auth-card .consent input[type=checkbox]:focus-visible { outline: 2px solid #FDBA74; outline-offset: 2px; }
+.auth-card .field-invalid .consent input[type=checkbox] { border-color: #FCA5A5; }
+.auth-card .divider { color: var(--glass-text-2); }
+.auth-card .divider::before, .auth-card .divider::after { border-top-color: rgba(255, 255, 255, .25); }
+.auth-card .google-btn-msg, .auth-card .text-center.muted { color: var(--glass-text-2); }
 
 @media (max-width: 560px) {
   .auth-shell { padding: 12px 16px 16px; }
   .auth-center { padding: 12px 0 20px; }
-  .auth-card { padding: 28px 20px 24px; border-radius: 20px; gap: 18px; }
   .auth-logo { width: 48px; height: 48px; border-radius: 14px; }
   .auth-brand-name { font-size: var(--fs-xl); }
-  .auth-form h1 { font-size: var(--fs-2xl); }
+}
+@media (max-width: 420px) {
+  /* Thanh trên quá hẹp cho cả tên + "Về trang giới thiệu" + nút sáng/tối: chỉ giữ logo (tên vẫn là tên liên kết cho trình đọc màn hình) */
+  .auth-top-brand > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 480px) {
+  .auth-card { width: calc(100vw - 32px); max-width: none; padding: 28px 20px; border-radius: 24px; gap: 18px; }
+}
+/* Màn cảm ứng: vùng chạm ≥ 44px (liên kết nằm giữa câu trong ô đồng ý được miễn theo WCAG 2.5.8) */
+@media (pointer: coarse) {
+  .auth-card .pw-toggle { width: 44px; height: 44px; right: 3px; }
+  .auth-forgot a, .auth-switch a { display: inline-flex; align-items: center; min-height: 44px; }
+  .auth-forgot { margin-top: -14px; }
+  .auth-foot p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 4px; }
+  .auth-foot a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (max-height: 700px) {
   .auth-center { padding: 8px 0 16px; }
-  .auth-card { gap: 16px; padding-top: 24px; }
+  .auth-card { gap: 16px; padding-top: 28px; }
 }
 
 /* Đăng ký / đặt lại mật khẩu: danh sách điều kiện mật khẩu */

@@ -7,7 +7,7 @@ import LandingMock, { ScoreBar } from './LandingMock';
 import { visualOf } from '../utils/categoryArt';
 import {
   BENEFITS, CONS, FEATURES, FOOTER_FEATURES, FOOTER_SUPPORT, HERO_FACTS, LANDING_CATEGORIES, MODEL_STEPS, NAV, PROS,
-  START_STEPS,
+  START_STEPS, contactItems,
 } from './landingData';
 import '../styles/landing.css';
 
@@ -326,8 +326,12 @@ function FootLink({ item }) {
   return item.to ? <Link to={item.to}>{item.label}</Link> : <a href={item.href}>{item.label}</a>;
 }
 
-/** Chân trang 4 cột, luôn nền tối (khép trang, đồng bộ phần mở đầu). Chỉ liên kết có thật; không mạng xã hội, địa chỉ. */
+/**
+ * Chân trang luôn nền tối (khép trang, đồng bộ phần mở đầu). Chỉ liên kết có thật.
+ * Cột "Liên hệ" lấy từ SITE_CONTACT (landingData.js): dòng trống thì ẩn, cả cột trống thì ẩn cột (còn 4 cột).
+ */
 function Footer() {
+  const contacts = contactItems();
   const toTop = () => {
     window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     document.getElementById('lp-main')?.focus({ preventScroll: true });
@@ -335,7 +339,7 @@ function Footer() {
   return (
     <footer className="lp-foot">
       <div className="lp-wrap">
-        <div className="lp-foot-grid">
+        <div className={`lp-foot-grid${contacts.length ? ' lp-foot-grid-5' : ''}`}>
           <div className="lp-foot-about">
             <Brand />
             <p>Trợ lý AI giúp người bán dropshipping nhỏ chọn sản phẩm, viết nội dung, kiểm tra vi phạm và theo dõi lãi lỗ.</p>
@@ -355,11 +359,20 @@ function Footer() {
               <li><Link to="/privacy">Chính sách bảo mật</Link></li>
               <li><Link to="/terms">Điều khoản sử dụng</Link></li>
             </ul>
-            <p className="lp-foot-school">Đồ án tốt nghiệp – Khoa Công nghệ Thông tin, Trường Đại học Văn Lang</p>
           </nav>
+          {contacts.length > 0 && (
+            <nav className="lp-foot-col" aria-labelledby="lp-f-contact">
+              <h2 id="lp-f-contact">Liên hệ</h2>
+              <ul>
+                {contacts.map((c) => (
+                  <li key={c.key}>{c.href ? <a href={c.href}>{c.label}</a> : <span className="lp-foot-text">{c.label}</span>}</li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
         <div className="lp-foot-bottom">
-          <p>© 2026 Dropship Assistant. Đồ án tốt nghiệp, phục vụ học tập.</p>
+          <p>© 2026 Dropship Assistant</p>
           <button type="button" className="lp-totop" onClick={toTop}>Lên đầu trang<Icon name="arrowRight" size={16} /></button>
         </div>
       </div>

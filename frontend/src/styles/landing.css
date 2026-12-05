@@ -395,7 +395,10 @@
 .lp-foot-col ul { display: flex; flex-direction: column; gap: 10px; }
 .lp-foot-col a { display: inline-flex; align-items: center; font-size: 14px; line-height: 1.5; color: var(--lp-text-2); transition: color .2s var(--lp-ease); }
 .lp-foot-col a:hover { color: #FFFFFF; text-decoration: none; }
-.lp-foot-school { margin-top: 14px; font-size: 14px; line-height: 1.6; color: var(--lp-text-2); max-width: 32ch; }
+/* Có cột Liên hệ: 5 cột */
+.lp-foot-grid-5 { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr); gap: 32px; }
+.lp-foot-col a { overflow-wrap: anywhere; }
+.lp-foot-text { display: inline-flex; align-items: center; font-size: 14px; line-height: 1.5; color: var(--lp-text-2); }
 .lp-foot-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-top: 48px; padding: 18px 0 24px;
   border-top: 1px solid rgba(255, 255, 255, .1); }
 .lp-foot-bottom p { font-size: 13px; color: var(--lp-text-2); }
@@ -460,6 +463,8 @@
   .lp-model-step:nth-child(2) .lp-model-arrow { display: none; }
   .lp-tile-wide { grid-template-columns: minmax(0, 1fr) 260px; grid-template-areas: "head chart" "text chart" "list chart"; }
   .lp-foot-grid { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .lp-foot-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lp-foot-grid-5 .lp-foot-about { grid-column: 1 / -1; }
 }
 
 @media (max-width: 860px) {
@@ -523,8 +528,6 @@
   .lp-model-arrow, .lp-model-step:nth-child(2) .lp-model-arrow { display: inline-flex; top: auto; right: auto; bottom: -33px; left: 50%; transform: translateX(-50%) rotate(90deg); }
   .lp-ds { padding: 24px 18px; border-radius: 20px; }
   .lp-cta { padding: 56px 20px; border-radius: 24px; }
-  .lp-faq-item button { padding: 18px 20px; }
-  .lp-faq-panel p { padding: 0 20px 18px; }
 }
 
 @media (max-width: 560px) {
