@@ -15,6 +15,7 @@ import EmptyState from '../../components/EmptyState';
 import ContentEditor from '../../components/ContentEditor';
 import SuggestFixes from '../../components/SuggestFixes';
 import { applySuggestions } from '../../utils/applySuggestions';
+import { contentOptionLabel, replaceContent } from '../../utils/contentSync';
 import { DASH, formatDateTime } from '../../utils/format';
 import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import { COMPLIANCE_STATUS, CONTENT_STATUS, FIELD_LABEL, SEVERITY, SOURCE, labelOf } from '../../utils/labels';
@@ -104,6 +105,16 @@ export default function ComplianceTab({ product, productId, onChanged }) {
   const counts = { ERROR: warnings.filter((w) => w.severity === 'ERROR').length, WARNING: warnings.filter((w) => w.severity !== 'ERROR').length };
   const editedAfter = content && check && String(content.updatedAt) > String(check.checkedAt);
 
+  /**
+   * Sau Lưu (#21) / Kiểm tra lại (#25): ghim bản đang chọn lên URL (bản SẴN SÀNG sửa xong thành NHÁP, nếu chỉ
+   * chọn theo mặc định "bản sẵn sàng" thì sẽ nhảy sang bản khác), tải lại #20 và sản phẩm (#5: đầu trang, thanh bước).
+   */
+  const resync = (id) => {
+    if (id && String(params.get('content')) !== String(id)) setParams({ content: String(id) }, { replace: true });
+    contents.reload();
+    onChanged?.();
+  };
+
   const run = async () => {
     setBusy(true);
     setRunError(null);
@@ -113,6 +124,7 @@ export default function ComplianceTab({ product, productId, onChanged }) {
       setCheckId(res.id);
       setFix(null); // đã có kết quả chính thức mới: đóng form áp dụng gợi ý
       toast('Đã kiểm tra xong', 'success');
+      resync(contentId);
     } catch (e) {
       setRunError(e);
     } finally {
@@ -126,10 +138,9 @@ export default function ComplianceTab({ product, productId, onChanged }) {
     setReadyError('');
     try {
       const saved = await contentApi.ready(contentId);
-      contents.setData((old) => old.map((c) => (c.id === saved.id ? saved : c)));
-      contents.reload(); // trạng thái các bản khác (nếu Backend đổi) cũng được cập nhật
+      contents.setData((old) => replaceContent(old, saved));
       toast('Đã đánh dấu sẵn sàng', 'success');
-      onChanged?.();
+      resync(saved.id); // trạng thái các bản khác (nếu Backend đổi) và readyContentId cũng được cập nhật
     } catch (e) {
       setReadyError(errorMessage(e)); // 400 INVALID_STATE: hiện message Backend
     } finally {
@@ -152,8 +163,9 @@ export default function ComplianceTab({ product, productId, onChanged }) {
     setFix((old) => ({ draft: { key: (old?.draft.key || 0) + 1, form }, applied, lastDraft: form, saved: false }));
   };
   const onEditorSaved = (saved) => {
-    contents.setData((old) => old.map((c) => (c.id === saved.id ? saved : c)));
+    contents.setData((old) => replaceContent(old, saved)); // ô chọn đổi ngay, không chờ tải lại
     setFix((old) => (old ? { ...old, applied: new Set(), saved: true } : old));
+    resync(saved.id);
   };
 
   if (contents.loading && !contents.data) return <SkeletonList rows={3} />;
@@ -172,7 +184,7 @@ export default function ComplianceTab({ product, productId, onChanged }) {
           <span className="cc-no" aria-hidden="true">1</span>
           <label className="cc-field">Chọn nội dung
             <select value={contentId || ''} onChange={(e) => { setCheckId(null); setRunError(null); setReadyError(''); setFix(null); setParams({ content: e.target.value }, { replace: true }); }}>
-              {contents.data.map((c) => <option key={c.id} value={c.id}>#{c.id} · {labelOf(CONTENT_STATUS, c.status).label} · {c.title.slice(0, 50)}</option>)}
+              {contents.data.map((c) => <option key={c.id} value={c.id}>{contentOptionLabel(c)}</option>)}
             </select>
           </label>
         </li>

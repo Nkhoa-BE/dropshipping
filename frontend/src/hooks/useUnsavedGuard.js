@@ -26,5 +26,7 @@ export function useUnsavedGuard(dirty) {
     return dirtyRef.current;
   });
   useBeforeUnload(dirty);
-  return { blocker, allowNext: () => { bypass.current = true; } };
+  // Chỉ có hiệu lực cho điều hướng gọi ngay sau đó (cùng lượt xử lý); không dùng tới thì tự hết, để lần rời trang
+  // sau đó khi lại có thay đổi chưa lưu vẫn được hỏi
+  return { blocker, allowNext: () => { bypass.current = true; setTimeout(() => { bypass.current = false; }, 0); } };
 }

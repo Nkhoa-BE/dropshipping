@@ -14,6 +14,7 @@ import EmptyState from '../../components/EmptyState';
 import { formatDateTime } from '../../utils/format';
 import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import { CONTENT_STATUS, labelOf } from '../../utils/labels';
+import { replaceContent } from '../../utils/contentSync';
 
 // Không có API xóa (Contract V2.4 dòng 16): bản không dùng thì Lưu trữ; mặc định chỉ hiện bản "Đang dùng" (Nháp + Sẵn sàng)
 const FILTERS = [
@@ -88,8 +89,12 @@ export default function ContentTab({ product, productId, onChanged }) {
     }
   };
 
+  // Lưu/sẵn sàng/lưu trữ/khôi phục: danh sách phiên bản đổi ngay, rồi tải lại #20 và sản phẩm (#5) cho khớp Backend.
+  // Ghim bản vừa lưu lên URL: bản SẴN SÀNG sửa xong thành NHÁP, chọn theo mặc định sẽ nhảy sang bản khác.
   const onSaved = (c) => {
-    setData((old) => old.map((x) => (x.id === c.id ? c : x)));
+    setData((old) => replaceContent(old, c));
+    if (selectedId !== c.id) select(c.id);
+    reload();
     onChanged?.();
   };
 

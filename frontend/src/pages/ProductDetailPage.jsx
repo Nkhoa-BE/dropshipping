@@ -19,6 +19,7 @@ import Icon from '../components/Icon';
 import { usePopover } from '../hooks/usePopover';
 import { DASH, formatScore, formatVnd } from '../utils/format';
 import { FLOW, flowState, readBlocked } from '../utils/productSteps';
+import { ownContents, ownProduct } from '../utils/contentSync';
 
 // Mỗi bước là một gói riêng, chỉ tải khi mở bước đó
 const COMPONENTS = {
@@ -110,8 +111,11 @@ export default function ProductDetailPage() {
   const firstStep = useRef(true);
   const images = useCatalogImages(!!product.data?.referenceId);
 
-  const p = product.data;
-  const flow = p && contents.data ? flowState(p, { contents: contents.data, blocked: !!readBlocked(id) }) : null;
+  // Chuyển từ sản phẩm này sang sản phẩm khác, useAsync còn giữ dữ liệu cũ trong lúc tải: không dùng nó, kẻo đầu trang
+  // hiện tên/giá của sản phẩm trước cùng các bước của sản phẩm mới
+  const p = ownProduct(product.data, id);
+  const productContents = ownContents(contents.data, id);
+  const flow = p && productContents ? flowState(p, { contents: productContents, blocked: !!readBlocked(id) }) : null;
   const current = flow?.steps.find((s) => s.key === tab) || null;
   const base = `/products/${id}`;
 
@@ -142,7 +146,7 @@ export default function ProductDetailPage() {
     navigate(`${location.pathname}${qs.toString() ? `?${qs}` : ''}`, { replace: true, state: location.state });
   }, [wantEdit, !!p, current?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if ((product.loading && !p) || (contents.loading && !contents.data)) return <SkeletonDetail />;
+  if ((!product.error && !p) || (!contents.error && !productContents)) return <SkeletonDetail />;
   if (product.error) {
     if (product.error.status === 404) {
       return <EmptyState art="search" title="Không tìm thấy sản phẩm" text="Sản phẩm không tồn tại hoặc không thuộc tài khoản của bạn."

@@ -14,6 +14,7 @@ import CopyButton from './CopyButton';
 import Icon from './Icon';
 import { formatDateTime } from '../utils/format';
 import { CONTENT_STATUS, labelOf } from '../utils/labels';
+import { contentKey } from '../utils/contentSync';
 
 /**
  * Form sửa một phiên bản nội dung (tách từ Bước 3 để Bước 4 dùng chung).
@@ -38,7 +39,8 @@ export default function ContentEditor({ content, onSaved, variant = 'full', draf
     setForm({ title: content.title || '', description: content.description || '', keywords: content.keywords || [], hashtags: content.hashtags || [] });
     setErrors({});
     setFormError('');
-  }, [content]);
+    // Theo khóa phiên bản, không theo đối tượng: tải lại #20 cùng dữ liệu (sau Lưu/Kiểm tra lại) không xóa chữ đang gõ
+  }, [contentKey(content)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Bước 4 (Gợi ý sửa): "Áp dụng" đưa bản nháp vào form (draft.key đổi mỗi lần áp dụng), KHÔNG tự lưu
   useEffect(() => {
@@ -74,6 +76,8 @@ export default function ContentEditor({ content, onSaved, variant = 'full', draf
     try {
       const saved = await contentApi.update(content.id, { ...form, title: form.title.trim(), description: form.description.trim() });
       toast('Đã lưu nội dung', 'success');
+      // Đã lưu: form vẫn khác bản cũ cho tới lần vẽ sau, nên cho qua điều hướng onSaved gọi ngay (ghim ?content=)
+      allowNext();
       onSaved(saved);
       return true;
     } catch (err) {

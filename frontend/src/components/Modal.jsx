@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from './Icon';
 import Button from './Button';
 import { useBeforeUnload } from '../hooks/useUnsavedGuard';
@@ -83,7 +84,9 @@ export default function Modal({ open, title, onClose, children, footer, variant 
   }, [open]);
 
   if (!open) return null;
-  return (
+  // Gắn thẳng vào <body>: hộp thoại mở từ trong trang (vd form Bước 4) không bị khối cha có transform/animation
+  // giam lại trong vùng trang, không nằm dưới thanh trên và thanh "Bước trước / Tiếp tục" (sticky, z-index riêng)
+  return createPortal(
     <ModalContext.Provider value={ctx}>
       <div className={`overlay overlay-${variant}`} onMouseDown={(e) => { if (canDismiss && e.target === e.currentTarget) requestClose(); }}>
         <div className={`modal modal-${variant}`} role="dialog" aria-modal="true" aria-labelledby={titleId}
@@ -107,6 +110,7 @@ export default function Modal({ open, title, onClose, children, footer, variant 
           </Modal>
         </ModalContext.Provider>
       )}
-    </ModalContext.Provider>
+    </ModalContext.Provider>,
+    document.body,
   );
 }
