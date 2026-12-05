@@ -1,8 +1,26 @@
-# API Contract V2.12 - AI Dropship Assistant
+# API Contract V2.13 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.12): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin); V2.10, V2.11, V2.12 không đổi endpoint. Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.13): 57 Public API (44 người dùng/công khai + 13 Admin) + 4 Internal API = 61 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin); V2.10, V2.11, V2.12 không đổi endpoint; V2.13 thêm #61 (Gợi ý sửa, User) và Internal `/compliance/suggest` (C.4). Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.12 → V2.13 (05/12/2026)
+
+V2.13 thêm chức năng **"Gợi ý sửa"** cho Kiểm tra tuân thủ, theo đặc tả của AI Service (nhánh `duy-ai-service`, `ai-service/docs/proposal_compliance_suggestion.md`, commit `5b9bb6c`, `7444373`). Khoa chọn **cách A** ngày 05/12/2026: endpoint riêng, chỉ gọi khi người dùng bấm "Gợi ý sửa". `/compliance/check` (C.3), #25, #26 **không đổi**. Thêm 1 Public API (#61) và 1 Internal API (C.4); không thêm bảng hay cột CSDL.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Compliance, Internal | Thêm **C.4 `POST /compliance/suggest`**. Request giống hệt C.3. Response giống C.3, mỗi phần tử `warningDetails` có thêm khóa **`suggestion`** (luôn có mặt): `{ text, start, end }` khi sửa được, `null` khi không. Đoạn được thay: cả `title`; riêng câu chứa vi phạm trong `description`; cả phần tử `keywords`/`hashtags` (`text = ""` = xóa phần tử). `start`/`end` tính theo code point như C.3. `text` tối đa: `title` 255, một câu `description` 1000, một phần tử 100 ký tự. Nhiều cảnh báo cùng câu dùng chung một `suggestion`. Không có cảnh báo thì không gọi Gemini. Lỗi: 401, 422 `INVALID_INPUT` (như C.3), 503 `LLM_UNAVAILABLE` (không có `retryAfter`); sửa được một phần vẫn trả 200. Ngân sách 50 giây phía AI Service | Người bán thấy cảnh báo nhưng không biết sửa thế nào. AI Service kiểm lại từng câu sửa bằng chính bộ luật trong request nên câu sửa không vi phạm lại luật đó |
+| 2 | Compliance | Thêm **#61 `POST /api/contents/{contentId}/compliance-suggestions`** (User, body rỗng): kiểm quyền sở hữu như #25; dựng request y như #25 từ nội dung **đã lưu** và các quy tắc đang bật; gọi C.4, chờ 60 giây; kiểm response (A.10); gắn `severity` như #25; trả 200 `contentId`, `status`, `warningDetails` (có `suggestion`) | Dùng lại code dựng request và kiểm response của #25 |
+| 3 | Compliance | #61 **không lưu** ComplianceCheck, không đổi trạng thái Content; không có lịch sử gợi ý. "Áp dụng" chỉ sửa ô trên form; người dùng tự Lưu (#21) rồi chạy lại #25 để có kết quả kiểm tra chính thức | Gợi ý không phải một lượt kiểm tra; giữ #26 chỉ chứa kết quả kiểm tra |
+| 4 | Nhật ký dùng AI, Admin | Chức năng mới **`COMPLIANCE_SUGGEST`** trong `ai_usage_logs`; #61 ghi cả khi thành công và khi lỗi, như #19. #43 `aiUsage` thành **4 chức năng**, thêm `COMPLIANCE_SUGGEST` vào cuối thứ tự cố định. Cột `feature` là `VARCHAR(30)` nên không đổi CSDL | Thống kê riêng lượt gọi Gemini của Gợi ý sửa (dùng chung hạn mức với Content) |
+| 5 | Lỗi | #61: 404 (nội dung không tồn tại hoặc không thuộc người gọi); 503 `AI_SERVICE_UNAVAILABLE` (AI Service trả 503, quá 60 giây, không kết nối); 502 `AI_SERVICE_ERROR` (AI Service trả 401, 422 hoặc lỗi khác; response sai hợp đồng, ghi log `AI_INVALID_RESPONSE`). Không thêm mã lỗi mới ở A.2 | Theo bảng mã trả về / mã ghi log ở A.3 (V2.4 dòng 8) |
+| 6 | Frontend | Ghi chú dưới #61: đổi `start`/`end` từ code point sang chỉ số UTF-16; thay từ vị trí lớn đến nhỏ, gộp theo (`field`, `itemIndex`, `start`, `end`); nút chỉ bật khi nội dung đã lưu; khóa nút và hiện tiến trình khi chờ (tới 60 giây); 503 báo "Thử lại sau khoảng 1 phút" | Tránh thay sai vị trí với chữ ngoài BMP (emoji), và tránh áp câu sửa lên văn bản khác văn bản đã kiểm tra |
+| 7 | Hạn chế | Câu sửa chỉ được kiểm bằng bộ luật gửi kèm, nên vẫn có thể còn ý nhẹ hơn (ví dụ "chữa khỏi mất ngủ" thành "hỗ trợ giấc ngủ"); chỉ là gợi ý, không phải kết luận pháp lý. Gemini có thể bỏ bớt thông tin khi sửa tiêu đề; xóa một câu có thể để lại khoảng trắng thừa; câu sửa của `keywords`/`hashtags` có thể chứa dấu phẩy (AI Service không kiểm, #21 sẽ trả 400). Tốn hạn mức Gemini dùng chung với Content (gói miễn phí 15 yêu cầu/phút) | Ghi vào phần hạn chế của báo cáo |
+| 8 | Triển khai | (1) AI Service: đã xong (commit `5b9bb6c`, `7444373`), cùng khóa `X-Internal-Api-Key`, không có công tắc; thiếu khóa Gemini thì C.4 trả 503, C.3 vẫn chạy. (2) Backend: thêm #61, `COMPLIANCE_SUGGEST`, thời gian chờ 60 giây cho C.4. (3) Frontend: nút "Gợi ý sửa" ở màn hình kiểm tra tuân thủ | Mỗi bước không làm hỏng bước trước; chưa làm #61 thì không ảnh hưởng #25 |
+| 9 | Tài liệu | Thêm C.4, #61 (A.10); sửa bảng Public API (A), A.2, A.3 (Compliance, Admin, Nhật ký dùng AI), #43 (A.9), B (bảng Internal API, thời gian chờ), D, E; số tổng ở đầu tài liệu và mục E ghi "V2.13". Các bảng thay đổi của phiên bản cũ giữ nguyên làm lịch sử | Đồng bộ toàn tài liệu |
 
 ---
 
@@ -306,6 +324,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 58 | Admin | PATCH | `/api/admin/suppliers/{id}/activate` | — | SupplierDetail (`active: true`) (V2.6, V2.7) | Admin |
 | 59 | Account | GET | `/api/account/profile` | — | Profile: email, fullName, phone, shopName, role, createdAt (V2.9) | User, Admin |
 | 60 | Account | PUT | `/api/account/profile` | fullName, phone, shopName | Profile (V2.9); 400 sai độ dài/định dạng; không đổi email, role, status | User, Admin |
+| 61 | Compliance | POST | `/api/contents/{contentId}/compliance-suggestions` | — | 200, `contentId`, `status`, `warningDetails` kèm `suggestion` (V2.13); không lưu ComplianceCheck | User |
 
 ---
 
@@ -472,7 +491,7 @@ Tài khoản được xác định bằng `sub` (userId) của token; không có
 
 ### A.2 Định dạng lỗi chung
 
-Mọi lỗi của 56 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
+Mọi lỗi của 57 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
 
 ```json
 {
@@ -550,6 +569,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 - Chỉ lưu ComplianceCheck khi AI Service trả kết quả. AI Service lỗi thì trả 502/503 và không lưu gì.
 - Kết quả chỉ mang tính hỗ trợ và cảnh báo, không phải kết luận pháp lý.
+- (V2.13) Gợi ý sửa (#61) không phải một lượt kiểm tra: không lưu ComplianceCheck, không đổi trạng thái Content. Câu sửa chỉ là gợi ý; người dùng tự áp dụng, lưu (#21) rồi kiểm tra lại (#25).
 
 #### Thứ hạng `rank`
 
@@ -563,7 +583,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 #### Admin
 
-- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52; V2.8 bỏ #48) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403. (V2.9) Ngoại lệ: #59, #60 `/api/account/profile` dùng cho cả User và Admin, mỗi người chỉ trên tài khoản của mình.
+- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52, #61; V2.8 bỏ #48) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403. (V2.9) Ngoại lệ: #59, #60 `/api/account/profile` dùng cho cả User và Admin, mỗi người chỉ trên tài khoản của mình.
 - (V2.6) Admin quản lý nhà cung cấp dùng chung (#53–#58, mục A.5): không xóa, chỉ ngừng sử dụng/kích hoạt lại; chỉ thấy `linkedProductCount` (tổng số liên kết nguồn hàng), không thấy người bán nào gắn, giá nguồn bao nhiêu.
 - Admin chỉ thấy thông tin tài khoản (email, vai trò, trạng thái, ngày tạo) và số liệu tổng hợp; **không xem được** sản phẩm, nội dung, chi phí, doanh thu của người dùng.
 - Không khóa được tài khoản Admin.
@@ -585,7 +605,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 #### Nhật ký dùng AI
 
-- Mỗi lần Backend gọi một Internal API ghi một dòng `ai_usage_logs`: người dùng, chức năng (`PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`), thành công hay lỗi, mã lỗi, thời gian xử lý.
+- Mỗi lần Backend gọi một Internal API ghi một dòng `ai_usage_logs`: người dùng, chức năng (`PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`, (V2.13) `COMPLIANCE_SUGGEST` cho #61), thành công hay lỗi, mã lỗi, thời gian xử lý.
 - Ghi cả khi AI Service lỗi (502/503). Bản ghi không sửa, không xóa.
 - `error_code` (V2.4, cập nhật dòng 8): `null` khi thành công. Mã trả cho người dùng và mã ghi log là hai cột riêng; mã ghi log chi tiết hơn để tìm nguyên nhân, người dùng chỉ thấy 502 hoặc 503:
 
@@ -594,14 +614,14 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 | Thành công | 200/201 | `null` |
 | AI Service trả 401: thiếu hoặc sai `X-Internal-Api-Key` | 502 `AI_SERVICE_ERROR` | `AI_UNAUTHORIZED` |
 | AI Service trả 503: nhà cung cấp mô hình (Gemini) không phản hồi (V2.4 dòng 13) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
-| AI Service trả 422 với `error` = `PRODUCT_PROHIBITED` (C.1 và C.2, V2.5 dòng 10, 12; C.3 không có) | 422 `PRODUCT_PROHIBITED`, `message` lấy nguyên từ AI Service | `PRODUCT_PROHIBITED` |
-| AI Service trả lỗi HTTP khác (4xx/5xx trừ 401, 503; gồm 422 quy tắc không hợp lệ ở C.3 và 422 có `error` khác) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
-| AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
+| AI Service trả 422 với `error` = `PRODUCT_PROHIBITED` (C.1 và C.2, V2.5 dòng 10, 12; C.3, C.4 không có) | 422 `PRODUCT_PROHIBITED`, `message` lấy nguyên từ AI Service | `PRODUCT_PROHIBITED` |
+| AI Service trả lỗi HTTP khác (4xx/5xx trừ 401, 503; gồm 422 quy tắc không hợp lệ ở C.3, C.4 và 422 có `error` khác) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
+| AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11; C.4 `suggestion` sai theo bảng ở #61) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
 | Không kết nối được hoặc quá thời gian chờ (mục B) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
 | Lỗi không lường trước khi Backend xử lý phản hồi (lỗi lập trình phía Backend) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
 
 - AI Service chỉ trả 503 khi nhà cung cấp mô hình không phản hồi; lỗi khác của AI Service không dùng 503.
-- Áp dụng cho cả 3 Internal API. `AI_INVALID_RESPONSE` cho biết lỗi nằm ở dữ liệu AI Service trả về, phân biệt với AI Service báo lỗi HTTP.
+- Áp dụng cho cả 4 Internal API (V2.13 thêm C.4). `AI_INVALID_RESPONSE` cho biết lỗi nằm ở dữ liệu AI Service trả về, phân biệt với AI Service báo lỗi HTTP.
 
 ---
 
@@ -1079,7 +1099,8 @@ Không có request body. **Response 200**: cùng cấu trúc một phần tử c
   "aiUsage": [
     { "feature": "PRODUCT_RESEARCH", "total": 120, "success": 115, "failed": 5, "successRate": 95.83, "avgDurationMs": 1840 },
     { "feature": "CONTENT_GENERATION", "total": 80, "success": 78, "failed": 2, "successRate": 97.50, "avgDurationMs": 12650 },
-    { "feature": "COMPLIANCE_CHECK", "total": 0, "success": 0, "failed": 0, "successRate": null, "avgDurationMs": null }
+    { "feature": "COMPLIANCE_CHECK", "total": 0, "success": 0, "failed": 0, "successRate": null, "avgDurationMs": null },
+    { "feature": "COMPLIANCE_SUGGEST", "total": 0, "success": 0, "failed": 0, "successRate": null, "avgDurationMs": null }
   ]
 }
 ```
@@ -1094,7 +1115,7 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 | Phạm vi lọc | `from`/`to` lọc `aiUsage` và `users.newInPeriod` (theo ngày tạo tài khoản). `users.total`, `active`, `locked` luôn là số hiện tại vì trạng thái khóa không lưu lịch sử |
 | Mốc thời gian | `to` tính trọn ngày: lọc `created_at < (to + 1 ngày) 00:00`, `created_at >= from 00:00`. Ngày tính theo giờ Asia/Ho_Chi_Minh (thời điểm lưu theo giờ địa phương của Backend) |
 | `users.total` | Gồm cả tài khoản Admin, khớp với danh sách #37 |
-| `aiUsage` | Luôn đủ 3 chức năng theo thứ tự cố định `PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`; chức năng chưa có lượt gọi trả `0`. `successRate` = `success / total × 100`, làm tròn `HALF_UP` 2 chữ số; `avgDurationMs` = trung bình `duration_ms`, làm tròn về số nguyên. Chức năng 0 lượt gọi → cả hai trả `null` (không trả `0`, vì `0` bị hiểu là "thành công 0%"), cùng cách với biên lợi nhuận khi doanh thu bằng 0 |
+| `aiUsage` | Luôn đủ 4 chức năng theo thứ tự cố định `PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`, `COMPLIANCE_SUGGEST` (V2.13); chức năng chưa có lượt gọi trả `0`. `successRate` = `success / total × 100`, làm tròn `HALF_UP` 2 chữ số; `avgDurationMs` = trung bình `duration_ms`, làm tròn về số nguyên. Chức năng 0 lượt gọi → cả hai trả `null` (không trả `0`, vì `0` bị hiểu là "thành công 0%"), cùng cách với biên lợi nhuận khi doanh thu bằng 0 |
 | Lỗi | `from` sau `to` → 400 `VALIDATION_ERROR`; ngày sai định dạng → 400 |
 
 ---
@@ -1124,7 +1145,68 @@ Không có request body. Backend lấy nội dung hiện tại của Content và
 
 #### `GET /api/contents/{id}/compliance-checks`
 
-**Response 200**: mảng các đối tượng cùng cấu trúc như trên, mới nhất trước (`checkedAt` giảm dần, trùng thời điểm thì `id` giảm dần). Chưa kiểm tra lần nào → `[]`.
+**Response 200**: mảng các đối tượng cùng cấu trúc như trên, mới nhất trước (`checkedAt` giảm dần, trùng thời điểm thì `id` giảm dần). Chưa kiểm tra lần nào → `[]`. #61 (Gợi ý sửa) không thêm phần tử vào danh sách này.
+
+#### #61 `POST /api/contents/{contentId}/compliance-suggestions` (V2.13)
+
+Gợi ý câu sửa cho các cảnh báo tuân thủ của một nội dung. Không có request body. Chỉ gọi khi người dùng bấm "Gợi ý sửa".
+
+Backend xử lý:
+1. Kiểm quyền sở hữu **như #25**: Content không tồn tại hoặc không thuộc người gọi → 404, không gọi AI Service. Không giới hạn theo trạng thái Content (giống #25).
+2. Dựng request **y như #25**: `title`, `description`, `keywords`, `hashtags` **đã lưu** của Content và các quy tắc đang bật; gọi `POST /compliance/suggest` (C.4), thời gian chờ **60 giây**.
+3. Kiểm response (bảng dưới). Gắn `severity` cho từng cảnh báo **như #25** (C.3: cảnh báo `RULE` theo `severity` của quy tắc tại thời điểm gọi, cảnh báo `LLM` = `WARNING`).
+4. **Không lưu** ComplianceCheck, không đổi trạng thái Content, không ghi gì vào CSDL ngoài `ai_usage_logs`.
+5. Ghi `ai_usage_logs` với chức năng `COMPLIANCE_SUGGEST`, cả khi thành công và khi lỗi, như #19 (A.3, Nhật ký dùng AI).
+
+**Response 200**: `contentId`, `status`, `warningDetails` lấy nguyên từ AI Service (thêm `severity` như #25); mỗi cảnh báo có `suggestion` (C.4). Không có `id`, `checkedAt` vì không lưu. Rút gọn từ ví dụ 1 của C.4:
+```json
+{
+  "contentId": 10,
+  "status": "ERROR",
+  "warningDetails": [
+    { "field": "title", "itemIndex": null, "message": "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.", "ruleCode": "TITLE-PROMO-WORD-KEYWORD-ERROR", "source": "RULE", "matched": "giảm giá", "start": 9, "end": 17, "severity": "ERROR",
+      "suggestion": { "text": "Nhẫn bạc thời trang", "start": 0, "end": 17 } },
+    { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.", "ruleCode": "CONTACT-INFO-REGEX", "source": "RULE", "matched": "https://", "start": 75, "end": 83, "severity": "ERROR",
+      "suggestion": { "text": "", "start": 62, "end": 101 } },
+    { "field": "keywords", "itemIndex": 1, "message": "Không được dùng từ khóa fake hay nhái, và không được rao bán hàng nhái, hàng giả, hàng mô phỏng thương hiệu. Hãy bỏ cụm này và chỉ đăng sản phẩm không mạo danh thương hiệu.", "ruleCode": "COUNTERFEIT-KEYWORD-ERROR", "source": "RULE", "matched": "fake", "start": 5, "end": 9, "severity": "ERROR",
+      "suggestion": { "text": "nhẫn", "start": 0, "end": 9 } }
+  ]
+}
+```
+
+Không có cảnh báo: `{ "contentId": 11, "status": "SAFE", "warningDetails": [] }`.
+
+**Response sai hợp đồng** (→ 502 `AI_SERVICE_ERROR`, ghi log `AI_INVALID_RESPONSE`, không trả câu sửa nào). Ngoài các điều kiện kiểm cấu trúc C.3 như #25, mỗi phần tử `warningDetails` sai khi:
+
+| ĐIỀU KIỆN SAI | GHI CHÚ |
+|---|---|
+| Thiếu khóa `suggestion` | `null` hợp lệ; thiếu khóa thì không |
+| `suggestion` không phải `null` cũng không phải object | |
+| `text` không phải chuỗi | |
+| `start` hoặc `end` không phải số nguyên, `start < 0`, hoặc `start > end` | |
+| `end` vượt độ dài của văn bản đã gửi trong trường đó (`keywords`/`hashtags`: phần tử `itemIndex`) | Độ dài tính theo **code point** (Java: `codePointCount`, không dùng `length()`) |
+| `text` rỗng khi `field = title` | |
+| `text` dài hơn giới hạn: `title` 255, `description` 1000, `keywords`/`hashtags` 100 (code point) | Giới hạn của C.4. Backend không kiểm tỷ lệ "2 lần đoạn gốc", không kiểm câu sửa còn vi phạm hay chồng nhau |
+
+**Lỗi**
+
+| HTTP | `error` | KHI NÀO | MÃ GHI LOG |
+|--:|---|---|---|
+| 404 | `NOT_FOUND` | Content không tồn tại hoặc không thuộc người gọi | Không ghi (không gọi AI Service) |
+| 503 | `AI_SERVICE_UNAVAILABLE` | AI Service trả 503 (`LLM_UNAVAILABLE`); quá 60 giây; không kết nối được | `AI_SERVICE_UNAVAILABLE` |
+| 502 | `AI_SERVICE_ERROR` | AI Service trả 401 | `AI_UNAUTHORIZED` |
+| 502 | `AI_SERVICE_ERROR` | AI Service trả 422 (quy tắc không hợp lệ: lỗi phía hệ thống, giống #25) hoặc lỗi HTTP khác | `AI_SERVICE_ERROR` |
+| 502 | `AI_SERVICE_ERROR` | Response sai hợp đồng (bảng trên) | `AI_INVALID_RESPONSE` |
+
+**Ghi chú cho Frontend**
+- `start`/`end` là **code point**. JavaScript đếm chuỗi theo UTF-16 nên phải đổi trước khi thay chữ, ví dụ `const cps = Array.from(text); const next = cps.slice(0, start).join("") + suggestion.text + cps.slice(end).join("");`. Dùng thẳng `text.slice(start, end)` sẽ lệch khi có emoji hay chữ ngoài BMP.
+- Áp nhiều câu sửa trong một trường (hoặc một phần tử) thì thay **từ vị trí lớn đến nhỏ** để vị trí không lệch. Nhiều cảnh báo dùng chung một câu sửa: gộp theo (`field`, `itemIndex`, `start`, `end`) để mỗi câu chỉ thay một lần.
+- `keywords`/`hashtags` có `text = ""` thì xóa hẳn phần tử khỏi danh sách (không để chuỗi rỗng, vì #21 từ chối phần tử rỗng). Xóa phần tử làm `itemIndex` của các phần tử sau lệch đi, nên xử lý xóa sau cùng hoặc theo `itemIndex` giảm dần.
+- Nút "Gợi ý sửa" chỉ bật khi nội dung **đã lưu** (form không có thay đổi chưa lưu), vì Backend gợi ý trên bản đã lưu; vị trí sẽ sai nếu áp lên văn bản đang sửa dở.
+- "Áp dụng" chỉ sửa ô trên form. Người dùng xem, tự quyết rồi **Lưu (#21)**, sau đó chạy lại **#25** để có kết quả kiểm tra chính thức. Ghi rõ đây là gợi ý, không tự ghi đè.
+- Hiển thị danh sách cảnh báo theo response của #61 (bộ luật tại thời điểm gọi), không ghép với lần kiểm tra đã lưu (#26). Cảnh báo có `suggestion = null` thì ghi "Chưa có gợi ý".
+- Trong lúc chờ (có thể tới 60 giây): khóa nút và hiện tiến trình; thời gian chờ của request đặt lớn hơn 60 giây (mục E). 503 thì báo "Thử lại sau khoảng 1 phút".
+- Sau khi áp dụng, #21 vẫn có thể trả 400: câu sửa của `keywords`/`hashtags` chứa dấu phẩy (AI Service không kiểm), hoặc `description` sau khi thay vượt 5000 ký tự (A.11). Báo lỗi theo `fieldErrors` để người dùng sửa tay.
 
 ---
 
@@ -1313,6 +1395,7 @@ Sau khi chọn, sản phẩm đi luồng bình thường; gọi #17 sẽ gửi k
 | 1 | Product Research | POST | `/research/score` | Product (kèm category) + Source data | competitivenessScore, similarProducts[], overallScore; scoreBreakdown[], explanations[] (tùy chọn, V2.11) | Embedding, Similarity, Scoring |
 | 2 | AI Content | POST | `/content/generate` | Product info (kèm category), contentType | title, description, keywords[], hashtags[], missingInfo[] (tùy chọn) | Sinh nội dung bằng LLM |
 | 3 | Compliance | POST | `/compliance/check` | Nội dung + rules[] | status, warningDetails[] | Phát hiện và cảnh báo nguy cơ vi phạm |
+| 4 | Compliance | POST | `/compliance/suggest` (V2.13) | Giống `/compliance/check` | Giống `/compliance/check`, mỗi cảnh báo thêm `suggestion` | Gợi ý câu sửa bằng LLM, kiểm lại bằng bộ luật (C.4) |
 
 Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend trả 502 `AI_SERVICE_ERROR`; không kết nối được hoặc quá thời gian chờ → 503 `AI_SERVICE_UNAVAILABLE` (mục A.2). Mã ghi vào `ai_usage_logs` theo mục A.3 (Nhật ký dùng AI).
 
@@ -1323,7 +1406,7 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 | Địa chỉ | Backend cấu hình `ai-service.base-url` (mặc định `http://localhost:8000`, cổng mặc định của uvicorn) |
 | Header xác thực | `X-Internal-Api-Key: <khóa dùng chung>`; khóa lấy từ biến môi trường ở cả Backend và AI Service, không đưa vào git |
 | Thiếu hoặc sai khóa | AI Service trả 401; Backend trả 502 `AI_SERVICE_ERROR`, ghi `error_code = AI_UNAUTHORIZED` |
-| Thời gian chờ | `/content/generate`: 60 giây; `/research/score`: 15 giây; `/compliance/check`: 10 giây. Cấu hình riêng từng endpoint ở Backend; quá thời gian → 503 |
+| Thời gian chờ | `/content/generate`: 60 giây; `/research/score`: 15 giây; `/compliance/check`: 10 giây; (V2.13) `/compliance/suggest`: 60 giây. Cấu hình riêng từng endpoint ở Backend; quá thời gian → 503 |
 | Khởi động AI Service | Nạp model embedding một lần khi khởi động, để request `/research/score` đầu tiên không vượt thời gian chờ |
 
 ---
@@ -1552,6 +1635,114 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 - Quy tắc không hợp lệ (regex không biên dịch được, quá giới hạn): AI Service trả `422` kèm `ruleCode` lỗi; Backend coi là 502 `AI_SERVICE_ERROR`, không lưu ComplianceCheck. Backend đã kiểm tra khi lưu quy tắc nên trường hợp này không xảy ra trong vận hành bình thường; không bỏ qua quy tắc lỗi vì có thể dẫn tới kết quả `SAFE` sai.
 - Không trả field `legal` (true/false); kết quả chỉ mang tính hỗ trợ/cảnh báo, không phải kết luận pháp lý.
 
+### C.4 Gợi ý sửa Compliance — `POST /compliance/suggest` (V2.13)
+
+AI Service kiểm tra nội dung **giống hệt** `/compliance/check` (cùng code, cùng bộ luật trong request), quy mỗi cảnh báo về một mục cần sửa, gửi mọi mục cho Gemini trong một lần gọi, rồi **kiểm lại từng câu sửa bằng chính bộ luật trong request**. Câu sửa còn vi phạm, rỗng ở `title`, dài bất thường, mất dấu tiếng Việt (`title`, `description`), hashtag không bắt đầu bằng `#` hoặc có khoảng trắng, hoặc trùng một phần tử khác trong danh sách thì bị loại và gửi lại thêm một vòng (tối đa 2 vòng). Backend chỉ gọi endpoint này khi người dùng bấm "Gợi ý sửa" (#61); `/compliance/check` không gọi Gemini và không đổi.
+
+**Request**: giống hệt C.3 (`contentId`, `title`, `description`, `keywords`, `hashtags`, `rules`), cùng quy tắc. Không gửi danh sách cảnh báo: AI Service tự tính lại nên vị trí luôn khớp văn bản đang gửi. Vì vậy `warningDetails` tính theo bộ luật **tại thời điểm gọi** và có thể khác lần kiểm tra đã lưu (#26) nếu Admin đã đổi luật.
+
+**Response 200**: giống C.3 (`contentId`, `status`, `warningDetails`, cùng ý nghĩa và cùng quy tắc). **Mọi phần tử `warningDetails` có thêm khóa `suggestion`** (khóa luôn có mặt): một đối tượng khi sửa được, `null` khi không sửa được.
+
+```json
+"suggestion": { "text": "Nhắn tin qua Shopee Chat để được hỗ trợ đặt hàng!", "start": 24, "end": 61 }
+```
+
+| TRƯỜNG | Ý NGHĨA |
+|---|---|
+| `text` | Đoạn thay thế. Chuỗi rỗng `""` nghĩa là **nên xóa** đoạn đó; không bao giờ rỗng ở `title` |
+| `start`, `end` | Đoạn cần thay trong **văn bản gốc của trường đó** (với `keywords`/`hashtags` là phần tử thứ `itemIndex`). 0-based, `end` không bao gồm, đơn vị code point: cùng quy ước với `start`/`end` của cảnh báo (C.3) |
+
+**Thay đoạn nào** (khác với đoạn khớp `matched`):
+
+| TRƯỜNG | ĐOẠN ĐƯỢC THAY (`start`..`end`) |
+|---|---|
+| `title` | Cả tiêu đề |
+| `description` | Riêng câu chứa đoạn vi phạm (đã bỏ khoảng trắng hai đầu câu). Câu kết thúc ở `.`, `!`, `?` đứng trước khoảng trắng hoặc cuối văn bản, hoặc ở xuống dòng. Dấu chấm giữa link (`shop.vn`) hay số (`0912.345.678`) không tính là hết câu |
+| `keywords`, `hashtags` | Cả phần tử. `text = ""` nghĩa là nên xóa phần tử này |
+
+Không thay đúng đoạn khớp vì bỏ riêng "0912 345 678" sẽ để lại câu cụt ("Gọi hotline để đặt hàng!"); không viết lại cả trường để giữ nguyên các câu không lỗi.
+
+**Độ dài tối đa của `text`** (code point; `COMPLIANCE_SUGGESTION_MAX_CHARS` trong `ai-service/src/config.py`):
+
+| `title` | `description` (một câu) | `keywords`, `hashtags` (một phần tử) |
+|---|---|---|
+| 255 | 1000 | 100 |
+
+- Ngoài ra AI Service tự loại câu sửa dài hơn 2 lần đoạn gốc (đoạn gốc ngắn hơn 40 ký tự thì tính như 40). Câu sửa vượt giới hạn bị loại, không bị cắt. Backend chỉ kiểm giới hạn của bảng trên (#61).
+- **Nhiều cảnh báo cùng một câu dùng chung một `suggestion`** (cùng `text`, `start`, `end`). Các đoạn cần thay trong cùng một trường (hoặc phần tử) không chồng nhau: AI Service đã gộp các câu chồng nhau.
+- `suggestion = null` khi sau 2 vòng câu sửa vẫn không đạt, hoặc Gemini bỏ sót mục đó. Khóa vẫn có mặt (giống quy ước "cùng `null`" của `matched`/`start`/`end` ở C.3).
+- Không có cảnh báo nào: trả như C.3 (`status = SAFE`, `warningDetails = []`), **không gọi Gemini**.
+
+**Ví dụ 1 — có cảnh báo và có câu sửa.** Câu sửa là nguyên văn Gemini trả trong lượt đo ngày 05/12/2026 (`gemini-3.5-flash-lite`); vị trí do code AI Service tính; số điện thoại và link là giả.
+
+Request:
+```json
+{
+  "contentId": 10,
+  "title": "Nhẫn bạc giảm giá",
+  "description": "Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Xem thêm tại https://shop.vn/nhan ngay.\nHàng có sẵn.",
+  "keywords": ["nhẫn bạc", "hàng fake"],
+  "hashtags": ["#nhanbac"],
+  "rules": [
+    { "ruleCode": "CONTACT-INFO-KEYWORD", "ruleType": "KEYWORD", "keywords": ["hotline", "zalo"], "severity": "ERROR", "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.", "fields": ["description"], "exceptions": [] },
+    { "ruleCode": "CONTACT-INFO-REGEX", "ruleType": "REGEX", "keywords": ["https?://", "(?<!\\d)(?:\\+84|0)[\\s.\\-]?\\d(?:[\\s.\\-]?\\d){8}(?!\\d)"], "severity": "ERROR", "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.", "fields": ["description"], "exceptions": [] },
+    { "ruleCode": "TITLE-PROMO-WORD-KEYWORD-ERROR", "ruleType": "KEYWORD", "keywords": ["giảm giá", "bán chạy"], "severity": "ERROR", "message": "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.", "fields": ["title"], "exceptions": [] },
+    { "ruleCode": "COUNTERFEIT-KEYWORD-ERROR", "ruleType": "KEYWORD", "keywords": ["fake", "hàng giả"], "severity": "ERROR", "message": "Không được dùng từ khóa fake hay nhái, và không được rao bán hàng nhái, hàng giả, hàng mô phỏng thương hiệu. Hãy bỏ cụm này và chỉ đăng sản phẩm không mạo danh thương hiệu.", "fields": ["title", "description", "keywords", "hashtags"], "exceptions": [] }
+  ]
+}
+```
+
+Response 200:
+```json
+{
+  "contentId": 10,
+  "status": "ERROR",
+  "warningDetails": [
+    { "field": "title", "itemIndex": null, "message": "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.", "ruleCode": "TITLE-PROMO-WORD-KEYWORD-ERROR", "source": "RULE", "matched": "giảm giá", "start": 9, "end": 17,
+      "suggestion": { "text": "Nhẫn bạc thời trang", "start": 0, "end": 17 } },
+    { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.", "ruleCode": "CONTACT-INFO-KEYWORD", "source": "RULE", "matched": "hotline", "start": 28, "end": 35,
+      "suggestion": { "text": "Nhắn tin qua Shopee Chat để được hỗ trợ đặt hàng!", "start": 24, "end": 61 } },
+    { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.", "ruleCode": "CONTACT-INFO-REGEX", "source": "RULE", "matched": "0912 345 678", "start": 36, "end": 48,
+      "suggestion": { "text": "Nhắn tin qua Shopee Chat để được hỗ trợ đặt hàng!", "start": 24, "end": 61 } },
+    { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.", "ruleCode": "CONTACT-INFO-REGEX", "source": "RULE", "matched": "https://", "start": 75, "end": 83,
+      "suggestion": { "text": "", "start": 62, "end": 101 } },
+    { "field": "keywords", "itemIndex": 1, "message": "Không được dùng từ khóa fake hay nhái, và không được rao bán hàng nhái, hàng giả, hàng mô phỏng thương hiệu. Hãy bỏ cụm này và chỉ đăng sản phẩm không mạo danh thương hiệu.", "ruleCode": "COUNTERFEIT-KEYWORD-ERROR", "source": "RULE", "matched": "fake", "start": 5, "end": 9,
+      "suggestion": { "text": "nhẫn", "start": 0, "end": 9 } }
+  ]
+}
+```
+
+- Cảnh báo 2 và 3 cùng câu "Gọi hotline 0912 345 678 để đặt hàng!" (vị trí 24..61) nên dùng chung một câu sửa.
+- Cảnh báo 4 có `text = ""`: nên xóa câu "Xem thêm tại https://shop.vn/nhan ngay." (vị trí 62..101).
+- Áp cả 4 câu sửa thì mô tả thành "Nhẫn bạc 925 sáng bóng. Nhắn tin qua Shopee Chat để được hỗ trợ đặt hàng! \nHàng có sẵn." và kiểm tra lại cho kết quả `SAFE`.
+
+Cảnh báo không sửa được vẫn có khóa `suggestion` với giá trị `null` (chỉ minh họa định dạng; vị trí lấy từ mẫu `mo-ta-dai` trong `ai-service/data/eval/compliance_suggest_cases.json`):
+```json
+{ "field": "description", "itemIndex": null, "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh hoặc thay thế thuốc. Hãy bỏ cụm này và chỉ mô tả đặc điểm có thật của sản phẩm.", "ruleCode": "HEALTH-CLAIM-KEYWORD", "source": "RULE", "matched": "chữa khỏi", "start": 91, "end": 100, "suggestion": null }
+```
+
+**Ví dụ 2 — không có cảnh báo.** Request như trên nhưng nội dung không vi phạm (ví dụ `"title": "Nhẫn bạc 925"`, `"description": "Nhẫn bạc sáng bóng."`). Response 200, không gọi Gemini nên trả ngay:
+```json
+{ "contentId": 11, "status": "SAFE", "warningDetails": [] }
+```
+
+**Lỗi** (khuôn lỗi của AI Service: `{ "error", "message", "ruleCode" }`):
+
+| HTTP | `error` | KHI NÀO |
+|--:|---|---|
+| 401 | `UNAUTHORIZED` | Thiếu hoặc sai `X-Internal-Api-Key` |
+| 422 | `INVALID_INPUT` | Request hoặc quy tắc không hợp lệ: **giống hệt `/compliance/check`**, kèm `ruleCode` của quy tắc lỗi |
+| 503 | `LLM_UNAVAILABLE` | Gemini lỗi (hết hạn mức 429, quá tải 503, quá thời gian, thiếu khóa, trả sai cấu trúc) **và chưa có câu sửa nào** |
+
+- Gemini lỗi thì trả 503, không trả 502 (cùng mã với `/content/generate`, vì thử lại sau là có ích). **Không có `retryAfter`**: Gemini không cho biết thời gian chờ ổn định; hạn mức gói miễn phí tính theo phút (15 yêu cầu/phút, dùng chung với Content).
+- **Sửa được một phần thì trả 200**: ví dụ vòng 1 sửa được 3/4 mục, vòng 2 Gemini lỗi thì ba mục có `suggestion`, mục còn lại `null`. Chỉ trả 503 khi lần gọi cuối lỗi và chưa có câu sửa nào.
+- Gemini trả đủ nhưng không câu nào đạt sau 2 vòng: trả 200, mọi `suggestion = null`; không phải lỗi hệ thống.
+- AI Service không có công tắc cho endpoint này. Máy chạy thiếu khóa Gemini thì `/compliance/suggest` trả 503, `/compliance/check` vẫn chạy bình thường.
+
+**Thời gian:** mọi lần gọi Gemini của một lượt nằm trong ngân sách **50 giây** phía AI Service (`COMPLIANCE_FIX_BUDGET_SECONDS`), gồm cả chuyển model dự phòng và vòng gửi lại; mỗi lần gọi tối đa 20 giây, còn dưới 8 giây thì không bắt đầu lần gọi mới; phần kiểm tra bằng luật mất dưới 1 giây. **Backend chờ 60 giây** (mục B), giống `/content/generate`, dư khoảng 9 giây cho mạng. Đo ngày 05/12/2026 (3 nội dung mẫu × 2 lần mỗi model): model chính `gemini-4-hydrogen` trung vị 10,3 giây, chậm nhất 29,2 giây; model dự phòng `gemini-3.5-flash-lite` trung vị 3,4 giây, chậm nhất 7,4 giây.
+
+**Hạn chế:** kiểm lại chỉ dựa trên bộ luật gửi kèm, nên câu sửa qua được bộ luật vẫn có thể còn ý nhẹ hơn (đo thật: "giúp chữa khỏi mất ngủ" được sửa thành "hỗ trợ giấc ngủ"); đây chỉ là gợi ý, không phải kết luận pháp lý. Gemini có thể bỏ bớt thông tin khi sửa tiêu đề ("Nhẫn bạc tốt nhất giảm giá" thành "Nhẫn bạc"). Câu sửa xóa một câu có thể để lại khoảng trắng thừa. AI Service không kiểm dấu phẩy trong câu sửa của `keywords`/`hashtags`, trong khi #21 từ chối phần tử có dấu phẩy (A.11).
+
 ---
 
 ## D. Mapping API — Use Case
@@ -1567,7 +1758,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | Chọn giá vốn | #16 | UC30 |
 | Product Research | #17–#18 | UC11–UC12 |
 | AI Content | #19–#24 | UC13–UC15 |
-| Compliance | #25–#26 | UC16–UC17 |
+| Compliance | #25–#26, #61 (V2.13) | UC16–UC17; #61 (Gợi ý sửa) là chức năng bổ sung chưa có Use Case riêng, cần bổ sung vào mục D của báo cáo |
 | Finance | #27–#33 | UC18–UC26 (trừ UC20, UC24 – loại bỏ) |
 | Dashboard | #34–#36 | UC27–UC29 |
 | Admin | #37–#43 | UC31–UC34 |
@@ -1585,8 +1776,8 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Path Parameter (`{id}`, `{productId}`) → `@PathVariable`; Request Body → `@RequestBody`.
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
-- Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; các API khác dùng mặc định.
-- Tổng (V2.12): 56 Public API (43 người dùng/công khai + 13 Admin) + 3 Internal API = 59 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
+- Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; (V2.13) Gợi ý sửa (#61) cũng đặt lớn hơn 60 giây và hiển thị tiến trình; các API khác dùng mặc định.
+- Tổng (V2.13): 57 Public API (44 người dùng/công khai + 13 Admin) + 4 Internal API = 61 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
 
 ---
 
