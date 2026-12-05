@@ -56,9 +56,9 @@ Trong Postman app: Import collection và environment, chọn environment, rồi 
 
 Thư mục này dùng sản phẩm và nội dung mà phần chính đã tạo, nên phải chạy phần chính ít nhất một lần trước.
 
-## 3b. Chạy thư mục "AI giả lập (WireMock)" (riêng, V2.11)
+## 3b. Chạy thư mục "AI giả lập (WireMock)" (riêng, V2.11, V2.13)
 
-AI Service thật chỉ trả phần giải thích điểm khi bật `RESEARCH_INCLUDE_EXPLANATION`, và không bao giờ trả sai hợp đồng. Thư mục này cho Backend gọi WireMock (`backend/wiremock-ai`) để kiểm chắc chắn các trường hợp đó (TC-RES-18 đến TC-RES-23):
+AI Service thật chỉ trả phần giải thích điểm khi bật `RESEARCH_INCLUDE_EXPLANATION`, và không bao giờ trả sai hợp đồng. Thư mục này cho Backend gọi WireMock (`backend/wiremock-ai`) để kiểm chắc chắn các trường hợp đó (TC-RES-18 đến TC-RES-23 cho #17, TC-CMP-16 đến TC-CMP-19 cho #61 Gợi ý sửa):
 
 | Tên sản phẩm có | Mapping | Mong đợi |
 |---|---|---|
@@ -67,7 +67,19 @@ AI Service thật chỉ trả phần giải thích điểm khi bật `RESEARCH_I
 | `[HALF]` | `research-15-explain-half.json` | 502 `AI_SERVICE_ERROR` (chỉ có `scoreBreakdown`), không lưu |
 | `[SUMOFF]` | `research-16-explain-sum.json` | 502 (tổng `points` lệch `overallScore` 0,10), không lưu |
 
-Thư mục tự tạo 4 sản phẩm thử cho A (tên gắn số lượt chạy) và xóa chúng ở cuối, không cần chạy phần chính trước.
+#61 Gợi ý sửa (V2.13) chọn mapping theo **tiêu đề nội dung**. Trước mỗi ca, script lưu (#21) nội dung ví dụ C.4 với tiêu đề `Nhẫn bạc giảm giá <đánh dấu>`:
+
+| Tiêu đề có | Mapping | Mong đợi |
+|---|---|---|
+| `[SUGGEST]` | `compliance-10-suggest-ok.json` | 200, 5 cảnh báo đều có `suggestion` và `severity`, không lưu ComplianceCheck |
+| `[SUGGEST-NULL]` | `compliance-11-suggest-null.json` | 200, 2 cảnh báo có `suggestion: null` |
+| `[SUGGEST-BAD]` | `compliance-12-suggest-bad.json` | 502 `AI_SERVICE_ERROR` (`suggestion.end` vượt độ dài tiêu đề), log `AI_INVALID_RESPONSE` |
+| `[SUGGEST-503]` | `compliance-13-suggest-ai503.json` | 503 `AI_SERVICE_UNAVAILABLE` |
+| (không đánh dấu) | `compliance-9-suggest-safe.json` | 200 `SAFE`, không cảnh báo (thư mục không dùng) |
+
+Các mapping #61 dùng `ruleCode` của seed (`TITLE-PROMO-WORD-KEYWORD-ERROR`, `CONTACT-INFO-KEYWORD`, `CONTACT-INFO-REGEX`, `COUNTERFEIT-KEYWORD-ERROR`). Admin tắt một quy tắc trong số đó thì Backend coi response là sai hợp đồng và TC-CMP-16, TC-CMP-17 ra 502.
+
+Thư mục tự tạo 4 sản phẩm thử cho A (tên gắn số lượt chạy) và xóa chúng ở cuối, không cần chạy phần chính trước. Sản phẩm `Nhẫn gợi ý sửa WM <số>` của #61 có nội dung nên **không xóa được** (409); mỗi lượt để lại 1 sản phẩm này cho A.
 
 1. Chạy WireMock với response templating toàn cục (các mapping lấy `productId` từ request). Repo chưa có script khởi động WireMock; lệnh dưới đây là **giả định**, dùng jar `wiremock-standalone` 3.13.2 mà Maven đã tải về theo `pom.xml`, cổng 8089:
    ```powershell
@@ -108,9 +120,10 @@ Lệnh này ghi đè `backend/postman/test-cases.md`:
 
 Mỗi lượt chạy để lại 1 tài khoản `pm.reg.<số>@example.test` (ca đăng ký #1). `cleanup-test-data.sql` xóa các tài khoản này cùng dữ liệu phụ thuộc nếu có:
 - `password_reset_tokens`, `ai_usage_logs`;
-- sản phẩm của tài khoản và mọi thứ gắn với sản phẩm (`contents` → `compliance_checks`, `costs`, `revenues`, `product_analyses`, `product_suppliers`).
+- sản phẩm của tài khoản và mọi thứ gắn với sản phẩm (`contents` → `compliance_checks`, `costs`, `revenues`, `product_analyses`, `product_suppliers`);
+- quy tắc tuân thủ mã `PM_…` đã tắt (`active = 0`): mỗi lượt TC-ADM-31 tạo 1 quy tắc, TC-ADM-39 tắt nó, không có API xóa nên chúng tích dần trong `compliance_rules`. Không bảng nào có khóa ngoại tới `compliance_rules`.
 
-Script **giữ** `postman.seller.a/b/c@example.test`, Admin và mọi tài khoản thật (chỉ chọn email khớp `pm.reg.%@example.test` và `role = 'USER'`). Không đụng `suppliers`, `compliance_rules`, `catalog_products`.
+Script **giữ** `postman.seller.a/b/c@example.test`, Admin và mọi tài khoản thật (chỉ chọn email khớp `pm.reg.%@example.test` và `role = 'USER'`). Không đụng `suppliers`, `catalog_products` và các quy tắc tuân thủ khác.
 
 Thứ tự trong script:
 1. Xem trước: danh sách tài khoản sẽ xóa và số dòng sẽ xóa ở từng bảng.
@@ -145,14 +158,15 @@ Dòng `che_do` đầu tiên cho biết đang chạy thử hay xóa thật; dòng
   - Mỗi API kinh doanh có ca gọi bằng token Admin (403 `FORBIDDEN`), mỗi API Admin có ca gọi bằng token người bán (403).
   - Ở #38, Admin khóa C, rồi kiểm tra token còn hạn của C trên #3, #4, #9, #34, #49 và kiểm tra đăng nhập của C. Tất cả phải ra 403 `ACCOUNT_LOCKED`. Sau đó mở khóa (#39).
 - **`ai_usage_logs`.** Không có API đọc trực tiếp bảng này, nên script gọi #43 trước và sau mỗi lời gọi AI, rồi so `aiUsage[feature].total/success/failed`. Áp dụng cho:
-  - thành công (#17, #19, #25);
+  - thành công (#17, #19, #25, #61);
   - 422 `PRODUCT_PROHIBITED` (#17, #19);
-  - 503 khi AI tắt;
+  - 503 khi AI tắt, và 502/503 của #61 ở thư mục WireMock;
   - ca không được gọi AI (IDOR, 400): số liệu không đổi.
 
   Vì so số liệu toàn hệ thống, đừng gọi AI từ chỗ khác trong lúc chạy.
 - **Dọn dữ liệu (`99`).** Ngừng nhà cung cấp test, xóa sản phẩm xóa được, mở khóa C. Mỗi lượt chạy để lại:
   - 1 sản phẩm P1 của A (đã có nội dung, Contract không có API xóa nội dung);
+  - (nếu chạy thư mục WireMock) 1 sản phẩm `Nhẫn gợi ý sửa WM <số>` của A, cùng lý do;
   - 1 tài khoản đăng ký ngẫu nhiên (#1), xóa bằng `cleanup-test-data.sql` (mục 5);
   - 3 nhà cung cấp test ở trạng thái đã ngừng;
   - 1 quy tắc tuân thủ test ở trạng thái đã tắt.
@@ -164,5 +178,6 @@ Dòng `che_do` đầu tiên cho biết đang chạy thử hay xóa thật; dòng
 - Ca 422 `PRODUCT_PROHIBITED` cần AI Service thật có luật `BANNED-*` (dùng tên "Thuốc lá điện tử …"). Chạy với WireMock (`backend/wiremock-ai`) thì các ca này và ca đếm `ai_usage_logs` có thể không đạt vì stub không có luật này.
 - #19 gọi Gemini thật nên có thể chậm hoặc lỗi tạm thời: đó là kết quả thật, ghi vào bảng như các ca khác.
 - V2.11, phần chính chạy với AI Service thật: TC-RES-16, TC-RES-17 đạt ở cả hai trạng thái của `RESEARCH_INCLUDE_EXPLANATION` (tắt thì kiểm hai trường cùng `null`, bật thì kiểm đúng dạng); log của TC-RES-16 ghi AI đang bật hay tắt giải thích. Kiểm chắc chắn có giải thích và các ca sai hợp đồng ở thư mục WireMock (mục 3b).
+- V2.13, #61 Gợi ý sửa ở phần chính (TC-CMP-12) gọi AI Service thật và Gemini: chấp nhận 200 hoặc 503 (Gemini hết hạn mức, AI Service thiếu khóa Gemini). Log của ca ghi rõ nhận 200 (bao nhiêu cảnh báo có câu sửa) hay 503. Cả hai trường hợp đều kiểm #43 `COMPLIANCE_SUGGEST` và #26 không thêm bản ghi. AI Service chưa có `/compliance/suggest` (chưa pull commit `7444373`) thì Backend trả 502 và ca không đạt. #61 có thể chờ tới 60 giây; `--timeout-request 90000` đã đủ.
 - V2.12, Kho 132 sản phẩm, 15 danh mục: TC-CAT-23 (lọc `category=Thú cưng`) và TC-CAT-24 (chọn sản phẩm ngành mới, kiểm tên tiếng Việt) chỉ đạt sau khi Backend đã đồng bộ file seed V2.12 (`CATALOG_SYNC_ON_STARTUP=true`, xem `backend/src/main/resources/seed/`); trước đó hai ca báo rõ "Kho đã đồng bộ seed V2.12". TC-CAT-01 kiểm mọi `category` thuộc 15 tên F.8 nhưng không kiểm cứng `catalogSize` = 132.
 - V2.11, tên tiếng Việt của Kho: khi seed chưa có `nameVi`, TC-CAT-20 tìm theo tên gốc và TC-CAT-22 kiểm tên gốc (vẫn đạt). Phần `name_vi` chỉ được kiểm thật sau khi nạp seed có `nameVi` (`CATALOG_SYNC_ON_STARTUP=true`). TC-CAT-21 không dùng `Intl` (sandbox của newman không có): tên được chuẩn hóa NFD, bỏ dấu, đổi `đ/Đ` thành `d~`, chữ thường rồi so chuỗi thường. Đ là chữ riêng đứng sau D (MySQL xếp "Dụng cụ…", "Dzô…" trước "Đầm…"); `~` lớn hơn mọi chữ thường nên tên bắt đầu bằng "đ" đứng sau mọi tên bắt đầu bằng "d". Cách này gần với collation `utf8mb4_0900_ai_ci` cho tên chữ cái, có thể lệch ở tên có ký tự đặc biệt.

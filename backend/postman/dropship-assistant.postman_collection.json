@@ -6925,6 +6925,151 @@
               }
             }
           ]
+        },
+        {
+          "name": "#61 POST /api/contents/{contentId}/compliance-suggestions",
+          "item": [
+            {
+              "name": "TC-CMP-12 | Gợi ý sửa nội dung có hotline (AI thật) → 200, hoặc 503 khi Gemini không phục vụ được; không lưu kết quả",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "aiSnap();",
+                      "api('GET', '/api/contents/' + v('contentA') + '/compliance-checks', 'A', undefined, function (e, r, k) { v('sgCheckCount', Array.isArray(k) ? k.length : ''); });",
+                      "api('GET', '/api/products/' + v('productA') + '/contents', 'A', undefined, function (e, r, k) { var m = (k || []).filter(function (x) { return String(x.id) === v('contentA'); })[0]; v('sgContentStatus', m && m.status); });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "var code = pm.response.code;",
+                      "t('HTTP 200, hoặc 503 khi AI Service/Gemini không phục vụ được', function () { pm.expect([200, 503], 'Thực tế HTTP ' + code + ' (502 thường do AI Service chưa có /compliance/suggest: pull 7444373 rồi khởi động lại): ' + txt()).to.include(code); });",
+                      "var j = body() || {};",
+                      "if (code === 503) {",
+                      "  console.log('TC-CMP-12: AI thật trả 503 (Gemini hết hạn mức hoặc AI Service thiếu khóa Gemini). Chỉ kiểm mã lỗi và log thất bại. ' + txt());",
+                      "  err('AI_SERVICE_UNAVAILABLE');",
+                      "  aiCheck('COMPLIANCE_SUGGEST', { total: 1, success: 0, failed: 1 });",
+                      "} else if (code === 200) {",
+                      "  console.log('TC-CMP-12: AI thật trả 200, ' + (j.warningDetails || []).length + ' cảnh báo, ' + (j.warningDetails || []).filter(function (x) { return x.suggestion; }).length + ' cảnh báo có câu sửa');",
+                      "  t('contentId khớp, status SAFE/WARNING/ERROR, warningDetails là mảng', function () { pm.expect(String(j.contentId)).to.eql(v('contentA')); pm.expect(['SAFE', 'WARNING', 'ERROR']).to.include(j.status); pm.expect(j.warningDetails).to.be.an('array'); });",
+                      "  t('Có cảnh báo RULE CONTACT-INFO-* mức ERROR (mô tả có hotline, số điện thoại)', function () { var w = j.warningDetails.filter(function (x) { return x.source === 'RULE' && String(x.ruleCode).indexOf('CONTACT-INFO') === 0; }); pm.expect(w.length).to.be.above(0); w.forEach(function (x) { pm.expect(x.severity).to.eql('ERROR'); }); });",
+                      "  t('Mọi cảnh báo có khóa suggestion (null hoặc {text, start, end} hợp lệ) và severity', function () { (j.warningDetails || []).forEach(function (x) { pm.expect(x, 'cảnh báo').to.have.property('suggestion'); pm.expect(['ERROR', 'WARNING']).to.include(x.severity); if (x.suggestion !== null) { pm.expect(x.suggestion.text).to.be.a('string'); pm.expect(Number.isInteger(x.suggestion.start) && Number.isInteger(x.suggestion.end)).to.equal(true); pm.expect(x.suggestion.start).to.be.within(0, x.suggestion.end); } }); });",
+                      "  aiCheck('COMPLIANCE_SUGGEST', { total: 1, success: 1, failed: 0 });",
+                      "}",
+                      "api('GET', '/api/contents/' + v('contentA') + '/compliance-checks', 'A', undefined, function (e, r, k) { t('Không lưu ComplianceCheck mới (#26 không đổi)', function () { pm.expect(k.length).to.eql(Number(v('sgCheckCount'))); }); });",
+                      "api('GET', '/api/products/' + v('productA') + '/contents', 'A', undefined, function (e, r, k) { var m = (k || []).filter(function (x) { return String(x.id) === v('contentA'); })[0]; t('Không đổi trạng thái nội dung', function () { pm.expect(m && m.status).to.eql(v('sgContentStatus')); }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/contents/{{contentA}}/compliance-suggestions",
+                "description": "Mã TC: TC-CMP-12\nNhóm: Tuân thủ\nAPI: #61 POST /api/contents/{contentId}/compliance-suggestions\nMô tả: Gợi ý sửa nội dung có hotline (AI thật) → 200, hoặc 503 khi Gemini không phục vụ được; không lưu kết quả\nDữ liệu vào: Token A, nội dung contentA (mô tả có hotline, số điện thoại); không có body; gọi AI Service thật\nKết quả mong đợi: 200: contentId khớp; cảnh báo CONTACT-INFO-* mức ERROR; mọi cảnh báo có suggestion (null hoặc {text, start, end}) và severity; #43 COMPLIANCE_SUGGEST +1 thành công. Hoặc 503 AI_SERVICE_UNAVAILABLE (Gemini hết hạn mức), #43 COMPLIANCE_SUGGEST +1 thất bại. Cả hai: #26 không thêm bản ghi, trạng thái nội dung không đổi"
+              }
+            },
+            {
+              "name": "TC-CMP-13 | IDOR: người bán B xin gợi ý sửa nội dung của A → 404, không gọi AI",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "aiSnap();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(404);",
+                      "err('NOT_FOUND');",
+                      "aiCheck('COMPLIANCE_SUGGEST', { total: 0, success: 0, failed: 0 });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenB}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/contents/{{contentA}}/compliance-suggestions",
+                "description": "Mã TC: TC-CMP-13\nNhóm: Tuân thủ\nAPI: #61 POST /api/contents/{contentId}/compliance-suggestions\nMô tả: IDOR: người bán B xin gợi ý sửa nội dung của A → 404, không gọi AI\nDữ liệu vào: Token B, id nội dung của A\nKết quả mong đợi: 404 NOT_FOUND (không lộ dữ liệu của A); #43 COMPLIANCE_SUGGEST không đổi"
+              }
+            },
+            {
+              "name": "TC-CMP-14 | Thiếu token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(401);",
+                      "err('UNAUTHORIZED');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/contents/{{contentA}}/compliance-suggestions",
+                "description": "Mã TC: TC-CMP-14\nNhóm: Tuân thủ\nAPI: #61 POST /api/contents/{contentId}/compliance-suggestions\nMô tả: Thiếu token → 401\nDữ liệu vào: Không gửi header Authorization\nKết quả mong đợi: 401 UNAUTHORIZED"
+              }
+            },
+            {
+              "name": "TC-CMP-15 | Sai vai trò: token Admin gọi Gợi ý sửa → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(403);",
+                      "err('FORBIDDEN');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/contents/{{contentA}}/compliance-suggestions",
+                "description": "Mã TC: TC-CMP-15\nNhóm: Tuân thủ\nAPI: #61 POST /api/contents/{contentId}/compliance-suggestions\nMô tả: Sai vai trò: token Admin gọi Gợi ý sửa → 403\nDữ liệu vào: Token Admin\nKết quả mong đợi: 403 FORBIDDEN"
+              }
+            }
+          ]
         }
       ]
     },
@@ -10349,7 +10494,7 @@
                       "",
                       "var j = body() || {};",
                       "t('from, to = null', function () { pm.expect(j.from).to.eql(null); pm.expect(j.to).to.eql(null); });",
-                      "t('aiUsage đúng thứ tự 3 chức năng', function () { pm.expect(j.aiUsage.map(function (x) { return x.feature; })).to.eql(['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK']); });",
+                      "t('aiUsage đúng thứ tự 4 chức năng (V2.13 thêm COMPLIANCE_SUGGEST cuối)', function () { pm.expect(j.aiUsage.map(function (x) { return x.feature; })).to.eql(['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST']); });",
                       "t('success + failed = total; successRate/avgDurationMs null khi total = 0', function () { j.aiUsage.forEach(function (x) { pm.expect(x.success + x.failed).to.eql(x.total); if (x.total === 0) { pm.expect(x.successRate).to.eql(null); pm.expect(x.avgDurationMs).to.eql(null); } else { pm.expect(num(x.successRate)).to.be.closeTo(Math.round(x.success / x.total * 10000) / 100, 0.01); } }); });",
                       "t('users.active + users.locked = users.total', function () { pm.expect(j.users.active + j.users.locked).to.eql(j.users.total); });",
                       "api('GET', '/api/admin/users', 'admin', undefined, function (e, r, u) { t('users.total = số phần tử #37', function () { pm.expect(j.users.total).to.eql(u.length); }); });"
@@ -10366,7 +10511,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/api/admin/stats",
-                "description": "Mã TC: TC-ADM-45\nNhóm: Quản trị\nAPI: #43 GET /api/admin/stats\nMô tả: Thống kê toàn thời gian → 200\nDữ liệu vào: Không query\nKết quả mong đợi: 200; from, to = null; users.total = số phần tử #37; aiUsage đủ 3 chức năng theo thứ tự cố định; successRate null khi total 0"
+                "description": "Mã TC: TC-ADM-45\nNhóm: Quản trị\nAPI: #43 GET /api/admin/stats\nMô tả: Thống kê toàn thời gian → 200\nDữ liệu vào: Không query\nKết quả mong đợi: 200; from, to = null; users.total = số phần tử #37; aiUsage đủ 4 chức năng theo thứ tự cố định (V2.13 thêm COMPLIANCE_SUGGEST cuối); successRate null khi total 0"
               }
             },
             {
@@ -13413,6 +13558,216 @@
           }
         },
         {
+          "name": "[Chuẩn bị] WireMock: A tạo sản phẩm và nội dung cho Gợi ý sửa (#3, #19)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(201);",
+                  "v('wmSgProduct', (body() || {}).id);",
+                  "api('POST', '/api/products/' + v('wmSgProduct') + '/contents', 'A', { contentType: 'generate' }, function (e, r, j) {",
+                  "  t('#19 tạo nội dung → 201', function () { pm.expect(r.code).to.eql(201); });",
+                  "  v('wmSgContent', j && j.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nhẫn gợi ý sửa WM {{wmRun}}\",\n  \"price\": 350000,\n  \"description\": \"Nhẫn bạc thời trang\",\n  \"category\": \"Nhẫn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-CMP-16 | WireMock: AI trả câu sửa cho mọi cảnh báo → 200, gắn severity, không lưu (V2.13)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();",
+                  "api('PUT', '/api/contents/' + v('wmSgContent'), 'A', { title: 'Nhẫn bạc giảm giá [SUGGEST]', description: \"Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Xem thêm tại https://shop.vn/nhan ngay.\\nHàng có sẵn.\", keywords: ['nhẫn bạc', 'hàng fake'], hashtags: ['#nhanbac'] }, function (e, r) { if (!r || r.code !== 200) console.log('Không lưu được nội dung có đánh dấu [SUGGEST]: HTTP ' + (r && r.code)); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "var j = body() || {};",
+                  "t('contentId khớp, status ERROR, 5 cảnh báo', function () { pm.expect(String(j.contentId)).to.eql(v('wmSgContent')); pm.expect(j.status).to.eql('ERROR'); pm.expect(j.warningDetails).to.have.length(5); });",
+                  "t('Mọi cảnh báo có khóa suggestion (null hoặc {text, start, end} hợp lệ) và severity', function () { (j.warningDetails || []).forEach(function (x) { pm.expect(x, 'cảnh báo').to.have.property('suggestion'); pm.expect(['ERROR', 'WARNING']).to.include(x.severity); if (x.suggestion !== null) { pm.expect(x.suggestion.text).to.be.a('string'); pm.expect(Number.isInteger(x.suggestion.start) && Number.isInteger(x.suggestion.end)).to.equal(true); pm.expect(x.suggestion.start).to.be.within(0, x.suggestion.end); } }); });",
+                  "t('Câu sửa tiêu đề giữ nguyên vị trí theo code point', function () { var w = j.warningDetails[0]; pm.expect(w.field).to.eql('title'); pm.expect(w.ruleCode).to.eql('TITLE-PROMO-WORD-KEYWORD-ERROR'); pm.expect(w.suggestion).to.eql({ text: 'Nhẫn bạc thời trang', start: 0, end: 17 }); });",
+                  "t('Cảnh báo CONTACT-INFO-* mức ERROR; câu sửa xóa link là chuỗi rỗng', function () { var w = j.warningDetails.filter(function (x) { return String(x.ruleCode).indexOf('CONTACT-INFO') === 0; }); pm.expect(w).to.have.length(3); w.forEach(function (x) { pm.expect(x.severity).to.eql('ERROR'); }); pm.expect(w[2].suggestion).to.eql({ text: '', start: 62, end: 101 }); });",
+                  "t('Cảnh báo keywords có itemIndex 1', function () { var w = j.warningDetails[4]; pm.expect(w.field).to.eql('keywords'); pm.expect(w.itemIndex).to.eql(1); pm.expect(w.suggestion).to.be.an('object'); });",
+                  "api('GET', '/api/contents/' + v('wmSgContent') + '/compliance-checks', 'A', undefined, function (e, r, k) { t('#26 vẫn rỗng: không lưu ComplianceCheck', function () { pm.expect(k).to.eql([]); }); });",
+                  "aiCheck('COMPLIANCE_SUGGEST', { total: 1, success: 1, failed: 0 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contents/{{wmSgContent}}/compliance-suggestions",
+            "description": "Mã TC: TC-CMP-16\nNhóm: Tuân thủ\nAPI: #61 POST /api/contents/{contentId}/compliance-suggestions\nMô tả: WireMock: AI trả câu sửa cho mọi cảnh báo → 200, gắn severity, không lưu (V2.13)\nDữ liệu vào: Nội dung ví dụ C.4, tiêu đề có [SUGGEST] (mapping compliance-10-suggest-ok.json)\nKết quả mong đợi: 200; status ERROR; 5 cảnh báo đều có suggestion và severity; câu sửa tiêu đề {Nhẫn bạc thời trang, 0, 17}; #26 rỗng; #43 COMPLIANCE_SUGGEST +1 thành công"
+          }
+        },
+        {
+          "name": "TC-CMP-17 | WireMock: một số cảnh báo không có câu sửa (suggestion null) → 200 (V2.13)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();",
+                  "api('PUT', '/api/contents/' + v('wmSgContent'), 'A', { title: 'Nhẫn bạc giảm giá [SUGGEST-NULL]', description: \"Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Xem thêm tại https://shop.vn/nhan ngay.\\nHàng có sẵn.\", keywords: ['nhẫn bạc', 'hàng fake'], hashtags: ['#nhanbac'] }, function (e, r) { if (!r || r.code !== 200) console.log('Không lưu được nội dung có đánh dấu [SUGGEST-NULL]: HTTP ' + (r && r.code)); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "var j = body() || {};",
+                  "t('3 cảnh báo; suggestion null ở cảnh báo 1 và 3, có câu sửa ở cảnh báo 2', function () { var w = j.warningDetails; pm.expect(w).to.have.length(3); pm.expect(w[0]).to.have.property('suggestion', null); pm.expect(w[1].suggestion).to.be.an('object'); pm.expect(w[2]).to.have.property('suggestion', null); });",
+                  "t('Mọi cảnh báo có khóa suggestion (null hoặc {text, start, end} hợp lệ) và severity', function () { (j.warningDetails || []).forEach(function (x) { pm.expect(x, 'cảnh báo').to.have.property('suggestion'); pm.expect(['ERROR', 'WARNING']).to.include(x.severity); if (x.suggestion !== null) { pm.expect(x.suggestion.text).to.be.a('string'); pm.expect(Number.isInteger(x.suggestion.start) && Number.isInteger(x.suggestion.end)).to.equal(true); pm.expect(x.suggestion.start).to.be.within(0, x.suggestion.end); } }); });",
+                  "api('GET', '/api/contents/' + v('wmSgContent') + '/compliance-checks', 'A', undefined, function (e, r, k) { t('#26 vẫn rỗng: không lưu ComplianceCheck', function () { pm.expect(k).to.eql([]); }); });",
+                  "aiCheck('COMPLIANCE_SUGGEST', { total: 1, success: 1, failed: 0 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contents/{{wmSgContent}}/compliance-suggestions",
+            "description": "Mã TC: TC-CMP-17\nNhóm: Tuân thủ\nAPI: #61 POST /api/contents/{contentId}/compliance-suggestions\nMô tả: WireMock: một số cảnh báo không có câu sửa (suggestion null) → 200 (V2.13)\nDữ liệu vào: Nội dung ví dụ C.4, tiêu đề có [SUGGEST-NULL] (mapping compliance-11-suggest-null.json)\nKết quả mong đợi: 200; suggestion null vẫn có trong JSON (không bị bỏ khóa); #43 COMPLIANCE_SUGGEST +1 thành công"
+          }
+        },
+        {
+          "name": "TC-CMP-18 | WireMock: suggestion.end vượt độ dài trường → 502, không trả câu sửa, ghi log thất bại (V2.13)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();",
+                  "api('PUT', '/api/contents/' + v('wmSgContent'), 'A', { title: 'Nhẫn bạc giảm giá [SUGGEST-BAD]', description: \"Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Xem thêm tại https://shop.vn/nhan ngay.\\nHàng có sẵn.\", keywords: ['nhẫn bạc', 'hàng fake'], hashtags: ['#nhanbac'] }, function (e, r) { if (!r || r.code !== 200) console.log('Không lưu được nội dung có đánh dấu [SUGGEST-BAD]: HTTP ' + (r && r.code)); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(502);",
+                  "err('AI_SERVICE_ERROR');",
+                  "api('GET', '/api/contents/' + v('wmSgContent') + '/compliance-checks', 'A', undefined, function (e, r, k) { t('#26 vẫn rỗng: không lưu ComplianceCheck', function () { pm.expect(k).to.eql([]); }); });",
+                  "aiCheck('COMPLIANCE_SUGGEST', { total: 1, success: 0, failed: 1 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contents/{{wmSgContent}}/compliance-suggestions",
+            "description": "Mã TC: TC-CMP-18\nNhóm: Tuân thủ\nAPI: #61 POST /api/contents/{contentId}/compliance-suggestions\nMô tả: WireMock: suggestion.end vượt độ dài trường → 502, không trả câu sửa, ghi log thất bại (V2.13)\nDữ liệu vào: Nội dung ví dụ C.4, tiêu đề có [SUGGEST-BAD] (mapping compliance-12-suggest-bad.json)\nKết quả mong đợi: 502 AI_SERVICE_ERROR (log ghi AI_INVALID_RESPONSE); #26 rỗng; #43 COMPLIANCE_SUGGEST +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-CMP-19 | WireMock: AI trả 503 LLM_UNAVAILABLE → 503, ghi log thất bại (V2.13)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();",
+                  "api('PUT', '/api/contents/' + v('wmSgContent'), 'A', { title: 'Nhẫn bạc giảm giá [SUGGEST-503]', description: \"Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Xem thêm tại https://shop.vn/nhan ngay.\\nHàng có sẵn.\", keywords: ['nhẫn bạc', 'hàng fake'], hashtags: ['#nhanbac'] }, function (e, r) { if (!r || r.code !== 200) console.log('Không lưu được nội dung có đánh dấu [SUGGEST-503]: HTTP ' + (r && r.code)); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(503);",
+                  "err('AI_SERVICE_UNAVAILABLE');",
+                  "api('GET', '/api/contents/' + v('wmSgContent') + '/compliance-checks', 'A', undefined, function (e, r, k) { t('#26 vẫn rỗng: không lưu ComplianceCheck', function () { pm.expect(k).to.eql([]); }); });",
+                  "aiCheck('COMPLIANCE_SUGGEST', { total: 1, success: 0, failed: 1 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/contents/{{wmSgContent}}/compliance-suggestions",
+            "description": "Mã TC: TC-CMP-19\nNhóm: Tuân thủ\nAPI: #61 POST /api/contents/{contentId}/compliance-suggestions\nMô tả: WireMock: AI trả 503 LLM_UNAVAILABLE → 503, ghi log thất bại (V2.13)\nDữ liệu vào: Nội dung ví dụ C.4, tiêu đề có [SUGGEST-503] (mapping compliance-13-suggest-ai503.json)\nKết quả mong đợi: 503 AI_SERVICE_UNAVAILABLE; #26 rỗng; #43 COMPLIANCE_SUGGEST +1 thất bại"
+          }
+        },
+        {
           "name": "[Dọn dữ liệu] WireMock: xóa 4 sản phẩm thử",
           "event": [
             {
@@ -13856,6 +14211,26 @@
     },
     {
       "key": "adopted4Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sgCheckCount",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sgContentStatus",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wmSgProduct",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wmSgContent",
       "value": "",
       "type": "string"
     }
