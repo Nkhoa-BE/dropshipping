@@ -27,7 +27,6 @@
 .side-scrim { display: none; }
 .top-right { display: flex; align-items: center; gap: 16px; }
 .who { display: flex; align-items: center; gap: 10px; }
-.who-text { display: flex; flex-direction: column; font-size: var(--fs-sm); line-height: 1.3; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--seller-soft); color: var(--seller-accent); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
 .avatar-blue { background: var(--admin-soft); color: var(--admin-accent); }
 .content { padding: 28px 32px 48px; }
@@ -70,7 +69,6 @@
   .top-seller .search { display: none; order: 3; flex: 1 1 100%; max-width: none; }
   .top-seller.search-open .search { display: flex; }
   .top-seller .top-left { flex: 0 1 auto; }
-  .who-text { display: none; }
   .content { padding: 16px 16px 40px; }
   .grid-2 { grid-template-columns: 1fr; }
   .modal-drawer { max-width: 100%; }
@@ -95,12 +93,8 @@
 .clamp-1, .clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .clamp-1 { -webkit-line-clamp: 1; line-clamp: 1; }
 .clamp-2 { -webkit-line-clamp: 2; line-clamp: 2; }
-.top-seller { display: grid; grid-template-columns: 1fr minmax(260px, 560px) 1fr; }
-.top-seller .search { max-width: none; width: 100%; }
-.top-seller .top-right { justify-self: end; }
 .pop-wrap { position: relative; }
 .pop { position: absolute; top: calc(100% + 8px); z-index: 40; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 12px 32px rgb(17 24 39 / .16); }
-.who-text { white-space: nowrap; }
 .who { border: 0; background: none; cursor: pointer; font: inherit; text-align: left; }
 .acc-menu { right: 0; width: 320px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .acc-head { display: flex; align-items: center; gap: 12px; }
@@ -116,13 +110,8 @@
 .acc-link:hover { background: var(--soft); color: var(--text); text-decoration: none; }
 .acc-logout { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .acc-logout:hover { border-color: var(--loss); color: var(--loss); }
-@media (max-width: 1180px) {
-  .top-seller { grid-template-columns: auto 1fr auto; }
-}
 @media (max-width: 760px) {
-  .top-seller { display: flex; flex-wrap: wrap; }
   .top-seller .top-right { margin-left: auto; gap: 8px; }
-  .top-seller .hide-sm { display: none; }
   .acc-menu { width: min(320px, calc(100vw - 32px)); }
 }
 .tint-blue { background: var(--blue-bg); color: var(--blue-fg); }
@@ -172,11 +161,32 @@
 @media (max-width: 760px) {
   :root { --top-h: 57px; }
 }
-/* Phạm vi tìm kiếm: ô chọn nằm trong khung tìm kiếm, như một nhãn bấm đổi được */
-.search .search-scope { flex: none; width: auto; min-width: 0; max-width: 150px; min-height: 0; border: 0 !important; border-right: 1px solid var(--border) !important; border-radius: 0; background: var(--soft); color: var(--text-2); font-size: var(--fs-sm); font-weight: 600; padding: 0 8px; cursor: pointer; }
-.search .search-scope:focus { box-shadow: none; }
 /* Màn rộng: nội dung canh giữa thay vì dồn sát sidebar */
 .page { margin-inline: auto; }
+
+/* Thanh trên của người bán (flex một hàng, không định vị tuyệt đối):
+   [Danh mục] [Ô tìm kiếm co giãn, tối đa 560px] [Giao diện] [+ Thêm sản phẩm] [Avatar]. Ngoài ô tìm kiếm, mọi phần không co. */
+.top-seller { flex-wrap: nowrap; justify-content: flex-start; gap: 12px; }
+.top-seller .top-left, .top-seller .top-right { flex: none; }
+.top-seller .top-right { margin-left: auto; gap: 10px; }
+.top-seller .search { flex: 1 1 auto; min-width: 0; max-width: 560px; margin-inline: auto; }
+.top-seller .search input { min-width: 0; text-overflow: ellipsis; }
+.top-seller .search-go, .top-seller .search-clear { flex: none; }
+.top .btn-add, .cat-menu-btn { flex: none; white-space: nowrap; }
+/* Avatar: chỉ còn hình tròn 36px; họ tên, email, vai trò nằm trong menu */
+.who { flex: none; display: inline-flex; padding: 0; border-radius: 50%; }
+.who:hover { background: none; }
+.who .avatar { transition: box-shadow var(--dur) var(--ease); }
+.who:hover .avatar, .who[aria-expanded="true"] .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.who:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* ≤1280px: "Danh mục" và "Thêm sản phẩm" chỉ còn biểu tượng (vẫn có aria-label và title) */
+@media (max-width: 1280px) {
+  .top .top-label { display: none; }
+  .top .btn-add { width: var(--control-h); padding: 0; justify-content: center; }
+  .top .cat-menu-btn { padding: 0 10px; gap: 4px; }
+}
 @media (max-width: 760px) {
-  .search .search-scope { max-width: 120px; }
+  .top-seller { flex-wrap: wrap; gap: 8px; }
+  .top-seller .search { flex: 1 1 100%; max-width: none; margin-inline: 0; }
+  .top-seller .top-right { gap: 8px; }
 }

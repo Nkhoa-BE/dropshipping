@@ -1,17 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { catalogApi, CATALOG_CATEGORIES, CATEGORY_GROUPS, countByCategory } from '../api/catalog';
+import { catalogApi, CATALOG_CATEGORIES, countByCategory } from '../api/catalog';
 import { productApi } from '../api/products';
 import { useAsync } from '../hooks/useAsync';
 import Button from '../components/Button';
 import ProductVisual from '../components/ProductVisual';
 import Pagination, { usePaged } from '../components/Pagination';
 import Icon from '../components/Icon';
+import CategoryFilter from '../components/CategoryFilter';
 import { SkeletonCards } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { formatDate, formatInt, formatScore, formatVnd } from '../utils/format';
 import { displayName } from '../utils/displayText';
+import { activeGroup, applyPick, inGroup } from '../utils/categoryFilter';
 
 const SORTS = [
   { key: 'score', label: 'Điểm AI cao nhất' },
@@ -127,59 +129,7 @@ function Hero({ top, size, compact }) {
 }
 
 /**
- * Khám phá theo danh mục (V2.12): nút "Tất cả" ở đầu khối, 15 danh mục gom 2 nhóm "Trang sức" và "Ngành hàng khác".
- * Mọi con số đếm từ #49 gọi không lọc (counts; #49 trả cả kho, phân trang ở Frontend) — không viết cứng số sản phẩm.
- * Mỗi ô là bộ lọc của danh sách bên dưới (?category=…). Ô 0 sản phẩm hiện mờ nhưng vẫn bấm được.
- * Desktop: lưới 5 cột ô ngang gọn; ≤ 560px: mỗi nhóm một hàng cuộn ngang (trang không tràn ngang).
- * Ô đang chọn được cuộn vào trong hàng của nó (chỉ cuộn ngang, không kéo trang) để không bị khuất khi mở bằng ?category=.
- */
-function CategoryTiles({ category, counts, loaded, size, onPick }) {
-  const num = (v) => (loaded ? formatInt(v) : '—');
-  const ref = useRef(null);
-  useEffect(() => {
-    const tile = category && ref.current?.querySelector('.cat-tile.on');
-    const row = tile?.parentElement;
-    if (row && row.scrollWidth > row.clientWidth) row.scrollLeft = tile.offsetLeft - row.offsetLeft - 8;
-  }, [category]);
-  return (
-    <section className="cat-section" aria-labelledby="by-cat" ref={ref}>
-      <div className="section-head cat-head">
-        <span className="stat-icon tint-blue" aria-hidden="true"><Icon name="grid" size={18} /></span>
-        <div><h2 id="by-cat">Khám phá theo danh mục</h2><p className="muted small">Chọn một danh mục để lọc danh sách bên dưới.</p></div>
-        <button type="button" className={`cat-all ${category === '' ? 'on' : ''}`} aria-pressed={category === ''} onClick={() => onPick('')}>
-          <Icon name="grid" size={16} />Tất cả<span className="cat-all-n">{num(size)}<span className="sr-only"> sản phẩm</span></span>
-        </button>
-      </div>
-      {CATEGORY_GROUPS.map((g) => {
-        const total = g.items.reduce((sum, c) => sum + (counts[c] || 0), 0);
-        return (
-          <div key={g.key} className="cat-group" role="group" aria-labelledby={`cat-g-${g.key}`}>
-            <h3 id={`cat-g-${g.key}`} className="cat-group-title">{g.label}{loaded && <span className="cat-group-n"> · {formatInt(total)} sản phẩm</span>}</h3>
-            {g.key === 'industries' && <p className="muted small cat-group-note">Mỗi ngành ít sản phẩm nên điểm AI chỉ mang tính minh họa.</p>}
-            <div className="cat-tiles">
-              {g.items.map((c) => {
-                const n = counts[c] || 0;
-                return (
-                  <button key={c} type="button" className={`cat-tile ${category === c ? 'on' : ''} ${loaded && !n ? 'is-empty' : ''}`}
-                    aria-pressed={category === c} onClick={() => onPick(c)}>
-                    <span className="cat-tile-art"><ProductVisual category={c} name={c} seed={c.length} label={false} /></span>
-                    <span className="cat-tile-text">
-                      <span className="cat-tile-name">{c}</span>
-                      <span className="cat-tile-n">{loaded ? `${formatInt(n)} sản phẩm` : '—'}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
-/**
- * Kho sản phẩm (UC35, #49): Hero → Khám phá theo danh mục → Sản phẩm nổi bật (Top 5) → Tất cả sản phẩm.
+ * Kho sản phẩm (UC35, #49): Hero → Bộ lọc danh mục gọn (CategoryFilter) → Sản phẩm nổi bật (Top 5) → Tất cả sản phẩm.
  * Lọc danh mục, tìm (?q= từ thanh trên cùng) và sắp xếp do Backend làm; phân trang cắt ở Frontend.
  * Trạng thái lọc/sắp xếp/trang nằm trên URL nên quay lại hoặc gửi liên kết vẫn giữ đúng chỗ.
  */
@@ -187,6 +137,8 @@ export default function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
   const category = params.get('category') || '';
+  // ?group= chỉ nhớ nhóm đang xem; lọc theo nhóm làm ở Frontend (#49 không có tham số nhóm)
+  const group = activeGroup(category, params.get('group') || '');
   const sort = params.get('sort') || 'score';
   const listRef = useRef(null);
 
@@ -204,10 +156,11 @@ export default function CatalogPage() {
   };
 
   const data = list.data;
-  const items = data?.items || [];
+  const items = (data?.items || []).filter((i) => category || inGroup(group, [i.category]));
   const paged = usePaged(items, params, setParams, { sizes: SIZES, defaultSize: 24, anchorRef: listRef });
   const size = data?.catalogSize ?? top.data?.catalogSize ?? 0;
-  const filtered = !!(q || category);
+  const filtered = !!(q || category || group !== 'all');
+  const groupLabel = { jewelry: 'Trang sức', industries: 'Ngành hàng khác' }[group];
   const topItems = top.data?.items || [];
   const top5 = topItems.filter((i) => i.catalogRank <= 5).slice(0, 5);
   const counts = countByCategory(topItems); // #49 không lọc: đủ cả kho, đúng với mọi kích thước kho
@@ -216,7 +169,9 @@ export default function CatalogPage() {
     <div className="page">
       <Hero top={topItems} size={size} compact={!(mine.data && mine.data.length === 0)} />
 
-      <CategoryTiles category={category} counts={counts} loaded={!!top.data} size={size} onPick={(c) => setFilter('category', c, true)} />
+      <CategoryFilter counts={counts} total={size} loaded={!!top.data} category={category} group={group}
+        note="Mỗi ngành ít sản phẩm nên điểm AI chỉ mang tính minh họa."
+        onPick={(pick) => setParams(applyPick(params, pick, 'category'), { replace: true })} />
 
       {!filtered && (top.loading && !top.data ? <SkeletonCards count={5} className="cat-grid cat-grid-5" /> : top5.length > 0 && (
         <section className="cat-section" id="featured" aria-labelledby="top5">
@@ -233,7 +188,7 @@ export default function CatalogPage() {
       <section className="cat-section" aria-labelledby="all" ref={listRef}>
         <div className="section-head">
           <span className="stat-icon tint-orange" aria-hidden="true"><Icon name="box" size={18} /></span>
-          <div><h2 id="all">{filtered ? 'Kết quả' : 'Tất cả sản phẩm'}{category ? ` · ${category}` : ''}</h2>
+          <div><h2 id="all">{filtered ? 'Kết quả' : 'Tất cả sản phẩm'}{category ? ` · ${category}` : groupLabel ? ` · ${groupLabel}` : ''}</h2>
             {data && <p className="muted small">{filtered ? `${items.length}/${size}` : size} sản phẩm</p>}</div>
         </div>
         <div className="toolbar">
@@ -242,9 +197,9 @@ export default function CatalogPage() {
               <button type="button" aria-label="Bỏ lọc tìm kiếm" onClick={() => setFilter('q', '')}><Icon name="close" size={12} /></button>
             </span>
           )}
-          {category && (
-            <span className="filter-chip">Danh mục: {category}
-              <button type="button" aria-label="Bỏ lọc danh mục" onClick={() => setFilter('category', '')}><Icon name="close" size={12} /></button>
+          {(category || groupLabel) && (
+            <span className="filter-chip">{category ? `Danh mục: ${category}` : `Nhóm: ${groupLabel}`}
+              <button type="button" aria-label={category ? 'Bỏ lọc danh mục' : 'Bỏ lọc nhóm'} onClick={() => setParams(applyPick(params, { group: 'all' }), { replace: true })}><Icon name="close" size={12} /></button>
             </span>
           )}
           <label className="inline-select toolbar-end">Sắp xếp

@@ -1,39 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from './Icon';
 import ThemeToggle from './ThemeToggle';
 import CategoryMenu from './CategoryMenu';
 import AccountMenu from './AccountMenu';
 import { displayName, initialOf } from '../utils/profile';
-
-const SCOPES = [
-  { to: '/products', label: 'Sản phẩm', placeholder: 'Tìm sản phẩm…' },
-  { to: '/catalog', label: 'Kho sản phẩm', placeholder: 'Tìm trong kho sản phẩm…' },
-  { to: '/suppliers', label: 'Nhà cung cấp', placeholder: 'Tìm nhà cung cấp…' },
-];
+import { searchScope } from '../utils/searchScope';
 
 /**
- * Thanh trên cùng. Người bán có ô tìm kiếm: KHÔNG có API tìm kiếm, nên ô này chỉ chuyển sang
- * danh sách (#4 hoặc #9) với ?q=… và trang đó lọc phía Frontend.
- * Riêng Kho sản phẩm (#49) có tham số q nên Backend lọc.
- * Màn hẹp: có nút ☰ mở menu bên trái; ô tìm kiếm thu thành nút kính lúp, bấm thì bung ra một hàng.
- * Nút "Thêm sản phẩm" là nút phụ (mỗi màn hình chỉ có một nút chính) và ẩn ở trang Sản phẩm vì trang đó đã có nút riêng.
+ * Thanh trên cùng (flex một hàng): [Danh mục] [Ô tìm kiếm co giãn] [Giao diện] [+ Thêm sản phẩm] [Avatar].
+ * Ô tìm kiếm tìm theo trang đang mở (utils/searchScope.js): Kho → /catalog?q (giữ danh mục),
+ * Nhà cung cấp → /suppliers?q, còn lại → /products?q. Không có API tìm kiếm riêng: trang đích tự lọc theo q
+ * (riêng Kho #49 có tham số q nên Backend lọc).
+ * ≤1280px: "Danh mục" và "Thêm sản phẩm" chỉ còn biểu tượng. Màn hẹp: ô tìm kiếm thu thành nút kính lúp.
+ * Nút "Thêm sản phẩm" là nút phụ và ẩn ở trang Sản phẩm vì trang đó đã có nút riêng.
  */
 export default function Topbar({ user, admin, navOpen, menuBtnRef, onMenu, onAddProduct, onLogout }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [params] = useSearchParams();
-  const [q, setQ] = useState(params.get('q') || '');
+  const scope = searchScope(location.pathname, location.search);
+  const [q, setQ] = useState(scope.initialQuery);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInput = useRef(null);
-  const onSuppliers = location.pathname.startsWith('/suppliers');
-  const onCatalog = location.pathname.startsWith('/catalog');
   const onProducts = location.pathname === '/products';
-  const routeScope = onSuppliers ? '/suppliers' : onCatalog ? '/catalog' : '/products';
-  // Phạm vi tìm kiếm mặc định theo trang đang mở, người dùng đổi được; sang trang khác thì đặt lại theo trang đó
-  const [scope, setScope] = useState(routeScope);
-  useEffect(() => { setScope(routeScope); }, [routeScope]);
-  const scopeLabel = SCOPES.find((s) => s.to === scope)?.placeholder || 'Tìm sản phẩm…';
+  // Chuyển trang/đổi q trên URL thì ô tìm kiếm theo đúng q của trang đó
+  useEffect(() => { setQ(scope.initialQuery); }, [location.pathname, scope.initialQuery]);
 
   // Phím "/" nhảy vào ô tìm kiếm (trừ khi đang gõ ở ô khác)
   useEffect(() => {
@@ -54,8 +45,7 @@ export default function Topbar({ user, admin, navOpen, menuBtnRef, onMenu, onAdd
 
   const submit = (e) => {
     e.preventDefault();
-    const target = scope;
-    navigate(q.trim() ? `${target}?q=${encodeURIComponent(q.trim())}` : target);
+    navigate(scope.buildUrl(q));
     setSearchOpen(false);
   };
 
@@ -68,13 +58,9 @@ export default function Topbar({ user, admin, navOpen, menuBtnRef, onMenu, onAdd
       </div>
       {!admin && (
         <form className="search" role="search" onSubmit={submit}>
-          <label htmlFor="top-scope" className="sr-only">Tìm trong</label>
-          <select id="top-scope" className="search-scope" value={scope} onChange={(e) => setScope(e.target.value)}>
-            {SCOPES.map((s) => <option key={s.to} value={s.to}>{s.label}</option>)}
-          </select>
           <label htmlFor="top-search" className="sr-only">Từ khóa tìm kiếm</label>
           <input id="top-search" ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} aria-keyshortcuts="/"
-            placeholder={`${scopeLabel}  ( / )`} />
+            placeholder={scope.placeholder} />
           {q && (
             <button type="button" className="search-clear" aria-label="Xóa nội dung tìm kiếm" onClick={() => { setQ(''); searchInput.current?.focus(); }}>
               <Icon name="close" size={14} />
@@ -91,12 +77,13 @@ export default function Topbar({ user, admin, navOpen, menuBtnRef, onMenu, onAdd
         )}
         <ThemeToggle />
         {!admin && !onProducts && onAddProduct && (
-          <button type="button" className="btn btn-secondary btn-add" onClick={onAddProduct} aria-label="Thêm sản phẩm"><Icon name="plus" size={16} /><span className="hide-sm">Thêm sản phẩm</span></button>
+          <button type="button" className="btn btn-secondary btn-add" onClick={onAddProduct} aria-label="Thêm sản phẩm" title="Thêm sản phẩm">
+            <Icon name="plus" size={16} /><span className="top-label">Thêm sản phẩm</span>
+          </button>
         )}
         {admin ? (
-          <Link to="/admin/account" className="who" aria-label={`Tài khoản của tôi: ${displayName(user)}`}>
+          <Link to="/admin/account" className="who" aria-label={`Tài khoản của ${displayName(user)}`} title={`${displayName(user)} · Quản trị viên`}>
             <span className="avatar avatar-blue" aria-hidden="true">{initialOf(user)}</span>
-            <span className="who-text"><strong>{displayName(user)}</strong><span className="muted">Quản trị viên</span></span>
           </Link>
         ) : <AccountMenu user={user} onLogout={onLogout} />}
       </div>

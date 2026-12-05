@@ -115,8 +115,6 @@
 
 /* ---------- Danh bạ người bán ---------- */
 .sup-search { flex: 1 1 260px; max-width: 420px; }
-.sup-cats { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-.sup-cats-label { font-weight: 600; }
 .sup-card-head { display: flex; align-items: flex-start; gap: 12px; }
 .sup-card-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sup-card-addr { display: flex; align-items: center; gap: 4px; min-width: 0; }
@@ -171,9 +169,6 @@
 }
 /* U13: danh mục hàng của Danh bạ thành một hàng cuộn ngang (giống Kho), không chiếm nhiều dòng trước danh sách */
 @media (max-width: 560px) {
-  .sup-cats { flex-direction: column; align-items: stretch; gap: 6px; }
-  .sup-cats .chips-filter { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; scrollbar-width: thin; overscroll-behavior-x: contain; }
-  .sup-cats .chips-filter button { flex: none; white-space: nowrap; scroll-snap-align: start; }
 }
 @media (max-width: 480px) {
   .sf-nav ol { grid-template-columns: minmax(0, 1fr); }

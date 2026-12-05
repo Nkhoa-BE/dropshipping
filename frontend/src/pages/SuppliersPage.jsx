@@ -9,15 +9,17 @@ import SearchInput from '../components/SearchInput';
 import { SkeletonPanels } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
+import CategoryFilter from '../components/CategoryFilter';
 import { QuickContacts } from '../components/SupplierProfile';
 import { formatInt } from '../utils/format';
 import { fold, initialOf } from '../utils/supplier';
+import { activeGroup, applyPick, groupOf, inGroup } from '../utils/categoryFilter';
 
 /**
  * Danh bạ nhà cung cấp (#9), CHỈ XEM: quản trị viên quản lý, người bán chọn khi gắn nguồn hàng.
  * #9 đã lọc nhà cung cấp đang hoạt động và sắp A–Z. Tìm theo tên (?q=, ô tìm ở thanh trên cũng ghi vào đây)
  * Thẻ (V2.7): tên, địa chỉ kho 1 dòng, tối đa 3 chip danh mục + "+n", thời gian giao hàng, số lượng đặt tối thiểu, liên hệ nhanh, số sản phẩm đang gắn.
- * và lọc theo danh mục hàng (?cat=) ngay phía Frontend; so khớp không phân biệt hoa thường và dấu.
+ * và lọc theo danh mục hàng (?cat=, nhóm ?group=) ngay phía Frontend bằng CategoryFilter dùng chung với Kho; so khớp không phân biệt hoa thường và dấu.
  */
 const MAX_CHIPS = 3;
 
@@ -25,6 +27,7 @@ export default function SuppliersPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
   const cat = params.get('cat') || '';
+  const group = activeGroup(cat, params.get('group') || '');
   const { data, loading, error, reload } = useAsync(() => supplierApi.list(), []);
 
   const setParam = (k, v) => {
@@ -33,19 +36,24 @@ export default function SuppliersPage() {
     setParams(next, { replace: true });
   };
 
-  // Danh mục hàng gộp từ mọi nhà cung cấp, kèm số nhà cung cấp mỗi danh mục, sắp A–Z
-  const categories = useMemo(() => {
-    const map = new Map();
-    (data || []).forEach((s) => (s.productCategories || []).forEach((c) => map.set(c, (map.get(c) || 0) + 1)));
-    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'vi'));
+  // Số nhà cung cấp theo từng danh mục hàng và theo nhóm (một nhà cung cấp có thể thuộc nhiều danh mục nên tổng nhóm đếm riêng)
+  const { counts, groupTotals } = useMemo(() => {
+    const m = {};
+    const g = { jewelry: 0, industries: 0 };
+    (data || []).forEach((s) => {
+      const cats = s.productCategories || [];
+      cats.forEach((c) => { m[c] = (m[c] || 0) + 1; });
+      new Set(cats.map(groupOf)).forEach((k) => { g[k] += 1; });
+    });
+    return { counts: m, groupTotals: g };
   }, [data]);
 
   const items = useMemo(() => {
     const k = fold(q);
     return (data || []).filter((s) => (!k || fold(s.name).includes(k))
-      && (!cat || (s.productCategories || []).includes(cat)));
-  }, [data, q, cat]);
-  const filtered = !!(q || cat);
+      && (cat ? (s.productCategories || []).includes(cat) : inGroup(group, s.productCategories)));
+  }, [data, q, cat, group]);
+  const filtered = !!(q || cat || group !== 'all');
 
   return (
     <div className="page">
@@ -58,18 +66,9 @@ export default function SuppliersPage() {
             onChange={(e) => setParam('q', e.target.value)} />
           {data && <span className="muted small toolbar-end" role="status">{formatInt(items.length)}/{formatInt(data.length)} nhà cung cấp</span>}
         </div>
-        {categories.length > 0 && (
-          <div className="sup-cats" role="group" aria-label="Lọc theo danh mục hàng">
-            <span className="muted small sup-cats-label">Danh mục hàng</span>
-            <div className="chips-filter">
-              <button type="button" className={!cat ? 'on' : ''} aria-pressed={!cat} onClick={() => setParam('cat', '')}>Tất cả</button>
-              {categories.map(([c, n]) => (
-                <button key={c} type="button" className={cat === c ? 'on' : ''} aria-pressed={cat === c} onClick={() => setParam('cat', cat === c ? '' : c)}>
-                  {c}<span className="chip-n" aria-label={`${n} nhà cung cấp`}>{n}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+        {data && data.length > 0 && (
+          <CategoryFilter label="Danh mục hàng" unit="nhà cung cấp" counts={counts} total={data.length} groupTotals={groupTotals}
+            category={cat} group={group} onPick={(pick) => setParams(applyPick(params, pick, 'cat'), { replace: true })} />
         )}
       </div>
 

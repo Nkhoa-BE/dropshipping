@@ -13,17 +13,16 @@ import { displayName, initialOf } from '../utils/profile';
  * Số liệu lấy từ API có sẵn, chỉ gọi khi mở: doanh thu, lợi nhuận 30 ngày (#34);
  * số sản phẩm, số sản phẩm có bản nội dung sẵn sàng đăng bán (#4, readyContentId).
  * Hệ thống không quản lý đơn hàng (ngoài phạm vi), nên "đã đăng bán" hiểu là sản phẩm có bản nội dung sẵn sàng.
- * Có họ tên (#59, V2.9) thì hiện họ tên thay email; email chuyển xuống dòng phụ trong menu.
+ * Thanh trên chỉ hiện avatar tròn (chữ cái đầu); họ tên, email và vai trò nằm ở đầu menu.
  */
 export default function AccountMenu({ user, onLogout }) {
   const { open, toggle, ref } = usePopover();
   const initial = initialOf(user);
   return (
     <div className="pop-wrap" ref={ref}>
-      <button type="button" className="who" aria-expanded={open} onClick={toggle}>
-        <span className="avatar">{initial}</span>
-        <span className="who-text"><strong>{displayName(user)}</strong><span className="muted">Người kinh doanh</span></span>
-        <Icon name="chevronDown" size={14} />
+      <button type="button" className="who" aria-label={`Tài khoản của ${displayName(user)}`} aria-haspopup="true"
+        aria-expanded={open} aria-controls="acc-menu" onClick={toggle} title={displayName(user)}>
+        <span className="avatar" aria-hidden="true">{initial}</span>
       </button>
       {open && <AccountPanel user={user} initial={initial} onLogout={onLogout} />}
     </div>
@@ -38,12 +37,12 @@ function AccountPanel({ user, initial, onLogout }) {
   const v = (ready, value) => (ready ? value : '…');
   const profit = o ? Number(o.profit) : null;
   return (
-    <div className="pop acc-menu" role="region" aria-label="Tài khoản">
+    <div className="pop acc-menu" id="acc-menu" role="region" aria-label="Tài khoản">
       <div className="acc-head">
         <span className="avatar avatar-lg">{initial}</span>
         <span className="acc-id">
           <strong className="clamp-1">{displayName(user)}</strong>
-          {user?.fullName && <span className="muted small clamp-1">{user.email}</span>}
+          {user?.email && user.email !== displayName(user) && <span className="muted small clamp-1" title={user.email}>{user.email}</span>}
           <span className="muted small">Người kinh doanh</span>
         </span>
       </div>
