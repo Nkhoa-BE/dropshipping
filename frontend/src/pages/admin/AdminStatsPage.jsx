@@ -15,14 +15,15 @@ import { bucketLabel } from '../../utils/periods';
 import { CALL_SERIES, FEATURES, SUCCESS_RATE_DISPLAY_THRESHOLD, sumUsage, useUsageSeries } from './adminData';
 
 /**
- * Thống kê AI (#43). Thứ tự: Tổng quan AI (cộng dồn 3 chức năng) → Tài khoản → mỗi chức năng một khối rộng
+ * Thống kê AI (#43). Thứ tự: Tổng quan AI (cộng dồn 4 chức năng) → Tài khoản → mỗi chức năng một khối rộng
  * (5 ô số liệu + biểu đồ cột chồng theo tuần từ các lần gọi #43 theo tuần, dùng chung với trang Tổng quan).
- * Mọi số đều lấy từ aiUsage của #43; "chiếm x%" = lượt của chức năng / tổng lượt 3 chức năng trong cùng khoảng.
+ * Mọi số đều lấy từ aiUsage của #43; "chiếm x%" = lượt của chức năng / tổng lượt 4 chức năng trong cùng khoảng.
  */
 const FEATURE_INFO = {
   PRODUCT_RESEARCH: { icon: 'search', tone: 'blue', text: 'AI so sánh sản phẩm của người bán với bộ tham chiếu để chấm điểm cạnh tranh và xếp hạng.' },
   CONTENT_GENERATION: { icon: 'pen', tone: 'purple', text: 'AI viết tiêu đề, mô tả, từ khóa và hashtag cho tin đăng của người bán.' },
   COMPLIANCE_CHECK: { icon: 'shield', tone: 'green', text: 'AI rà nội dung tin đăng theo bộ quy tắc tuân thủ đang bật và cảnh báo đoạn có rủi ro.' },
+  COMPLIANCE_SUGGEST: { icon: 'sparkle', tone: 'amber', text: 'AI (Gemini) viết lại câu vi phạm thành câu gợi ý thay thế khi người bán bấm "Gợi ý sửa"; người bán tự áp dụng và lưu.' },
 };
 const EMPTY = { total: 0, success: 0, failed: 0, successRate: null, avgDurationMs: null };
 const num1 = { format: (v) => formatDecimal(v, 1) };
@@ -84,14 +85,14 @@ export default function AdminStatsPage() {
   return (
     <div className="page">
       <PageHeader title="Thống kê AI"
-        description={`Tài khoản và lượt dùng 3 chức năng AI từ ${formatDate(range.from)} đến ${formatDate(range.to)}.`}
+        description={`Tài khoản và lượt dùng 4 chức năng AI từ ${formatDate(range.from)} đến ${formatDate(range.to)}.`}
         actions={<RangePicker onChange={onRange} />} />
       {loading && !data ? <SkeletonStats /> : error ? <ErrorState error={error} onRetry={reload} /> : (
         <>
           <section className="stack" aria-labelledby="ai-sum">
             <h2 id="ai-sum" className="adm-h2">Tổng quan AI</h2>
             <div className="adm-kpis">
-              <StatCard label="Tổng lượt gọi AI" icon="sparkle" iconTone="purple" value={formatInt(all.total)} sub="Cộng cả 3 chức năng" />
+              <StatCard label="Tổng lượt gọi AI" icon="sparkle" iconTone="purple" value={formatInt(all.total)} sub="Cộng cả 4 chức năng" />
               <StatCard label="Thành công" icon="check" iconTone="green" value={formatInt(all.success)} tone="green" sub="Lượt gọi AI trả kết quả bình thường" />
               <StatCard label="Lỗi" icon="alert" iconTone="red" value={formatInt(all.failed)} tone="red" sub="Lượt gọi không thành công, mọi nguyên nhân" />
               <StatCard label="Tỷ lệ thành công chung" icon="percent" iconTone="blue"

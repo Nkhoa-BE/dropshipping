@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { contentApi } from '../../api/contents';
 import { complianceApi } from '../../api/compliance';
@@ -12,6 +12,9 @@ import Icon from '../../components/Icon';
 import Spinner from '../../components/Spinner';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import ContentEditor from '../../components/ContentEditor';
+import SuggestFixes from '../../components/SuggestFixes';
+import { applySuggestions } from '../../utils/applySuggestions';
 import { DASH, formatDateTime } from '../../utils/format';
 import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import { COMPLIANCE_STATUS, CONTENT_STATUS, FIELD_LABEL, SEVERITY, SOURCE, labelOf } from '../../utils/labels';
@@ -65,6 +68,11 @@ function ContentPreview({ content, warnings }) {
 /**
  * Bước 4 – Tuân thủ & sẵn sàng: ① chọn nội dung → ② kiểm tra tuân thủ (#25) → xem cảnh báo → ③ đánh dấu sẵn sàng (#22).
  * Không đặt thêm quy tắc "phải hết cảnh báo mới được sẵn sàng" (Backend không có); chỉ nhắc khi bản này chưa được kiểm tra.
+ *
+ * Gợi ý sửa (#61, V2.13): chỉ bật khi lần kiểm tra mới nhất có cảnh báo và form không còn thay đổi chưa lưu.
+ * "Áp dụng" mở form nội dung (ContentEditor dùng chung với Bước 3) ngay tại đây và điền bản đã thay; KHÔNG tự lưu.
+ * Bản điền luôn tính lại từ bản ĐÃ LƯU + các mục đã chọn (vị trí của #61 tính trên bản đã lưu), nên áp từng mục rồi
+ * áp tiếp vẫn đúng; người dùng đã gõ tay thêm thì khóa Áp dụng (vị trí không còn khớp). Lưu (#21) → Kiểm tra lại (#25).
  */
 export default function ComplianceTab({ product, productId, onChanged }) {
   const toast = useToast();
@@ -82,6 +90,10 @@ export default function ComplianceTab({ product, productId, onChanged }) {
   const [checkId, setCheckId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [runError, setRunError] = useState(null);
+  // Gợi ý sửa: fix = { draft: { key, form }, applied: Set, lastDraft, saved } khi form đang mở; editor = trạng thái form
+  const [fix, setFix] = useState(null);
+  const [editor, setEditor] = useState({ form: null, dirty: false, saving: false });
+  const editorActions = useRef(null);
 
   const content = contents.data?.find((c) => c.id === contentId) || null;
   const check = useMemo(() => {
@@ -99,6 +111,7 @@ export default function ComplianceTab({ product, productId, onChanged }) {
       const res = await complianceApi.check(contentId);
       history.setData((old) => [res, ...(old || [])]);
       setCheckId(res.id);
+      setFix(null); // đã có kết quả chính thức mới: đóng form áp dụng gợi ý
       toast('Đã kiểm tra xong', 'success');
     } catch (e) {
       setRunError(e);
@@ -124,6 +137,25 @@ export default function ComplianceTab({ product, productId, onChanged }) {
     }
   };
 
+  const latest = history.data?.[0] || null;
+  const editorDirty = !!fix && editor.dirty;
+  const suggestDisabled = editorDirty ? 'Lưu nội dung trước khi xin gợi ý.'
+    : busy ? 'Đang kiểm tra tuân thủ…'
+      : !latest ? 'Hãy Kiểm tra tuân thủ trước, gợi ý chỉ dành cho nội dung có cảnh báo.'
+        : !latest.warningDetails?.length ? 'Lần kiểm tra gần nhất không có cảnh báo nào.' : '';
+  const manualEdited = !!fix && editor.dirty && JSON.stringify(editor.form) !== JSON.stringify(fix.lastDraft);
+
+  const applyGroups = (list, allGroups) => {
+    if (!content) return;
+    const applied = new Set([...(fix?.applied || []), ...list.map((g) => g.key)]);
+    const form = applySuggestions(content, allGroups.filter((g) => applied.has(g.key)));
+    setFix((old) => ({ draft: { key: (old?.draft.key || 0) + 1, form }, applied, lastDraft: form, saved: false }));
+  };
+  const onEditorSaved = (saved) => {
+    contents.setData((old) => old.map((c) => (c.id === saved.id ? saved : c)));
+    setFix((old) => (old ? { ...old, applied: new Set(), saved: true } : old));
+  };
+
   if (contents.loading && !contents.data) return <SkeletonList rows={3} />;
   if (contents.error) return <ErrorState error={contents.error} onRetry={contents.reload} />;
   if (!contents.data.length) {
@@ -139,7 +171,7 @@ export default function ComplianceTab({ product, productId, onChanged }) {
         <li>
           <span className="cc-no" aria-hidden="true">1</span>
           <label className="cc-field">Chọn nội dung
-            <select value={contentId || ''} onChange={(e) => { setCheckId(null); setRunError(null); setReadyError(''); setParams({ content: e.target.value }, { replace: true }); }}>
+            <select value={contentId || ''} onChange={(e) => { setCheckId(null); setRunError(null); setReadyError(''); setFix(null); setParams({ content: e.target.value }, { replace: true }); }}>
               {contents.data.map((c) => <option key={c.id} value={c.id}>#{c.id} · {labelOf(CONTENT_STATUS, c.status).label} · {c.title.slice(0, 50)}</option>)}
             </select>
           </label>
@@ -176,8 +208,30 @@ export default function ComplianceTab({ product, productId, onChanged }) {
                   <span className="row"><Badge tone="red">Mức cao: {counts.ERROR}</Badge><Badge tone="amber">Cần xem lại: {counts.WARNING}</Badge></span>
                 </div>
                 {editedAfter && <div className="alert alert-amber">Nội dung đã được sửa sau lần kiểm tra này; vị trí tô sáng có thể không còn đúng. Hãy kiểm tra lại.</div>}
-                {content && <ContentPreview content={content} warnings={warnings} />}
-                {warnings.length > 0 && (
+                {content && (
+                  <SuggestFixes contentId={content.id} base={content} disabledReason={suggestDisabled}
+                    resetKey={`${content.id}|${content.updatedAt}`} appliedKeys={fix?.applied}
+                    applyBlockedReason={manualEdited ? 'Bạn đã sửa tay trên form. Lưu nội dung rồi xin gợi ý lại để vị trí các câu sửa còn đúng.' : ''}
+                    onApply={applyGroups}
+                    notice={fix && (
+                      <div className={`alert ${editor.dirty ? 'alert-amber' : 'alert-blue'} sg-notice`} role="status">
+                        <span>{editor.dirty ? 'Đã áp dụng. Hãy Lưu nội dung rồi Kiểm tra lại.' : fix.saved ? 'Đã lưu. Bấm Kiểm tra lại để có kết quả kiểm tra chính thức.' : 'Form không còn thay đổi so với bản đã lưu.'}</span>
+                        <span className="sg-notice-actions">
+                          <Button onClick={() => editorActions.current?.save()} loading={editor.saving} disabled={!editor.dirty}>Lưu nội dung</Button>
+                          <Button variant="secondary" onClick={run} loading={busy} disabled={editor.dirty || editor.saving}><Icon name="shield" size={16} />Kiểm tra lại</Button>
+                          {!editor.dirty && <Button variant="ghost" onClick={() => setFix(null)}>Đóng form</Button>}
+                        </span>
+                      </div>
+                    )} />
+                )}
+                {fix && content ? (
+                  <section className="sg-form" aria-label="Form nội dung">
+                    <h2 className="card-title">Form nội dung · bản #{content.id}</h2>
+                    <ContentEditor variant="fix" content={content} draft={fix.draft} actionsRef={editorActions}
+                      onFormChange={(form, dirty, saving) => setEditor({ form, dirty, saving })} onSaved={onEditorSaved} />
+                  </section>
+                ) : content && <ContentPreview content={content} warnings={warnings} />}
+                {!fix && warnings.length > 0 && (
                   <div className="card table-wrap">
                     {/* Mã quy tắc là mã kỹ thuật cho quản trị viên nên không hiện với người bán; hai cảnh báo cùng nhận xét
                         được phân biệt bằng đoạn khớp. Điện thoại: mỗi dòng thành một thẻ, không cuộn ngang. */}

@@ -228,6 +228,11 @@ export default function ComplianceToolPage() {
                           <Button variant={level === 'UNCHECKED' || level === 'STALE' ? 'primary' : 'secondary'} loading={r.busy} onClick={() => check(p)}
                             aria-label={`${r.check ? 'Kiểm tra lại' : 'Kiểm tra'} ${p.name}`}><Icon name="shield" size={16} />{r.check ? 'Kiểm tra lại' : 'Kiểm tra'}</Button>
                         ) : <NeedStep productId={p.id} step={step} />}
+                        {/* Gợi ý sửa (#61) chỉ chạy ở Bước 4 khi người dùng bấm: liên kết tới đó, không tự gọi AI */}
+                        {step.unlocked && r.check?.warningDetails?.length > 0 && (
+                          <Link className="btn btn-secondary" to={`/products/${p.id}/compliance?content=${r.content.id}`} aria-label={`Gợi ý sửa ${p.name}`}>
+                            <Icon name="sparkle" size={16} />Gợi ý sửa</Link>
+                        )}
                         <Link className="btn btn-ghost" to={`/products/${p.id}/compliance?content=${r.content.id}`} aria-label={`Xem chi tiết ${p.name}`}>Xem chi tiết</Link>
                       </span>
                     </li>

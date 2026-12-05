@@ -198,7 +198,7 @@ export default function AdminOverviewPage() {
         <section className="card adm-chart" aria-labelledby="adm-calls-title">
           <div className="rev-chart-head">
             <h2 id="adm-calls-title" className="adm-h2">Lượt gọi AI {series.data ? bucketLabel(series.data.size) : 'theo tuần'}</h2>
-            <span className="muted small">3 chức năng cộng lại · đơn vị: lượt</span>
+            <span className="muted small">4 chức năng cộng lại · đơn vị: lượt</span>
           </div>
           {series.error ? <ErrorState error={series.error} onRetry={series.reload} title="Không tải được biểu đồ" />
             : !series.data ? <span className="sk rev-chart-sk" aria-hidden="true" /> : (

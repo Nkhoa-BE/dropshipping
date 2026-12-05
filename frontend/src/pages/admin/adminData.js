@@ -10,8 +10,8 @@ import { AI_FEATURE } from '../../utils/labels';
  */
 export const SUCCESS_RATE_DISPLAY_THRESHOLD = 80;
 
-/** 3 chức năng AI theo đúng thứ tự cố định của #43. */
-export const FEATURES = ['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK'].map((key) => ({ key, label: AI_FEATURE[key] }));
+/** 4 chức năng AI theo đúng thứ tự cố định của #43 (V2.13 thêm COMPLIANCE_SUGGEST ở cuối). */
+export const FEATURES = ['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST'].map((key) => ({ key, label: AI_FEATURE[key] }));
 
 /** Màu biểu đồ: xanh = thành công, đỏ = lỗi (không dùng cặp xanh lá/đỏ để người mù màu đỏ-lục vẫn phân biệt). */
 export const CALL_SERIES = [
