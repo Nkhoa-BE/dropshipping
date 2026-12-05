@@ -36,7 +36,7 @@ class AiServiceClientTest {
         wireMock = new WireMockServer(options().dynamicPort());
         wireMock.start();
         client = new AiServiceClient(RestClient.builder(), wireMock.baseUrl(), API_KEY,
-                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1));
+                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1));
     }
 
     @AfterEach
@@ -199,6 +199,64 @@ class AiServiceClientTest {
         assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
                 .isInstanceOfSatisfying(AiServiceException.class,
                         ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR"));
+    }
+
+    // ===== V2.13 C.4: POST /compliance/suggest =====
+
+    /** Thời gian chờ riêng (60 giây khi vận hành): chậm hơn thời gian chờ của /check nhưng vẫn trong thời gian chờ của /suggest. */
+    @Test
+    void suggest_usesOwnTimeout_separateFromCheck() {
+        AiServiceClient slowSuggest = new AiServiceClient(RestClient.builder(), wireMock.baseUrl(), API_KEY,
+                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(4));
+        wireMock.stubFor(post(urlEqualTo("/compliance/suggest")).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withBody("{\"status\":\"SAFE\"}").withFixedDelay(1500)));
+        wireMock.stubFor(post(urlEqualTo("/compliance/check")).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withBody("{\"status\":\"SAFE\"}").withFixedDelay(1500)));
+
+        assertThat(slowSuggest.post(AiEndpoint.COMPLIANCE_SUGGEST, new Echo("x"), Echo.class).status()).isEqualTo("SAFE");
+        wireMock.verify(postRequestedFor(urlEqualTo("/compliance/suggest")).withHeader("X-Internal-Api-Key", equalTo(API_KEY)));
+        assertThatThrownBy(() -> slowSuggest.post(AiEndpoint.COMPLIANCE_CHECK, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class,
+                        ex -> assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE"));
+    }
+
+    @Test
+    void suggest_overTimeout_503() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/suggest")).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withBody("{\"status\":\"SAFE\"}").withFixedDelay(2500)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_SUGGEST, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(503);
+                });
+    }
+
+    @Test
+    void suggest_llmUnavailable503_maps503() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/suggest")).willReturn(aResponse().withStatus(503)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\": \"LLM_UNAVAILABLE\", \"message\": \"không tạo được câu sửa\", \"ruleCode\": null}")));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_SUGGEST, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(503);
+                });
+    }
+
+    /** 422 INVALID_INPUT (quy tắc không hợp lệ) là lỗi phía hệ thống, giống #25 → 502, không trả 422 cho người dùng. */
+    @Test
+    void suggest422_staysAiServiceError_502() {
+        wireMock.stubFor(post(urlEqualTo("/compliance/suggest")).willReturn(aResponse().withStatus(422)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\": \"INVALID_INPUT\", \"message\": \"regex sai\", \"ruleCode\": \"X\"}")));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.COMPLIANCE_SUGGEST, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(502);
+                });
     }
 
     @Test

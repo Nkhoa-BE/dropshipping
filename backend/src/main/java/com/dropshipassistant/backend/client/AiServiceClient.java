@@ -42,7 +42,8 @@ public class AiServiceClient {
                            @Value("${ai-service.connect-timeout}") Duration connectTimeout,
                            @Value("${ai-service.timeout.research}") Duration researchTimeout,
                            @Value("${ai-service.timeout.content}") Duration contentTimeout,
-                           @Value("${ai-service.timeout.compliance}") Duration complianceTimeout) {
+                           @Value("${ai-service.timeout.compliance}") Duration complianceTimeout,
+                           @Value("${ai-service.timeout.compliance-suggest}") Duration complianceSuggestTimeout) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("Chưa cấu hình AI_SERVICE_API_KEY cho ai-service.api-key");
         }
@@ -56,6 +57,7 @@ public class AiServiceClient {
         clients.put(AiEndpoint.RESEARCH_SCORE, build(builder, httpClient, baseUrl, apiKey, researchTimeout));
         clients.put(AiEndpoint.CONTENT_GENERATE, build(builder, httpClient, baseUrl, apiKey, contentTimeout));
         clients.put(AiEndpoint.COMPLIANCE_CHECK, build(builder, httpClient, baseUrl, apiKey, complianceTimeout));
+        clients.put(AiEndpoint.COMPLIANCE_SUGGEST, build(builder, httpClient, baseUrl, apiKey, complianceSuggestTimeout));
     }
 
     private static RestClient build(RestClient.Builder builder, HttpClient httpClient,

@@ -13,6 +13,7 @@ import com.dropshipassistant.backend.service.AdminUserService;
 import com.dropshipassistant.backend.service.AuthService;
 import com.dropshipassistant.backend.service.CatalogService;
 import com.dropshipassistant.backend.service.ComplianceService;
+import com.dropshipassistant.backend.service.ComplianceSuggestionService;
 import com.dropshipassistant.backend.service.ContentService;
 import com.dropshipassistant.backend.service.DashboardService;
 import com.dropshipassistant.backend.service.FinanceService;
@@ -69,6 +70,7 @@ class RemovedAccountApiWebTest {
     @MockitoBean private ResearchService researchService;
     @MockitoBean private ContentService contentService;
     @MockitoBean private ComplianceService complianceService;
+    @MockitoBean private ComplianceSuggestionService complianceSuggestionService;
     @MockitoBean private FinanceService financeService;
     @MockitoBean private DashboardService dashboardService;
     @MockitoBean private CatalogService catalogService;

@@ -106,14 +106,17 @@ class AdminStatsServiceTest {
     }
 
     @Test
-    void aiUsage_alwaysThreeFeaturesInOrder_missingAreZeroWithNulls() {
+    void aiUsage_alwaysFourFeaturesInOrder_missingAreZeroWithNulls() {
         when(logRepository.summarize(any(), any())).thenReturn(List.of(
                 new Row(AiFeature.COMPLIANCE_CHECK, 3L, 2L, 1234.5)));
 
         List<AdminStatsResponse.AiUsage> usage = service.stats(null, null).aiUsage();
 
         assertThat(usage).extracting(AdminStatsResponse.AiUsage::feature).containsExactly(
-                AiFeature.PRODUCT_RESEARCH, AiFeature.CONTENT_GENERATION, AiFeature.COMPLIANCE_CHECK);
+                AiFeature.PRODUCT_RESEARCH, AiFeature.CONTENT_GENERATION, AiFeature.COMPLIANCE_CHECK,
+                AiFeature.COMPLIANCE_SUGGEST);                 // V2.13: thêm Gợi ý sửa ở cuối
+        assertThat(usage).hasSize(4);
+        assertThat(usage.get(3)).isEqualTo(new AdminStatsResponse.AiUsage(AiFeature.COMPLIANCE_SUGGEST, 0, 0, 0, null, null));
         assertThat(usage.get(0)).isEqualTo(new AdminStatsResponse.AiUsage(AiFeature.PRODUCT_RESEARCH, 0, 0, 0, null, null));
         assertThat(usage.get(2)).isEqualTo(new AdminStatsResponse.AiUsage(AiFeature.COMPLIANCE_CHECK, 3, 2, 1,
                 new BigDecimal("66.67"), 1235L));
