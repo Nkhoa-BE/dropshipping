@@ -12,15 +12,14 @@ import ErrorState from '../components/ErrorState';
 import { NAME_MAX, PHONE_HINT, validateProfile } from '../utils/profile';
 
 /**
- * Tài khoản của tôi (người bán: /account, quản trị viên: /admin/account).
+ * Tài khoản của tôi (/account), chỉ dành cho người bán (V2.14: quản trị viên không có trang này).
  * Thông tin cá nhân: #59 xem, #60 sửa họ tên, số điện thoại, tên cửa hàng (Contract V2.9 A.1.7); email chỉ xem.
- * Quản trị viên không bán hàng nên ẩn ô Tên cửa hàng, nhưng vẫn gửi lại giá trị đã tải vì #60 thay toàn bộ 3 trường.
  * Người bán không tự xóa tài khoản (đã bỏ API #48); quản trị viên chỉ khóa tài khoản, không xóa.
  */
 const toForm = (p) => ({ fullName: p?.fullName ?? '', phone: p?.phone ?? '', shopName: p?.shopName ?? '' });
 const same = (a, b) => a.fullName === b.fullName && a.phone === b.phone && a.shopName === b.shopName;
 
-function ProfileCard({ isAdmin }) {
+function ProfileCard() {
   const { updateUser } = useAuth();
   const toast = useToast();
   const profile = useAsync(() => accountApi.getProfile(), []);
@@ -81,7 +80,7 @@ function ProfileCard({ isAdmin }) {
       </div>
       {profile.loading && !profile.data ? (
         <div className="stack-sm" aria-hidden="true">
-          <span className="sk acc-sk" /><span className="sk acc-sk" />{!isAdmin && <span className="sk acc-sk" />}
+          <span className="sk acc-sk" /><span className="sk acc-sk" /><span className="sk acc-sk" />
         </div>
       ) : profile.error ? (
         <ErrorState error={profile.error} onRetry={profile.reload} />
@@ -94,11 +93,9 @@ function ProfileCard({ isAdmin }) {
           <Field id="pf-phone" label="Số điện thoại" error={errors.phone} hint={PHONE_HINT}>
             <input id="pf-phone" type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" maxLength={30} />
           </Field>
-          {!isAdmin && (
-            <Field id="pf-shopName" label="Tên cửa hàng" error={errors.shopName} counter={len('shopName')}>
-              <input id="pf-shopName" value={form.shopName} onChange={set('shopName')} autoComplete="organization" maxLength={NAME_MAX + 20} />
-            </Field>
-          )}
+          <Field id="pf-shopName" label="Tên cửa hàng" error={errors.shopName} counter={len('shopName')}>
+            <input id="pf-shopName" value={form.shopName} onChange={set('shopName')} autoComplete="organization" maxLength={NAME_MAX + 20} />
+          </Field>
           <div className="form-actions">
             {dirty && <Button variant="secondary" onClick={() => { setForm(saved); setErrors({}); setFormError(''); }} disabled={busy}>Hủy thay đổi</Button>}
             <Button type="submit" loading={busy} disabled={!dirty}>Lưu</Button>
@@ -112,19 +109,18 @@ function ProfileCard({ isAdmin }) {
 export default function AccountPage() {
   const { user } = useAuth();
   const features = useFeatures();
-  const isAdmin = user?.role === 'ADMIN';
 
   return (
     <div className="page narrow-page">
       <PageHeader title="Tài khoản của tôi" description="Thông tin cá nhân và thông tin đăng nhập của bạn." />
 
-      <ProfileCard isAdmin={isAdmin} />
+      <ProfileCard />
 
       <section className="card stack-sm" aria-labelledby="acc-info">
         <h2 id="acc-info" className="card-title">Thông tin đăng nhập</h2>
         <dl className="kv">
           <div><dt>Email</dt><dd>{user?.email}</dd></div>
-          <div><dt>Vai trò</dt><dd>{isAdmin ? 'Quản trị viên' : 'Người kinh doanh'}</dd></div>
+          <div><dt>Vai trò</dt><dd>Người kinh doanh</dd></div>
         </dl>
         {features.passwordReset && (
           <p className="muted small">Muốn đổi mật khẩu, hoặc tài khoản tạo bằng Google chưa có mật khẩu: đăng xuất rồi dùng “Quên mật khẩu” ở trang đăng nhập.</p>

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from './Icon';
 import ThemeToggle from './ThemeToggle';
 import CategoryMenu from './CategoryMenu';
 import AccountMenu from './AccountMenu';
-import { displayName, initialOf } from '../utils/profile';
 import { searchScope } from '../utils/searchScope';
 
 /**
@@ -81,11 +80,7 @@ export default function Topbar({ user, admin, navOpen, menuBtnRef, onMenu, onAdd
             <Icon name="plus" size={16} /><span className="top-label">Thêm sản phẩm</span>
           </button>
         )}
-        {admin ? (
-          <Link to="/admin/account" className="who" aria-label={`Tài khoản của ${displayName(user)}`} title={`${displayName(user)} · Quản trị viên`}>
-            <span className="avatar avatar-blue" aria-hidden="true">{initialOf(user)}</span>
-          </Link>
-        ) : <AccountMenu user={user} onLogout={onLogout} />}
+        <AccountMenu user={user} admin={admin} onLogout={onLogout} />
       </div>
     </header>
   );

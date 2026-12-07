@@ -13,7 +13,8 @@ const MOBILE = '(max-width: 760px)';
  * Khung chung: sidebar theo vai trò + thanh trên + nội dung trang (Outlet).
  * Màn hẹp (≤760px): sidebar thành ngăn trượt từ trái, mở bằng nút ☰ ở thanh trên.
  * Mở thì phần còn lại bị khóa (inert) để Tab không lọt ra sau, Esc/bấm nền/chuyển trang thì đóng và trả focus về nút ☰.
- * Đăng nhập (#2, #47) không trả họ tên: khi vào khung gọi #59 một lần để thanh trên hiện họ tên thay email.
+ * Đăng nhập (#2, #47) không trả họ tên: người bán vào khung thì gọi #59 một lần để thanh trên hiện họ tên thay email.
+ * Quản trị viên không gọi #59 (V2.14: 403, mà 403 sẽ đẩy về /admin); menu dùng thông tin đăng nhập sẵn có.
  */
 export default function Layout({ admin = false }) {
   const { user, logout, updateUser } = useAuth();
@@ -29,12 +30,13 @@ export default function Layout({ admin = false }) {
 
   // Đồng bộ họ tên (#59) mỗi lần tải ứng dụng; lỗi thì bỏ qua, thanh trên vẫn hiện email
   useEffect(() => {
+    if (admin) return undefined;
     let alive = true;
     accountApi.getProfile()
       .then((p) => { if (alive) updateUser({ fullName: p.fullName ?? null }); })
       .catch(() => {});
     return () => { alive = false; };
-  }, [updateUser]);
+  }, [admin, updateUser]);
 
   useEffect(() => {
     const main = mainRef.current;
