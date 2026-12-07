@@ -1,8 +1,19 @@
-# API Contract V2.13 - AI Dropship Assistant
+# API Contract V2.14 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.13): 57 Public API (44 người dùng/công khai + 13 Admin) + 4 Internal API = 61 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân, dùng cho cả User và Admin); V2.10, V2.11, V2.12 không đổi endpoint; V2.13 thêm #61 (Gợi ý sửa, User) và Internal `/compliance/suggest` (C.4). Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.14): 57 Public API (44 người dùng/công khai + 13 Admin) + 4 Internal API = 61 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân); V2.10, V2.11, V2.12 không đổi endpoint; V2.13 thêm #61 (Gợi ý sửa, User) và Internal `/compliance/suggest` (C.4); V2.14 không đổi số endpoint (#59, #60 chỉ còn User). Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.13 → V2.14 (07/12/2026)
+
+V2.14 **bỏ quyền của quản trị viên trên thông tin cá nhân**: #59, #60 chỉ dành cho người bán. **Không đổi endpoint, request, response hay CSDL**; chỉ đổi phân quyền.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Account, Phân quyền | #59 `GET /api/account/profile`, #60 `PUT /api/account/profile` có AUTH **User** (ROLE `USER`). Admin gọi → **403 `FORBIDDEN`** như các API kinh doanh khác. Thay thế V2.9 dòng 3: bỏ ngoại lệ "dùng cho cả User và Admin", nên Admin chỉ dùng `/api/admin/**` (A.3) | Quản trị viên không có nhu cầu quản lý thông tin cá nhân trong phạm vi hệ thống; tài khoản quản trị do hệ thống khởi tạo (A.1) |
+| 2 | Tài liệu | Sửa quy ước cột AUTH và dòng #59, #60 của bảng Public API (A), A.1.7, A.2 (403 `FORBIDDEN`), A.3 (Admin), D (UC38 chỉ còn tác nhân User), E; số tổng ở đầu tài liệu và mục E ghi "V2.14" (vẫn 61 endpoint). Các bảng thay đổi của phiên bản cũ giữ nguyên làm lịch sử | Đồng bộ toàn tài liệu |
 
 ---
 
@@ -260,7 +271,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 
 ## A. API Specification – Frontend ↔ Backend
 
-*Quy ước: cột REQUEST CHÍNH thể hiện Request Body (JSON). Tham số trên URL (`{id}`, `{productId}`) là Path Parameter, không thuộc Request Body. Dòng có ghi (V2) là thay đổi so với V1.0. Cột AUTH: **Không** = công khai; **User** = cần token của tài khoản `ROLE_USER`; **Admin** = cần token của tài khoản `ROLE_ADMIN`; **User, Admin** (V2.9) = token của tài khoản `ROLE_USER` hoặc `ROLE_ADMIN`, chỉ thao tác trên tài khoản của chính người gọi.*
+*Quy ước: cột REQUEST CHÍNH thể hiện Request Body (JSON). Tham số trên URL (`{id}`, `{productId}`) là Path Parameter, không thuộc Request Body. Dòng có ghi (V2) là thay đổi so với V1.0. Cột AUTH: **Không** = công khai; **User** = cần token của tài khoản `ROLE_USER`; **Admin** = cần token của tài khoản `ROLE_ADMIN`.*
 
 | STT | MODULE | METHOD | ENDPOINT | REQUEST CHÍNH (Body) | RESPONSE CHÍNH | AUTH |
 |--:|---|---|---|---|---|---|
@@ -322,8 +333,8 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 56 | Admin | PUT | `/api/admin/suppliers/{id}` | SupplierRequest (A.5, V2.7) | SupplierDetail; 409 trùng tên; 400 nếu đổi tên CJ (V2.6, V2.7) | Admin |
 | 57 | Admin | PATCH | `/api/admin/suppliers/{id}/deactivate` | — | SupplierDetail (`active: false`); 400 `INVALID_STATE` với CJ Dropshipping (V2.6, V2.7) | Admin |
 | 58 | Admin | PATCH | `/api/admin/suppliers/{id}/activate` | — | SupplierDetail (`active: true`) (V2.6, V2.7) | Admin |
-| 59 | Account | GET | `/api/account/profile` | — | Profile: email, fullName, phone, shopName, role, createdAt (V2.9) | User, Admin |
-| 60 | Account | PUT | `/api/account/profile` | fullName, phone, shopName | Profile (V2.9); 400 sai độ dài/định dạng; không đổi email, role, status | User, Admin |
+| 59 | Account | GET | `/api/account/profile` | — | Profile: email, fullName, phone, shopName, role, createdAt (V2.9); Admin gọi → 403 (V2.14) | User |
+| 60 | Account | PUT | `/api/account/profile` | fullName, phone, shopName | Profile (V2.9); 400 sai độ dài/định dạng; không đổi email, role, status; Admin gọi → 403 (V2.14) | User |
 | 61 | Compliance | POST | `/api/contents/{contentId}/compliance-suggestions` | — | 200, `contentId`, `status`, `warningDetails` kèm `suggestion` (V2.13); không lưu ComplianceCheck | User |
 
 ---
@@ -435,9 +446,9 @@ Request `{ "idToken": "<credential từ Google Identity Services>" }` → **Resp
 - Trong một giao dịch: xóa lịch sử kiểm tra tuân thủ, nội dung, chi phí, doanh thu, kết quả phân tích, liên kết nguồn (của sản phẩm thuộc tài khoản), sản phẩm, token đặt lại mật khẩu của tài khoản (V2.6 dòng 10: **không** xóa nhà cung cấp — dữ liệu dùng chung); sau đó ẩn danh hóa dòng `users`: `email` = `deleted-<id>@local`, `password_hash` = BCrypt của chuỗi ngẫu nhiên, `status` = `DELETED`. Giữ `ai_usage_logs`.
 - Email gốc được giải phóng: đăng ký lại bằng email đó tạo tài khoản mới, không có dữ liệu cũ.
 
-#### A.1.7 Thông tin cá nhân — #59, #60 (V2.9)
+#### A.1.7 Thông tin cá nhân — #59, #60 (V2.9, sửa V2.14)
 
-Tài khoản được xác định bằng `sub` (userId) của token; không có tham số `{id}`, nên không thể xem hay sửa thông tin của tài khoản khác. AUTH: **User, Admin**.
+Tài khoản được xác định bằng `sub` (userId) của token; không có tham số `{id}`, nên không thể xem hay sửa thông tin của tài khoản khác. AUTH: **User** (V2.14; Admin gọi → 403 `FORBIDDEN`).
 
 **Dữ liệu** — 3 cột thêm vào bảng `users`:
 
@@ -485,6 +496,7 @@ Tài khoản được xác định bằng `sub` (userId) của token; không có
 | Gửi kèm `email`, `role`, `status`, … | Bỏ qua; 200, các giá trị đó không đổi |
 | Thiếu, sai hoặc hết hạn token (#59, #60) | 401 `UNAUTHORIZED` |
 | Tài khoản bị khóa (#59, #60) | 403 `ACCOUNT_LOCKED` (A.1) |
+| (V2.14) Token Admin (#59, #60) | 403 `FORBIDDEN` (A.3); không đọc, không sửa dữ liệu |
 | Phương thức khác trên `/api/account/profile` (ví dụ `DELETE`) | 405 `METHOD_NOT_ALLOWED`. `DELETE /api/account` (#48 đã bỏ) vẫn 404 |
 
 ---
@@ -511,7 +523,7 @@ Mọi lỗi của 57 Public API trả về cùng một cấu trúc. `fieldErrors
 | 400 | `VALIDATION_ERROR` | Thiếu trường bắt buộc, sai định dạng, giá trị ngoài khoảng cho phép |
 | 400 | `INVALID_STATE` | Chuyển trạng thái Content không hợp lệ; link đặt lại mật khẩu sai/hết hạn/đã dùng (#46); (V2.6) #12 gắn nhà cung cấp đã ngừng ("Nhà cung cấp đã ngừng sử dụng"), #57 ngừng sử dụng CJ Dropshipping, #56 đổi tên CJ Dropshipping |
 | 401 | `UNAUTHORIZED` | Thiếu, sai hoặc hết hạn token; đăng nhập sai email hoặc mật khẩu |
-| 403 | `FORBIDDEN` | Gọi API không đúng vai trò (User gọi `/api/admin/**`, Admin gọi API kinh doanh) |
+| 403 | `FORBIDDEN` | Gọi API không đúng vai trò (User gọi `/api/admin/**`; Admin gọi API kinh doanh hoặc, từ V2.14, #59, #60) |
 | 403 | `ACCOUNT_LOCKED` | Tài khoản đang bị khóa |
 | 405 | `METHOD_NOT_ALLOWED` | Gọi sai phương thức HTTP cho endpoint; (V2.6) gồm `POST /api/suppliers`, `PUT`/`DELETE /api/suppliers/{id}` (#8, #10, #11 đã bỏ) |
 | 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác**; (V2.6) #52 nhà cung cấp đã ngừng mà người gọi không còn sản phẩm gắn; (V2.8) `DELETE /api/account` (#48 đã bỏ) |
@@ -583,7 +595,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 #### Admin
 
-- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52, #61; V2.8 bỏ #48) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403. (V2.9) Ngoại lệ: #59, #60 `/api/account/profile` dùng cho cả User và Admin, mỗi người chỉ trên tài khoản của mình.
+- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52, #61; V2.8 bỏ #48) và (V2.14) thông tin cá nhân (#59, #60) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403.
 - (V2.6) Admin quản lý nhà cung cấp dùng chung (#53–#58, mục A.5): không xóa, chỉ ngừng sử dụng/kích hoạt lại; chỉ thấy `linkedProductCount` (tổng số liên kết nguồn hàng), không thấy người bán nào gắn, giá nguồn bao nhiêu.
 - Admin chỉ thấy thông tin tài khoản (email, vai trò, trạng thái, ngày tạo) và số liệu tổng hợp; **không xem được** sản phẩm, nội dung, chi phí, doanh thu của người dùng.
 - Không khóa được tài khoản Admin.
@@ -1752,7 +1764,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | NHÓM API | API (STT V2.1) | USE CASE |
 |---|---|---|
 | Account | #1–#2, #44–#47 (V2.4; #48 bỏ ở V2.8) | UC01–UC02; #44–#47 là chức năng bổ sung (quên mật khẩu, đăng nhập Google) chưa có Use Case riêng, cần bổ sung vào mục D của báo cáo |
-| Account – Thông tin cá nhân (V2.9) | #59–#60 | UC38 "Quản lý thông tin cá nhân" (đề xuất, tác nhân User và Admin; cần bổ sung vào báo cáo) |
+| Account – Thông tin cá nhân (V2.9) | #59–#60 | UC38 "Quản lý thông tin cá nhân" (đề xuất, tác nhân User, V2.14 bỏ Admin; cần bổ sung vào báo cáo) |
 | Product | #3–#7 | UC03–UC06 |
 | Supplier / Product Source | #9, #12–#15, #52 (V2.6; #8, #10, #11 đã bỏ) | UC07–UC10 (V2.6: UC07–UC08 phía người bán chỉ còn xem/chọn nhà cung cấp; cần sửa đặc tả UC trong báo cáo) |
 | Chọn giá vốn | #16 | UC30 |
@@ -1772,12 +1784,12 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Định dạng dữ liệu: JSON, naming convention: camelCase.
 - Thời gian: `LocalDateTime` dạng ISO-8601 `yyyy-MM-ddTHH:mm:ss`; ngày (`date` của Cost, Revenue) dạng `yyyy-MM-dd`.
 - Tiền tệ: VND, số thập phân tối đa 2 chữ số lẻ.
-- Auth = User/Admin: gửi `Authorization: Bearer <accessToken>`; User chỉ thao tác trên dữ liệu của chính mình; Admin chỉ dùng `/api/admin/**` và (V2.9) #59, #60 cho tài khoản của mình.
+- Auth = User/Admin: gửi `Authorization: Bearer <accessToken>`; User chỉ thao tác trên dữ liệu của chính mình; Admin chỉ dùng `/api/admin/**` (V2.14: không còn ngoại lệ #59, #60).
 - Path Parameter (`{id}`, `{productId}`) → `@PathVariable`; Request Body → `@RequestBody`.
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
 - Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; (V2.13) Gợi ý sửa (#61) cũng đặt lớn hơn 60 giây và hiển thị tiến trình; các API khác dùng mặc định.
-- Tổng (V2.13): 57 Public API (44 người dùng/công khai + 13 Admin) + 4 Internal API = 61 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
+- Tổng (V2.14): 57 Public API (44 người dùng/công khai + 13 Admin) + 4 Internal API = 61 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
 
 ---
 
