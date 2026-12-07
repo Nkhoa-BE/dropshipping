@@ -13,9 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * API #59, #60 (Contract V2.9, A.1.7). AUTH "User, Admin": SecurityConfig mở riêng đường dẫn này cho cả hai vai
- * trò, trước luật /api/** chỉ cho USER. Chỉ map đúng /api/account/profile, nên DELETE /api/account (#48 đã bỏ)
- * vẫn không có handler → 404.
+ * API #59, #60 (Contract V2.9, sửa V2.14, A.1.7). AUTH "User": theo luật /api/** chỉ cho USER của SecurityConfig,
+ * Admin gọi → 403. Chỉ map đúng /api/account/profile, nên DELETE /api/account (#48 đã bỏ) vẫn không có handler → 404.
  */
 @RestController
 @RequestMapping("/api/account/profile")

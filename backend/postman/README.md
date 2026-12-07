@@ -1,6 +1,6 @@
 # Kiểm thử tích hợp Backend bằng Postman
 
-Bộ kiểm thử 56 Public API theo **API Contract V2.12** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`; V2.11 thêm giải thích điểm ở #17, #18 và tên, mô tả tiếng Việt của Kho ở #49, #50, #51; V2.12 mở rộng Kho lên 132 sản phẩm, 15 danh mục) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
+Bộ kiểm thử 57 Public API theo **API Contract V2.14** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`; V2.11 thêm giải thích điểm ở #17, #18 và tên, mô tả tiếng Việt của Kho ở #49, #50, #51; V2.12 mở rộng Kho lên 132 sản phẩm, 15 danh mục; V2.13 thêm #61 Gợi ý sửa; V2.14 Admin gọi #59, #60 → 403) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 4 Internal API được kiểm gián tiếp qua #17, #19, #25, #61.
 
 | File | Nội dung |
 |---|---|

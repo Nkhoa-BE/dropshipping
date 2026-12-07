@@ -11979,7 +11979,7 @@
               }
             },
             {
-              "name": "TC-PRF-02 | Admin xem thông tin cá nhân của mình → 200",
+              "name": "TC-PRF-02 | Sai vai trò: token Admin xem thông tin cá nhân → 403 (V2.14)",
               "event": [
                 {
                   "listen": "test",
@@ -11987,9 +11987,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "eval(pm.collectionVariables.get('lib'));",
-                      "st(200);",
-                      "t('Đủ 6 key, không lộ id/status/mật khẩu', function () { var j = body() || {}; pm.expect(j).to.have.all.keys('email', 'fullName', 'phone', 'shopName', 'role', 'createdAt'); });",
-                      "var j = body() || {}; t('email của Admin, role ADMIN', function () { pm.expect(j.email).to.eql(String(pm.environment.get('adminEmail')).toLowerCase()); pm.expect(j.role).to.eql('ADMIN'); });"
+                      "st(403);",
+                      "err('FORBIDDEN');"
                     ]
                   }
                 }
@@ -12003,7 +12002,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/api/account/profile",
-                "description": "Mã TC: TC-PRF-02\nNhóm: Thông tin cá nhân\nAPI: #59 GET /api/account/profile\nMô tả: Admin xem thông tin cá nhân của mình → 200\nDữ liệu vào: Token Admin\nKết quả mong đợi: 200; email của Admin; role ADMIN (SecurityConfig mở #59 cho ADMIN)"
+                "description": "Mã TC: TC-PRF-02\nNhóm: Thông tin cá nhân\nAPI: #59 GET /api/account/profile\nMô tả: Sai vai trò: token Admin xem thông tin cá nhân → 403 (V2.14)\nDữ liệu vào: Token Admin\nKết quả mong đợi: 403 FORBIDDEN (#59, #60 chỉ dành cho người bán)"
               }
             },
             {
@@ -12425,30 +12424,16 @@
               }
             },
             {
-              "name": "TC-PRF-13 | Admin cập nhật thông tin của mình → 200",
+              "name": "TC-PRF-13 | Sai vai trò: token Admin cập nhật thông tin cá nhân → 403 (V2.14)",
               "event": [
-                {
-                  "listen": "prerequest",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "eval(pm.collectionVariables.get('lib'));",
-                      "api('GET', '/api/account/profile', 'admin', undefined, function (e, r, j) { v('adminProfile', JSON.stringify(j || {})); });"
-                    ]
-                  }
-                },
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
                       "eval(pm.collectionVariables.get('lib'));",
-                      "st(200);",
-                      "",
-                      "var j = body() || {};",
-                      "t('role ADMIN, giá trị mới', function () { pm.expect(j.role).to.eql('ADMIN'); pm.expect(j.fullName).to.eql('Quản trị viên PM ' + v('runId')); pm.expect(j.phone).to.eql('0987654321'); });",
-                      "var old = JSON.parse(v('adminProfile') || '{}');",
-                      "api('PUT', '/api/account/profile', 'admin', { fullName: old.fullName, phone: old.phone, shopName: old.shopName }, function (e, r) { t('Khôi phục thông tin cũ của Admin (200)', function () { pm.expect(r.code).to.eql(200); }); });"
+                      "st(403);",
+                      "err('FORBIDDEN');"
                     ]
                   }
                 }
@@ -12475,7 +12460,7 @@
                     }
                   }
                 },
-                "description": "Mã TC: TC-PRF-13\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Admin cập nhật thông tin của mình → 200\nDữ liệu vào: Token Admin; giá trị cũ được khôi phục sau khi kiểm tra\nKết quả mong đợi: 200; role ADMIN; giá trị mới (SecurityConfig mở #60 cho ADMIN)"
+                "description": "Mã TC: TC-PRF-13\nNhóm: Thông tin cá nhân\nAPI: #60 PUT /api/account/profile\nMô tả: Sai vai trò: token Admin cập nhật thông tin cá nhân → 403 (V2.14)\nDữ liệu vào: Token Admin; body hợp lệ\nKết quả mong đợi: 403 FORBIDDEN (#59, #60 chỉ dành cho người bán)"
               }
             },
             {
@@ -14091,11 +14076,6 @@
     },
     {
       "key": "s101",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "adminProfile",
       "value": "",
       "type": "string"
     },

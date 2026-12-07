@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,8 +44,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Tầng web của #59, #60 (Contract V2.9, A.1.7) với SecurityConfig THẬT: USER và ADMIN đều gọi được (luật riêng cho
- * /api/account/profile đứng trước /api/** chỉ cho USER), không token → 401, kiểm tra fullName/phone/shopName → 400,
+ * Tầng web của #59, #60 (Contract V2.9, sửa V2.14, A.1.7) với SecurityConfig THẬT: chỉ USER gọi được, ADMIN → 403
+ * như các API kinh doanh, không token → 401, kiểm tra fullName/phone/shopName → 400,
  * chuẩn hóa khoảng trắng, body {} → cả 3 null, trường lạ (email, role, status) bị bỏ qua.
  * Cùng cách dựng với SupplierApiWebTest: @WebMvcTest, token giả bằng jwt().
  */
@@ -108,25 +109,38 @@ class ProfileApiWebTest {
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
     }
 
-    /** Kiểm tra phần sửa SecurityConfig: ADMIN gọi được #59, #60 cho tài khoản của mình. */
     @Test
-    void admin_getAndPut_200() throws Exception {
-        when(profileService.get(1L)).thenReturn(profile("admin@example.com", UserRole.ADMIN));
-        when(profileService.update(eq(1L), any())).thenReturn(profile("admin@example.com", UserRole.ADMIN));
+    void user_put_200() throws Exception {
+        when(profileService.update(eq(7L), any())).thenReturn(profile("khoa@example.com", UserRole.USER));
 
-        mvc.perform(get(PATH).with(asAdmin())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.role").value("ADMIN"));
-        mvc.perform(putJson("{\"fullName\":\"Quản trị viên\"}").with(asAdmin())).andExpect(status().isOk());
-        assertThat(capturedUpdate(1L).fullName()).isEqualTo("Quản trị viên");
+        mvc.perform(putJson("{\"fullName\":\"Khoa\"}").with(asUser()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("USER"));
+        assertThat(capturedUpdate(7L).fullName()).isEqualTo("Khoa");
     }
 
-    /** Luật mới chỉ mở đúng /api/account/profile: Admin gọi API kinh doanh vẫn 403. */
+    /** V2.14: Admin gọi #59, #60 → 403, cùng mã và thông báo như Admin gọi API kinh doanh; không chạm tới service. */
     @Test
-    void admin_otherBusinessApi_stillForbidden() throws Exception {
-        mvc.perform(get("/api/products").with(asAdmin()))
+    void admin_getAndPut_403_sameErrorAsBusinessApi() throws Exception {
+        for (MockHttpServletRequestBuilder request : List.of(
+                get("/api/products"), get(PATH), putJson("{\"fullName\":\"Quản trị viên\"}"))) {
+            mvc.perform(request.with(asAdmin()))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.status").value(403))
+                    .andExpect(jsonPath("$.error").value("FORBIDDEN"))
+                    .andExpect(jsonPath("$.message").value("Bạn không có quyền thực hiện chức năng này"));
+        }
+        verifyNoInteractions(profileService);
+    }
+
+    /** Phân quyền xét trước khi kiểm tra dữ liệu: Admin gửi body sai vẫn 403, không phải 400. */
+    @Test
+    void admin_putInvalidBody_403NotValidationError() throws Exception {
+        mvc.perform(putJson("{\"phone\":\"abc\"}").with(asAdmin()))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error").value("FORBIDDEN"));
-        mvc.perform(get("/api/account/profile/x").with(asAdmin())).andExpect(status().isForbidden());
+                .andExpect(jsonPath("$.error").value("FORBIDDEN"))
+                .andExpect(jsonPath("$.path").value(PATH));
+        verifyNoInteractions(profileService);
     }
 
     @Test
