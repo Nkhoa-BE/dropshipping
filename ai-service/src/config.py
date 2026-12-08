@@ -308,6 +308,43 @@ COMPLIANCE_SUGGEST_EVAL_RESULT_PATH = BASE_DIR / "data" / "eval" / "results" / "
 COMPLIANCE_SUGGEST_EVAL_REPEATS = 2                  # mỗi mẫu chạy từng này lần cho mỗi model
 COMPLIANCE_SUGGEST_EVAL_GAP_SECONDS = 5              # giãn cách giữa các lượt (gói miễn phí 15 yêu cầu/phút)
 
+# --- Đánh giá Content cho báo cáo Chương 4 (evaluate_content.py, gọi Gemini thật) ---
+CONTENT_EVAL_CASES_PATH = BASE_DIR / "data" / "eval" / "content_eval_products.json"
+CONTENT_EVAL_RESULT_DIR = BASE_DIR / "data" / "eval" / "results"
+CONTENT_EVAL_RUN_FILE = "content_eval_run{n}.json"    # mỗi lần chạy một file, không ghi đè lần trước
+CONTENT_EVAL_COMBINED_FILE = "content_eval_combined.json"   # số gộp mọi lần chạy (python evaluate_content.py --combine)
+CONTENT_EVAL_GAP_SECONDS = 5                         # giãn cách giữa hai sản phẩm (gói miễn phí 15 yêu cầu/phút)
+# Gom thông báo lỗi/cảnh báo của từng lần thử thành nhóm để đếm "lỗi hay gặp": (tên nhóm, mẫu regex), xét theo thứ tự,
+# khớp mẫu đầu tiên thì thuộc nhóm đó; không khớp mẫu nào thì vào CONTENT_EVAL_OTHER_GROUP.
+CONTENT_EVAL_ERROR_GROUPS = [
+    ("Vi phạm luật Compliance", r"vi phạm luật "),
+    ("Gán giới tính không có trong dữ liệu", r"không nêu giới tính"),
+    ("Từ ngữ không có trong dữ liệu", r"nhưng dữ liệu không nêu\."),
+    ("Mã kiểu thay cho tên màu", r"là mã kiểu"),
+    ("Cụm từ bị cấm", r"chứa cụm bị cấm"),
+    ("Thiếu dấu tiếng Việt", r"không có dấu tiếng Việt"),
+    ("Độ dài vượt giới hạn", r" dài \d+ > "),
+    ("Mô tả quá ngắn", r"description ngắn"),
+    ("Số từ khóa/hashtag ngoài khoảng", r"ngoài khoảng"),
+    ("Từ khóa/hashtag sai định dạng", r"hashtag|keywords có|hashtags có"),
+    ("Trường rỗng", r"rỗng"),
+    ("Viết hoa toàn bộ hoặc ký tự &", r"viết hoa toàn bộ|ký tự &"),
+    ("Gemini trả JSON sai cấu trúc", r"JSON"),
+]
+CONTENT_EVAL_OTHER_GROUP = "Khác"
+
+# --- Đánh giá Compliance cho báo cáo Chương 4 (evaluate_compliance.py; phần câu sửa gọi Gemini thật) ---
+COMPLIANCE_EVAL_CASES_PATH = BASE_DIR / "data" / "eval" / "compliance_eval_cases.json"
+COMPLIANCE_EVAL_RESULT_PATH = BASE_DIR / "data" / "eval" / "results" / "compliance_eval.json"
+COMPLIANCE_EVAL_APPROVED_STATUS = "ĐÃ DUYỆT"        # labelStatus của bộ mẫu phải đúng chuỗi này mới chạy (chốt nhãn trước)
+COMPLIANCE_EVAL_GROUP_PATTERN = r"-(KEYWORD|REGEX)(-ERROR|-WARNING)?$"   # bỏ đuôi này khỏi ruleCode thì ra tên nhóm vi phạm
+COMPLIANCE_EVAL_GAP_SECONDS = 5                      # giãn cách giữa hai lần gọi /compliance/suggest
+# Quét bộ luật trên tên + mô tả tiếng Việt của Kho (scan_catalog_compliance.py), người gắn nhãn đúng/sai trong file CSV
+CATALOG_COMPLIANCE_CSV_PATH = BASE_DIR / "data" / "eval" / "results" / "compliance_catalog_warnings.csv"
+CATALOG_COMPLIANCE_SUMMARY_PATH = BASE_DIR / "data" / "eval" / "results" / "compliance_catalog_summary.json"
+CATALOG_COMPLIANCE_LABEL_TRUE = "đúng"               # cảnh báo đúng là vi phạm
+CATALOG_COMPLIANCE_LABEL_FALSE = "sai"               # báo nhầm
+
 # --- API (FastAPI) ---
 API_TITLE = "AI Dropship Assistant - AI Service"
 API_VERSION = "0.1.0"

@@ -193,7 +193,9 @@ def check_color_codes(content: dict) -> list[str]:
     return [f'"{c}" là mã kiểu, không phải tên màu. Bỏ mã này.' for c in codes]
 
 
-def generate_validated(product: dict) -> dict:
+def generate_validated(product: dict, trace: list | None = None) -> dict:
+    """trace (tùy chọn, dùng khi đánh giá): truyền một list thì mỗi lần thử được ghi thêm {attempt, errors, warnings}.
+    Không truyền thì hàm chạy y như cũ."""
     feedback = None
     deadline = time.monotonic() + config.CONTENT_TOTAL_BUDGET_SECONDS   # chung cho mọi lần thử của request này
     for attempt in range(1, config.CONTENT_MAX_ATTEMPTS + 1):
@@ -202,6 +204,8 @@ def generate_validated(product: dict) -> dict:
         except ValueError as e:
             feedback = [str(e)]
             last = {"content": None, "errors": feedback, "warnings": []}
+            if trace is not None:
+                trace.append({"attempt": attempt, "errors": list(feedback), "warnings": []})
             continue
         errors, warnings = validate_content(content)
         errors += check_gender_claims(content, product)
@@ -215,6 +219,8 @@ def generate_validated(product: dict) -> dict:
             warnings, soft = warnings + soft, []
         errors += soft
         last = {"content": content, "errors": errors, "warnings": warnings}
+        if trace is not None:
+            trace.append({"attempt": attempt, "errors": list(errors), "warnings": list(warnings)})
         if not errors:
             break
         feedback = errors
