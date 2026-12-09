@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { catalogApi, CATALOG_CATEGORIES, countByCategory } from '../api/catalog';
 import { productApi } from '../api/products';
@@ -13,7 +13,8 @@ import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { formatDate, formatInt, formatScore, formatVnd } from '../utils/format';
 import { displayName } from '../utils/displayText';
-import { activeGroup, applyPick, inGroup } from '../utils/categoryFilter';
+import { activeGroup, applyPick, cleanGroupParam, inGroup } from '../utils/categoryFilter';
+import { groupLabel as labelOfGroup } from '../utils/categoryGroups';
 
 const SORTS = [
   { key: 'score', label: 'Điểm AI cao nhất' },
@@ -46,7 +47,7 @@ export function AdoptAction({ item, onAdopt, size }) {
 /**
  * Thẻ sản phẩm kiểu sàn bán sỉ: ảnh vuông, tên 2 dòng, số cửa hàng đang bán, giá. Cả thẻ là một liên kết
  * tới trang chi tiết; nút "Chọn bán" chỉ đặt ở trang chi tiết để người dùng xem đủ thông tin trước khi chọn.
- * Giá lớn là giá nhập tham khảo như cách sàn sỉ trình bày; giá gợi ý bán để dòng nhỏ.
+ * Giá lớn là giá nguồn tham khảo như cách sàn sỉ trình bày; giá gợi ý bán để dòng nhỏ.
  * Tên hiển thị: nameVi nếu có, không có thì name gốc (V2.11 dòng 4).
  */
 export function CatalogCard({ item }) {
@@ -60,7 +61,7 @@ export function CatalogCard({ item }) {
       </div>
       <div className="cat-body">
         <p className="cat-name clamp-2" title={name}>{name}</p>
-        <p className="cat-price"><strong>{formatVnd(item.sourceCost)}</strong><span className="cat-meta">giá nhập</span></p>
+        <p className="cat-price"><strong>{formatVnd(item.sourceCost)}</strong><span className="cat-meta">giá nguồn</span></p>
         <p className="cat-meta clamp-1">Gợi ý bán {formatVnd(item.suggestedPrice)}</p>
         <p className="cat-foot">
           <span className="cat-ai" title="Điểm AI tổng (0–100)"><Icon name="sparkle" size={13} />{formatScore(item.overallScore)}</span>
@@ -139,6 +140,8 @@ export default function CatalogPage() {
   const category = params.get('category') || '';
   // ?group= chỉ nhớ nhóm đang xem; lọc theo nhóm làm ở Frontend (#49 không có tham số nhóm)
   const group = activeGroup(category, params.get('group') || '');
+  // Liên kết cũ ?group=industries (cách chia Trang sức / Ngành hàng khác trước đây): coi như Tất cả, tự bỏ khỏi URL
+  useEffect(() => { const next = cleanGroupParam(params); if (next) setParams(next, { replace: true }); }, [params, setParams]);
   const sort = params.get('sort') || 'score';
   const listRef = useRef(null);
 
@@ -160,7 +163,7 @@ export default function CatalogPage() {
   const paged = usePaged(items, params, setParams, { sizes: SIZES, defaultSize: 24, anchorRef: listRef });
   const size = data?.catalogSize ?? top.data?.catalogSize ?? 0;
   const filtered = !!(q || category || group !== 'all');
-  const groupLabel = { jewelry: 'Trang sức', industries: 'Ngành hàng khác' }[group];
+  const groupLabel = labelOfGroup(group);
   const topItems = top.data?.items || [];
   const top5 = topItems.filter((i) => i.catalogRank <= 5).slice(0, 5);
   const counts = countByCategory(topItems); // #49 không lọc: đủ cả kho, đúng với mọi kích thước kho
@@ -170,7 +173,6 @@ export default function CatalogPage() {
       <Hero top={topItems} size={size} compact={!(mine.data && mine.data.length === 0)} />
 
       <CategoryFilter counts={counts} total={size} loaded={!!top.data} category={category} group={group}
-        note="Mỗi ngành ít sản phẩm nên điểm AI chỉ mang tính minh họa."
         onPick={(pick) => setParams(applyPick(params, pick, 'category'), { replace: true })} />
 
       {!filtered && (top.loading && !top.data ? <SkeletonCards count={5} className="cat-grid cat-grid-5" /> : top5.length > 0 && (

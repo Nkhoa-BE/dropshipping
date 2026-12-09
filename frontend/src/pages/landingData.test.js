@@ -37,7 +37,7 @@ test('4 sản phẩm thật trong Kho: 4 danh mục khác nhau, có 1 trang sứ
   for (let i = 1; i < SAMPLE_PRODUCTS.length; i++) assert.ok(SAMPLE_PRODUCTS[i - 1].score > SAMPLE_PRODUCTS[i].score);
 });
 
-test('giá nhập quy đổi đúng như Kho (CatalogPricing: × 26.050, làm tròn HALF_UP đến 1.000 ₫)', () => {
+test('giá nguồn quy đổi đúng như Kho (CatalogPricing: × 26.050, làm tròn HALF_UP đến 1.000 ₫)', () => {
   SAMPLE_PRODUCTS.forEach((p) => assert.equal(catalogCostVnd(p.sourceCostUsd), p.cost, p.name));
   assert.equal(catalogCostVnd(0.53), 14000); // 13.806,5 → 14.000
   assert.equal(catalogCostVnd(5.99), 156000); // 156.039,5 → 156.000

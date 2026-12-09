@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supplierApi } from '../api/suppliers';
 import { useAsync } from '../hooks/useAsync';
@@ -12,14 +12,15 @@ import CategoryFilter from '../components/CategoryFilter';
 import { QuickContacts } from '../components/SupplierProfile';
 import { formatInt } from '../utils/format';
 import { fold, initialOf } from '../utils/supplier';
-import { activeGroup, applyPick, groupOf, inGroup } from '../utils/categoryFilter';
+import { activeGroup, applyPick, cleanGroupParam, groupOf, inGroup } from '../utils/categoryFilter';
+import { GROUP_KEYS, groupLabel as labelOfGroup } from '../utils/categoryGroups';
 import QueryChip from '../components/QueryChip';
 
 /**
  * Danh bạ nhà cung cấp (#9), CHỈ XEM: quản trị viên quản lý, người bán chọn khi gắn nguồn hàng.
  * #9 chỉ trả nhà cung cấp đang hoạt động, sắp A–Z, không có trường trạng thái nên thẻ không hiện nhãn hoạt động/ngừng.
- * Tìm theo tên bằng ô tìm ở thanh trên (?q=, giữ nhóm đang chọn); lọc theo nhóm danh mục (?group=) bằng 3 nút
- * Tất cả / Trang sức / Ngành hàng khác của CategoryFilter (không còn hàng chip từng danh mục). So khớp không phân biệt hoa thường và dấu.
+ * Tìm theo tên bằng ô tìm ở thanh trên (?q=, giữ nhóm đang chọn); lọc theo nhóm danh mục (?group=) bằng các nút
+ * Tất cả + các nhóm có nhà cung cấp (utils/categoryGroups.js) của CategoryFilter (không còn hàng chip từng danh mục). So khớp không phân biệt hoa thường và dấu.
  * Thẻ chỉ hiện trường có dữ liệu (địa chỉ kho, tối đa 3 chip danh mục + "+n", giao hàng, đặt tối thiểu, liên hệ nhanh);
  * trường còn trống xem ở trang chi tiết.
  */
@@ -31,9 +32,9 @@ export default function SuppliersPage() {
   const group = activeGroup('', params.get('group') || '');
   const { data, loading, error, reload } = useAsync(() => supplierApi.list(), []);
 
-  // Số nhà cung cấp theo nhóm (một nhà cung cấp có thể thuộc cả hai nhóm nên đếm riêng từng nhóm)
+  // Số nhà cung cấp theo nhóm (một nhà cung cấp có thể thuộc nhiều nhóm nên đếm riêng từng nhóm)
   const groupTotals = useMemo(() => {
-    const g = { jewelry: 0, industries: 0 };
+    const g = Object.fromEntries(GROUP_KEYS.map((k) => [k, 0]));
     (data || []).forEach((s) => { new Set((s.productCategories || []).map(groupOf)).forEach((k) => { g[k] += 1; }); });
     return g;
   }, [data]);
@@ -44,7 +45,9 @@ export default function SuppliersPage() {
   }, [data, q, group]);
   const filtered = !!(q || group !== 'all');
   const clearQ = () => { const next = new URLSearchParams(params); next.delete('q'); setParams(next, { replace: true }); };
-  const groupLabel = group === 'jewelry' ? 'Trang sức' : 'Ngành hàng khác';
+  const groupLabel = labelOfGroup(group);
+  // Liên kết cũ ?group=industries: coi như Tất cả, tự bỏ khỏi URL
+  useEffect(() => { const next = cleanGroupParam(params); if (next) setParams(next, { replace: true }); }, [params, setParams]);
 
   return (
     <div className="page">
@@ -53,7 +56,7 @@ export default function SuppliersPage() {
 
       {data && data.length > 0 && (
         <div className="sup-filter">
-          <CategoryFilter label="Nhóm hàng" unit="nhà cung cấp" chips={false} counts={{}} total={data.length} groupTotals={groupTotals}
+          <CategoryFilter label="Nhóm hàng" unit="nhà cung cấp" chips={false} hideEmpty counts={{}} total={data.length} groupTotals={groupTotals}
             group={group} onPick={(pick) => setParams(applyPick(params, pick, 'cat'), { replace: true })} />
           <span className="row sup-filter-end">
             <QueryChip q={q} onClear={clearQ} />

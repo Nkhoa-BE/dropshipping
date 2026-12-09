@@ -16,6 +16,9 @@ test('Kho: giữ danh mục đang lọc và điền sẵn q', () => {
   assert.equal(s.initialQuery, 'bạc');
   assert.equal(s.buildUrl(' vàng '), `/catalog?category=${encodeURIComponent('Nhẫn')}&q=v%C3%A0ng`);
   assert.equal(s.buildUrl(''), `/catalog?category=${encodeURIComponent('Nhẫn')}`);
+  // Đang xem cả nhóm (không chọn danh mục): tìm vẫn giữ nhóm
+  assert.equal(searchScope('/catalog', '?group=fashion').buildUrl('áo'), `/catalog?group=fashion&q=${encodeURIComponent('áo')}`);
+  assert.equal(searchScope('/catalog', '?group=jewelry&category=Nh%E1%BA%ABn').buildUrl(''), `/catalog?group=jewelry&category=${encodeURIComponent('Nhẫn')}`);
 });
 
 test('Nhà cung cấp: /suppliers* tìm nhà cung cấp', () => {

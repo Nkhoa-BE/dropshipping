@@ -1,7 +1,7 @@
 /**
  * Ô tìm kiếm ở thanh trên cùng tìm theo trang đang mở (không còn ô chọn phạm vi).
  * Hàm thuần: đường dẫn + query hiện tại → { scope, placeholder, buildUrl(q) }.
- * Mỗi trang đích đọc tham số q có sẵn của nó và giữ bộ lọc đang chọn (KEEP): Kho giữ danh mục (category),
+ * Mỗi trang đích đọc tham số q có sẵn của nó và giữ bộ lọc đang chọn (KEEP): Kho giữ nhóm và danh mục (group, category),
  * Nhà cung cấp giữ nhóm (group), 3 trang Công cụ AI tìm ngay trên trang đó và giữ tab đang xem (tab).
  */
 const SCOPES = {
@@ -13,7 +13,7 @@ const SCOPES = {
   compliance: { path: '/tools/compliance', placeholder: 'Tìm trong Kiểm tra tuân thủ… ( / )' },
 };
 /** Tham số bộ lọc được giữ lại khi tìm (chỉ khi đang ở đúng trang danh sách). */
-const KEEP = { catalog: 'category', suppliers: 'group', research: 'tab', content: 'tab', compliance: 'tab' };
+const KEEP = { catalog: ['group', 'category'], suppliers: ['group'], research: ['tab'], content: ['tab'], compliance: ['tab'] };
 
 const under = (pathname, base) => pathname === base || pathname.startsWith(`${base}/`);
 
@@ -32,15 +32,14 @@ export function searchScope(pathname = '/', search = '') {
   const current = new URLSearchParams(search);
   // Chỉ điền sẵn q khi đang ở đúng trang danh sách của phạm vi đó
   const onList = pathname === path;
-  const keepKey = KEEP[scope];
-  const keep = keepKey && onList ? current.get(keepKey) : null;
+  const keep = onList ? (KEEP[scope] || []).map((k) => [k, current.get(k)]).filter(([, v]) => v) : [];
   return {
     scope,
     placeholder,
     initialQuery: onList ? current.get('q') || '' : '',
     buildUrl(q) {
       const p = new URLSearchParams();
-      if (keep) p.set(keepKey, keep);
+      keep.forEach(([k, v]) => p.set(k, v));
       const term = String(q ?? '').trim();
       if (term) p.set('q', term);
       const qs = p.toString();

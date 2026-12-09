@@ -8,7 +8,7 @@ import {
 
 /**
  * Khung sản phẩm ở phần mở đầu: bản thu nhỏ giao diện Kho sản phẩm, dựng tĩnh bằng HTML/CSS, KHÔNG gọi API.
- * 4 thẻ là sản phẩm THẬT trong Kho (ảnh, tên, giá nhập, điểm, hạng chép từ seed – landingData.js); cách chia điểm
+ * 4 thẻ là sản phẩm THẬT trong Kho (ảnh, tên, giá nguồn, điểm, hạng chép từ seed – landingData.js); cách chia điểm
  * 3 phần và thẻ "Lãi tháng này" là ví dụ, ghi rõ trên giao diện. Chỉ trang trí nên aria-hidden; nội dung tương ứng
  * đã có bằng chữ ở các mục bên dưới. 3 thẻ kính nổi đè lên mép khung (ẩn ở màn ≤ 560px).
  */
@@ -44,7 +44,7 @@ function MockCard({ p }) {
       <div className="lp-mcard-body">
         <span className="lp-mcard-cat">{p.category}</span>
         <span className="lp-mcard-name">{p.name}</span>
-        <span className="lp-mcard-price"><strong>{formatVnd(p.cost)}</strong> giá nhập</span>
+        <span className="lp-mcard-price"><strong>{formatVnd(p.cost)}</strong> giá nguồn</span>
         <span className="lp-mcard-score"><Icon name="sparkle" size={12} />Điểm AI <strong>{formatDecimal(p.score)}</strong></span>
       </div>
     </div>

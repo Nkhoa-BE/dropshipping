@@ -136,7 +136,7 @@ export default function CatalogDetailPage() {
 
           <div className="pd-price">
             <div>
-              <span className="pd-price-label">Giá nhập tham khảo</span>
+              <span className="pd-price-label">Giá nguồn tham khảo</span>
               <strong className="pd-price-main">{formatVnd(c.sourceCost)}</strong>
             </div>
             <div className="pd-price-side">

@@ -9,5 +9,5 @@ export const catalogApi = {
   adopt: (id, price) => api.post(`/api/catalog/${id}/adopt`, { price: price ?? null }),
 };
 
-// Danh mục (15 tên, 2 nhóm) khai báo ở api/categories.js (không gọi API nên test được bằng node --test); xuất lại ở đây.
-export { JEWELRY, INDUSTRIES, CATALOG_CATEGORIES, CATEGORY_GROUPS, isIndustry, countByCategory } from './categories.js';
+// Danh mục (15 tên) khai báo ở api/categories.js, nhóm hiển thị ở utils/categoryGroups.js (không gọi API nên test được bằng node --test); xuất lại ở đây.
+export { JEWELRY, INDUSTRIES, CATALOG_CATEGORIES, isIndustry, countByCategory } from './categories.js';

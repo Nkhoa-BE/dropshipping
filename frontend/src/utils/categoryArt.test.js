@@ -1,7 +1,7 @@
 // Chạy: npm test. Danh mục Kho theo Contract V2.12 (F.8) và hình minh họa theo danh mục.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATALOG_CATEGORIES, CATEGORY_GROUPS, INDUSTRIES, JEWELRY, countByCategory, isIndustry } from '../api/categories.js';
+import { CATALOG_CATEGORIES, INDUSTRIES, JEWELRY, countByCategory, isIndustry } from '../api/categories.js';
 import { DEFAULT_ART, INDUSTRY_ART, iconFor, industriesWithoutArt, jewelryKind, visualOf } from './categoryArt.js';
 
 const F8 = [
@@ -16,7 +16,6 @@ test('15 danh mục đúng tên và thứ tự Contract F.8; 5 trang sức + 10 
   assert.equal(INDUSTRIES.length, 10);
   assert.equal(JEWELRY.filter((c) => INDUSTRIES.includes(c)).length, 0);
   assert.equal(new Set(CATALOG_CATEGORIES).size, 15);
-  assert.deepEqual(CATEGORY_GROUPS.map((g) => [g.label, g.items]), [['Trang sức', JEWELRY], ['Ngành hàng khác', INDUSTRIES]]);
   assert.equal(isIndustry('Thú cưng'), true);
   assert.equal(isIndustry('Nhẫn'), false);
   assert.equal(isIndustry(null), false);

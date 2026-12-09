@@ -1,48 +1,49 @@
 // Bộ lọc danh mục dùng chung cho Kho sản phẩm và Nhà cung cấp (hàm thuần, test bằng node --test).
-// API không có trường "nhóm": gom nhóm Trang sức / Ngành hàng khác là việc của Frontend (api/categories.js).
+// Gom nhóm theo bảng duy nhất utils/categoryGroups.js (5 nhóm + "Khác").
 // URL: danh mục nằm ở tham số riêng của từng trang (Kho: ?category=, Nhà cung cấp: ?cat=);
-// ?group=jewelry|industries chỉ để nhớ nhóm đang xem, KHÔNG gửi lên API.
-import { CATEGORY_GROUPS, JEWELRY } from '../api/categories.js';
+// ?group=<khóa nhóm> chỉ để nhớ nhóm đang xem, KHÔNG gửi lên API. Khóa cũ không còn (vd ?group=industries) → "Tất cả".
+import { CATEGORY_GROUPS, GROUP_KEYS, categoriesIn, groupOf, visibleGroups } from './categoryGroups.js';
 
-export const GROUP_KEYS = CATEGORY_GROUPS.map((g) => g.key);
+export { GROUP_KEYS, groupOf };
 const ALL = 'all';
 
-/** Nhóm của một danh mục: 5 tên trang sức → jewelry; mọi tên khác (10 ngành, tên tự do của nhà cung cấp) → industries. */
-export const groupOf = (category) => (JEWELRY.includes(category) ? 'jewelry' : 'industries');
-
-/** 15 danh mục cố định, cộng thêm các tên lạ có trong dữ liệu (xếp vào Ngành hàng khác, A–Z). */
+/** 15 danh mục cố định theo thứ tự nhóm, cộng thêm các tên lạ có trong dữ liệu (nhóm Khác, A–Z). */
 export function categoryNames(counts = {}) {
-  const fixed = CATEGORY_GROUPS.flatMap((g) => g.items);
-  const extra = Object.keys(counts).filter((c) => c && !fixed.includes(c)).sort((a, b) => a.localeCompare(b, 'vi'));
-  return [...fixed, ...extra];
+  return [...CATEGORY_GROUPS.flatMap((g) => g.items), ...categoriesIn('other', counts)];
 }
 
-/** Nhóm đang xem: danh mục đang chọn quyết định nhóm; không thì theo ?group=, sai/thiếu → 'all'. */
+/** Nhóm đang xem: danh mục đang chọn quyết định nhóm; không thì theo ?group=, sai/thiếu/khóa cũ → 'all'. */
 export function activeGroup(category, group) {
   if (category) return groupOf(category);
   return GROUP_KEYS.includes(group) ? group : ALL;
 }
 
+/** ?group= có giá trị không còn hợp lệ (vd liên kết cũ ?group=industries) → URL mới đã bỏ group; hợp lệ/không có → null. */
+export function cleanGroupParam(params) {
+  const g = params.get('group');
+  if (g === null || GROUP_KEYS.includes(g)) return null;
+  const next = new URLSearchParams(params);
+  next.delete('group');
+  return next;
+}
+
 /**
  * Dữ liệu hiển thị của bộ lọc.
  * counts: { tên danh mục: số }; total: số của "Tất cả" (mặc định = tổng counts);
- * groupTotals: { jewelry, industries } khi tổng nhóm không phải tổng cộng dồn (vd một nhà cung cấp có nhiều danh mục).
+ * groupTotals: { khóa nhóm: số } khi tổng nhóm không phải tổng cộng dồn (vd một nhà cung cấp có nhiều danh mục);
+ * hideEmpty: ẩn nhóm 0 mục ("Khác" luôn ẩn khi 0).
+ * chips: danh mục CỦA NHÓM ĐANG XEM (tab "Tất cả" không có chip).
  */
-export function filterModel({ counts = {}, total, groupTotals, category = '', group = '' } = {}) {
-  const names = categoryNames(counts);
+export function filterModel({ counts = {}, total, groupTotals, category = '', group = '', hideEmpty = false } = {}) {
   const n = (c) => counts[c] || 0;
-  const sum = (list) => list.reduce((s, c) => s + n(c), 0);
   const current = activeGroup(category, group);
+  const shown = visibleGroups(counts, { hideEmpty, totals: groupTotals });
   const groups = [
-    { key: ALL, label: 'Tất cả', count: total ?? sum(names) },
-    ...CATEGORY_GROUPS.map((g) => ({
-      key: g.key,
-      label: g.label,
-      count: groupTotals?.[g.key] ?? sum(names.filter((c) => groupOf(c) === g.key)),
-    })),
+    { key: ALL, label: 'Tất cả', count: total ?? Object.values(counts).reduce((s, v) => s + (Number(v) || 0), 0) },
+    ...shown.map((g) => ({ key: g.key, label: g.label, count: g.count })),
   ];
-  const chips = names.filter((c) => current === ALL || groupOf(c) === current).map((c) => ({ name: c, count: n(c) }));
-  return { group: current, groups, chips, showNote: current === 'industries' };
+  const chips = current === ALL ? [] : categoriesIn(current, counts).map((c) => ({ name: c, count: n(c) }));
+  return { group: current, groups, chips };
 }
 
 /**
@@ -68,7 +69,7 @@ export function applyPick(params, pick, catKey = 'category') {
   return next;
 }
 
-/** Lọc theo nhóm phía Frontend (khi chọn nhóm mà chưa chọn danh mục). categoriesOf(item) → mảng tên danh mục. */
+/** Lọc theo nhóm phía Frontend (khi chọn nhóm mà chưa chọn danh mục). categories: mảng tên danh mục của mục. */
 export function inGroup(group, categories) {
   if (!GROUP_KEYS.includes(group)) return true;
   return (categories || []).some((c) => groupOf(c) === group);

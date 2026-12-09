@@ -1,87 +1,60 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeGroup, applyPick, categoryNames, filterModel, groupOf, inGroup } from './categoryFilter.js';
-import { INDUSTRIES, JEWELRY } from '../api/categories.js';
+import { activeGroup, applyPick, categoryNames, cleanGroupParam, filterModel, groupOf, inGroup } from './categoryFilter.js';
 
-const counts = { 'Nhẫn': 7, 'Bông tai': 12, 'Vòng tay': 30, 'Thú cưng': 9, 'Điện tử nhỏ': 74 };
+const counts = { Nhẫn: 12, 'Bông tai': 9, 'Thời trang nam': 4, 'Thời trang nữ': 6, 'Thú cưng': 3, 'Điện tử nhỏ': 5 };
 
-test('Gom nhóm: 5 trang sức, còn lại là Ngành hàng khác', () => {
-  JEWELRY.forEach((c) => assert.equal(groupOf(c), 'jewelry'));
-  INDUSTRIES.forEach((c) => assert.equal(groupOf(c), 'industries'));
-  assert.equal(groupOf('Phụ kiện lạ'), 'industries');
-});
-
-test('Tất cả hiện đủ 15 danh mục, số đếm từ dữ liệu', () => {
-  const m = filterModel({ counts, total: 132 });
-  assert.equal(m.group, 'all');
-  assert.equal(m.chips.length, 15);
-  assert.deepEqual(m.chips[0], { name: 'Nhẫn', count: 7 });
-  assert.equal(m.chips.find((c) => c.name === 'Đồ gia đình').count, 0);
-  assert.deepEqual(m.groups.map((g) => [g.key, g.count]), [['all', 132], ['jewelry', 49], ['industries', 83]]);
-  assert.equal(m.showNote, false);
-});
-
-test('Tổng "Tất cả" mặc định bằng tổng các danh mục', () => {
-  assert.equal(filterModel({ counts }).groups[0].count, 132);
-});
-
-test('Chọn nhóm: chỉ chip của nhóm, ghi chú chỉ ở Ngành hàng khác', () => {
-  const j = filterModel({ counts, group: 'jewelry' });
-  assert.equal(j.chips.length, 5);
-  assert.equal(j.showNote, false);
-  const i = filterModel({ counts, group: 'industries' });
-  assert.equal(i.chips.length, 10);
-  assert.equal(i.showNote, true);
-  assert.equal(filterModel({ counts, category: 'Thú cưng' }).showNote, true);
-  assert.equal(filterModel({ counts, group: 'xyz' }).group, 'all');
-});
-
-test('Danh mục đang chọn quyết định nhóm, bỏ qua ?group sai', () => {
-  assert.equal(activeGroup('Nhẫn', 'industries'), 'jewelry');
-  assert.equal(activeGroup('', 'industries'), 'industries');
-  assert.equal(activeGroup('', ''), 'all');
-});
-
-test('Tên danh mục lạ của nhà cung cấp xếp vào Ngành hàng khác', () => {
-  const names = categoryNames({ 'Zeta': 1, 'Alpha': 2, 'Nhẫn': 1 });
+test('categoryNames: 15 tên cố định rồi tên lạ (A–Z)', () => {
+  const names = categoryNames({ ...counts, 'Zebra lạ': 1, 'Ấm lạ': 1 });
   assert.equal(names.length, 17);
-  assert.deepEqual(names.slice(15), ['Alpha', 'Zeta']);
-  const m = filterModel({ counts: { Alpha: 2 }, total: 3, groupTotals: { jewelry: 0, industries: 3 }, group: 'industries' });
-  assert.equal(m.chips.length, 11);
-  assert.deepEqual(m.groups.map((g) => g.count), [3, 0, 3]);
+  assert.deepEqual(names.slice(-2), ['Ấm lạ', 'Zebra lạ']);
 });
 
-test('Bấm chip → đúng URL (Kho dùng category, giữ q/sort, xóa page)', () => {
-  const p = new URLSearchParams('q=bac&sort=price&page=3');
-  const next = applyPick(p, { category: 'Nhẫn' });
-  assert.equal(next.get('category'), 'Nhẫn');
-  assert.equal(next.get('group'), 'jewelry');
-  assert.equal(next.get('q'), 'bac');
-  assert.equal(next.get('sort'), 'price');
-  assert.equal(next.has('page'), false);
-  // Bấm lại chip đang chọn: bỏ danh mục, vẫn ở nhóm
-  const off = applyPick(next, { category: 'Nhẫn' });
-  assert.equal(off.has('category'), false);
-  assert.equal(off.get('group'), 'jewelry');
+test('filterModel: Tất cả + 5 nhóm; tab Tất cả không có chip; nhóm đang chọn chỉ hiện chip của nhóm', () => {
+  const m = filterModel({ counts, total: 39 });
+  assert.deepEqual(m.groups.map((g) => [g.key, g.count]), [['all', 39], ['jewelry', 21], ['fashion', 10], ['home', 3], ['outdoor', 0], ['electronics', 5]]);
+  assert.deepEqual(m.chips, []);
+  const f = filterModel({ counts, group: 'fashion' });
+  assert.deepEqual(f.chips, [{ name: 'Thời trang nam', count: 4 }, { name: 'Thời trang nữ', count: 6 }]);
+  assert.equal(filterModel({ counts, category: 'Thú cưng' }).group, 'home');
+  assert.equal(filterModel({ counts, category: 'Thú cưng' }).chips.length, 4);
 });
 
-test('Bấm nhóm → bỏ danh mục; "Tất cả" xóa group', () => {
-  const p = new URLSearchParams('category=Nh%E1%BA%ABn&group=jewelry');
-  assert.equal(applyPick(p, { group: 'industries' }).toString(), 'group=industries');
-  assert.equal(applyPick(p, { group: 'all' }).toString(), '');
+test('filterModel: Khác chỉ khi có; hideEmpty + groupTotals cho Nhà cung cấp', () => {
+  assert.equal(filterModel({ counts: { ...counts, Lạ: 2 } }).groups.at(-1).key, 'other');
+  const s = filterModel({ total: 3, groupTotals: { jewelry: 2, fashion: 0, home: 1, outdoor: 0, electronics: 0, other: 0 }, hideEmpty: true });
+  assert.deepEqual(s.groups.map((g) => g.key), ['all', 'jewelry', 'home']);
 });
 
-test('Nhà cung cấp dùng tham số cat', () => {
-  const next = applyPick(new URLSearchParams('q=CJ'), { category: 'Thú cưng' }, 'cat');
-  assert.equal(next.get('cat'), 'Thú cưng');
-  assert.equal(next.has('category'), false);
-  assert.equal(next.get('q'), 'CJ');
+test('activeGroup và liên kết cũ ?group=industries → Tất cả, URL tự bỏ group', () => {
+  assert.equal(activeGroup('Nhẫn', 'fashion'), 'jewelry');
+  assert.equal(activeGroup('', 'fashion'), 'fashion');
+  assert.equal(activeGroup('', 'industries'), 'all');
+  assert.equal(activeGroup('', 'jewelry'), 'jewelry'); // khóa cũ vẫn dùng được
+  assert.equal(cleanGroupParam(new URLSearchParams('group=industries&q=a')).toString(), 'q=a');
+  assert.equal(cleanGroupParam(new URLSearchParams('group=jewelry')), null);
+  assert.equal(cleanGroupParam(new URLSearchParams('q=a')), null);
 });
 
-test('Lọc theo nhóm phía Frontend', () => {
+test('applyPick: chọn chip ghi danh mục + nhóm; bấm lại bỏ chọn nhưng giữ nhóm; chọn nhóm xóa danh mục', () => {
+  const p = new URLSearchParams('page=3&q=x');
+  const next = applyPick(p, { category: 'Thú cưng' });
+  assert.equal(next.get('category'), 'Thú cưng');
+  assert.equal(next.get('group'), 'home');
+  assert.equal(next.get('page'), null);
+  const off = applyPick(next, { category: 'Thú cưng' });
+  assert.equal(off.get('category'), null);
+  assert.equal(off.get('group'), 'home');
+  assert.equal(applyPick(new URLSearchParams('category=Nh%E1%BA%ABn&group=jewelry'), { group: 'fashion' }).toString(), 'group=fashion');
+  assert.equal(applyPick(new URLSearchParams('group=fashion'), { group: 'all' }).toString(), '');
+  assert.equal(applyPick(new URLSearchParams(''), { category: 'Nhẫn' }, 'cat').get('cat'), 'Nhẫn');
+});
+
+test('inGroup và groupOf', () => {
+  assert.equal(groupOf('Văn phòng phẩm'), 'electronics');
   assert.equal(inGroup('jewelry', ['Nhẫn']), true);
   assert.equal(inGroup('jewelry', ['Thú cưng']), false);
-  assert.equal(inGroup('industries', ['Nhẫn', 'Thú cưng']), true);
+  assert.equal(inGroup('home', ['Nhẫn', 'Thú cưng']), true);
+  assert.equal(inGroup('other', ['Phụ kiện lạ']), true);
   assert.equal(inGroup('all', []), true);
-  assert.equal(inGroup('', ['Nhẫn']), true);
 });

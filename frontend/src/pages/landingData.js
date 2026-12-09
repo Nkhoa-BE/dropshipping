@@ -7,7 +7,7 @@ export const CATALOG_SIZE = 132;
 /** 15 danh mục cố định của Kho (Contract F.8, V2.12) — lấy từ api/categories.js, không viết lại. */
 export const LANDING_CATEGORIES = CATALOG_CATEGORIES;
 /** Dòng số liệu dưới nút ở phần mở đầu (không nêu nguồn dữ liệu, theo góp ý GVHD). */
-export const HERO_FACTS = ['Kho sản phẩm có sẵn giá nhập', `${LANDING_CATEGORIES.length} danh mục`, '3 công cụ AI', 'Miễn phí'];
+export const HERO_FACTS = ['Kho sản phẩm có sẵn giá nguồn tham khảo', `${LANDING_CATEGORIES.length} danh mục`, '3 công cụ AI', 'Miễn phí'];
 
 export const NAV = [
   { id: 'loi-ich', label: 'Lợi ích' },
@@ -16,7 +16,7 @@ export const NAV = [
   { id: 'hoi-dap', label: 'Hỏi đáp' },
 ];
 
-/** Tỷ giá quy đổi giá nhập của Kho: backend app.catalog.usd-vnd-rate (CatalogPricing, Contract A.12/F.3). */
+/** Tỷ giá quy đổi giá nguồn tham khảo của Kho: backend app.catalog.usd-vnd-rate (CatalogPricing, Contract A.12/F.3). */
 export const CATALOG_USD_VND_RATE = 26050;
 /** Đúng cách CatalogPricing.toVnd: USD × tỷ giá, làm tròn HALF_UP đến 1.000 ₫. */
 export const catalogCostVnd = (usd) => Math.round((Math.round(usd * 100) * CATALOG_USD_VND_RATE) / 100000) * 1000;
@@ -78,7 +78,7 @@ export const BENEFITS = [
     text: 'Gợi ý việc nên làm với từng sản phẩm, dựa trên điểm AI và lãi lỗ.',
     bullets: ['Cắt lỗ, đàm phán nguồn hàng', 'Tối ưu nội dung, đẩy mạnh'] },
   { key: 'catalog', anchor: 'tinh-nang-kho', size: 'sm', icon: 'store', title: `Kho ${CATALOG_SIZE} sản phẩm chọn bán ngay`,
-    text: 'Bắt đầu nhanh từ Kho sản phẩm có sẵn giá nhập và nhà cung cấp.',
+    text: 'Bắt đầu nhanh từ Kho sản phẩm có sẵn giá nguồn tham khảo và nhà cung cấp.',
     bullets: [`${LANDING_CATEGORIES.length} danh mục, tên tiếng Việt`, 'Bấm “Chọn bán” là có trong danh sách'] },
   { key: 'finance', anchor: 'tinh-nang-tai-chinh', size: 'wide', icon: 'trendUp', title: 'Theo dõi lãi lỗ theo tuần',
     text: 'Biết sản phẩm nào đang lãi, sản phẩm nào đang lỗ.',
@@ -89,7 +89,7 @@ export const BENEFITS = [
 export const START_STEPS = [
   { title: 'Đăng ký tài khoản', input: 'Chỉ cần email và mật khẩu.', output: 'Tài khoản người bán, dùng được tất cả chức năng.' },
   { title: 'Chọn sản phẩm từ Kho hoặc tự thêm sản phẩm',
-    input: 'Duyệt kho theo danh mục, xem giá nhập và giá gợi ý, bấm “Chọn bán”; sản phẩm của riêng bạn thì tự nhập tên và giá bán.',
+    input: 'Duyệt kho theo danh mục, xem giá nguồn tham khảo và giá gợi ý, bấm “Chọn bán”; sản phẩm của riêng bạn thì tự nhập tên và giá bán.',
     output: 'Sản phẩm vào danh sách của bạn; sản phẩm từ Kho đã gắn sẵn nhà cung cấp, kèm điểm tham khảo.' },
   { title: 'Đi qua 5 bước cho mỗi sản phẩm',
     input: 'Nguồn hàng, phân tích AI, nội dung, tuân thủ, tài chính, theo thứ tự hoặc quay lại sửa bất cứ lúc nào.',
@@ -98,7 +98,7 @@ export const START_STEPS = [
 
 /** 5 bước cho mỗi sản phẩm (giữ nguyên nội dung bản trước). */
 export const FEATURES = [
-  { icon: 'truck', title: 'Nguồn hàng', input: 'Thêm nhà cung cấp và giá nhập, bấm “Áp dụng làm giá vốn” cho giá bạn chọn.',
+  { icon: 'truck', title: 'Nguồn hàng', input: 'Thêm nhà cung cấp và giá nguồn, bấm “Áp dụng làm giá vốn” cho giá bạn chọn.',
     output: 'Giá vốn để tính lợi nhuận, so được giá giữa các nguồn.' },
   { icon: 'chart', title: 'Phân tích AI', input: 'Nhập giá bán và chọn giá vốn từ nhà cung cấp, rồi bấm “Phân tích bằng AI”.',
     output: 'Điểm tiềm năng 0–100, thứ hạng trong các sản phẩm của bạn và các sản phẩm tương tự để so sánh.' },

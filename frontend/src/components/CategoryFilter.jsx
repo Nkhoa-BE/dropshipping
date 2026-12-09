@@ -8,17 +8,19 @@ const NARROW = '(max-width: 768px)';
 
 /**
  * Bộ lọc danh mục gọn, dùng chung cho Kho sản phẩm và Nhà cung cấp (utils/categoryFilter.js lo gom nhóm, đếm, URL).
- * Hàng 1: tiêu đề nhỏ + 3 nút nhóm (Tất cả · Trang sức · Ngành hàng khác) kèm số đếm từ dữ liệu.
- * Hàng 2: chip danh mục của nhóm đang xem (biểu tượng 18px + tên + số).
+ * Hàng 1: tiêu đề nhỏ + nút nhóm (Tất cả · 5 nhóm của utils/categoryGroups.js, + Khác khi có) kèm số đếm từ dữ liệu.
+ * Hàng 2: chip danh mục CỦA NHÓM ĐANG XEM (biểu tượng 18px + tên + số); tab "Tất cả" không có hàng chip.
+ * hideEmpty: ẩn nhóm 0 mục (Nhà cung cấp).
  * Desktop: chip xuống tối đa 2 hàng, phần còn lại gói sau nút "+n danh mục".
  * ≤768px: một hàng cuộn ngang (scroll-snap, mờ dần ở mép phải), trang không tràn ngang.
  * Trang gọi truyền onPick({ group }) / onPick({ category }) và tự ghi URL bằng applyPick().
  * chips={false} (Nhà cung cấp): chỉ còn hàng nút nhóm, không có hàng chip danh mục.
  */
 export default function CategoryFilter({ counts, total, groupTotals, loaded = true, category = '', group = '', onPick,
-  unit = 'sản phẩm', label = 'Danh mục', note, chips = true }) {
-  const model = filterModel({ counts, total, groupTotals, category, group });
+  unit = 'sản phẩm', label = 'Danh mục', chips = true, hideEmpty = false }) {
+  const model = filterModel({ counts, total, groupTotals, category, group, hideEmpty });
   const rowRef = useRef(null);
+  const segRef = useRef(null);
   const [clipFrom, setClipFrom] = useState(-1); // chỉ số chip đầu tiên bị gói (-1: không gói)
   const [expanded, setExpanded] = useState(false);
   const chipKey = model.chips.map((c) => c.name).join('|');
@@ -53,6 +55,15 @@ export default function CategoryFilter({ counts, total, groupTotals, loaded = tr
     if (chip && row.scrollWidth > row.clientWidth) row.scrollLeft = chip.offsetLeft - row.offsetLeft - 8;
   }, [selectedIndex, chipKey]);
 
+  // Màn hẹp: hàng nút nhóm cuộn ngang tới nhóm đang xem (6 nhóm không vừa 390px)
+  useEffect(() => {
+    const seg = segRef.current;
+    const btn = seg?.querySelector('[aria-pressed="true"]');
+    if (!btn || seg.scrollWidth <= seg.clientWidth) return;
+    const left = btn.offsetLeft - seg.offsetLeft;
+    if (left < seg.scrollLeft || left + btn.offsetWidth > seg.scrollLeft + seg.clientWidth) seg.scrollLeft = left - 24;
+  }, [model.group, loaded]);
+
   const hiddenCount = clipFrom >= 0 ? model.chips.length - clipFrom : 0;
   const collapsed = hiddenCount > 0 && !expanded;
 
@@ -60,7 +71,7 @@ export default function CategoryFilter({ counts, total, groupTotals, loaded = tr
     <section className="cf" aria-label={`Lọc theo ${label.toLowerCase()}`}>
       <div className="cf-head">
         <h2 className="cf-title">{label}</h2>
-        <div className="cf-seg" role="group" aria-label="Nhóm danh mục">
+        <div className="cf-seg" ref={segRef} role="group" aria-label="Nhóm danh mục">
           {model.groups.map((g) => (
             <button key={g.key} type="button" className={model.group === g.key && !category ? 'on' : model.group === g.key ? 'in' : ''}
               aria-pressed={model.group === g.key} onClick={() => onPick({ group: g.key })}>
@@ -76,7 +87,7 @@ export default function CategoryFilter({ counts, total, groupTotals, loaded = tr
           </button>
         )}
       </div>
-      {chips && <div className={`cf-chips ${collapsed ? 'is-collapsed' : ''}`} id="cf-chips" ref={rowRef} role="group" aria-label="Danh mục">
+      {chips && model.chips.length > 0 && <div className={`cf-chips ${collapsed ? 'is-collapsed' : ''}`} id="cf-chips" ref={rowRef} role="group" aria-label="Danh mục">
         {model.chips.map((c, i) => {
           const clipped = collapsed && i >= clipFrom;
           const on = category === c.name;
@@ -91,7 +102,6 @@ export default function CategoryFilter({ counts, total, groupTotals, loaded = tr
           );
         })}
       </div>}
-      {model.showNote && note && <p className="cf-note">{note}</p>}
     </section>
   );
 }
