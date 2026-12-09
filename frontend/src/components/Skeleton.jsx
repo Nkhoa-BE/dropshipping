@@ -29,19 +29,6 @@ export function SkeletonStats({ count = 4 }) {
   );
 }
 
-/** Khối doanh thu Trang chủ: số lớn + 3 chỉ số phụ + vùng biểu đồ. */
-export function SkeletonHero() {
-  return (
-    <Wrap className="card sk-wrap" label="Đang tải doanh thu…">
-      <div className="sk-hero">
-        <div className="sk-col"><Bar w={120} /><Bar w={300} h={48} r={10} /><Bar w={200} h={14} /></div>
-        <div className="sk-hero-side">{[0, 1, 2].map((i) => <div key={i} className="sk-col"><Bar w="60%" /><Bar w="85%" h={22} r={6} /></div>)}</div>
-      </div>
-      <Bar w="100%" h={200} r={10} />
-    </Wrap>
-  );
-}
-
 export function SkeletonCards({ count = 8, className = 'cat-grid' }) {
   return (
     <Wrap className="sk-wrap">

@@ -7,152 +7,187 @@ import { useAsync } from '../hooks/useAsync';
 import RangePicker, { presetRange } from '../components/RangePicker';
 import Button from '../components/Button';
 import Icon from '../components/Icon';
-import StatCard from '../components/StatCard';
 import PageHeader from '../components/PageHeader';
 import ProductThumb from '../components/ProductThumb';
 import RevenueChart from '../components/RevenueChart';
+import Sparkline from '../components/Sparkline';
+import DonutChart from '../components/DonutChart';
 import FinanceAdvisor from '../components/FinanceAdvisor';
-import { SkeletonCards, SkeletonHero, SkeletonList, SkeletonTable } from '../components/Skeleton';
+import { SkeletonCards, SkeletonList, SkeletonStats, SkeletonTable } from '../components/Skeleton';
 import { useCatalogImages } from '../hooks/useCatalogImages';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { CatalogCard } from './CatalogPage';
-import { formatDate, formatInt, formatPercent, formatVnd } from '../utils/format';
-import { filterTest } from '../utils/productSteps';
-import { bucketLabel, changeOf, dayMonth, marginChangeOf, previousRange, splitRange } from '../utils/periods';
+import { formatDate, formatDecimal, formatInt, formatPercent, formatVnd } from '../utils/format';
+import { bucketLabel, changeOf, dayMonth, marginChangeOf, previousRange, shortVnd, splitRange } from '../utils/periods';
+import { isQuietPeriod, revenueByCategory, sparkSeries, todoList, topProfit } from '../utils/dashboardData';
+import { nextAction } from '../utils/productSteps';
 
 /**
- * Trang chủ – bố cục sau góp ý: doanh thu là thông tin nổi bật nhất.
- * 1. Khối Doanh thu (số lớn + % so với kỳ trước, 3 chỉ số phụ, biểu đồ đường theo tuần/ngày)
- * 2. Sản phẩm cần hoàn thiện | Cảnh báo hiệu quả kinh doanh (điều gì đang sai)
- * 3. Cố vấn tài chính (nên làm gì: nhóm khuyến nghị từ điểm AI + #35, mở đúng tab cần làm)
- * 4. Hiệu quả theo sản phẩm → 5. Gợi ý từ kho.
- * Chỉ dùng API có sẵn: #34 (kỳ đang chọn, kỳ liền trước, và 1 lần cho mỗi điểm biểu đồ), #35, #36, #4, #49.
+ * Trang chủ người bán – bố cục dashboard:
+ * 1. Đầu trang (kỳ đang xem + bộ chọn kỳ) → 2. 4 thẻ chỉ số có sparkline
+ * 3. Doanh thu + lợi nhuận theo tuần/ngày (2/3) | Doanh thu theo danh mục (1/3)
+ * 4. Cố vấn tài chính | Việc cần làm → 5. Top lợi nhuận | Cảnh báo hiệu quả
+ * 6. Hiệu quả theo sản phẩm (thu gọn) → 7. Gợi ý từ kho.
+ * Chỉ dùng API có sẵn: #34 (kỳ đang chọn, kỳ liền trước, và 1 lần cho mỗi điểm biểu đồ – sparkline dùng lại chính các điểm này),
+ * #35, #36, #4, #49. Dữ liệu dẫn xuất ở utils/dashboardData.js.
  */
 
-const profitTone = (v) => (v == null ? '' : Number(v) < 0 ? 'text-red' : Number(v) > 0 ? 'text-green' : '');
+const isLoss = (v) => v != null && Number(v) < 0;
 
-/** Viên % so với kỳ trước: mũi tên + màu + chữ cho trình đọc màn hình (không chỉ dựa vào màu). */
-function ChangePill({ change, big = false }) {
-  if (!change) return null;
+/** Dòng so với kỳ trước: mũi tên + màu + chữ cho trình đọc màn hình (không chỉ dựa vào màu). */
+function ChangeLine({ change }) {
+  if (!change) return <span className="kpi-chg muted">&nbsp;</span>;
+  if (change.noBase) return <span className="kpi-chg muted">{change.text}</span>;
   return (
-    <span className={`chg chg-${change.tone} ${big ? 'chg-big' : ''}`}>
-      {change.dir !== 0 && <span aria-hidden="true">{change.dir > 0 ? '▲' : '▼'}</span>}
-      {change.sr ? <><span className="sr-only">{change.sr}</span><span aria-hidden="true">{change.text}</span></> : change.text}
+    <span className="kpi-chg">
+      <span className={`chg chg-${change.tone}`}>
+        {change.dir !== 0 && <span aria-hidden="true">{change.dir > 0 ? '▲' : '▼'}</span>}
+        <span className="sr-only">{change.sr}</span><span aria-hidden="true">{change.text}</span>
+      </span>
+      <span className="muted">so với kỳ trước</span>
     </span>
   );
 }
 
-const subText = (change) => (!change ? undefined : change.noBase ? change.text : `${change.dir > 0 ? '▲' : change.dir < 0 ? '▼' : ''} ${change.text} so với kỳ trước`.trim());
-const subTone = (change) => (!change || change.tone === 'neutral' ? 'muted' : change.tone === 'good' ? 'text-green' : 'text-red');
-
-/** Khối Doanh thu: số lớn nhất trang, so sánh kỳ trước, 3 chỉ số phụ (StatCard), biểu đồ đường. */
-function RevenueHero({ range, cur, prev, prevRange, series, split }) {
-  const p = prev || null;
-  const revChange = changeOf(cur.totalRevenue, p?.totalRevenue);
-  const costChange = changeOf(cur.totalCost, p?.totalCost, false);
-  const profitChange = changeOf(cur.profit, p?.profit);
-  const marginChange = cur.profitMargin == null ? null : marginChangeOf(cur.profitMargin, p?.profitMargin, !!p);
-  const caption = `Doanh thu ${bucketLabel(split.size)} từ ${formatDate(range.from)} đến ${formatDate(range.to)}`;
-
+function KpiCard({ label, value, big = false, loss = false, change, spark, sparkLabel }) {
   return (
-    <section className="card rev-hero" aria-labelledby="rev-title">
-      <div className="rev-top">
-        <div className="rev-main">
-          <div className="rev-label">
-            <span className="stat-icon tint-blue" aria-hidden="true"><Icon name="wallet" size={20} /></span>
-            <h2 id="rev-title">Doanh thu</h2>
-            <span className="rev-period">{dayMonth(range.from)} – {formatDate(range.to)}</span>
-          </div>
-          <p className="rev-value">{formatVnd(cur.totalRevenue)}</p>
-          <p className="rev-compare">
-            <ChangePill change={revChange} big />
-            {revChange && !revChange.noBase && <span className="muted">so với kỳ trước ({dayMonth(prevRange.from)} – {formatDate(prevRange.to)})</span>}
-          </p>
-        </div>
-        <div className="rev-side" aria-label="Chỉ số phụ">
-          <StatCard label="Chi phí" icon="receipt" iconTone="slate" value={formatVnd(cur.totalCost)} sub={subText(costChange)} subTone={subTone(costChange)} />
-          <StatCard label="Lợi nhuận" icon="trendUp" iconTone={Number(cur.profit) < 0 ? 'red' : 'green'} value={formatVnd(cur.profit)}
-            tone={profitTone(cur.profit).replace('text-', '') || undefined} sub={subText(profitChange)} subTone={subTone(profitChange)} />
-          <StatCard label="Biên lợi nhuận" icon="percent" iconTone="amber" value={formatPercent(cur.profitMargin)}
-            sub={cur.profitMargin == null ? 'Chưa có doanh thu trong kỳ' : subText(marginChange)} subTone={subTone(marginChange)} />
-        </div>
-      </div>
+    <div className={`card kpi ${big ? 'kpi-big' : ''}`}>
+      <span className="kpi-label">{label}</span>
+      <span className={`kpi-value ${loss ? 'text-red' : ''}`}>{value}</span>
+      <ChangeLine change={change} />
+      <div className="kpi-spark">{spark && <Sparkline values={spark} label={sparkLabel} />}</div>
+    </div>
+  );
+}
 
-      <div className="rev-chart">
-        <div className="rev-chart-head">
-          <h3>Xu hướng doanh thu {bucketLabel(split.size)}</h3>
-          <span className="muted small">Đơn vị: ₫ · {split.buckets.length} điểm</span>
-        </div>
-        {series.error ? (
-          <div className="rev-chart-msg" role="alert">
-            <span>Không tải được dữ liệu biểu đồ.</span>
-            <Button variant="secondary" onClick={series.reload}>Thử lại</Button>
-          </div>
-        ) : !series.data ? (
-          <div className="rev-chart-msg" role="status"><span className="sk rev-chart-sk" aria-hidden="true" /><span className="sr-only">Đang tải biểu đồ…</span></div>
-        ) : series.data.every((p) => !Number(p.revenue)) ? (
-          // Cả khoảng không có doanh thu: khung thấp kèm việc cần làm, thay cho biểu đồ phẳng cao ~250px
-          <div className="rev-chart-empty" role="status">
-            <span className="rev-chart-empty-ico" aria-hidden="true"><Icon name="chart" size={20} /></span>
-            <span className="rev-chart-empty-text">
-              <strong>Chưa có doanh thu trong khoảng đã chọn</strong>
-              <span className="muted small">Mở một sản phẩm, ghi doanh thu ở tab Tài chính để thấy xu hướng tại đây.</span>
-            </span>
-            <Link className="btn btn-secondary" to="/products">Ghi doanh thu ở tab Tài chính<Icon name="arrowRight" size={16} /></Link>
-          </div>
-        ) : (
-          <RevenueChart points={series.data} caption={caption} size={split.size} />
-        )}
-      </div>
+/** Câu tóm tắt cho sparkline: đầu kỳ, cuối kỳ, cao nhất (bảng số đầy đủ ở biểu đồ Doanh thu và lợi nhuận). */
+function sparkText(name, values, fmt, unit) {
+  const v = values.filter((x) => x !== null);
+  if (v.length < 2) return undefined;
+  return `Xu hướng ${name} ${unit}: đầu kỳ ${fmt(v[0])}, cuối kỳ ${fmt(v[v.length - 1])}, cao nhất ${fmt(Math.max(...v))}`;
+}
+
+/** Hàng 4 thẻ: Doanh thu (số lớn nhất), Chi phí (tăng là xấu), Lợi nhuận, Biên lợi nhuận; sparkline từ điểm biểu đồ #34. */
+function KpiRow({ cur, prev, series, split }) {
+  const sp = series.data ? sparkSeries(series.data) : null;
+  const unit = bucketLabel(split.size);
+  const pct = (v) => `${formatDecimal(v, 1)}%`;
+  return (
+    <section className="kpi-row" aria-label="Chỉ số kinh doanh trong kỳ">
+      <KpiCard big label="Doanh thu" value={formatVnd(cur.totalRevenue)} change={changeOf(cur.totalRevenue, prev?.totalRevenue)}
+        spark={sp?.revenue} sparkLabel={sp && sparkText('doanh thu', sp.revenue, formatVnd, unit)} />
+      <KpiCard label="Chi phí" value={formatVnd(cur.totalCost)} change={changeOf(cur.totalCost, prev?.totalCost, false)}
+        spark={sp?.cost} sparkLabel={sp && sparkText('chi phí', sp.cost, formatVnd, unit)} />
+      <KpiCard label={isLoss(cur.profit) ? 'Lợi nhuận (đang lỗ)' : 'Lợi nhuận'} value={formatVnd(cur.profit)} loss={isLoss(cur.profit)}
+        change={changeOf(cur.profit, prev?.profit)} spark={sp?.profit} sparkLabel={sp && sparkText('lợi nhuận', sp.profit, formatVnd, unit)} />
+      <KpiCard label="Biên lợi nhuận" value={formatPercent(cur.profitMargin)} loss={isLoss(cur.profitMargin)}
+        change={cur.profitMargin == null ? { noBase: true, text: 'Chưa có doanh thu trong kỳ' } : marginChangeOf(cur.profitMargin, prev?.profitMargin, !!prev)}
+        spark={sp?.margin} sparkLabel={sp && sparkText('biên lợi nhuận', sp.margin, pct, unit)} />
     </section>
   );
 }
 
-/** Các bước theo đúng thứ tự quy trình. key = tham số ?filter= của trang Sản phẩm; điều kiện lấy từ utils/productSteps.js. */
-const STEPS = [
-  { key: 'nosource', step: 'Nguồn hàng', icon: 'truck', tone: 'orange', text: 'chưa có nguồn hàng hoặc giá vốn', action: 'Gắn nguồn' },
-  { key: 'unanalyzed', step: 'Phân tích AI', icon: 'sparkle', tone: 'blue', text: 'chưa phân tích AI', action: 'Phân tích ngay' },
-  { key: 'nocontent', step: 'Nội dung', icon: 'pen', tone: 'purple', text: 'chưa có nội dung', action: 'Tạo nội dung' },
-  { key: 'notready', step: 'Sẵn sàng', icon: 'check', tone: 'amber', text: 'có nội dung nhưng chưa sẵn sàng', action: 'Duyệt nội dung' },
-];
-
-/** "Sản phẩm cần hoàn thiện": đếm từ #4 (trạng thái hiện tại, không theo khoảng ngày). Dòng 0 thì ẩn. */
-function ProductReadiness({ products }) {
-  const total = products.length;
-  const ready = products.filter(filterTest('ready')).length;
-  const rows = STEPS.map((s, i) => ({ ...s, no: i + 1, n: products.filter(filterTest(s.key)).length })).filter((s) => s.n > 0);
-  const pct = total ? Math.round((ready / total) * 100) : 0;
+/** Biểu đồ vùng Doanh thu + đường Lợi nhuận nét đứt theo tuần/ngày. */
+function TrendCard({ range, series, split }) {
+  const caption = `Doanh thu và lợi nhuận ${bucketLabel(split.size)} từ ${formatDate(range.from)} đến ${formatDate(range.to)}`;
   return (
-    <section className="card home-col" aria-labelledby="readiness">
-      <div className="block-head">
-        <h2 id="readiness">Sản phẩm cần hoàn thiện</h2>
-        <p className="muted">Các bước còn thiếu để sản phẩm sẵn sàng đăng bán</p>
+    <section className="card home-card" aria-labelledby="trend-title">
+      <div className="home-head">
+        <h2 id="trend-title">Doanh thu và lợi nhuận {bucketLabel(split.size)}</h2>
+        <span className="muted small">Đơn vị: ₫ (trục rút gọn: tr = triệu)</span>
       </div>
-      <div className="ready-meter">
-        <span className="small"><strong>{formatInt(ready)}/{formatInt(total)}</strong> sản phẩm đã sẵn sàng đăng bán</span>
-        <span className="ready-track" aria-hidden="true"><span className="ready-fill" style={{ width: `${pct}%` }} /></span>
-      </div>
-      {!rows.length ? (
-        <EmptyState compact art="check" title="Tất cả sản phẩm đã sẵn sàng đăng bán"
-          text="Mọi sản phẩm đã có nguồn hàng và giá vốn, đã phân tích AI và có nội dung sẵn sàng." />
+      {series.error ? (
+        <div className="rev-chart-msg" role="alert">
+          <span>Không tải được dữ liệu biểu đồ.</span>
+          <Button variant="secondary" onClick={series.reload}>Thử lại</Button>
+        </div>
+      ) : !series.data ? (
+        <div className="rev-chart-msg" role="status"><span className="sk rev-chart-sk" aria-hidden="true" /><span className="sr-only">Đang tải biểu đồ…</span></div>
       ) : (
-        <ol className="step-list">
-          {rows.map((s) => (
-            <li key={s.key}>
-              <Link to={`/products?filter=${s.key}`} className="step-row">
-                <span className={`step-ico tint-${s.tone}`} aria-hidden="true"><Icon name={s.icon} size={18} /></span>
-                <span className="step-body">
-                  <span className="step-name">Bước {s.no} · {s.step}</span>
-                  <span className="step-text"><strong>{formatInt(s.n)}</strong> sản phẩm {s.text}</span>
+        <RevenueChart points={series.data} caption={caption} size={split.size} />
+      )}
+    </section>
+  );
+}
+
+/** Vòng doanh thu theo danh mục: #35 (doanh thu từng sản phẩm) cộng theo danh mục của #4. */
+function CategoryCard({ perf, products }) {
+  const data = useMemo(() => (perf.data && products ? revenueByCategory(perf.data.items, products) : null), [perf.data, products]);
+  return (
+    <section className="card home-card" aria-labelledby="cat-title">
+      <div className="home-head"><h2 id="cat-title">Doanh thu theo danh mục</h2></div>
+      {perf.error ? <ErrorState error={perf.error} onRetry={perf.reload} />
+        : !data ? <SkeletonList rows={3} title={false} />
+          : !data.total ? (
+            <EmptyState compact art="chart" title="Chưa có doanh thu theo danh mục" text="Khi sản phẩm có doanh thu trong kỳ, tỷ lệ theo danh mục hiện ở đây." />
+          ) : (
+            <DonutChart slices={data.slices} caption="Doanh thu theo danh mục trong kỳ" nameHeader="Danh mục"
+              centerLabel="Tổng doanh thu" centerValue={`${shortVnd(data.total)} ₫`} valueFormat={formatVnd} />
+          )}
+    </section>
+  );
+}
+
+/** Việc cần làm: tối đa 5 sản phẩm chưa xong 4 bước, mỗi dòng một nút theo bước tiếp theo (như thẻ trang Sản phẩm). */
+function TodoCard({ products, images }) {
+  const { items, total } = todoList(products, 5);
+  return (
+    <section className="card home-card" aria-labelledby="todo-title">
+      <div className="home-head">
+        <h2 id="todo-title">Việc cần làm</h2>
+        {total > 0 && <span className="muted small">{formatInt(total)} sản phẩm chưa xong 4 bước</span>}
+      </div>
+      {!items.length ? (
+        <EmptyState compact art="check" title="Mọi sản phẩm đã xong 4 bước chuẩn bị" />
+      ) : (
+        <ul className="todo-list">
+          {items.map(({ p, progress }) => {
+            const act = nextAction(p);
+            return (
+              <li key={p.id} className="todo-row">
+                <ProductThumb product={p} images={images} size={36} />
+                <span className="todo-body">
+                  <Link to={`/products/${p.id}`} className="todo-name clamp-1" title={p.name}>{p.name}</Link>
+                  <span className="small muted" title={`Đã xong ${progress.done}/${progress.total} bước`}>Tiếp: <strong>Bước {progress.next.no}</strong> – {progress.next.label}</span>
                 </span>
-                <span className="step-action">{s.action}<Icon name="arrowRight" size={16} /></span>
+                <Link className="btn btn-secondary btn-sm todo-btn" to={act.to} aria-label={`${act.label}: ${p.name}`}>{act.label}</Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {total > 0 && <Link className="home-more" to="/products?filter=notready">Xem tất cả<Icon name="arrowRight" size={14} /></Link>}
+    </section>
+  );
+}
+
+/** Top 5 sản phẩm lợi nhuận cao nhất trong kỳ (#35, chỉ lợi nhuận > 0), thanh ngang so với sản phẩm đứng đầu. */
+function TopProfitCard({ items, products, images }) {
+  const byId = Object.fromEntries((products || []).map((p) => [p.id, p]));
+  const top = topProfit(items, 5);
+  return (
+    <section className="card home-card" aria-labelledby="top-title">
+      <div className="home-head"><h2 id="top-title">Top sản phẩm theo lợi nhuận</h2></div>
+      {!top.length ? (
+        <EmptyState compact art="chart" title="Chưa có sản phẩm có lãi trong kỳ"
+          text="Xem các sản phẩm đang lỗ hoặc biên thấp ở khối Cảnh báo hiệu quả." />
+      ) : (
+        <ol className="top-profit">
+          {top.map((r, i) => (
+            <li key={r.productId}>
+              <Link to={`/products/${r.productId}`} className="tp-row" aria-label={`Hạng ${i + 1}: ${r.name}, lợi nhuận ${formatVnd(r.profit)}`}>
+                <ProductThumb product={byId[r.productId] || { name: r.name }} images={images} size={36} />
+                <span className="tp-body">
+                  <span className="tp-name clamp-1" title={r.name}>{r.name}</span>
+                  <span className="tp-track" aria-hidden="true"><span className="tp-fill" style={{ width: `${Math.max(2, r.ratio * 100)}%` }} /></span>
+                </span>
+                <span className="tp-value">{formatVnd(r.profit)}</span>
               </Link>
             </li>
           ))}
         </ol>
       )}
-      {rows.length > 1 && <p className="muted small home-note">Một sản phẩm có thể thiếu nhiều bước nên được đếm ở nhiều dòng.</p>}
     </section>
   );
 }
@@ -169,41 +204,39 @@ function reasonOf(a) {
     default: return a.message;
   }
 }
-const ALERT_STYLE = { LOSS: { tone: 'red', group: 'đang lỗ' }, NO_REVENUE: { tone: 'gray', group: 'chưa có doanh thu' }, LOW_MARGIN: { tone: 'amber', group: 'biên thấp' } };
+const ALERT_STYLE = {
+  LOSS: { tone: 'red', icon: 'alert', group: 'đang lỗ' },
+  NO_REVENUE: { tone: 'slate', icon: 'receipt', group: 'chưa có doanh thu' },
+  LOW_MARGIN: { tone: 'amber', icon: 'percent', group: 'biên thấp' },
+};
 const ALERT_LIMIT = 5;
 
-/** "Cảnh báo hiệu quả kinh doanh": #36 theo khoảng ngày đang chọn, mỗi dòng dẫn tới tab Tài chính. */
-function BusinessAlerts({ alerts, products, images, range }) {
+/** "Cảnh báo hiệu quả": #36 theo kỳ đang chọn; mỗi dòng biểu tượng theo loại + tên + lý do + mũi tên mở sản phẩm. */
+function BusinessAlerts({ alerts, range }) {
   const [all, setAll] = useState(false);
-  const byId = Object.fromEntries((products || []).map((p) => [p.id, p]));
   const shown = all ? alerts : alerts.slice(0, ALERT_LIMIT);
-  const groups = Object.entries(ALERT_STYLE).map(([type, s]) => ({ ...s, type, n: alerts.filter((a) => a.type === type).length })).filter((g) => g.n);
   return (
-    <section className="card home-col" aria-labelledby="alerts">
-      <div className="block-head">
-        <h2 id="alerts">Cảnh báo hiệu quả kinh doanh</h2>
-        <p className="muted">Sản phẩm đang lỗ hoặc có biên lợi nhuận thấp trong khoảng thời gian đã chọn</p>
+    <section className="card home-card" aria-labelledby="alerts">
+      <div className="home-head">
+        <h2 id="alerts">Cảnh báo hiệu quả</h2>
+        {alerts.length > 0 && <span className="muted small">{formatInt(alerts.length)} sản phẩm</span>}
       </div>
-      {groups.length > 0 && (
-        <p className="alert-sum small">{groups.map((g) => <span key={g.type} className={`alert-chip chip-${g.tone}`}>{g.n} {g.group}</span>)}</p>
-      )}
       {!alerts.length ? (
         <EmptyState compact art="check" title="Kinh doanh ổn định"
           text={`Không có sản phẩm nào đang lỗ hoặc có biên lợi nhuận thấp từ ${formatDate(range.from)} đến ${formatDate(range.to)}.`} />
       ) : (
-        <ul className="alert-rows">
+        <ul className="al-list">
           {shown.map((a) => {
-            const s = ALERT_STYLE[a.type] || { tone: 'gray' };
+            const s = ALERT_STYLE[a.type] || { tone: 'slate', icon: 'info', group: '' };
             return (
               <li key={`${a.productId}-${a.type}`}>
-                <Link to={`/products/${a.productId}/finance`} className={`alert-row alert-${s.tone}-edge`}>
-                  <ProductThumb product={byId[a.productId] || { name: a.productName }} images={images} size={40} />
-                  <span className="alert-body">
-                    <strong className="clamp-2" title={a.productName}>{a.productName}</strong>
-                    <span className={`alert-reason reason-${s.tone}`} title={a.message}>{reasonOf(a)}</span>
-                    <span className="muted small">Doanh thu {formatVnd(a.totalRevenue)} · Chi phí {formatVnd(a.totalCost)}</span>
+                <Link to={`/products/${a.productId}/finance`} className="al-row" title={a.message}>
+                  <span className={`step-ico tint-${s.tone}`} aria-hidden="true"><Icon name={s.icon} size={16} /></span>
+                  <span className="al-body">
+                    <strong className="clamp-1">{a.productName}</strong>
+                    <span className={`al-reason al-${s.tone}`}>{s.group && <span className="sr-only">{s.group}: </span>}{reasonOf(a)}</span>
                   </span>
-                  <span className="step-action">Xem tài chính<Icon name="arrowRight" size={16} /></span>
+                  <Icon name="arrowRight" size={16} />
                 </Link>
               </li>
             );
@@ -211,7 +244,7 @@ function BusinessAlerts({ alerts, products, images, range }) {
         </ul>
       )}
       {alerts.length > ALERT_LIMIT && (
-        <button type="button" className="link-btn alert-more" aria-expanded={all} onClick={() => setAll(!all)}>
+        <button type="button" className="link-btn home-more" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? 'Thu gọn' : `Xem thêm ${alerts.length - ALERT_LIMIT} cảnh báo`}
         </button>
       )}
@@ -243,10 +276,11 @@ const FILTERS = [
 ];
 const PAGE = 8;
 const isActive = (r) => Number(r.totalRevenue) > 0 || Number(r.totalCost) > 0;
+const profitTone = (v) => (v == null ? '' : Number(v) < 0 ? 'text-red' : Number(v) > 0 ? 'text-green' : '');
 
 /**
- * Bảng hiệu quả có thanh so sánh doanh thu/chi phí ngay trong dòng (thay biểu đồ tách rời).
- * Mặc định chỉ hiện sản phẩm có phát sinh: tránh hàng chục dòng "0 ₫". Chế độ khác hiện dần PAGE dòng.
+ * Bảng hiệu quả theo sản phẩm, thu gọn mặc định (chi phí, biên của từng sản phẩm và sản phẩm chưa phát sinh).
+ * Mặc định chỉ hiện sản phẩm có phát sinh; chế độ khác hiện dần PAGE dòng.
  */
 function Performance({ items, products, images }) {
   const byId = Object.fromEntries((products || []).map((p) => [p.id, p]));
@@ -259,30 +293,28 @@ function Performance({ items, products, images }) {
   const max = Math.max(1, ...items.map((r) => Math.max(Number(r.totalRevenue), Number(r.totalCost))));
   const w = (v) => `${Math.max(0, (Number(v) / max) * 100)}%`;
   const counts = { active: active.length, idle: idle.length, all: items.length };
-  // Tóm tắt: chỉ tính trên sản phẩm có phát sinh; "thấp nhất" là lỗ nếu có sản phẩm lỗ
-  const byProfit = [...active].sort((a, b) => Number(b.profit) - Number(a.profit));
-  const best = byProfit[0];
-  const worst = byProfit.length > 1 ? byProfit[byProfit.length - 1] : null;
-  const totalProfit = active.reduce((s, r) => s + Number(r.profit), 0);
 
   return (
-    <div className="perf-wrap">
-      <section className="card perf" aria-labelledby="perf">
-        <div className="card-head">
-          <h2 id="perf">Hiệu quả theo sản phẩm</h2>
+    <details className="card perf">
+      <summary className="perf-summary">
+        <Icon name="chevronRight" size={18} />
+        <span className="perf-title">Hiệu quả theo sản phẩm</span>
+        <span className="muted small">{formatInt(active.length)} có phát sinh · {formatInt(idle.length)} chưa phát sinh</span>
+      </summary>
+      <div className="perf-inner">
+        <div className="perf-tools">
           <div className="seg seg-small" role="group" aria-label="Lọc sản phẩm">
             {FILTERS.map((f) => (
               <button key={f.key} type="button" className={filter === f.key ? 'on' : ''} aria-pressed={filter === f.key}
                 onClick={() => { setFilter(f.key); setShown(PAGE); }}>{f.label} ({counts[f.key]})</button>
             ))}
           </div>
+          <div className="legend"><span><i className="dot dot-rev" />Doanh thu</span><span><i className="dot dot-cost" />Chi phí</span>
+            <span className="muted">Thanh dài = so với giá trị lớn nhất trong bảng</span></div>
         </div>
-        <div className="legend"><span><i className="dot dot-rev" />Doanh thu</span><span><i className="dot dot-cost" />Chi phí</span>
-          <span className="muted">Thanh dài = so với giá trị lớn nhất trong bảng</span></div>
         {!visible.length ? (
           <EmptyState compact art="chart" title={filter === 'active' ? 'Chưa có phát sinh trong kỳ' : 'Không có sản phẩm'}
-            text={filter === 'active' ? 'Ghi chi phí, doanh thu ở tab Tài chính của từng sản phẩm để xem hiệu quả tại đây.' : undefined}
-            action={filter === 'active' ? <Link className="btn btn-secondary" to="/products">Mở danh sách sản phẩm</Link> : undefined} />
+            text={filter === 'active' ? 'Ghi chi phí, doanh thu ở tab Tài chính của từng sản phẩm để xem hiệu quả tại đây.' : undefined} />
         ) : (
           <div className="table-wrap">
             <table className="table perf-table">
@@ -309,27 +341,22 @@ function Performance({ items, products, images }) {
         {filter !== 'active' && list.length > shown && (
           <Button variant="secondary" className="perf-more" onClick={() => setShown(shown + PAGE)}>Xem thêm ({list.length - shown})</Button>
         )}
-      </section>
-      <aside className="card perf-sum" aria-label="Tóm tắt">
-        <h2>Tóm tắt</h2>
-        <div className="sum-row"><span className="muted">Có phát sinh</span><strong>{formatInt(active.length)}</strong></div>
-        <div className="sum-row"><span className="muted">Chưa phát sinh</span><strong>{formatInt(idle.length)}</strong></div>
-        {active.length > 0 && (
-          <>
-            <div className="sum-row"><span className="muted">Lợi nhuận các sản phẩm này</span><strong className={profitTone(totalProfit)}>{formatVnd(totalProfit)}</strong></div>
-            <div className="sum-pick"><span className="muted small">Lợi nhuận cao nhất</span>
-              <Link to={`/products/${best.productId}/finance`} className="clamp-2" title={best.name}>{best.name}</Link>
-              <span className={`small strong ${profitTone(best.profit)}`}>{formatVnd(best.profit)}</span></div>
-            {worst && (
-              <div className="sum-pick"><span className="muted small">{Number(worst.profit) < 0 ? 'Lỗ nhiều nhất' : 'Lợi nhuận thấp nhất'}</span>
-                <Link to={`/products/${worst.productId}/finance`} className="clamp-2" title={worst.name}>{worst.name}</Link>
-                <span className={`small strong ${profitTone(worst.profit)}`}>{formatVnd(worst.profit)}</span></div>
-            )}
-          </>
-        )}
-        <Link to="/products" className="btn btn-secondary">Xem toàn bộ sản phẩm</Link>
-      </aside>
-    </div>
+      </div>
+    </details>
+  );
+}
+
+/** Kỳ không có doanh thu lẫn chi phí: 1 khối hướng dẫn thay cho hàng thẻ 0 ₫ và biểu đồ phẳng. */
+function QuietPeriod({ range }) {
+  return (
+    <section className="card home-guide home-guide-sm" aria-labelledby="quiet-title">
+      <span className="home-guide-ico" aria-hidden="true"><Icon name="chart" size={22} /></span>
+      <span className="home-guide-text">
+        <h2 id="quiet-title">Chưa có doanh thu trong kỳ</h2>
+        <span className="muted">Từ {formatDate(range.from)} đến {formatDate(range.to)} chưa ghi doanh thu hay chi phí nào. Mở một sản phẩm, ghi số liệu ở tab Tài chính để thấy chỉ số và biểu đồ tại đây, hoặc chọn kỳ dài hơn.</span>
+      </span>
+      <Link className="btn btn-secondary" to="/products">Ghi doanh thu ở tab Tài chính<Icon name="arrowRight" size={16} /></Link>
+    </section>
   );
 }
 
@@ -340,7 +367,7 @@ export default function DashboardPage() {
 
   const overview = useAsync(() => dashboardApi.overview(range), [range.from, range.to]);
   const prev = useAsync(() => dashboardApi.overview(prevRange), [prevRange.from, prevRange.to]);
-  // Biểu đồ: 1 lần gọi #34 cho mỗi nhóm ngày (tối đa 13), chạy song song
+  // Biểu đồ + sparkline: 1 lần gọi #34 cho mỗi nhóm ngày (tối đa 13), chạy song song
   const series = useAsync(async () => {
     const res = await Promise.all(split.buckets.map((b) => dashboardApi.overview(b)));
     return split.buckets.map((b, i) => ({
@@ -358,38 +385,65 @@ export default function DashboardPage() {
 
   if (products.data && products.data.length === 0) {
     return (
-      <div className="page">
+      <div className="page home-page">
         <PageHeader title="Trang chủ" description="Bắt đầu bằng sản phẩm đầu tiên của bạn." />
-        <EmptyState art="store" title="Chưa có sản phẩm" text="Chọn một sản phẩm đã được AI chấm điểm trong kho, hoặc tự thêm sản phẩm của bạn."
-          action={<Link className="btn btn-primary" to="/catalog">Chọn từ kho</Link>}
-          secondaryAction={<Link className="btn btn-secondary" to="/products?new=1">Tự thêm sản phẩm</Link>} />
+        <section className="card home-guide" aria-labelledby="start-title">
+          <span className="home-guide-ico" aria-hidden="true"><Icon name="store" size={26} /></span>
+          <span className="home-guide-text">
+            <h2 id="start-title">Chưa có sản phẩm nào</h2>
+            <span className="muted">Chọn một sản phẩm đã được AI chấm điểm trong kho, hoặc tự thêm sản phẩm của bạn. Doanh thu, lợi nhuận và gợi ý sẽ hiện ở đây khi bạn bắt đầu bán.</span>
+          </span>
+          <span className="home-guide-actions">
+            <Link className="btn btn-primary" to="/catalog">Khám phá Kho sản phẩm</Link>
+            <Link className="btn btn-secondary" to="/products?new=1">Thêm sản phẩm</Link>
+          </span>
+        </section>
         <CatalogSuggest />
       </div>
     );
   }
 
+  const prevData = prev.error || prev.loading ? null : prev.data;
+  const quiet = isQuietPeriod(o);
+
   return (
     <div className="page home-page">
       <PageHeader title="Trang chủ"
-        description={`Hiệu quả kinh doanh từ ${formatDate(range.from)} đến ${formatDate(range.to)}`}
+        description={`Hiệu quả kinh doanh ${dayMonth(range.from)} – ${formatDate(range.to)}, so với ${dayMonth(prevRange.from)} – ${formatDate(prevRange.to)}`}
         actions={<RangePicker onChange={onRange} />} />
 
-      {overview.loading && !o ? <SkeletonHero /> : overview.error ? <ErrorState error={overview.error} onRetry={overview.reload} />
-        : <RevenueHero range={range} cur={o} prev={prev.error || prev.loading ? null : prev.data} prevRange={prevRange} series={series} split={split} />}
+      {overview.loading && !o ? <SkeletonStats count={4} />
+        : overview.error ? <ErrorState error={overview.error} onRetry={overview.reload} />
+          : quiet ? <QuietPeriod range={range} />
+            : (
+              <>
+                <KpiRow cur={o} prev={prevData} series={series} split={split} />
+                <div className="home-row">
+                  <TrendCard range={range} series={series} split={split} />
+                  <CategoryCard perf={perf} products={products.data} />
+                </div>
+              </>
+            )}
 
-      <div className="home-cols">
+      <div className="home-row">
+        {/* Cố vấn tài chính: dùng lại #35 (perf) và #4 (products) đã tải, lỗi thì các khối kia đã báo */}
+        {perf.data && products.data ? <FinanceAdvisor perfItems={perf.data.items} products={products.data} images={images} />
+          : perf.error ? <ErrorState error={perf.error} onRetry={perf.reload} /> : <SkeletonList rows={3} />}
         {products.error ? <ErrorState error={products.error} onRetry={products.reload} title="Không tải được danh sách sản phẩm" />
-          : products.data ? <ProductReadiness products={products.data} /> : <SkeletonList rows={3} />}
-        {alerts.error ? <ErrorState error={alerts.error} onRetry={alerts.reload} />
-          : alerts.data ? <BusinessAlerts alerts={alerts.data.items} products={products.data} images={images} range={range} /> : <SkeletonList rows={2} />}
+          : products.data ? <TodoCard products={products.data} images={images} /> : <SkeletonList rows={3} />}
       </div>
 
-      {/* Cố vấn tài chính: dùng lại #35 (perf) và #4 (products) đã tải, lỗi thì các khối kia đã báo */}
-      {perf.data && products.data ? <FinanceAdvisor perfItems={perf.data.items} products={products.data} images={images} />
-        : !perf.error && !products.error && <SkeletonList rows={3} />}
+      {!quiet && (
+        <div className="home-row">
+          {perf.error ? <ErrorState error={perf.error} onRetry={perf.reload} />
+            : perf.data ? <TopProfitCard items={perf.data.items} products={products.data} images={images} /> : <SkeletonList rows={3} />}
+          {alerts.error ? <ErrorState error={alerts.error} onRetry={alerts.reload} />
+            : alerts.data ? <BusinessAlerts alerts={alerts.data.items} range={range} /> : <SkeletonList rows={2} />}
+        </div>
+      )}
 
-      {perf.loading && !perf.data ? <SkeletonTable rows={4} cols={6} /> : perf.error ? <ErrorState error={perf.error} onRetry={perf.reload} />
-        : <Performance items={perf.data.items} products={products.data} images={images} />}
+      {!quiet && (perf.loading && !perf.data ? <SkeletonTable rows={3} cols={6} />
+        : perf.data && <Performance items={perf.data.items} products={products.data} images={images} />)}
 
       <CatalogSuggest />
     </div>

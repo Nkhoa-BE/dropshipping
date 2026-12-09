@@ -13,6 +13,7 @@ import { GROUP_ORDER, LOW_MARGIN_THRESHOLD, MIN_ANALYZED, advise, planActions } 
  * Dữ liệu: #35 theo khoảng ngày đang chọn (perfItems) + #4 (products: điểm, giá, giá vốn, trạng thái nội dung) — trang đã tải sẵn;
  * #13 (giá các nguồn) chỉ gọi cho sản phẩm nhóm Đàm phán có từ 2 nguồn trở lên (1 nguồn thì không có nguồn nào rẻ hơn).
  * Khác khối "Cảnh báo hiệu quả kinh doanh" (#36, cho biết điều gì đang sai): khối này nói nên làm gì.
+ * Ô nhóm gọn (biểu tượng, số lượng, tên nhóm); câu khuyến nghị của nhóm hiện trong danh sách khi mở ô.
  */
 const GROUPS = {
   cut: { title: 'Cắt lỗ sớm', icon: 'alert', tone: 'red', advice: 'Đang lỗ trong kỳ: sửa giá hoặc tính số đơn cần bán để hòa vốn.' },
@@ -67,12 +68,9 @@ export default function FinanceAdvisor({ perfItems, products, images }) {
           return (
             <button key={k} type="button" className={`adv-tile adv-${g.tone} ${open === k ? 'on' : ''}`} disabled={!n}
               aria-expanded={open === k} aria-controls={`${uid}-list`} onClick={() => toggle(k)}>
-              <span className="adv-tile-top">
-                <span className={`step-ico tint-${g.tone}`} aria-hidden="true"><Icon name={g.icon} size={18} /></span>
-                <span className="adv-title">{g.title}</span>
-                <span className="adv-count">{formatInt(n)}<span className="sr-only"> sản phẩm</span></span>
-              </span>
-              <span className="adv-advice">{g.advice}</span>
+              <span className={`step-ico tint-${g.tone}`} aria-hidden="true"><Icon name={g.icon} size={18} /></span>
+              <span className="adv-count">{formatInt(n)}<span className="sr-only"> sản phẩm</span></span>
+              <span className="adv-title">{g.title}</span>
             </button>
           );
         })}
@@ -88,6 +86,7 @@ export default function FinanceAdvisor({ perfItems, products, images }) {
         {meta && (
           <>
             <h3 className="adv-panel-title">{meta.title} · {formatInt(list.length)} sản phẩm</h3>
+            {meta.advice && <p className="adv-advice">{meta.advice}</p>}
             <ul className="alert-rows">
               {shown.map((x) => {
                 const p = byId[x.productId] || { name: x.name };

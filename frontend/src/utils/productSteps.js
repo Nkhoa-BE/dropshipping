@@ -137,7 +137,7 @@ export function nextAction(p) {
 }
 
 /**
- * Bộ lọc ?filter= của trang Sản phẩm, cũng là các dòng "Sản phẩm cần hoàn thiện" ở Trang chủ.
+ * Bộ lọc ?filter= của trang Sản phẩm (Trang chủ: "Xem tất cả" của Việc cần làm dùng ?filter=notready).
  * Mỗi bộ lọc xét riêng một điều kiện (không theo khóa bước), nên một sản phẩm có thể thuộc nhiều dòng.
  */
 export const STATUS_FILTERS = [

@@ -314,11 +314,13 @@ input, select, textarea { transition: border-color var(--dur) var(--ease), box-s
 .tc-legend { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--text-2); }
 .tc-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .tc-legend i, .tc-tip-row i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; flex: none; }
+.tc-legend i.tc-swatch-dash, .tc-tip-row i.tc-swatch-dash { width: 16px; height: 0; border-radius: 0; border-top: 2.5px dashed; background: none; }
 .tc-grid { stroke: var(--row-line); stroke-width: 1; }
 .tc-base { stroke: var(--border-strong); stroke-width: 1; }
 .tc-ylabel, .tc-xlabel { fill: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .tc-area { animation: tc-in 450ms var(--ease) both; }
 .tc-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.tc-line-dash { stroke-dasharray: 7 5; stroke-linecap: butt; }
 .tc-dot { stroke-width: 2; }
 .tc-bar { animation: tc-in 300ms var(--ease) both; }
 .tc-bar-partial { opacity: .55; }

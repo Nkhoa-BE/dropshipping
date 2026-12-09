@@ -1,7 +1,7 @@
 // Tính toán khoảng ngày cho Trang chủ: kỳ liền trước, chia khoảng thành các điểm biểu đồ, % thay đổi.
 // Mọi phép tính ngày theo UTC trên chuỗi yyyy-MM-dd để không lệch ngày do múi giờ.
 
-import { formatDecimal } from './format.js';
+import { formatDecimal, formatVnd } from './format.js';
 
 const DAY = 86400000;
 const toUtc = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
@@ -52,6 +52,7 @@ const PCT_CAP = 999;
  * - prev chưa tải được (null/undefined) → null: không hiện gì, tránh báo sai.
  * - prev = 0 → "Kỳ trước chưa có dữ liệu" (không chia cho 0).
  * - |%| > 999 → "> 999%" để không hiện số vô nghĩa kiểu 4800,0%.
+ * - prev < 0 (vd kỳ trước lỗ) → % không có nghĩa: hiện chênh lệch tuyệt đối bằng ₫ ("+1.200.000 ₫"), money: true.
  * higherIsBetter=false cho Chi phí (tăng là xấu).
  */
 export function changeOf(cur, prev, higherIsBetter = true) {
@@ -59,6 +60,13 @@ export function changeOf(cur, prev, higherIsBetter = true) {
   const c = Number(cur) || 0;
   const p = Number(prev) || 0;
   if (!p) return { dir: 0, tone: 'neutral', text: 'Kỳ trước chưa có dữ liệu', noBase: true };
+  if (p < 0) {
+    const d = c - p;
+    if (Math.abs(d) < 0.5) return { dir: 0, tone: 'neutral', text: '0 ₫', sr: 'Không đổi', money: true };
+    const up = d > 0;
+    const text = `${up ? '+' : '−'}${formatVnd(Math.abs(d))}`;
+    return { dir: up ? 1 : -1, tone: up === higherIsBetter ? 'good' : 'bad', text, sr: `${up ? 'Tăng' : 'Giảm'} ${formatVnd(Math.abs(d))}`, money: true };
+  }
   const pct = ((c - p) / Math.abs(p)) * 100;
   if (Math.abs(pct) < 0.05) return { dir: 0, tone: 'neutral', text: '0,0%', sr: 'Không đổi' };
   const up = pct > 0;

@@ -6,7 +6,9 @@ import { dayMonth, shortVnd } from '../utils/periods';
 /**
  * Biểu đồ theo thời gian dùng chung (SVG thuần, không thư viện): Trang chủ người bán (doanh thu) và khu quản trị (lượt gọi AI, người bán mới).
  * points: [{ from, to, days, <giá trị theo key của series> }] – mỗi điểm là một khoảng ngày (utils/periods.splitRange).
- * series: [{ key, label, color }] – kind="line": mỗi series một đường; kind="bar": các series xếp chồng trong một cột.
+ * series: [{ key, label, color, dash? }] – kind="line": mỗi series một đường (dash: nét đứt, chú giải cũng nét đứt);
+ *   kind="bar": các series xếp chồng trong một cột.
+ * Giá trị âm (kind="line", vd lợi nhuận lỗ): trục Y kéo xuống dưới 0, đường 0 đậm. Không có giá trị âm thì trục giữ từ 0 như cũ.
  * - Rê chuột: điểm gần nhất hiện tooltip + đường dóng.
  * - Bàn phím: 1 điểm dừng Tab (roving tabindex), ←/→/Home/End chuyển điểm, Esc ẩn tooltip.
  * - Trình đọc màn hình: mỗi điểm có aria-label đầy đủ + bảng dữ liệu ẩn (sr-only). Nhiều series có chú giải bằng chữ.
@@ -16,6 +18,11 @@ import { dayMonth, shortVnd } from '../utils/periods';
  *   initialFocus="first": Tab dừng ở điểm đầu (mặc định điểm cuối = mới nhất). Điểm không có from thì dùng id làm key.
  */
 const INSET = 14; // điểm đầu/cuối không dính mép
+
+/** Ô màu của chú giải/tooltip: series nét đứt vẽ một đoạn nét đứt (không phân biệt chỉ bằng màu). */
+function Swatch({ s }) {
+  return s.dash ? <i className="tc-swatch-dash" style={{ borderColor: s.color }} /> : <i style={{ background: s.color }} />;
+}
 
 export const rangeText = (p) => (p.from === p.to ? formatDate(p.from) : `${dayMonth(p.from)} – ${formatDate(p.to)}`);
 
@@ -50,16 +57,20 @@ export default function TrendChart({
   const height = fixedHeight || (compact ? 150 : width && width < 520 ? 200 : 240);
   const stackTotal = (p) => series.reduce((s, x) => s + (Number(p[x.key]) || 0), 0);
   const max = Math.max(0, ...points.map((p) => (kind === 'bar' ? stackTotal(p) : Math.max(...series.map((x) => Number(p[x.key]) || 0)))));
-  const step = fixedYMax || max > 0 ? niceStep((fixedYMax || max) / (compact ? 3 : 4), integer) : 1;
-  const yMax = fixedYMax || (max > 0 ? Math.ceil(max / step) * step : 1);
-  const ticks = fixedYMax || max > 0 ? Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step) : [0];
+  const min = kind === 'line' && !fixedYMax ? Math.min(0, ...points.flatMap((p) => series.map((x) => Number(p[x.key]) || 0))) : 0;
+  const span = (fixedYMax || max) - min;
+  const step = span > 0 ? niceStep(span / (compact ? 3 : 4), integer) : 1;
+  const yMax = fixedYMax || (max > 0 ? Math.ceil(max / step) * step : min < 0 ? 0 : 1);
+  const yMin = min < 0 ? -Math.ceil(-min / step) * step : 0;
+  const ticks = span > 0 ? Array.from({ length: Math.round((yMax - yMin) / step) + 1 }, (_, i) => yMin + i * step) : [0];
 
   const x0 = PAD.left + INSET;
   const x1 = Math.max(x0, width - PAD.right - INSET);
   const yTop = PAD.top;
   const yBot = height - PAD.bottom;
   const xAt = (i) => (n === 1 ? (x0 + x1) / 2 : x0 + (i * (x1 - x0)) / (n - 1));
-  const yAt = (v) => yBot - (v / yMax) * (yBot - yTop);
+  const yAt = (v) => yBot - ((v - yMin) / (yMax - yMin)) * (yBot - yTop);
+  const yZero = yAt(0);
   const barW = Math.max(6, Math.min(compact ? 22 : 36, ((x1 - x0 + 2 * INSET) / Math.max(n, 1)) * 0.56));
   // Điểm neo của tooltip/vòng focus: đỉnh cột (bar) hoặc điểm của series đầu (line)
   const anchorY = (p) => yAt(kind === 'bar' ? stackTotal(p) : Number(p[series[0].key]) || 0);
@@ -103,7 +114,7 @@ export default function TrendChart({
     <div className="tc">
       {series.length > 1 && (
         <ul className="tc-legend" aria-hidden="true">
-          {series.map((x) => <li key={x.key}><i style={{ background: x.color }} />{x.label}</li>)}
+          {series.map((x) => <li key={x.key}><Swatch s={x} />{x.label}</li>)}
         </ul>
       )}
       <div className="tc-plot" ref={wrapRef}>
@@ -122,7 +133,7 @@ export default function TrendChart({
             <g aria-hidden="true">
               {ticks.map((t) => (
                 <g key={t}>
-                  <line className={t === 0 ? 'tc-base' : 'tc-grid'} x1={PAD.left} x2={width - PAD.right} y1={yAt(t)} y2={yAt(t)} />
+                  <line className={Math.abs(t) < 1e-9 ? 'tc-base' : 'tc-grid'} x1={PAD.left} x2={width - PAD.right} y1={yAt(t)} y2={yAt(t)} />
                   <text className="tc-ylabel" x={PAD.left - 8} y={yAt(t)} dy="0.32em" textAnchor="end">{axisFormat(t)}</text>
                 </g>
               ))}
@@ -152,17 +163,17 @@ export default function TrendChart({
                   <g key={x.key}>
                     {area && si === 0 && n > 0 && (
                       <path className="tc-area" fill={`url(#tc-fill-${gid})`}
-                        d={`${d} L${xy[n - 1][0].toFixed(1)},${yBot} L${xy[0][0].toFixed(1)},${yBot} Z`} />
+                        d={`${d} L${xy[n - 1][0].toFixed(1)},${yZero.toFixed(1)} L${xy[0][0].toFixed(1)},${yZero.toFixed(1)} Z`} />
                     )}
-                    <path className="tc-line" d={d} stroke={x.color} />
+                    <path className={`tc-line ${x.dash ? 'tc-line-dash' : ''}`} d={d} stroke={x.color} />
                     {points.map((p, i) => (
-                      <circle key={keyOf(p)} className="tc-dot" cx={xy[i][0]} cy={xy[i][1]} r={active === i ? 6 : 4.5}
-                        fill={isPartial(p) ? 'var(--surface)' : x.color} stroke={isPartial(p) ? x.color : 'var(--surface)'} />
+                      <circle key={keyOf(p)} className="tc-dot" cx={xy[i][0]} cy={xy[i][1]} r={active === i ? 6 : x.dash ? 3.5 : 4.5}
+                        fill={isPartial(p) || x.dash ? 'var(--surface)' : x.color} stroke={isPartial(p) || x.dash ? x.color : 'var(--surface)'} />
                     ))}
                   </g>
                 );
               })}
-              {max === 0 && <text className="tc-empty" x={(x0 + x1) / 2} y={(yTop + yBot) / 2} textAnchor="middle">{emptyText}</text>}
+              {max === 0 && min === 0 && <text className="tc-empty" x={(x0 + x1) / 2} y={(yTop + yBot) / 2} textAnchor="middle">{emptyText}</text>}
             </g>
             {points.map((p, i) => (
               <g key={keyOf(p)} ref={(el) => { ptRefs.current[i] = el; }} className="tc-pt" tabIndex={i === focusIdx ? 0 : -1}
@@ -183,7 +194,7 @@ export default function TrendChart({
             <span className={`tc-tip-date ${labelOf !== rangeText ? 'tc-tip-label' : ''}`}>{labelOf(a)}{isPartial(a) ? ` · ${a.days} ngày` : ''}</span>
             {(tipMain || single) && <span className="tc-tip-main">{tipMain ? tipMain(a) : valueFormat(a[series[0].key])}</span>}
             {!single && series.map((x) => (
-              <span key={x.key} className="tc-tip-row"><span>{series.length > 1 && <i style={{ background: x.color }} />}{x.label}</span><span>{valueFormat(a[x.key])}</span></span>
+              <span key={x.key} className="tc-tip-row"><span>{series.length > 1 && <Swatch s={x} />}{x.label}</span><span>{valueFormat(a[x.key])}</span></span>
             ))}
             {tipExtra && tipExtra(a).map(([l, v, cls]) => (
               <span key={l} className="tc-tip-row"><span>{l}</span><span className={cls || ''}>{v}</span></span>
