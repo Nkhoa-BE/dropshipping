@@ -69,9 +69,10 @@
   ],
   "suggest": [
     {
-      "label": "Câu sửa: mỗi cảnh báo có suggestion đúng định dạng, áp vào rồi kiểm lại phải SAFE (gọi Gemini)",
+      "label": "Câu sửa: lỗi câu chữ có suggestion, 'hàng fake' thì null; áp vào rồi kiểm lại chỉ còn cảnh báo hàng giả (gọi Gemini)",
       "text": {"title": "Nhẫn bạc giảm giá", "description": "Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Hàng có sẵn.",
-               "keywords": ["nhẫn bạc", "hàng fake"], "hashtags": ["#nhanbac"]}
+               "keywords": ["nhẫn bạc", "hàng fake"], "hashtags": ["#nhanbac"]},
+      "expectNoSuggestion": ["COUNTERFEIT-KEYWORD-ERROR"]
     }
   ],
   "suggestSafe": [

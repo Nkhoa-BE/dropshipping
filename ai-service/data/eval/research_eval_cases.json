@@ -1,0 +1,178 @@
+{
+  "description": "Bộ câu hỏi tiếng Việt đo Research (evaluate_research.py): mỗi câu lấy 5 sản phẩm tương tự (một vị trí = một sản phẩm), vị trí đúng khi nhãn của sản phẩm trả về trùng nhãn `expected`. Chấm tự động theo nhãn CJ, không phải người chấm.",
+  "author": "Câu hỏi do AI (Claude) soạn, không phải truy vấn thật của người dùng.",
+  "sets": [
+    {
+      "id": "jewelry",
+      "title": "Trang sức: đúng LOẠI",
+      "labelBy": "category",
+      "note": "6 câu này đã được dùng để quyết định làm bảng tra Việt-Anh (03/11/2026), nên không phải kiểm tra độc lập.",
+      "cases": [
+        {
+          "id": "J01",
+          "expected": "Rings",
+          "name": "Nhẫn bạc đính đá",
+          "description": "Nhẫn bạc thời trang"
+        },
+        {
+          "id": "J02",
+          "expected": "Rings",
+          "name": "Nhẫn nam phong cách punk",
+          "description": "Nhẫn thép titan cho nam"
+        },
+        {
+          "id": "J03",
+          "expected": "Earrings",
+          "name": "Bông tai zircon nữ",
+          "description": "Bông tai đính đá zircon mạ vàng"
+        },
+        {
+          "id": "J04",
+          "expected": "Necklace & Pendants",
+          "name": "Dây chuyền thép không gỉ phong cách punk",
+          "description": "Dây chuyền thép tối giản"
+        },
+        {
+          "id": "J05",
+          "expected": "Bracelets & Bangles",
+          "name": "Vòng tay đá mã não",
+          "description": "Vòng tay đá mã não cho nam nữ"
+        },
+        {
+          "id": "J06",
+          "expected": "Bracelets & Bangles",
+          "name": "Lắc tay dây đỏ may mắn",
+          "description": "Lắc tay dây đỏ cá koi"
+        }
+      ]
+    },
+    {
+      "id": "industries",
+      "title": "Ngành khác: đúng NGÀNH",
+      "labelBy": "group",
+      "note": "Viết trước khi đo (28/11/2026), không chỉnh theo kết quả; cùng người soạn bảng tra nên có thể lạc quan hơn thực tế.",
+      "cases": [
+        {
+          "id": "I01",
+          "expected": "Đồ gia dụng nhà bếp",
+          "name": "Máy xay sinh tố cầm tay",
+          "description": "Máy xay mini sạc pin"
+        },
+        {
+          "id": "I02",
+          "expected": "Đồ gia dụng nhà bếp",
+          "name": "Bộ dao nhà bếp inox",
+          "description": "Dao thái thịt, dao gọt hoa quả"
+        },
+        {
+          "id": "I03",
+          "expected": "Đồ gia đình",
+          "name": "Bộ chăn ga gối cotton",
+          "description": "Ga trải giường 1m8"
+        },
+        {
+          "id": "I04",
+          "expected": "Đồ gia đình",
+          "name": "Gối tựa lưng sofa",
+          "description": "Gối vuông vải lanh"
+        },
+        {
+          "id": "I05",
+          "expected": "Mỹ phẩm và chăm sóc da",
+          "name": "Son kem lì lâu trôi",
+          "description": "Son môi màu đỏ cam"
+        },
+        {
+          "id": "I06",
+          "expected": "Mỹ phẩm và chăm sóc da",
+          "name": "Sữa rửa mặt trà xanh",
+          "description": "Làm sạch sâu, dịu nhẹ"
+        },
+        {
+          "id": "I07",
+          "expected": "Thời trang nam",
+          "name": "Quần jean nam ống suông",
+          "description": "Quần bò nam form rộng"
+        },
+        {
+          "id": "I08",
+          "expected": "Thời trang nam",
+          "name": "Áo sơ mi nam dài tay",
+          "description": "Áo sơ mi công sở vải lanh"
+        },
+        {
+          "id": "I09",
+          "expected": "Thời trang nữ",
+          "name": "Chân váy chữ A",
+          "description": "Chân váy công sở nữ"
+        },
+        {
+          "id": "I10",
+          "expected": "Thời trang nữ",
+          "name": "Quần ống rộng nữ",
+          "description": "Quần dài nữ lưng cao"
+        },
+        {
+          "id": "I11",
+          "expected": "Đồ chơi trẻ em",
+          "name": "Xe điều khiển từ xa cho bé",
+          "description": "Ô tô đồ chơi chạy pin"
+        },
+        {
+          "id": "I12",
+          "expected": "Đồ chơi trẻ em",
+          "name": "Gấu bông khổng lồ",
+          "description": "Thú nhồi bông mềm"
+        },
+        {
+          "id": "I13",
+          "expected": "Thể thao và dã ngoại",
+          "name": "Dây nhảy thể dục có đếm số",
+          "description": "Dây nhảy tập thể lực"
+        },
+        {
+          "id": "I14",
+          "expected": "Thể thao và dã ngoại",
+          "name": "Giày chạy bộ nữ",
+          "description": "Giày thể thao êm chân"
+        },
+        {
+          "id": "I15",
+          "expected": "Điện tử nhỏ",
+          "name": "Sạc dự phòng 20000mAh",
+          "description": "Pin dự phòng sạc nhanh"
+        },
+        {
+          "id": "I16",
+          "expected": "Điện tử nhỏ",
+          "name": "Loa bluetooth mini",
+          "description": "Loa không dây chống nước"
+        },
+        {
+          "id": "I17",
+          "expected": "Văn phòng phẩm",
+          "name": "Sổ tay kẻ ô",
+          "description": "Vở ghi chép bìa cứng"
+        },
+        {
+          "id": "I18",
+          "expected": "Văn phòng phẩm",
+          "name": "Bút gel mực đen",
+          "description": "Bút viết học sinh"
+        },
+        {
+          "id": "I19",
+          "expected": "Thú cưng",
+          "name": "Dây dắt chó",
+          "description": "Dây dắt thú cưng bằng da"
+        },
+        {
+          "id": "I20",
+          "expected": "Thú cưng",
+          "name": "Lược chải lông mèo",
+          "description": "Lược chải lông thú cưng"
+        }
+      ]
+    }
+  ]
+}

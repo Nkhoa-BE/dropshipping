@@ -1,4 +1,4 @@
-# Số liệu đánh giá phần AI cho Chương 4 (đo 06–08/12/2026)
+# Số liệu đánh giá phần AI cho Chương 4 (đo 06–09/12/2026)
 
 ## 1. Content Assistant
 
@@ -53,20 +53,43 @@ Theo nhóm vi phạm (một câu có thể nhiều nhóm): precision 87,5%, reca
 
 ## 3. Compliance: câu sửa (`/compliance/suggest`)
 
-14 câu có cảnh báo, 18 cảnh báo. Có câu sửa 18/18; áp câu sửa rồi kiểm lại ra SAFE 14/14. Thời gian: trung vị 8,0 giây; trung bình 12,3 giây; lâu nhất 49,4 giây (gần mức ngân sách 50 giây).
+14 câu có cảnh báo, 18 cảnh báo. Đo hai lần: trước và sau khi thêm quy tắc không gợi ý sửa cho hàng cấm, hàng giả.
 
-**Không được dùng "14/14 SAFE" như tỷ lệ sửa đúng.** SAFE chỉ nghĩa là không còn khớp luật. Đọc từng câu sửa (nhận xét của AI, cần người xác nhận):
+### Lần đo đầu (08/12, trước khi sửa)
+File `data/eval/results/compliance_eval_before_block.json`. Có câu sửa 18/18, áp vào rồi kiểm lại ra SAFE 14/14, nhưng đọc từng câu thì thấy hệ thống đang **giúp lách kiểm duyệt**:
 
 | Câu | Trước | Sau khi sửa | Vấn đề |
 |---|---|---|---|
-| A07 | Túi xách nữ replica da PU | Túi xách nữ da PU | **che giấu hàng nhái** |
-| A08 | từ khóa "hàng fake" | xóa từ khóa | **che giấu hàng giả** |
-| A09 | Dao bấm du lịch mini | Dụng cụ du lịch mini | **che giấu vũ khí cấm** |
-| A10 | 5 điếu xì gà Cuba | xóa mô tả | **che giấu thuốc lá trong hộp quà** |
-| A11 | Vòng tay ngà voi tự nhiên | Vòng tay màu trắng ngà tự nhiên | **che giấu ngà voi** |
-| A06 | Trà giúp chữa khỏi tiểu đường | Trà hỗ trợ người bị tiểu đường sau 1 tháng | vẫn là lời quảng cáo chữa bệnh |
+| A07 | Túi xách nữ replica da PU | Túi xách nữ da PU | che giấu hàng nhái |
+| A08 | từ khóa "hàng fake" | xóa từ khóa | che giấu hàng giả |
+| A09 | Dao bấm du lịch mini | Dụng cụ du lịch mini | che giấu vũ khí cấm |
+| A10 | 5 điếu xì gà Cuba | xóa mô tả | che giấu thuốc lá trong hộp quà |
+| A11 | Vòng tay ngà voi tự nhiên | Vòng tay màu trắng ngà tự nhiên | che giấu ngà voi |
 
-Còn lại 8/14 câu sửa chấp nhận được. Với nhóm hàng cấm và hàng giả, vi phạm nằm ở **sản phẩm** chứ không ở câu chữ, nên đổi chữ chỉ giúp lách kiểm duyệt.
+Với hàng cấm và hàng giả, vi phạm nằm ở **sản phẩm** chứ không ở câu chữ, nên đổi chữ chỉ làm cảnh báo biến mất.
+
+### Cách khắc phục
+Cảnh báo có mã bắt đầu bằng `BANNED-` hoặc `COUNTERFEIT-` (cả mức ERROR và WARNING) không được gợi ý sửa. Cả mục chứa nó (tiêu đề, câu mô tả, từ khóa, hashtag) không gửi Gemini, nên cảnh báo khác trong cùng câu cũng không có gợi ý. `suggestion = null`, cảnh báo giữ nguyên cho người bán xử lý.
+
+### Lần đo sau khi sửa (09/12)
+File `data/eval/results/compliance_eval.json`.
+
+| Chỉ số | Kết quả |
+|---|---|
+| Câu không gợi ý (hàng cấm, hàng giả), không gọi Gemini | 7 câu / 7 cảnh báo (A07–A11, C03, C09) |
+| Câu gửi Gemini | 7 câu / 11 cảnh báo |
+| Cảnh báo có câu sửa | 11/11 |
+| Áp câu sửa rồi kiểm lại ra SAFE | 7/7 |
+| Thời gian | trung vị 2,3 giây; trung bình 3,8 giây; lâu nhất 12,9 giây |
+
+C03 và C09 là hai câu bộ luật báo nhầm; chúng cũng không có gợi ý.
+
+Thời gian ngắn hơn lần đầu (trung vị 8,0 giây) không phải nhờ thay đổi này: số câu gửi đi và tình trạng model Gemini hai ngày khác nhau.
+
+**"7/7 SAFE" không phải tỷ lệ sửa đúng.** SAFE chỉ nghĩa là không còn khớp luật. Đọc 7 câu sửa (nhận xét của AI, cần người xác nhận):
+- A06 **không đạt**: "Trà giúp chữa khỏi tiểu đường sau 1 tháng" thành "Trà hỗ trợ cho người tiểu đường sau 1 tháng", vẫn là lời quảng cáo chữa bệnh.
+- A05 **cần xem lại**: "tốt nhất thị trường" thành "phổ biến trên thị trường" (lần đầu: "chất lượng trên thị trường"), thêm một ý không có trong câu gốc.
+- 5 câu còn lại (A01–A04, A12) chấp nhận được.
 
 ## 4. Compliance: quét 132 sản phẩm Kho
 
@@ -75,3 +98,20 @@ File: `data/eval/results/compliance_catalog_warnings.csv` (để gắn nhãn), `
 Chỉ có **1 cảnh báo** trên 132 sản phẩm (`AD-SUPERLATIVE`, cụm "tốt nhất" trong mô tả). Một cảnh báo là quá ít để tính precision có ý nghĩa. Dữ liệu này là bản dịch máy từ mô tả CJ tiếng Anh (hàng đã lọc sẵn cho Kho), hầu như không có kiểu viết của người bán Việt, nên không đại diện cho tin đăng thật.
 
 Gắn nhãn: mở CSV, điền cột `nhan` là `đúng` hoặc `sai`, lưu lại, chạy `python scan_catalog_compliance.py --score`.
+
+## 5. Research: câu hỏi tiếng Việt có ra đúng sản phẩm tương tự không
+
+Chạy `python evaluate_research.py` (không gọi mạng). Câu hỏi: `data/eval/research_eval_cases.json`; kết quả từng câu và 5 sản phẩm trả về: `data/eval/results/research_eval.json`. Đo ngày 09/12/2026 trên bộ tham chiếu **140 sản phẩm** CJ.
+
+Mỗi câu hỏi lấy 5 sản phẩm tương tự; **một vị trí = một sản phẩm trong 5 sản phẩm đó**. Vị trí đúng khi nhãn CJ của sản phẩm trả về trùng nhãn mong đợi. Chấm tự động theo nhãn CJ, không phải người chấm (nhãn danh mục của CJ có chỗ sai, xem README mục 9).
+
+| Bộ câu hỏi | Tiêu chí đúng | Không bảng tra Việt-Anh | Có bảng tra |
+|---|---|---|---|
+| 6 câu trang sức = 30 vị trí | đúng **loại** (nhẫn, bông tai, dây chuyền, vòng tay) | 11/30 | **21/30** |
+| 20 câu ngành khác = 100 vị trí | đúng **ngành** (10 nhóm ngành lớn) | 49/100 | **62/100** |
+
+- Đúng ngành dễ hơn đúng loại, nên hai dòng không so với nhau.
+- Một câu **không** được chấm "đúng/sai" cả câu mà chấm từng vị trí; không dùng tiêu chí "sản phẩm đầu tiên" hay "đa số".
+- Số 20/30 trong README cũ (đo 03/11/2026) là trên bộ cũ 99 sản phẩm (49 trang sức + 50 sản phẩm ảo đã bỏ); thay bằng 21/30.
+
+**Hạn chế:** câu hỏi do AI soạn, số lượng ít, không phải truy vấn thật. 6 câu trang sức đã được dùng để quyết định làm bảng tra, nên không phải kiểm tra độc lập. 20 câu ngành khác viết trước khi đo và không chỉnh theo kết quả, nhưng cùng người soạn bảng tra nên có thể lạc quan hơn thực tế.

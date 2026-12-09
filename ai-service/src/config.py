@@ -302,6 +302,9 @@ COMPLIANCE_FIX_DIACRITIC_FIELDS = ("title", "description")   # bản gốc có d
 COMPLIANCE_FIX_MAX_RATIO = 2.0                       # câu sửa dài hơn từng này lần câu gốc coi là hỏng (Gemini viết thêm)
 COMPLIANCE_FIX_MIN_BASE_CHARS = 40                   # câu gốc ngắn hơn thì so với độ dài này (từ khóa ngắn vẫn được sửa dài hơn chút)
 COMPLIANCE_FIX_HASHTAG_PREFIX = "#"
+# Luật hàng cấm/hàng giả (cả ERROR lẫn WARNING): vi phạm nằm ở sản phẩm, đổi chữ chỉ giúp lách kiểm duyệt nên không gợi ý sửa.
+# Cả mục chứa cảnh báo đó (tiêu đề, câu mô tả, từ khóa, hashtag) không gửi Gemini; mọi cảnh báo trong mục có suggestion = null.
+COMPLIANCE_FIX_BLOCKED_RULE_PREFIXES = PRODUCT_GUARD_RULE_PREFIXES
 # Đo thời gian /compliance/suggest theo từng model (evaluate_compliance_suggest.py, gọi Gemini thật)
 COMPLIANCE_SUGGEST_EVAL_CASES_PATH = BASE_DIR / "data" / "eval" / "compliance_suggest_cases.json"
 COMPLIANCE_SUGGEST_EVAL_RESULT_PATH = BASE_DIR / "data" / "eval" / "results" / "compliance_suggest_timing.json"
@@ -344,6 +347,14 @@ CATALOG_COMPLIANCE_CSV_PATH = BASE_DIR / "data" / "eval" / "results" / "complian
 CATALOG_COMPLIANCE_SUMMARY_PATH = BASE_DIR / "data" / "eval" / "results" / "compliance_catalog_summary.json"
 CATALOG_COMPLIANCE_LABEL_TRUE = "đúng"               # cảnh báo đúng là vi phạm
 CATALOG_COMPLIANCE_LABEL_FALSE = "sai"               # báo nhầm
+
+# --- Đánh giá Research cho báo cáo Chương 4 (evaluate_research.py; không gọi mạng) ---
+RESEARCH_EVAL_CASES_PATH = BASE_DIR / "data" / "eval" / "research_eval_cases.json"
+RESEARCH_EVAL_RESULT_PATH = BASE_DIR / "data" / "eval" / "results" / "research_eval.json"
+RESEARCH_EVAL_JEWELRY_GROUP = "Trang sức"            # nhãn ngành của các sản phẩm trong PROCESSED_PRODUCTS_PATH (hàng thêm lấy `group` từ CJ_EXTRA_LOG_PATH)
+RESEARCH_EVAL_REQUEST = {"productId": 1, "price": 1}  # phần còn lại của request giả khi chỉ đo láng giềng (tên và mô tả lấy từ bộ câu hỏi)
+RESEARCH_EVAL_LABEL_BY_CATEGORY = "category"         # `labelBy` trong bộ câu hỏi: đúng loại = trùng đoạn cuối đường dẫn danh mục CJ
+RESEARCH_EVAL_LABEL_BY_GROUP = "group"               # đúng ngành = trùng nhóm ngành lớn
 
 # --- API (FastAPI) ---
 API_TITLE = "AI Dropship Assistant - AI Service"

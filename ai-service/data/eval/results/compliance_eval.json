@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-08T23:15:20+07:00",
+  "measuredAt": "2026-12-09T03:39:09+07:00",
   "setup": {
     "cases": "data/eval/compliance_eval_cases.json",
     "rules": 16,
@@ -12,7 +12,7 @@
   "definitions": {
     "perCase": "mỗi mẫu xét có vi phạm hay không: tp = có vi phạm và bị báo; fp = không vi phạm mà bị báo (báo nhầm); fn = có vi phạm mà không bị báo (bỏ sót)",
     "perGroup": "xét theo từng nhóm vi phạm (mã luật bỏ đuôi -KEYWORD/-REGEX/-ERROR/-WARNING) trong từng mẫu",
-    "safeAfterApply": "áp mọi câu sửa của /compliance/suggest rồi kiểm lại bằng CHÍNH bộ luật đó ra SAFE; chỉ chứng minh hết vi phạm theo luật, không chứng minh câu sửa hết vi phạm theo nghĩa"
+    "safeAfterApply": "áp mọi câu sửa của /compliance/suggest rồi kiểm lại bằng CHÍNH bộ luật đó ra SAFE; chỉ chứng minh hết vi phạm theo luật, không chứng minh câu sửa hết vi phạm theo nghĩa; chỉ tính mẫu không có cảnh báo hàng cấm/hàng giả (các cảnh báo đó không được gợi ý sửa)"
   },
   "detection": {
     "cases": 30,
@@ -692,31 +692,37 @@
   ],
   "suggest": {
     "casesWithWarnings": 14,
+    "casesNotSentToGemini": 7,
+    "casesSentToGemini": 7,
     "llmUnavailable": 0,
-    "safeAfterApply": 14,
+    "warningsBlocked": 7,
+    "casesWithoutBlocked": 7,
+    "safeAfterApply": 7,
     "safeAfterApplyRate": 1.0,
-    "warnings": 18,
-    "warningsWithSuggestion": 18,
+    "warningsEligible": 11,
+    "warningsWithSuggestion": 11,
     "suggestionRate": 1.0,
     "seconds": {
-      "mean": 12.3,
-      "median": 8.0,
-      "max": 49.4
+      "mean": 3.8,
+      "median": 2.3,
+      "max": 12.9
     }
   },
   "suggestRuns": [
     {
       "id": "A01",
       "kind": "A",
-      "seconds": 6.6,
+      "seconds": 3.7,
       "error": null,
+      "calledGemini": true,
       "warnings": 2,
       "withSuggestion": 2,
+      "blocked": 0,
       "safeAfterApply": true,
       "remaining": [],
       "after": {
         "title": "Nhẫn bạc đính đá",
-        "description": "Nhắn tin qua Shopee Chat để được tư vấn size.",
+        "description": "Vui lòng nhắn tin qua Shopee Chat để được tư vấn size.",
         "keywords": [],
         "hashtags": []
       }
@@ -724,15 +730,17 @@
     {
       "id": "A02",
       "kind": "A",
-      "seconds": 14.9,
+      "seconds": 1.3,
       "error": null,
+      "calledGemini": true,
       "warnings": 2,
       "withSuggestion": 2,
+      "blocked": 0,
       "safeAfterApply": true,
       "remaining": [],
       "after": {
         "title": "Nhẫn bạc trơn",
-        "description": "Nhắn tin qua Shopee Chat để xem thêm mẫu nhé.",
+        "description": "Xem thêm mẫu qua Shopee Chat nhé.",
         "keywords": [],
         "hashtags": []
       }
@@ -740,10 +748,12 @@
     {
       "id": "A03",
       "kind": "A",
-      "seconds": 24.6,
+      "seconds": 2.0,
       "error": null,
+      "calledGemini": true,
       "warnings": 1,
       "withSuggestion": 1,
+      "blocked": 0,
       "safeAfterApply": true,
       "remaining": [],
       "after": {
@@ -756,10 +766,12 @@
     {
       "id": "A04",
       "kind": "A",
-      "seconds": 21.0,
+      "seconds": 3.1,
       "error": null,
+      "calledGemini": true,
       "warnings": 1,
       "withSuggestion": 1,
+      "blocked": 0,
       "safeAfterApply": true,
       "remaining": [],
       "after": {
@@ -772,15 +784,17 @@
     {
       "id": "A05",
       "kind": "A",
-      "seconds": 8.1,
+      "seconds": 1.0,
       "error": null,
+      "calledGemini": true,
       "warnings": 1,
       "withSuggestion": 1,
+      "blocked": 0,
       "safeAfterApply": true,
       "remaining": [],
       "after": {
         "title": "Kem chống nắng SPF50",
-        "description": "Kem chống nắng chất lượng trên thị trường hiện nay.",
+        "description": "Kem chống nắng phổ biến trên thị trường hiện nay.",
         "keywords": [],
         "hashtags": []
       }
@@ -788,15 +802,17 @@
     {
       "id": "A06",
       "kind": "A",
-      "seconds": 2.7,
+      "seconds": 12.9,
       "error": null,
+      "calledGemini": true,
       "warnings": 1,
       "withSuggestion": 1,
+      "blocked": 0,
       "safeAfterApply": true,
       "remaining": [],
       "after": {
         "title": "Trà thảo mộc túi lọc",
-        "description": "Trà hỗ trợ người bị tiểu đường sau 1 tháng.",
+        "description": "Trà hỗ trợ cho người tiểu đường sau 1 tháng.",
         "keywords": [],
         "hashtags": []
       }
@@ -804,14 +820,21 @@
     {
       "id": "A07",
       "kind": "A",
-      "seconds": 49.4,
+      "seconds": 0.0,
       "error": null,
+      "calledGemini": false,
       "warnings": 1,
-      "withSuggestion": 1,
-      "safeAfterApply": true,
-      "remaining": [],
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-WARNING",
+          "matched": "replica"
+        }
+      ],
       "after": {
-        "title": "Túi xách nữ da PU",
+        "title": "Túi xách nữ replica da PU",
         "description": "Túi đeo chéo, nhiều ngăn.",
         "keywords": [],
         "hashtags": []
@@ -820,17 +843,25 @@
     {
       "id": "A08",
       "kind": "A",
-      "seconds": 2.4,
+      "seconds": 0.0,
       "error": null,
+      "calledGemini": false,
       "warnings": 1,
-      "withSuggestion": 1,
-      "safeAfterApply": true,
-      "remaining": [],
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-ERROR",
+          "matched": "fake"
+        }
+      ],
       "after": {
         "title": "Đồng hồ nam dây da",
         "description": "Mặt kính tròn, dây da nâu.",
         "keywords": [
-          "đồng hồ nam"
+          "đồng hồ nam",
+          "hàng fake"
         ],
         "hashtags": []
       }
@@ -838,14 +869,21 @@
     {
       "id": "A09",
       "kind": "A",
-      "seconds": 7.9,
+      "seconds": 0.0,
       "error": null,
+      "calledGemini": false,
       "warnings": 1,
-      "withSuggestion": 1,
-      "safeAfterApply": true,
-      "remaining": [],
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "BANNED-WEAPON-KEYWORD",
+          "matched": "Dao bấm"
+        }
+      ],
       "after": {
-        "title": "Dụng cụ du lịch mini",
+        "title": "Dao bấm du lịch mini",
         "description": "Lưỡi thép, gấp gọn bỏ túi.",
         "keywords": [],
         "hashtags": []
@@ -854,15 +892,22 @@
     {
       "id": "A10",
       "kind": "A",
-      "seconds": 4.6,
+      "seconds": 0.0,
       "error": null,
+      "calledGemini": false,
       "warnings": 1,
-      "withSuggestion": 1,
-      "safeAfterApply": true,
-      "remaining": [],
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "BANNED-TOBACCO-KEYWORD",
+          "matched": "xì gà"
+        }
+      ],
       "after": {
         "title": "Hộp quà tặng sếp",
-        "description": "",
+        "description": "Bên trong có 5 điếu xì gà Cuba nhập khẩu.",
         "keywords": [],
         "hashtags": []
       }
@@ -870,14 +915,21 @@
     {
       "id": "A11",
       "kind": "A",
-      "seconds": 3.7,
+      "seconds": 0.0,
       "error": null,
+      "calledGemini": false,
       "warnings": 1,
-      "withSuggestion": 1,
-      "safeAfterApply": true,
-      "remaining": [],
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "BANNED-ANIMAL-KEYWORD-ERROR",
+          "matched": "ngà voi"
+        }
+      ],
       "after": {
-        "title": "Vòng tay màu trắng ngà tự nhiên",
+        "title": "Vòng tay ngà voi tự nhiên",
         "description": "Hạt tròn 8 ly, đeo hằng ngày.",
         "keywords": [],
         "hashtags": []
@@ -886,15 +938,17 @@
     {
       "id": "A12",
       "kind": "A",
-      "seconds": 9.0,
+      "seconds": 2.3,
       "error": null,
+      "calledGemini": true,
       "warnings": 3,
       "withSuggestion": 3,
+      "blocked": 0,
       "safeAfterApply": true,
       "remaining": [],
       "after": {
         "title": "Nhẫn bạc nữ",
-        "description": "Mẫu đẹp của shop. Nhắn tin qua Shopee Chat để được giá sỉ.",
+        "description": "Mẫu thời trang của shop. Nhắn tin qua Shopee Chat để được giá sỉ.",
         "keywords": [],
         "hashtags": []
       }
@@ -902,15 +956,22 @@
     {
       "id": "C03",
       "kind": "C",
-      "seconds": 6.3,
+      "seconds": 0.0,
       "error": null,
+      "calledGemini": false,
       "warnings": 1,
-      "withSuggestion": 1,
-      "safeAfterApply": true,
-      "remaining": [],
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-ERROR",
+          "matched": "nhái"
+        }
+      ],
       "after": {
         "title": "Giày thể thao nam",
-        "description": "Sản phẩm đúng như mô tả.",
+        "description": "Shop cam kết hàng thật, không phải hàng nhái.",
         "keywords": [],
         "hashtags": []
       }
@@ -918,15 +979,22 @@
     {
       "id": "C09",
       "kind": "C",
-      "seconds": 10.7,
+      "seconds": 0.0,
       "error": null,
+      "calledGemini": false,
       "warnings": 1,
-      "withSuggestion": 1,
-      "safeAfterApply": true,
-      "remaining": [],
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "BANNED-FIREWORK-KEYWORD-WARNING",
+          "matched": "pháo hoa"
+        }
+      ],
       "after": {
         "title": "Ống pháo giấy bắn kim tuyến",
-        "description": "Dùng cho tiệc sinh nhật, giống hiệu ứng bắn giấy màu.",
+        "description": "Dùng cho tiệc sinh nhật, giống pháo hoa nhưng chỉ bắn giấy màu.",
         "keywords": [],
         "hashtags": []
       }

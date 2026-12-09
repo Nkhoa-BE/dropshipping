@@ -23,7 +23,7 @@ def run_once(request):
     except g.LLMUnavailableError as e:
         outcome, details, error = "llm_unavailable", [], str(e)[:300]
     seconds = round(time.monotonic() - started, 1)
-    suggested = [w for w in details if config.COMPLIANCE_SUGGESTION_FIELD in w]
+    suggested = [w for w in details if w.get(config.COMPLIANCE_SUGGESTION_FIELD)]    # null: không sửa được hoặc bị chặn
     return {"seconds": seconds, "outcome": outcome, "warnings": len(details), "withSuggestion": len(suggested),
             "suggestions": sorted({w[config.COMPLIANCE_SUGGESTION_FIELD]["text"] for w in suggested}), "error": error}
 

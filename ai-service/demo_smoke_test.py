@@ -156,15 +156,16 @@ class Smoke:
                 return f"suggestion của {w['ruleCode']} sai định dạng hoặc không bao đoạn vi phạm: {s}"
             if len(s["text"]) > config.COMPLIANCE_SUGGESTION_MAX_CHARS[w["field"]]:
                 return f"suggestion của {w['ruleCode']} dài {len(s['text'])} ký tự, vượt giới hạn"
-        missing = [w["ruleCode"] for w in details if w[key] is None]
-        if missing:
-            return f"{len(missing)}/{len(details)} cảnh báo không có câu sửa: {missing}"
+        blocked = sorted(case.get("expectNoSuggestion", []))    # luật hàng cấm/hàng giả: phải null và còn nguyên sau khi áp
+        missing = sorted(w["ruleCode"] for w in details if w[key] is None)
+        if missing != blocked:
+            return f"cảnh báo không có câu sửa là {missing}, phải đúng là {blocked}"
         recheck = self.post(config.API_COMPLIANCE_PATH, fx.apply_suggestions(request, details))
         if recheck.status_code != 200:
             return describe(recheck)
         left = recheck.json()["warningDetails"]
-        if left:
-            return f"áp câu sửa rồi kiểm lại vẫn còn cảnh báo: {[(w['ruleCode'], w['matched']) for w in left]}"
+        if sorted(w["ruleCode"] for w in left) != blocked:
+            return f"áp câu sửa rồi kiểm lại còn {[(w['ruleCode'], w['matched']) for w in left]}, phải đúng là {blocked}"
         return None
 
     def check_suggest_safe(self, case):

@@ -7,7 +7,7 @@ Trạng thái phía AI Service: đã làm xong, đã kiểm thử (37 ca bằng 
 ## Tóm tắt cách chạy
 1. AI Service kiểm tra nội dung **giống hệt** `/compliance/check` (cùng code, cùng bộ luật trong request).
 2. Mỗi cảnh báo được quy về một **mục cần sửa**: cả tiêu đề, cả một từ khóa/hashtag, hoặc **riêng câu chứa đoạn vi phạm** trong mô tả. Các cảnh báo cùng một câu gộp chung một mục.
-3. Gửi tất cả mục cho Gemini trong **một lần gọi**.
+3. Bỏ các mục có cảnh báo **hàng cấm hoặc hàng giả** (xem mục 2.1), rồi gửi các mục còn lại cho Gemini trong **một lần gọi**.
 4. **Kiểm lại từng câu sửa bằng chính bộ luật trong request.** Câu sửa còn vi phạm, rỗng ở tiêu đề, dài bất thường, mất dấu tiếng Việt hoặc trùng từ khóa đã có thì bị loại và gửi lại thêm một vòng.
 5. Trả về đúng response của `/compliance/check`, mỗi cảnh báo có thêm khóa `suggestion`.
 
@@ -51,9 +51,17 @@ Không thay đúng đoạn khớp vì bỏ riêng "0912 345 678" sẽ để lạ
 
 Ngoài ra `text` không dài quá 2 lần đoạn gốc (đoạn gốc ngắn hơn 40 ký tự thì tính như 40). Câu sửa vượt giới hạn thì bị loại, không bị cắt.
 
-**Không gợi ý được thì `suggestion = null`, vẫn giữ khóa.** Cách này giống quy ước "cùng `null`" của `matched`/`start`/`end` ở C.3, và DTO phía Backend chỉ cần một kiểu. `null` xảy ra khi sau 2 vòng câu sửa vẫn không đạt, hoặc Gemini bỏ sót mục đó.
+**Không gợi ý được thì `suggestion = null`, vẫn giữ khóa.** Cách này giống quy ước "cùng `null`" của `matched`/`start`/`end` ở C.3, và DTO phía Backend chỉ cần một kiểu. `null` xảy ra khi mục đó thuộc hàng cấm hoặc hàng giả (mục 2.1), khi sau 2 vòng câu sửa vẫn không đạt, hoặc Gemini bỏ sót mục đó.
 
 **Nhiều cảnh báo cùng một câu dùng chung một `suggestion`** (cùng `text`, `start`, `end`). Khi áp dụng, Frontend gộp theo (`field`, `itemIndex`, `start`, `end`) để chỉ thay một lần. Áp nhiều câu sửa trong cùng một trường thì thay **từ vị trí lớn đến nhỏ** để vị trí không lệch. Các đoạn không chồng nhau (AI Service đã gộp câu chồng nhau).
+
+### 2.1 Hàng cấm và hàng giả: không gợi ý sửa (thêm 09/12/2026)
+Cảnh báo có `ruleCode` bắt đầu bằng `BANNED-` hoặc `COUNTERFEIT-` (**cả ERROR lẫn WARNING**) không được gợi ý. Vi phạm nằm ở sản phẩm, không ở câu chữ: khi đo thử, "Dao bấm du lịch mini" bị đổi thành "Dụng cụ du lịch mini" và "hàng fake" bị xóa, tức là giúp người bán lách kiểm duyệt.
+
+- **Cả mục** chứa cảnh báo đó bị bỏ qua, nên cảnh báo khác trong cùng câu (ví dụ "tốt nhất" cùng câu với "hàng fake") cũng `null`.
+- Mục khác trong cùng nội dung vẫn được gợi ý bình thường.
+- Nếu mọi mục đều bị bỏ qua: trả 200, mọi `suggestion = null`, không gọi Gemini.
+- Quy ước cho Admin: quy tắc hàng cấm hoặc hàng giả thêm mới phải đặt `ruleCode` bắt đầu bằng một trong hai tiền tố trên (cùng quy ước đang dùng để chặn sản phẩm cấm ở Content).
 
 ## 3. Ví dụ JSON
 ### 3.1 Có cảnh báo và có câu sửa
@@ -91,14 +99,15 @@ Response 200:
     { "field": "description", "itemIndex": null, "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.", "ruleCode": "CONTACT-INFO-REGEX", "source": "RULE", "matched": "https://", "start": 75, "end": 83,
       "suggestion": { "text": "", "start": 62, "end": 101 } },
     { "field": "keywords", "itemIndex": 1, "message": "Không được dùng từ khóa fake hay nhái, và không được rao bán hàng nhái, hàng giả, hàng mô phỏng thương hiệu. Hãy bỏ cụm này và chỉ đăng sản phẩm không mạo danh thương hiệu.", "ruleCode": "COUNTERFEIT-KEYWORD-ERROR", "source": "RULE", "matched": "fake", "start": 5, "end": 9,
-      "suggestion": { "text": "nhẫn", "start": 0, "end": 9 } }
+      "suggestion": null }
   ]
 }
 ```
 Cách đọc:
 - Cảnh báo 2 và 3 cùng câu "Gọi hotline 0912 345 678 để đặt hàng!" (vị trí 24..61), nên dùng chung một câu sửa.
 - Cảnh báo 4 có `text = ""`: nên xóa câu "Xem thêm tại https://shop.vn/nhan ngay." (vị trí 62..101).
-- Áp cả 4 câu sửa thì mô tả thành "Nhẫn bạc 925 sáng bóng. Nhắn tin qua Shopee Chat để được hỗ trợ đặt hàng! \nHàng có sẵn.", và kiểm tra lại cho kết quả `SAFE`.
+- Cảnh báo 5 thuộc hàng giả nên `suggestion = null` (mục 2.1).
+- Áp các câu sửa thì mô tả thành "Nhẫn bạc 925 sáng bóng. Nhắn tin qua Shopee Chat để được hỗ trợ đặt hàng! \nHàng có sẵn.". Kiểm tra lại còn đúng cảnh báo 5, nên kết quả vẫn là `ERROR` cho tới khi người bán tự xử lý.
 
 Nếu một cảnh báo không sửa được, nó vẫn có khóa đó với giá trị `null`. Ví dụ dưới đây chỉ minh họa định dạng. Vị trí lấy từ mẫu `mo-ta-dai` trong `data/eval/compliance_suggest_cases.json`; trong các lượt đo thật, câu này đã có câu sửa.
 ```json
@@ -133,7 +142,7 @@ Cùng khuôn lỗi của AI Service: `{ "error", "message", "ruleCode" }`.
 | `gemini-4-hydrogen` | chính | 6/6 | 4,2 giây | 10,3 giây | 29,2 giây |
 | `gemini-3.5-flash-lite` | dự phòng | 6/6 | 2,1 giây | 3,4 giây | 7,4 giây |
 
-Cả 12 lượt đều có câu sửa cho mọi cảnh báo (40/40). Một lượt đo riêng trước đó: model chính báo quá tải (503), dịch vụ chuyển sang model dự phòng, tổng cộng 7,1 giây.
+Cả 12 lượt đều có câu sửa cho mọi cảnh báo (40/40; đo trước khi có quy tắc ở mục 2.1). Một lượt đo riêng trước đó: model chính báo quá tải (503), dịch vụ chuyển sang model dự phòng, tổng cộng 7,1 giây.
 
 **Giới hạn trên phía AI Service:** mọi lần gọi Gemini của một lượt nằm trong ngân sách **50 giây** (`COMPLIANCE_FIX_BUDGET_SECONDS`), gồm cả chuyển model và vòng gửi lại. Mỗi lần gọi tối đa 20 giây, và còn dưới 8 giây thì không bắt đầu lần gọi mới. Phần kiểm tra bằng luật mất dưới 1 giây. **Backend chờ 60 giây là đúng**, dư khoảng 9 giây cho mạng. Đây cũng là con số của `/content/generate`.
 
@@ -145,6 +154,7 @@ Cả 12 lượt đều có câu sửa cho mọi cảnh báo (40/40). Một lư�
 - **Nhật ký dùng AI:** mỗi lần gọi tốn 1 lần Gemini (2 lần nếu có mục phải gửi lại). Có thể ghi `ai_usage_logs` với chức năng riêng, ví dụ `COMPLIANCE_SUGGEST`.
 - **Nút "Áp dụng":** thay `start..end` bằng `text` (xem cách gộp ở mục 2). `text = ""` thì xóa đoạn đó. Với `keywords`/`hashtags` thì xóa cả phần tử.
 - **Ghi rõ là gợi ý:** người dùng xem và quyết định, không tự ghi đè.
+- **Khi `suggestion = null`:** hiện "Không có gợi ý cho mục này" thay vì để trống. Với `ruleCode` bắt đầu bằng `BANNED-`/`COUNTERFEIT-` có thể ghi rõ hơn: "Hàng cấm hoặc hàng giả: hãy xem lại sản phẩm, không thể sửa bằng câu chữ".
 
 ## 8. Hạn chế
 - **Kiểm lại chỉ dựa trên bộ luật gửi kèm.** Câu sửa qua được bộ luật vẫn có thể còn ý nhẹ hơn. Ví dụ đo thật: "giúp chữa khỏi mất ngủ" được sửa thành "hỗ trợ giấc ngủ", không còn từ trong luật nhưng vẫn nói về công dụng. Vì vậy chỉ là gợi ý, không phải kết luận pháp lý.
@@ -153,5 +163,5 @@ Cả 12 lượt đều có câu sửa cho mọi cảnh báo (40/40). Một lư�
 - Tốn hạn mức Gemini dùng chung với Content (15 yêu cầu/phút ở gói miễn phí).
 
 ## 9. Kiểm thử phía AI Service
-- `try_compliance_fixer.py` (git bỏ qua), 37 ca, Gemini giả: cắt câu, gộp cảnh báo, từng lý do loại câu sửa, gửi lại vòng 2, Gemini lỗi toàn phần (503) hoặc một phần (200), áp câu sửa rồi kiểm lại ra `SAFE`, qua HTTP (200, 503, 422, 401), `/compliance/check` không đổi.
+- `try_compliance_fixer.py` (git bỏ qua), 41 ca, Gemini giả: không gợi ý cho hàng cấm/hàng giả, cắt câu, gộp cảnh báo, từng lý do loại câu sửa, gửi lại vòng 2, Gemini lỗi toàn phần (503) hoặc một phần (200), áp câu sửa rồi kiểm lại ra `SAFE`, qua HTTP (200, 503, 422, 401), `/compliance/check` không đổi.
 - `evaluate_compliance_suggest.py`: đo thật bằng Gemini (mục 5).

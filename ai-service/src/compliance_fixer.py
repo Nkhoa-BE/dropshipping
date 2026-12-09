@@ -3,6 +3,7 @@
 Cách làm: mỗi cảnh báo được quy về một "mục cần sửa" (cả tiêu đề, cả một từ khóa/hashtag, hoặc riêng câu chứa đoạn vi phạm trong
 mô tả); các cảnh báo cùng một câu gộp chung. Mọi mục gửi Gemini trong một lần gọi (dùng chung bộ chia lô với dịch tên:
 batch_translate.py). Câu sửa nào vẫn vi phạm, rỗng sai chỗ, dài bất thường hay mất dấu thì bị loại và gửi lại một vòng.
+Mục có cảnh báo hàng cấm/hàng giả (COMPLIANCE_FIX_BLOCKED_RULE_PREFIXES) không được sửa: đổi chữ chỉ giúp lách kiểm duyệt.
 Chạy ở endpoint riêng POST /compliance/suggest (chỉ gọi khi người dùng bấm "Gợi ý sửa"); /compliance/check không gọi Gemini."""
 import logging
 import re
@@ -79,6 +80,12 @@ def fix_targets(request, details):
     return targets
 
 
+def is_blocked(target):
+    """Mục có ít nhất một cảnh báo hàng cấm/hàng giả. Xét cả mục chứ không từng cảnh báo: sửa lỗi khác trong cùng câu cũng
+    viết lại cả câu và có thể làm mất luôn chữ hàng cấm."""
+    return any(w["ruleCode"].startswith(config.COMPLIANCE_FIX_BLOCKED_RULE_PREFIXES) for w in target["warnings"])
+
+
 def build_fix_input(targets):
     """Danh sách đánh số từ 1 gửi Gemini: trường, câu gốc, các vi phạm (mỗi thông báo một dòng, kèm mọi đoạn bị bắt)."""
     blocks = []
@@ -139,8 +146,9 @@ def gemini_fix(targets, deadline):
 
 def suggest_fixes(request, details, fix=None, deadline=None):
     """Đề xuất câu sửa cho các cảnh báo `details` của `request`. Trả về (targets, {vị trí mục: câu sửa}, {vị trí mục: lý do chưa sửa
-    được}). fix(targets) -> [FixSuggestion] để test thay Gemini; mặc định gọi Gemini trong ngân sách COMPLIANCE_FIX_BUDGET_SECONDS."""
-    targets = fix_targets(request, details)
+    được}). targets không gồm mục bị chặn (is_blocked).
+    fix(targets) -> [FixSuggestion] để test thay Gemini; mặc định gọi Gemini trong ngân sách COMPLIANCE_FIX_BUDGET_SECONDS."""
+    targets = [t for t in fix_targets(request, details) if not is_blocked(t)]
     if not targets:
         return targets, {}, {}
     if fix is None:
@@ -175,7 +183,8 @@ def suggest(request, fix=None, deadline=None):
     """POST /compliance/suggest: kiểm tra như /compliance/check rồi gắn câu sửa vào các cảnh báo.
     - Request sai: ComplianceInputError (422) như /compliance/check. Không có cảnh báo: trả như /check, không gọi Gemini.
     - Gemini lỗi (hết hạn mức, quá tải, sai cấu trúc) ở lần gọi cuối mà chưa có câu sửa nào: LLMUnavailableError (503).
-    - Còn lại trả 200; cảnh báo không sửa được (câu sửa vẫn vi phạm, Gemini bỏ sót...) có suggestion = null."""
+    - Còn lại trả 200; cảnh báo không sửa được (câu sửa vẫn vi phạm, Gemini bỏ sót, mục hàng cấm/hàng giả...) có
+      suggestion = null. Mọi mục đều bị chặn thì không gọi Gemini, vẫn 200."""
     result = check_content(request)
     if not result["warningDetails"]:
         return result

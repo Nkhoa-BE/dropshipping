@@ -114,6 +114,9 @@ def fix_and_recheck(cases, runs, rules):
         if not run["warnings"]:
             continue
         request = {**request_of(case, i), "rules": rules}
+        targets = fx.fix_targets(request, check_content(request)["warningDetails"])
+        blocked = sum(len(t["warnings"]) for t in targets if fx.is_blocked(t))    # hàng cấm/hàng giả: không gợi ý
+        called = any(not fx.is_blocked(t) for t in targets)
         g._cooldown_until.clear()
         started = time.monotonic()
         try:
@@ -125,28 +128,38 @@ def fix_and_recheck(cases, runs, rules):
         with_fix = [w for w in details if w.get(config.COMPLIANCE_SUGGESTION_FIELD)]
         fixed = clean_lists(fx.apply_suggestions(request_of(case, i), details)) if details else None
         left = check_content({**fixed, "rules": rules})["warningDetails"] if fixed else None
-        out.append({"id": case["id"], "kind": case["kind"], "seconds": seconds, "error": error,
+        out.append({"id": case["id"], "kind": case["kind"], "seconds": seconds, "error": error, "calledGemini": called,
                     "warnings": len(details) if details else len(run["warnings"]), "withSuggestion": len(with_fix),
+                    "blocked": blocked,
                     "safeAfterApply": bool(fixed) and not left,
                     "remaining": [{"ruleCode": w["ruleCode"], "matched": w["matched"]} for w in left or []],
                     "after": fixed and {k: v for k, v in fixed.items() if k != "contentId"}})
-        print(f"{case['id']} | {seconds:>5} giây | câu sửa {len(with_fix)}/{out[-1]['warnings']} | "
+        print(f"{case['id']} | {seconds:>5} giây | câu sửa {len(with_fix)}/{out[-1]['warnings']} | không gợi ý {blocked} | "
               f"{'SAFE' if out[-1]['safeAfterApply'] else 'CÒN CẢNH BÁO' if fixed else 'LỖI GEMINI'}")
-        time.sleep(config.COMPLIANCE_EVAL_GAP_SECONDS)
+        if called:
+            time.sleep(config.COMPLIANCE_EVAL_GAP_SECONDS)
     return out
 
 
 def fix_summary(fixes):
-    answered = [f for f in fixes if f["error"] is None]
+    """Tỷ lệ chỉ tính trên phần được phép sửa; mẫu không gọi Gemini (chỉ có hàng cấm/hàng giả) không tính thời gian."""
+    sent = [f for f in fixes if f["calledGemini"]]
+    answered = [f for f in sent if f["error"] is None]
     times = [f["seconds"] for f in answered]
+    clean = [f for f in sent if not f["blocked"]]
+    eligible = sum(f["warnings"] - f["blocked"] for f in answered)
     return {
         "casesWithWarnings": len(fixes),
-        "llmUnavailable": len(fixes) - len(answered),
-        "safeAfterApply": sum(f["safeAfterApply"] for f in fixes),
-        "safeAfterApplyRate": ratio(sum(f["safeAfterApply"] for f in fixes), len(fixes)),
-        "warnings": sum(f["warnings"] for f in answered),
+        "casesNotSentToGemini": len(fixes) - len(sent),
+        "casesSentToGemini": len(sent),
+        "llmUnavailable": len(sent) - len(answered),
+        "warningsBlocked": sum(f["blocked"] for f in fixes),
+        "casesWithoutBlocked": len(clean),
+        "safeAfterApply": sum(f["safeAfterApply"] for f in clean),
+        "safeAfterApplyRate": ratio(sum(f["safeAfterApply"] for f in clean), len(clean)),
+        "warningsEligible": eligible,
         "warningsWithSuggestion": sum(f["withSuggestion"] for f in answered),
-        "suggestionRate": ratio(sum(f["withSuggestion"] for f in answered), sum(f["warnings"] for f in answered)),
+        "suggestionRate": ratio(sum(f["withSuggestion"] for f in answered), eligible),
         "seconds": {"mean": round(statistics.mean(times), 1), "median": round(statistics.median(times), 1),
                     "max": max(times)} if times else None,
     }
@@ -169,7 +182,8 @@ def main():
                        "fn = có vi phạm mà không bị báo (bỏ sót)",
             "perGroup": "xét theo từng nhóm vi phạm (mã luật bỏ đuôi -KEYWORD/-REGEX/-ERROR/-WARNING) trong từng mẫu",
             "safeAfterApply": "áp mọi câu sửa của /compliance/suggest rồi kiểm lại bằng CHÍNH bộ luật đó ra SAFE; chỉ chứng minh "
-                              "hết vi phạm theo luật, không chứng minh câu sửa hết vi phạm theo nghĩa",
+                              "hết vi phạm theo luật, không chứng minh câu sửa hết vi phạm theo nghĩa; chỉ tính mẫu không "
+                              "có cảnh báo hàng cấm/hàng giả (các cảnh báo đó không được gợi ý sửa)",
         },
         "detection": detection_summary(runs),
         "detectionRuns": runs,
