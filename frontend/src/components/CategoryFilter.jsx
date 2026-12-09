@@ -13,9 +13,10 @@ const NARROW = '(max-width: 768px)';
  * Desktop: chip xuống tối đa 2 hàng, phần còn lại gói sau nút "+n danh mục".
  * ≤768px: một hàng cuộn ngang (scroll-snap, mờ dần ở mép phải), trang không tràn ngang.
  * Trang gọi truyền onPick({ group }) / onPick({ category }) và tự ghi URL bằng applyPick().
+ * chips={false} (Nhà cung cấp): chỉ còn hàng nút nhóm, không có hàng chip danh mục.
  */
 export default function CategoryFilter({ counts, total, groupTotals, loaded = true, category = '', group = '', onPick,
-  unit = 'sản phẩm', label = 'Danh mục', note }) {
+  unit = 'sản phẩm', label = 'Danh mục', note, chips = true }) {
   const model = filterModel({ counts, total, groupTotals, category, group });
   const rowRef = useRef(null);
   const [clipFrom, setClipFrom] = useState(-1); // chỉ số chip đầu tiên bị gói (-1: không gói)
@@ -68,14 +69,14 @@ export default function CategoryFilter({ counts, total, groupTotals, loaded = tr
             </button>
           ))}
         </div>
-        {hiddenCount > 0 && (
+        {chips && hiddenCount > 0 && (
           <button type="button" className="cf-more" aria-expanded={expanded} aria-controls="cf-chips" onClick={() => setExpanded((v) => !v)}>
             {expanded ? 'Thu gọn' : `+${hiddenCount} danh mục`}
             <Icon name="chevronDown" size={14} />
           </button>
         )}
       </div>
-      <div className={`cf-chips ${collapsed ? 'is-collapsed' : ''}`} id="cf-chips" ref={rowRef} role="group" aria-label="Danh mục">
+      {chips && <div className={`cf-chips ${collapsed ? 'is-collapsed' : ''}`} id="cf-chips" ref={rowRef} role="group" aria-label="Danh mục">
         {model.chips.map((c, i) => {
           const clipped = collapsed && i >= clipFrom;
           const on = category === c.name;
@@ -89,7 +90,7 @@ export default function CategoryFilter({ counts, total, groupTotals, loaded = tr
             </button>
           );
         })}
-      </div>
+      </div>}
       {model.showNote && note && <p className="cf-note">{note}</p>}
     </section>
   );

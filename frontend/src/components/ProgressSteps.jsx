@@ -7,7 +7,8 @@ import Icon from './Icon';
 const STATE_TEXT = { done: 'đã xong', todo: 'chưa xong', locked: 'đang khóa', open: 'luôn mở' };
 
 /**
- * compact (thẻ sản phẩm): thanh chia đoạn các bước bắt buộc + "Tiếp: Bước 4/5 · …" (đánh số giống trang chi tiết).
+ * compact (thẻ sản phẩm): "Tiến độ chuẩn bị x/4 bước" + thanh chia đoạn + "Tiếp: Bước n – …" (đánh số như trang chi tiết).
+ *   Một mẫu số duy nhất là số bước bắt buộc (Tài chính luôn mở, không tính), xong hết thì "Đã xong 4/4 bước".
  * Đầy đủ (thanh bước đầu trang chi tiết): mỗi bước { label, to, state: done | todo | locked | open, current, lockReason }.
  * - Bước mở được là liên kết (bấm quay lại để sửa); bước hiện tại có aria-current="step".
  * - Bước khóa: aria-disabled, vẫn nhận Tab để đọc được lý do; tooltip hiện khi rê chuột/focus (aria-describedby).
@@ -18,15 +19,14 @@ export default function ProgressSteps({ steps, compact = false }) {
   const done = steps.filter((s) => s.done || s.state === 'done').length;
   if (compact) {
     const next = steps.find((s) => !s.done);
-    const nextNo = next && next.no ? `Bước ${next.no}/${next.total}` : '';
+    const total = steps.length;
     return (
       <div className="steps-bar" role="img"
-        aria-label={`Đã xong ${done}/${steps.length} bước bắt buộc${next ? `, tiếp theo: ${nextNo ? `${nextNo} ` : ''}${next.label}` : ''}`}>
+        aria-label={`Tiến độ chuẩn bị ${done}/${total} bước${next ? `, tiếp theo: Bước ${next.no} – ${next.label}` : ', đã xong'}`}>
+        <span className="steps-head" aria-hidden="true"><span className="muted small">Tiến độ chuẩn bị</span><strong>{done}/{total} bước</strong></span>
         <div className="steps-seg" aria-hidden="true">{steps.map((s) => <span key={s.label} className={s.done ? 'on' : ''} title={s.label} />)}</div>
         <span className="steps-text" aria-hidden="true">
-          {next
-            ? <>Tiếp: {nextNo && <strong>{nextNo}</strong>}{nextNo && ' · '}<span className="steps-next">{next.label}</span></>
-            : <><strong>Đã xong</strong> {steps.length} bước chuẩn bị</>}
+          {next ? <>Tiếp: <strong>Bước {next.no}</strong> – <span className="steps-next">{next.label}</span></> : <><strong>Đã xong</strong> {total}/{total} bước chuẩn bị</>}
         </span>
       </div>
     );

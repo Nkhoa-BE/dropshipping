@@ -105,12 +105,35 @@ export function flowState(p, ctx = {}) {
   return { steps, firstOpen };
 }
 
-/** 4 bước đầu cho thẻ sản phẩm (ProgressSteps compact), cùng điều kiện với trang chi tiết. */
+/**
+ * 4 bước bắt buộc cho thẻ sản phẩm (ProgressSteps compact), cùng điều kiện với trang chi tiết.
+ * no: số thứ tự như thanh bước của trang chi tiết (Bước 1…4); tiến độ đếm trên 4 bước này (Tài chính luôn mở, không tính).
+ */
 export function productSteps(p) {
-  // no/total: số thứ tự trong cả 5 bước, để thẻ ghi "Bước 4/5" giống thanh bước ở trang chi tiết
-  const all = flowState(p).steps;
-  return all.map((s, i) => ({ label: s.label, done: s.done, open: s.open, no: i + 1, total: all.length }))
-    .filter((s) => !s.open).map(({ open, ...s }) => s);
+  return flowState(p).steps.filter((s) => !s.open).map((s) => ({ key: s.key, label: s.label, done: s.done, no: s.no }));
+}
+
+/**
+ * Tiến độ chuẩn bị của thẻ: { done, total, next } — next là bước chưa xong đầu tiên (đúng bước trang chi tiết mở),
+ * null khi đã xong cả 4 bước. Một mẫu số duy nhất (4) cho cả số đếm lẫn dòng "Tiếp: Bước n – …".
+ */
+export function stepProgress(p) {
+  const steps = productSteps(p);
+  return { done: steps.filter((s) => s.done).length, total: steps.length, next: steps.find((s) => !s.done) || null };
+}
+
+const NEXT_LABEL = { sources: 'Chọn nguồn hàng', research: 'Phân tích', content: 'Tạo nội dung', compliance: 'Kiểm tra tuân thủ' };
+
+/**
+ * Nút chính của thẻ sản phẩm theo bước tiếp theo: { label, to }.
+ * Thuộc nhóm cấm → "Xem phân tích"; đã xong 4 bước → "Xem chi tiết" (trang chi tiết tự mở bước Tài chính).
+ */
+export function nextAction(p) {
+  const base = `/products/${p.id}`;
+  const { next } = stepProgress(p);
+  if (!next) return { label: 'Xem chi tiết', to: base };
+  if (next.key === 'research' && readBlocked(p.id)) return { label: 'Xem phân tích', to: `${base}/research` };
+  return { label: NEXT_LABEL[next.key], to: `${base}/${next.key}` };
 }
 
 /**

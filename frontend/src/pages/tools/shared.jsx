@@ -4,7 +4,6 @@ import { productApi } from '../../api/products';
 import { useAsync } from '../../hooks/useAsync';
 import { useCatalogImages } from '../../hooks/useCatalogImages';
 import PageHeader from '../../components/PageHeader';
-import SearchInput from '../../components/SearchInput';
 import ProductThumb from '../../components/ProductThumb';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
@@ -12,18 +11,54 @@ import { usePaged } from '../../components/Pagination';
 import { PROHIBITED_TEXT } from '../../utils/productSteps';
 
 /**
- * Đầu trang công cụ: icon tile màu riêng + tiêu đề, CÂU HỎI NGHIỆP VỤ ngay dưới tiêu đề, 1 câu mô tả, dòng nhắc AI, ô lọc theo tên.
+ * Đầu trang công cụ: icon tile màu riêng + tiêu đề, CÂU HỎI NGHIỆP VỤ ngay dưới tiêu đề, 1 câu mô tả, dòng nhắc AI.
+ * Tìm theo tên dùng ô tìm kiếm ở thanh trên (?q=, utils/searchScope.js), không còn ô lọc riêng trong trang.
  * tool: research | content | compliance — quyết định màu nhấn (.tool-<tool> trong tools.css).
  */
-export function ToolHeader({ icon, title, question, description, q, onQ }) {
+export function ToolHeader({ icon, title, question, description }) {
   return (
     <PageHeader
       title={<span className="tool-title"><span className="tool-tile" aria-hidden="true"><Icon name={icon} size={22} /></span>{title}</span>}
-      description={<span className="tool-question">{question}</span>}
-      actions={<SearchInput className="tool-search" label="Lọc theo tên sản phẩm" placeholder="Lọc theo tên sản phẩm" value={q} onChange={(e) => onQ(e.target.value)} />}>
+      description={<span className="tool-question">{question}</span>}>
       <p className="tool-desc">{description}</p>
       <p className="ai-note tool-note"><Icon name="info" size={16} />AI chỉ gợi ý, quyết định cuối cùng là của bạn.</p>
     </PageHeader>
+  );
+}
+
+/**
+ * Từ khóa (?q=, ô tìm ở thanh trên) và tab đang xem (?tab=) nằm trên URL: tìm kiếm giữ tab, quay lại giữ cả hai.
+ * tabs: các khóa hợp lệ; tab không hợp lệ hoặc không có → fallback. Đổi tab/xóa tìm về trang 1.
+ */
+export function useToolParams(tabs, fallback) {
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') || '';
+  const raw = params.get('tab');
+  const tab = tabs.includes(raw) ? raw : fallback;
+  const update = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    next.delete('page');
+    setParams(next, { replace: true });
+  };
+  return { q, tab, hasTab: tabs.includes(raw), setTab: (v) => update('tab', v), clearQ: () => update('q', '') };
+}
+
+/**
+ * Dải số liệu gọn một hàng (thay cho hàng thẻ số liệu lớn): mỗi mục { label, value, sub?, tone? }.
+ * Màn hẹp xuống 2 cột. tone: red | green | amber — tô màu con số (chỉ dùng biến màu sẵn có).
+ * flat: không viền/bóng riêng (đặt trong một thẻ khác).
+ */
+export function StatStrip({ items, label, flat = false }) {
+  return (
+    <dl className={`stat-strip ${flat ? 'stat-strip-flat' : ''}`} aria-label={label}>
+      {items.map((x) => (
+        <div key={x.label} className="ss-item">
+          <dt>{x.label}</dt>
+          <dd><strong className={x.tone ? `ss-${x.tone}` : ''}>{x.value}</strong>{x.sub && <span className="muted small clamp-1" title={x.sub}>{x.sub}</span>}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -76,7 +111,7 @@ export function useToolProducts() {
 
 export const PAGE_SIZES = [10, 20, 50];
 /**
- * Phân trang danh sách của trang Công cụ: chỉ page, size lên URL (q, tab, sort để ở state, vì Topbar đọc ?q= trên mọi trang).
+ * Phân trang danh sách của trang Công cụ: page, size trên URL cùng q, tab (sắp xếp để ở state).
  * items đã lọc → tìm → sắp xếp; trả thêm resetPage() (về trang 1, replace để không thêm bước lịch sử).
  */
 export function useToolPaging(items, anchorRef) {

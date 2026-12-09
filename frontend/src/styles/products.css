@@ -2,7 +2,6 @@
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toolbar .seg-icons { margin-left: auto; }
 .product-card { display: flex; flex-direction: column; gap: 10px; color: var(--text); }
-.product-card:hover { text-decoration: none; color: var(--text); border-color: var(--accent); box-shadow: var(--shadow-hover); }
 .pc-top { display: flex; }
 .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .kv dt, .ph-stats dt, .contact dt { font-size: var(--fs-xs); color: var(--text-2); }
@@ -113,8 +112,14 @@
 .sup-avatar { width: 40px; height: 40px; border-radius: var(--radius-md); flex: none; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--accent-soft); color: var(--accent-text); }
 .supplier-card { transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
 .supplier-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-hover); }
-/* Thẻ sản phẩm: hover do .card-link lo */
-.product-card { transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease); }
+/* Thẻ sản phẩm: ảnh + tên là liên kết tới trang chi tiết, một nút chính theo bước tiếp theo ở cuối thẻ */
+.product-card { transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.product-card:hover { border-color: var(--border-strong); }
+.pc-thumb { flex: none; display: inline-flex; border-radius: var(--radius-sm); }
+.pc-name a { color: var(--text); }
+.pc-name a:hover { color: var(--accent-text); text-decoration: underline; }
+.pc-action { margin-top: auto; align-self: flex-start; }
+.steps-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); }
 /* Đầu trang chi tiết sản phẩm */
 .product-head .ph-main h1 { font-size: 26px; font-weight: 700; }
 .product-head .thumb-img { border-radius: var(--radius); }

@@ -14,7 +14,7 @@ import { SkeletonPanels } from '../components/Skeleton';
 import { useCatalogImages } from '../hooks/useCatalogImages';
 import CjBadge from '../components/CjBadge';
 import ProgressSteps from '../components/ProgressSteps';
-import { STATUS_FILTERS, productSteps } from '../utils/productSteps';
+import { STATUS_FILTERS, nextAction, productSteps } from '../utils/productSteps';
 import ScoreBar from '../components/ScoreBar';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
@@ -100,7 +100,7 @@ export default function ProductsPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Sản phẩm"
+      <PageHeader title="Sản phẩm của tôi"
         description={data ? `${items.length === data.length ? data.length : `${items.length}/${data.length}`} sản phẩm · theo dõi nguồn hàng, phân tích AI và nội dung của từng sản phẩm` : 'Danh sách sản phẩm của bạn'}
         actions={<>
           <Link className="btn btn-secondary" to="/catalog"><Icon name="store" size={16} />Chọn từ kho</Link>
@@ -145,12 +145,17 @@ export default function ProductsPage() {
             action={<Button variant="secondary" onClick={() => setParams(new URLSearchParams(), { replace: true })}>Xóa bộ lọc</Button>} />
         ) : view === 'grid' ? (
           <div className="grid-cards">
-            {paged.pageItems.map((p) => (
-              <Link key={p.id} to={`/products/${p.id}`} className="card card-link product-card">
+            {/* Thẻ không còn là một liên kết lớn (không lồng nút vào liên kết): ảnh và tên mở trang chi tiết,
+                nút chính theo bước tiếp theo. Ảnh là liên kết trùng với tên nên bỏ khỏi thứ tự Tab: mỗi thẻ 2 điểm dừng. */}
+            {paged.pageItems.map((p) => {
+              const act = nextAction(p);
+              const done = act.to === `/products/${p.id}`;
+              return (
+              <article key={p.id} className="card product-card" aria-labelledby={`pc-${p.id}`}>
                 <div className="pc-top">
-                  <ProductThumb product={p} images={images} size={48} />
+                  <Link to={`/products/${p.id}`} className="pc-thumb" tabIndex={-1} aria-hidden="true"><ProductThumb product={p} images={images} size={48} /></Link>
                   <div className="pc-id">
-                    <h2 className="pc-name clamp-2">{p.name}</h2>
+                    <h2 className="pc-name clamp-2" id={`pc-${p.id}`}><Link to={`/products/${p.id}`}>{p.name}</Link></h2>
                     <p className="pc-meta small"><span className={p.category ? 'muted' : 'faint'}>{p.category || 'Chưa phân loại'}</span><CjBadge referenceId={p.referenceId} /></p>
                   </div>
                 </div>
@@ -160,8 +165,11 @@ export default function ProductsPage() {
                 </div>
                 <ScoreBar p={p} />
                 <ProgressSteps steps={productSteps(p)} compact />
-              </Link>
-            ))}
+                <Link className={`btn ${done ? 'btn-secondary' : 'btn-primary'} pc-action`} to={act.to} aria-label={`${act.label}: ${p.name}`}>
+                  {act.label}<Icon name="arrowRight" size={16} /></Link>
+              </article>
+              );
+            })}
           </div>
         ) : (
           <div className="card table-wrap">

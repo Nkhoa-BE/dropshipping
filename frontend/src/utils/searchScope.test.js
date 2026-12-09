@@ -30,7 +30,7 @@ test('Nhà cung cấp: /suppliers* tìm nhà cung cấp', () => {
 });
 
 test('Sản phẩm và các trang người bán khác tìm sản phẩm của bạn', () => {
-  for (const p of ['/products', '/products/3', '/dashboard', '/account', '/', '/research']) {
+  for (const p of ['/products', '/products/3', '/dashboard', '/account', '/', '/research', '/tools', '/tools/abc']) {
     const s = searchScope(p);
     assert.equal(s.scope, 'products');
     assert.equal(s.placeholder, 'Tìm sản phẩm của bạn… ( / )');
@@ -44,4 +44,20 @@ test('Sản phẩm và các trang người bán khác tìm sản phẩm của b�
 test('Không nhầm đường dẫn có tiền tố giống', () => {
   assert.equal(scopeOf('/catalogue'), 'products');
   assert.equal(scopeOf('/suppliersx'), 'products');
+});
+
+test('Nhà cung cấp: tìm giữ nhóm đang chọn', () => {
+  assert.equal(searchScope('/suppliers', '?group=jewelry&q=a').buildUrl('CJ'), '/suppliers?group=jewelry&q=CJ');
+  assert.equal(searchScope('/suppliers/7', '?group=jewelry').buildUrl('CJ'), '/suppliers?q=CJ');
+});
+
+test('Công cụ AI: tìm ngay trên trang, giữ tab, điền sẵn q', () => {
+  for (const t of ['research', 'content', 'compliance']) {
+    const s = searchScope(`/tools/${t}`, '?tab=draft&q=b%C3%B3ng&page=3');
+    assert.equal(s.scope, t);
+    assert.equal(s.initialQuery, 'bóng');
+    assert.equal(s.buildUrl('nhẫn'), `/tools/${t}?tab=draft&q=${encodeURIComponent('nhẫn')}`); // bỏ page: về trang 1
+    assert.equal(searchScope(`/tools/${t}`).buildUrl(''), `/tools/${t}`);
+  }
+  assert.match(searchScope('/tools/content').placeholder, /Nội dung AI/);
 });

@@ -1,134 +1,136 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import StatCard from '../../components/StatCard';
+import Badge from '../../components/Badge';
+import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import Icon from '../../components/Icon';
-import { SkeletonList, SkeletonStats } from '../../components/Skeleton';
+import QueryChip from '../../components/QueryChip';
+import { SkeletonList } from '../../components/Skeleton';
 import { formatInt } from '../../utils/format';
-import { STEP_DONE, flowState } from '../../utils/productSteps';
-import { BlockTitle, NeedStep, NoProducts, ProductMini, ToolHeader, matchName, useToolProducts } from './shared';
+import { CONTENT_TABS, STAGE, contentAction, contentRows, tabRows } from '../../utils/contentGroups';
+import { BlockTitle, NeedStep, NoProducts, ProductMini, ToolHeader, matchName, useToolParams, useToolProducts } from './shared';
 
 /**
- * Nội dung AI — "Sản phẩm nào đã có nội dung sẵn sàng đăng bán?". Chỉ dùng #4: nhóm theo điều kiện bước dùng chung
- * (Nội dung = có bản chưa lưu trữ; Sẵn sàng = có readyContentId). Kanban 3 cột; màn hẹp chuyển thành 3 nút chọn cột.
+ * Nội dung AI — "Sản phẩm nào đã có nội dung sẵn sàng đăng bán?". Chỉ dùng #4 (utils/contentGroups.js).
+ * Bố cục: khối Tiến độ nội dung (số + tỷ lệ + thanh) → tab Tất cả / Chưa có nội dung / Bản nháp / Sẵn sàng đăng
+ * → danh sách dạng hàng (ảnh, tên, danh mục, trạng thái, 1 nút theo trạng thái); sản phẩm chưa đủ điều kiện
+ * tách thành nhóm cuối tab với nút mở bước còn thiếu. Tìm theo tên bằng ô tìm ở thanh trên (?q=), tab trên URL (?tab=).
  */
-const COLS = [
-  { key: 'none', title: 'Chưa có nội dung', tone: 'gray', hint: 'Tạo bản nháp đầu tiên bằng AI' },
-  { key: 'draft', title: 'Bản nháp', tone: 'amber', hint: 'Chỉnh sửa, kiểm tra tuân thủ rồi đánh dấu Sẵn sàng' },
-  { key: 'ready', title: 'Sẵn sàng đăng', tone: 'green', hint: 'Đã có bản dùng để đăng' },
-];
-const PAGE = 8;
+const PAGE = 10;
+const TAB_KEYS = CONTENT_TABS.map((t) => t.key);
 const AI_MAKES = [
   { icon: 'pen', title: 'Tiêu đề', text: 'Ngắn gọn, có từ khóa chính để khách tìm thấy trên sàn.' },
   { icon: 'list', title: 'Mô tả', text: 'Công dụng, chất liệu, kích thước… dựa trên thông tin sản phẩm bạn nhập.' },
   { icon: 'search', title: 'Từ khóa', text: 'Cụm từ khách hay gõ khi tìm, dùng cho ô tìm kiếm của sàn.' },
   { icon: 'tag', title: 'Hashtag', text: 'Thẻ # để tin đăng xuất hiện trong các chủ đề liên quan.' },
 ];
+const EMPTY_TAB = {
+  all: 'Không có sản phẩm.',
+  none: 'Mọi sản phẩm đều đã có nội dung.',
+  draft: 'Không có sản phẩm nào đang ở bản nháp.',
+  ready: 'Chưa có sản phẩm nào có bản Sẵn sàng đăng. Hoàn thiện bản nháp, kiểm tra tuân thủ rồi đánh dấu Sẵn sàng ở Bước 4.',
+};
 
-function KanbanCard({ p, col, images }) {
-  const step = col === 'none' ? flowState(p).steps.find((s) => s.key === 'content') : null;
-  const locked = step && !step.unlocked;
-  const action = col === 'none' ? ['Tạo nội dung', `/products/${p.id}/content`, 'btn-primary']
-    : col === 'draft' ? ['Hoàn thiện', `/products/${p.id}/content`, 'btn-secondary']
-      : ['Xem bản sẵn sàng', `/products/${p.id}/content?content=${p.readyContentId}`, 'btn-secondary'];
+function Row({ r, images }) {
+  const { p, stage } = r;
+  if (r.locked) {
+    return (
+      <li className="ct-row is-locked">
+        <ProductMini p={p} images={images} size={40} />
+        <NeedStep productId={p.id} step={r.step} />
+      </li>
+    );
+  }
+  const s = STAGE[stage];
+  const act = contentAction(p, stage);
   return (
-    <li className={`kb-card ${locked ? 'is-locked' : ''}`}>
+    <li className="ct-row">
       <ProductMini p={p} images={images} size={40} />
-      {locked ? <NeedStep productId={p.id} step={step} />
-        : <Link className={`btn btn-sm ${action[2]}`} to={action[1]} aria-label={`${action[0]}: ${p.name}`}>{action[0]}</Link>}
+      <Badge tone={s.tone}>{s.label}</Badge>
+      <Link className={`btn btn-sm ${stage === 'none' ? 'btn-primary' : 'btn-secondary'}`} to={act.to} aria-label={`${act.label}: ${p.name}`}>{act.label}</Link>
     </li>
   );
 }
 
 export default function ContentToolPage() {
   const { products, images } = useToolProducts();
-  const [q, setQ] = useState('');
-  const [active, setActive] = useState('none'); // cột đang xem trên màn hẹp
-  const [shown, setShown] = useState({ none: PAGE, draft: PAGE, ready: PAGE });
+  const { q, tab, setTab, clearQ } = useToolParams(TAB_KEYS, 'all');
+  const [shown, setShown] = useState({ active: PAGE, blocked: PAGE });
+  useEffect(() => { setShown({ active: PAGE, blocked: PAGE }); }, [tab, q]);
 
-  const groups = useMemo(() => {
-    const g = { none: [], draft: [], ready: [] };
-    (products.data || []).forEach((p) => {
-      const key = STEP_DONE.compliance(p) ? 'ready' : STEP_DONE.content(p) ? 'draft' : 'none';
-      g[key].push(p);
-    });
-    // Cột đầu: sản phẩm làm được ngay lên trước, chưa đủ điều kiện (làm mờ) xuống cuối
-    g.none.sort((a, b) => Number(!flowState(a).steps[2].unlocked) - Number(!flowState(b).steps[2].unlocked));
-    return g;
-  }, [products.data]);
+  const { rows, counts } = useMemo(() => contentRows(products.data || []), [products.data]);
 
   const header = <ToolHeader icon="pen" title="Nội dung AI" question="Sản phẩm nào đã có nội dung sẵn sàng đăng bán?"
-    description="AI viết tiêu đề, mô tả, từ khóa, hashtag; bạn chỉnh sửa và đánh dấu Sẵn sàng khi hài lòng." q={q} onQ={setQ} />;
-  if (products.loading && !products.data) return <div className="page tool-content">{header}<SkeletonStats /><SkeletonList rows={4} /></div>;
+    description="AI viết tiêu đề, mô tả, từ khóa, hashtag; bạn chỉnh sửa và đánh dấu Sẵn sàng khi hài lòng." />;
+  if (products.loading && !products.data) return <div className="page tool-content">{header}<SkeletonList rows={5} /></div>;
   if (products.error) return <div className="page tool-content">{header}<ErrorState error={products.error} onRetry={products.reload} /></div>;
   if (!products.data.length) return <div className="page tool-content">{header}<NoProducts /></div>;
 
-  const total = products.data.length;
-  const n = { none: groups.none.length, draft: groups.draft.length, ready: groups.ready.length };
-  const readyPct = Math.round((n.ready * 100) / total);
+  const total = counts.all;
+  const { active, blocked } = tabRows(rows, tab, (p) => matchName(p, q));
+  const stages = CONTENT_TABS.filter((t) => t.key !== 'all');
 
   return (
     <div className="page tool-content">
       {header}
-      <section className="tool-kpis" aria-label="Chỉ số nội dung">
-        <StatCard label="Chưa có nội dung" icon="list" iconTone="slate" value={formatInt(n.none)} sub="Chưa có bản nội dung đang dùng" />
-        <StatCard label="Đang ở bản nháp" icon="pen" iconTone="amber" value={formatInt(n.draft)} sub="Có nội dung, chưa có bản sẵn sàng" />
-        <StatCard label="Đã sẵn sàng" icon="check" iconTone="green" value={formatInt(n.ready)} tone="green" sub="Có bản dùng để đăng" />
-        <StatCard label="Tỷ lệ sẵn sàng" icon="percent" iconTone="purple" value={`${readyPct}%`} sub={`${formatInt(n.ready)}/${formatInt(total)} sản phẩm`} />
-      </section>
 
-      <section className="card" aria-labelledby="progress">
-        <BlockTitle id="progress">Tiến độ nội dung</BlockTitle>
-        <div className="stack-bar" role="img" aria-label={`Chưa có nội dung ${n.none}, bản nháp ${n.draft}, sẵn sàng ${n.ready} trên ${total} sản phẩm`}>
-          {COLS.map((c) => n[c.key] > 0 && <span key={c.key} className={`sb-${c.tone}`} style={{ width: `${(n[c.key] * 100) / total}%` }} />)}
+      <section className="card ct-progress" aria-labelledby="progress">
+        <div className="ct-progress-head">
+          <h2 id="progress" className="card-title">Tiến độ nội dung</h2>
+          <p className="ct-progress-num"><strong>{formatInt(counts.ready)}/{formatInt(total)}</strong> sản phẩm Sẵn sàng đăng
+            <span className="muted"> ({Math.round((counts.ready * 100) / total)}%)</span></p>
+        </div>
+        <div className="stack-bar" role="img" aria-label={stages.map((t) => `${t.label} ${counts[t.key]}`).join(', ') + ` trên ${total} sản phẩm`}>
+          {stages.map((t) => counts[t.key] > 0 && <span key={t.key} className={`sb-${t.tone}`} style={{ width: `${(counts[t.key] * 100) / total}%` }} />)}
         </div>
         <ul className="stack-legend" aria-hidden="true">
-          {COLS.map((c) => <li key={c.key}><i className={`sb-${c.tone}`} />{c.title}: <strong>{formatInt(n[c.key])}</strong></li>)}
+          {stages.map((t) => <li key={t.key}><i className={`sb-${t.tone}`} />{t.label}: <strong>{formatInt(counts[t.key])}</strong></li>)}
         </ul>
+        <details className="ct-makes">
+          <summary>AI tạo ra những gì?</summary>
+          <ul className="ai-makes">
+            {AI_MAKES.map((m) => (
+              <li key={m.title}><span className="tool-tile tool-tile-sm" aria-hidden="true"><Icon name={m.icon} size={16} /></span>
+                <span><strong>{m.title}</strong><span className="muted small">{m.text}</span></span></li>
+            ))}
+          </ul>
+          <p className="muted small">Mỗi lần tạo là một phiên bản mới, bản cũ vẫn được giữ. Bạn chỉnh sửa được mọi phần trước khi đánh dấu Sẵn sàng.</p>
+        </details>
       </section>
 
-      <section aria-labelledby="board">
-        <BlockTitle id="board" extra={<span className="muted small">Từ trái sang phải theo đúng quy trình</span>}>Bảng nội dung</BlockTitle>
-        <div className="seg kb-switch" role="group" aria-label="Chọn cột">
-          {COLS.map((c) => (
-            <button key={c.key} type="button" className={active === c.key ? 'on' : ''} aria-pressed={active === c.key}
-              aria-controls={`kb-${c.key}`} onClick={() => setActive(c.key)}>{c.title} ({n[c.key]})</button>
+      <section className="card tool-table" aria-labelledby="board">
+        <BlockTitle id="board" extra={<QueryChip q={q} onClear={clearQ} />}>Danh sách sản phẩm</BlockTitle>
+        <div className="seg tool-tabs" role="group" aria-label="Lọc theo trạng thái nội dung">
+          {CONTENT_TABS.map((t) => (
+            <button key={t.key} type="button" className={tab === t.key ? 'on' : ''} aria-pressed={tab === t.key} onClick={() => setTab(t.key)}>
+              {t.label} ({formatInt(counts[t.key])})</button>
           ))}
         </div>
-        <div className="kb">
-          {COLS.map((c, i) => {
-            const items = groups[c.key].filter((p) => matchName(p, q));
-            return (
-              <section key={c.key} id={`kb-${c.key}`} className={`kb-col kb-${c.tone} ${active === c.key ? 'is-active' : ''}`} aria-labelledby={`kb-h-${c.key}`}>
-                <header className="kb-head">
-                  <h3 id={`kb-h-${c.key}`}><span className="kb-no" aria-hidden="true">{i + 1}</span>{c.title}<span className="kb-count">{items.length}</span></h3>
-                  <p className="muted small">{c.hint}</p>
-                </header>
-                {!items.length ? <p className="muted small kb-empty">{q ? 'Không có sản phẩm khớp bộ lọc.' : 'Không có sản phẩm.'}</p> : (
-                  <ul className="kb-list">
-                    {items.slice(0, shown[c.key]).map((p) => <KanbanCard key={p.id} p={p} col={c.key} images={images} />)}
-                  </ul>
-                )}
-                {items.length > shown[c.key] && (
-                  <button type="button" className="link-btn kb-more" onClick={() => setShown((s) => ({ ...s, [c.key]: s[c.key] + PAGE }))}>
-                    Xem thêm {items.length - shown[c.key]} sản phẩm
-                  </button>
+        {!active.length && !blocked.length ? (
+          <EmptyState compact art={q ? 'search' : 'check'} title={q ? `Không có sản phẩm khớp “${q}”` : EMPTY_TAB[tab]}
+            action={q ? <button type="button" className="btn btn-secondary" onClick={clearQ}>Xóa tìm kiếm</button> : undefined} />
+        ) : (
+          <>
+            {active.length > 0 && (
+              <ul className="ct-list">{active.slice(0, shown.active).map((r) => <Row key={r.p.id} r={r} images={images} />)}</ul>
+            )}
+            {active.length > shown.active && (
+              <button type="button" className="link-btn ct-more" onClick={() => setShown((s) => ({ ...s, active: s.active + PAGE }))}>
+                Xem thêm {formatInt(active.length - shown.active)} sản phẩm</button>
+            )}
+            {blocked.length > 0 && (
+              <section className="ct-blocked" aria-labelledby="ct-blocked">
+                <h3 id="ct-blocked" className="ct-blocked-title">Chưa đủ điều kiện ({formatInt(blocked.length)})
+                  <span className="muted small"> · cần xong các bước trước mới tạo được nội dung</span></h3>
+                <ul className="ct-list">{blocked.slice(0, shown.blocked).map((r) => <Row key={r.p.id} r={r} images={images} />)}</ul>
+                {blocked.length > shown.blocked && (
+                  <button type="button" className="link-btn ct-more" onClick={() => setShown((s) => ({ ...s, blocked: s.blocked + PAGE }))}>
+                    Xem thêm {formatInt(blocked.length - shown.blocked)} sản phẩm</button>
                 )}
               </section>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="card" aria-labelledby="makes">
-        <BlockTitle id="makes">AI tạo ra những gì</BlockTitle>
-        <ul className="ai-makes">
-          {AI_MAKES.map((m) => (
-            <li key={m.title}><span className="tool-tile tool-tile-sm" aria-hidden="true"><Icon name={m.icon} size={16} /></span>
-              <span><strong>{m.title}</strong><span className="muted small">{m.text}</span></span></li>
-          ))}
-        </ul>
-        <p className="muted small">Mỗi lần tạo là một phiên bản mới, bản cũ vẫn được giữ. Bạn chỉnh sửa được mọi phần trước khi đánh dấu Sẵn sàng.</p>
+            )}
+          </>
+        )}
       </section>
     </div>
   );

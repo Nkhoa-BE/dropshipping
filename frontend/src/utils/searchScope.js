@@ -1,20 +1,27 @@
 /**
  * Ô tìm kiếm ở thanh trên cùng tìm theo trang đang mở (không còn ô chọn phạm vi).
  * Hàm thuần: đường dẫn + query hiện tại → { scope, placeholder, buildUrl(q) }.
- * Mỗi trang đích đọc tham số q có sẵn của nó; Kho giữ nguyên danh mục (category) đang lọc.
+ * Mỗi trang đích đọc tham số q có sẵn của nó và giữ bộ lọc đang chọn (KEEP): Kho giữ danh mục (category),
+ * Nhà cung cấp giữ nhóm (group), 3 trang Công cụ AI tìm ngay trên trang đó và giữ tab đang xem (tab).
  */
 const SCOPES = {
   catalog: { path: '/catalog', placeholder: 'Tìm trong Kho sản phẩm… ( / )' },
   suppliers: { path: '/suppliers', placeholder: 'Tìm nhà cung cấp… ( / )' },
   products: { path: '/products', placeholder: 'Tìm sản phẩm của bạn… ( / )' },
+  research: { path: '/tools/research', placeholder: 'Tìm trong Phân tích sản phẩm… ( / )' },
+  content: { path: '/tools/content', placeholder: 'Tìm trong Nội dung AI… ( / )' },
+  compliance: { path: '/tools/compliance', placeholder: 'Tìm trong Kiểm tra tuân thủ… ( / )' },
 };
+/** Tham số bộ lọc được giữ lại khi tìm (chỉ khi đang ở đúng trang danh sách). */
+const KEEP = { catalog: 'category', suppliers: 'group', research: 'tab', content: 'tab', compliance: 'tab' };
 
 const under = (pathname, base) => pathname === base || pathname.startsWith(`${base}/`);
 
-/** Tên phạm vi theo đường dẫn: catalog | suppliers | products (mọi trang người bán khác). */
+/** Tên phạm vi theo đường dẫn: catalog | suppliers | research | content | compliance | products (mọi trang người bán khác). */
 export function scopeOf(pathname = '/') {
   if (under(pathname, '/catalog')) return 'catalog';
   if (under(pathname, '/suppliers')) return 'suppliers';
+  for (const t of ['research', 'content', 'compliance']) if (pathname === `/tools/${t}`) return t;
   return 'products';
 }
 
@@ -25,14 +32,15 @@ export function searchScope(pathname = '/', search = '') {
   const current = new URLSearchParams(search);
   // Chỉ điền sẵn q khi đang ở đúng trang danh sách của phạm vi đó
   const onList = pathname === path;
-  const keep = scope === 'catalog' && onList ? current.get('category') : null;
+  const keepKey = KEEP[scope];
+  const keep = keepKey && onList ? current.get(keepKey) : null;
   return {
     scope,
     placeholder,
     initialQuery: onList ? current.get('q') || '' : '',
     buildUrl(q) {
       const p = new URLSearchParams();
-      if (keep) p.set('category', keep);
+      if (keep) p.set(keepKey, keep);
       const term = String(q ?? '').trim();
       if (term) p.set('q', term);
       const qs = p.toString();
