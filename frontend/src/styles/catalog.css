@@ -85,6 +85,32 @@
 .cm-all-group:hover, .cm-all-group:focus-visible { background: var(--soft); color: var(--accent-text-hover); text-decoration: none; }
 .cm-all-group:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .cm-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 4px; }
+/* Menu ở ngữ cảnh "Sản phẩm của tôi": thẻ danh mục có thanh tỉ lệ + khối tình trạng trong nhóm */
+.cm-panel-own { gap: 8px; padding-left: 14px; padding-bottom: 4px; min-height: 290px; } /* nhóm ít danh mục vẫn đủ cao, không hụt */
+.cm-sec { margin: 2px 0 0; padding: 0 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+.cm-own { gap: 6px; }
+.cat-item.cm-own-item { gap: 10px; min-height: 60px; padding: 10px 12px; border: 1px solid var(--border); background: var(--surface); }
+.cm-own-item:hover, .cm-own-item:focus-visible { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.cm-own-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; border-radius: 8px;
+  background: hsl(var(--h, 220) 70% 95%); color: hsl(var(--h, 220) 55% 40%); }
+:root[data-theme="dark"] .cm-own-icon { background: hsl(var(--h, 220) 30% 22%); color: hsl(var(--h, 220) 60% 72%); }
+.cm-own-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.cm-own-name { line-height: 1.25; overflow-wrap: anywhere; }
+.cm-share { display: block; height: 4px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+:root[data-theme="dark"] .cm-share { background: var(--border); }
+.cm-share > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.cm-own-item .cat-item-n { font-size: var(--fs-sm); font-weight: 700; color: var(--text); }
+.cm-status-wrap { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; } /* nằm đáy cột phải */
+.cm-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cm-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--soft); color: var(--text-2); font-size: var(--fs-xs); }
+.cm-stat strong { font-size: var(--fs-xl); line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+.cm-stat:hover, .cm-stat:focus-visible { border-color: var(--accent); color: var(--text); text-decoration: none; }
+.cm-stat:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.cm-stat.tone-ok strong { color: var(--green-fg); }
+.cm-stat.tone-warn strong { color: var(--accent-text); }
+.cm-acc-body .cm-own { grid-template-columns: minmax(0, 1fr); }
+.cm-acc-body .cm-status-wrap { margin-top: 0; padding-top: 0; }
+.cm-acc-body .cm-sec { padding: 0; }
 .cm-top { border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .cm-top-title { margin: 0; padding: 0 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
 .cm-top-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -109,11 +135,13 @@
 .cat-item-check { flex: none; display: inline-flex; color: var(--accent-text); }
 /* ≤ 768px: danh sách nhóm dạng accordion; chạm nhóm mở danh mục + ảnh bên dưới */
 .cm-narrow { gap: 2px; }
+.cm-empty { margin: 0; padding: 8px 10px; }
 .cm-narrow > .cat-item-all { border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; margin-bottom: 4px; }
 .cm-acc .cm-group > svg:last-child { transition: transform .15s; }
 .cm-acc.open .cm-group > svg:last-child { transform: rotate(180deg); color: var(--accent-text); }
 .cm-acc.open > .cm-group { background: var(--seller-soft); color: var(--accent-text); }
-.cm-group.cur .cm-g-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+/* Nhóm đang lọc trên trang (khác nhóm đang rê chuột): chấm cam nhỏ sau tên */
+.cm-group.cur .cm-g-name::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
 .cm-acc-body { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px 18px; }
 .cm-acc-body .cm-cats { grid-template-columns: minmax(0, 1fr); }
 .cm-acc-body .cm-all-group { align-self: flex-start; }

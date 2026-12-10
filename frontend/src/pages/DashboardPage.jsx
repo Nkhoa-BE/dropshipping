@@ -10,7 +10,7 @@ import Icon from '../components/Icon';
 import PageHeader from '../components/PageHeader';
 import ProductThumb from '../components/ProductThumb';
 import RevenueChart from '../components/RevenueChart';
-import Sparkline from '../components/Sparkline';
+import KpiCard from '../components/KpiCard';
 import DonutChart from '../components/DonutChart';
 import FinanceAdvisor from '../components/FinanceAdvisor';
 import { SkeletonCards, SkeletonList, SkeletonStats, SkeletonTable } from '../components/Skeleton';
@@ -34,32 +34,6 @@ import { nextAction } from '../utils/productSteps';
  */
 
 const isLoss = (v) => v != null && Number(v) < 0;
-
-/** Dòng so với kỳ trước: mũi tên + màu + chữ cho trình đọc màn hình (không chỉ dựa vào màu). */
-function ChangeLine({ change }) {
-  if (!change) return <span className="kpi-chg muted">&nbsp;</span>;
-  if (change.noBase) return <span className="kpi-chg muted">{change.text}</span>;
-  return (
-    <span className="kpi-chg">
-      <span className={`chg chg-${change.tone}`}>
-        {change.dir !== 0 && <span aria-hidden="true">{change.dir > 0 ? '▲' : '▼'}</span>}
-        <span className="sr-only">{change.sr}</span><span aria-hidden="true">{change.text}</span>
-      </span>
-      <span className="muted">so với kỳ trước</span>
-    </span>
-  );
-}
-
-function KpiCard({ label, value, big = false, loss = false, change, spark, sparkLabel }) {
-  return (
-    <div className={`card kpi ${big ? 'kpi-big' : ''}`}>
-      <span className="kpi-label">{label}</span>
-      <span className={`kpi-value ${loss ? 'text-red' : ''}`}>{value}</span>
-      <ChangeLine change={change} />
-      <div className="kpi-spark">{spark && <Sparkline values={spark} label={sparkLabel} />}</div>
-    </div>
-  );
-}
 
 /** Câu tóm tắt cho sparkline: đầu kỳ, cuối kỳ, cao nhất (bảng số đầy đủ ở biểu đồ Doanh thu và lợi nhuận). */
 function sparkText(name, values, fmt, unit) {

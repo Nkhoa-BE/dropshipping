@@ -1,6 +1,10 @@
 /* Sản phẩm, nhà cung cấp, các bước của trang chi tiết sản phẩm */
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toolbar .seg-icons { margin-left: auto; }
+/* Sản phẩm của tôi: dòng "Hiển thị N sản phẩm" + Xóa bộ lọc dưới thanh lọc */
+.pf-count { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.pf-count strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.pf-count .link-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); }
 .product-card { display: flex; flex-direction: column; gap: 10px; color: var(--text); }
 .pc-top { display: flex; }
 .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }

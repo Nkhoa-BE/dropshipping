@@ -5,12 +5,15 @@ import ThemeToggle from './ThemeToggle';
 import CategoryMenu from './CategoryMenu';
 import AccountMenu from './AccountMenu';
 import { searchScope } from '../utils/searchScope';
+import { menuContext } from '../utils/categoryMenuSource';
 
 /**
  * Thanh trên cùng (flex một hàng): [Danh mục] [Ô tìm kiếm co giãn] [Giao diện] [+ Thêm sản phẩm] [Avatar].
  * Ô tìm kiếm tìm theo trang đang mở (utils/searchScope.js): Kho → /catalog?q (giữ danh mục),
  * Nhà cung cấp → /suppliers?q, còn lại → /products?q. Không có API tìm kiếm riêng: trang đích tự lọc theo q
  * (riêng Kho #49 có tham số q nên Backend lọc).
+ * Riêng trang /products: menu Danh mục đếm/lọc trên sản phẩm của người bán (CategoryMenu context 'products');
+ * /products/:id giữ như mọi trang khác.
  * ≤1280px: "Danh mục" và "Thêm sản phẩm" chỉ còn biểu tượng. Màn hẹp: ô tìm kiếm thu thành nút kính lúp.
  * Nút "Thêm sản phẩm" là nút phụ và ẩn ở trang Sản phẩm vì trang đó đã có nút riêng.
  */
@@ -53,7 +56,7 @@ export default function Topbar({ user, admin, navOpen, menuBtnRef, onMenu, onAdd
       <div className="top-left">
         <button type="button" className="icon-btn menu-btn" ref={menuBtnRef} onClick={onMenu}
           aria-label="Mở menu điều hướng" aria-expanded={!!navOpen} aria-controls="app-sidebar"><Icon name="menu" /></button>
-        {admin ? <strong className="top-title">Quản trị hệ thống</strong> : <CategoryMenu />}
+        {admin ? <strong className="top-title">Quản trị hệ thống</strong> : <CategoryMenu context={menuContext(location.pathname)} />}
       </div>
       {!admin && (
         <form className="search" role="search" onSubmit={submit}>

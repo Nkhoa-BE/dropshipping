@@ -17,6 +17,14 @@
 .kpi-big .kpi-value { font-size: clamp(var(--fs-3xl), 1.95vw, var(--fs-4xl)); font-weight: 800; }
 .kpi-chg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 24px; font-size: var(--fs-xs); }
 .kpi-spark { height: 40px; margin-top: auto; }
+.kpi-sub { font-size: var(--fs-xs); color: var(--text-2); } /* KpiCard kiểu đơn giản (Sản phẩm của tôi) */
+/* KpiCard bấm được (áp bộ lọc): giữ dáng thẻ, thêm viền nhấn khi rê/đang bật */
+.kpi-btn { font: inherit; color: var(--text); text-align: left; cursor: pointer; border: 1px solid var(--border); transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.kpi-btn:hover { border-color: var(--accent); }
+.kpi-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.kpi-btn.on { border-color: var(--accent); background: var(--accent-soft); }
+.kpi-btn.on .kpi-label { color: var(--accent-text); }
+@media (prefers-reduced-motion: reduce) { .kpi-btn { transition: none; } }
 .spark { display: block; width: 100%; height: 40px; overflow: visible; }
 
 /* Viên so với kỳ trước: màu + mũi tên (không chỉ dựa vào màu) */

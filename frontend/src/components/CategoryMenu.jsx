@@ -5,24 +5,35 @@ import ProductVisual from './ProductVisual';
 import { usePopover } from '../hooks/usePopover';
 import { useAsync } from '../hooks/useAsync';
 import { catalogApi, countByCategory } from '../api/catalog';
+import { productApi } from '../api/products';
 import { iconFor, visualOf } from '../utils/categoryArt';
-import { CATEGORY_GROUPS, categoriesIn, groupOf, topByGroup, visibleGroups } from '../utils/categoryGroups';
+import { CATEGORY_GROUPS, categoriesIn, topByGroup, visibleGroups } from '../utils/categoryGroups';
+import { countCategories, groupStatus, ownedGroups } from '../utils/productFilters';
+import { menuSource } from '../utils/categoryMenuSource';
 import { displayName } from '../utils/displayText';
 import { formatInt, formatScore } from '../utils/format';
 
 const NARROW = '(max-width: 768px)';
-const groupUrl = (key) => `/catalog?group=${key}`;
-const catUrl = (c) => `/catalog?category=${encodeURIComponent(c)}`;
+
+/** Tải dữ liệu theo ngữ cảnh (gọi khi mở menu): Kho #49 hoặc sản phẩm của người bán #4 → { items, total, counts }. */
+const LOAD = {
+  catalog: () => catalogApi.list({}).then((d) => ({ items: d.items || [], total: d.catalogSize ?? (d.items || []).length, counts: countByCategory(d.items) })),
+  products: () => productApi.list().then((l) => ({ items: l || [], total: (l || []).length, counts: countCategories(l) })),
+};
 
 /**
  * Menu "Danh mục" 2 tầng: nhóm (utils/categoryGroups.js, 5 nhóm + Khác khi có) → danh mục của nhóm.
- * Số lượng đếm từ #49 (gọi khi mở menu, không viết cứng); ảnh: 3 sản phẩm hạng điểm AI cao nhất của nhóm.
+ * Một component cho mọi trang; nguồn dữ liệu và đường dẫn đích theo ngữ cảnh (utils/categoryMenuSource.js):
+ * - context 'catalog': đếm trên Kho (#49), đích /catalog, kèm 3 ảnh điểm AI cao nhất của nhóm.
+ * - context 'products' (trang /products): đếm trên sản phẩm của người bán (#4), ở lại /products (giữ q/filter/sort),
+ *   ẩn nhóm/danh mục 0 sản phẩm, không có khối ảnh.
+ * Số lượng luôn đếm từ dữ liệu khi mở menu, không viết cứng.
  * Desktop: "Tất cả sản phẩm" trên cùng; cột trái 5 nhóm, rê chuột/focus/bấm nhóm → cột phải đổi theo; nhóm đầu (hoặc
  * nhóm của bộ lọc đang xem trên trang Kho) được chọn sẵn. Bấm tên nhóm → /catalog?group=<khóa>, bấm danh mục → ?category=.
  * Bàn phím: ↑/↓ (Home/End) trong một cột, → sang cột phải, ← về cột trái, Esc đóng và trả focus về nút, Tab đóng.
  * ≤ 768px: danh sách nhóm dạng accordion, chạm nhóm mở danh mục + ảnh bên dưới (↑/↓ đi qua mọi mục đang hiện).
  */
-export default function CategoryMenu() {
+export default function CategoryMenu({ context = 'catalog' }) {
   const { open, setOpen, toggle, ref } = usePopover();
   const btnRef = useRef(null);
   const focusFirst = useRef(false);
@@ -42,7 +53,7 @@ export default function CategoryMenu() {
         aria-expanded={open} aria-controls="cat-drop" onClick={toggle} onKeyDown={onBtnKey}>
         <Icon name="menu" size={18} /><span className="top-label">Danh mục</span><Icon name="chevronDown" size={14} />
       </button>
-      {open && <CategoryPanel focusFirst={focusFirst} onClose={close} />}
+      {open && <CategoryPanel context={context} focusFirst={focusFirst} onClose={close} />}
     </div>
   );
 }
@@ -60,22 +71,25 @@ function useNarrow() {
   return narrow;
 }
 
-/** Tách component riêng để chỉ gọi #49 khi menu đã mở (mỗi lần mở gọi lại để số lượng luôn mới). */
-function CategoryPanel({ focusFirst, onClose }) {
-  const { data } = useAsync(() => catalogApi.list({}), []);
+/** Tách component riêng để chỉ gọi API khi menu đã mở (mỗi lần mở gọi lại để số lượng luôn mới). */
+function CategoryPanel({ context, focusFirst, onClose }) {
+  const { data } = useAsync(() => LOAD[context](), [context]);
   const location = useLocation();
   const narrow = useNarrow();
   const panel = useRef(null);
-  const onCatalog = location.pathname === '/catalog';
-  const sp = new URLSearchParams(location.search);
-  const curCat = onCatalog ? sp.get('category') || '' : null;
-  const curGroup = onCatalog ? (curCat ? groupOf(curCat) : sp.get('group') || '') : '';
+  const src = menuSource(context, location.pathname, location.search);
+  const cur = src.current; // null: không ở trang đích của menu → không đánh dấu mục nào
+  const curCat = cur ? cur.category : null;
+  const curGroup = cur?.group || '';
+  const { groupUrl, catUrl } = src;
 
-  const counts = useMemo(() => (data ? countByCategory(data.items) : {}), [data]);
-  const groups = visibleGroups(counts);
-  const tops = useMemo(() => topByGroup(data?.items || [], 3), [data]);
+  const counts = useMemo(() => data?.counts || {}, [data]);
+  // Mỗi nhóm kèm danh sách danh mục { name, label, count }: Kho hiện đủ 5 nhóm/15 danh mục, sản phẩm của tôi ẩn mục 0
+  const groups = src.hideEmpty ? ownedGroups(counts)
+    : visibleGroups(counts).map((g) => ({ ...g, cats: categoriesIn(g.key, counts).map((c) => ({ name: c, label: c, count: counts[c] || 0 })) }));
+  const tops = useMemo(() => (src.tops ? topByGroup(data?.items || [], 3) : {}), [data, src.tops]);
   const num = (v) => (data ? formatInt(v) : '');
-  const initial = groups.some((g) => g.key === curGroup) ? curGroup : CATEGORY_GROUPS[0].key;
+  const initial = groups.some((g) => g.key === curGroup) ? curGroup : groups[0]?.key || CATEGORY_GROUPS[0].key;
   const [active, setActive] = useState(initial);
   const [expanded, setExpanded] = useState(curGroup || null); // accordion (màn hẹp)
 
@@ -101,26 +115,70 @@ function CategoryPanel({ focusFirst, onClose }) {
     if (next) { e.preventDefault(); next.focus(); }
   };
 
+  const allOn = curCat === '' && !curGroup;
   const allLink = (
-    <Link role="menuitem" data-col="left" to="/catalog" className={`cat-item cat-item-all ${curCat === '' && !curGroup ? 'on' : ''}`}
-      aria-current={onCatalog && !curCat && !curGroup ? 'page' : undefined}>
-      <span className="cat-item-icon" aria-hidden="true"><Icon name="store" size={18} /></span>
-      <span className="cat-item-name">Tất cả sản phẩm</span>
-      <span className="cat-item-n">{num(data?.catalogSize ?? 0)}</span>
+    <Link role="menuitem" data-col="left" to={src.allUrl} className={`cat-item cat-item-all ${allOn ? 'on' : ''}`}
+      aria-current={allOn ? 'page' : undefined}>
+      <span className="cat-item-icon" aria-hidden="true"><Icon name={context === 'products' ? 'box' : 'store'} size={18} /></span>
+      <span className="cat-item-name">{src.allLabel}</span>
+      <span className="cat-item-n">{num(data?.total ?? 0)}</span>
     </Link>
   );
+  // Sản phẩm của tôi chưa có gì: chỉ còn dòng "Tất cả" + một câu ngắn
+  const emptyNote = data && !groups.length && <p className="cm-empty muted small">Bạn chưa có sản phẩm nào để lọc theo danh mục.</p>;
+
+  /**
+   * Ngữ cảnh /products: danh mục dạng thẻ kèm thanh tỉ lệ trong nhóm + khối "Tình trạng trong nhóm"
+   * (Sẵn sàng bán / Chưa có giá vốn / Chưa phân tích; bấm → /products?group=…&filter=…). Thay cho khối ảnh của Kho.
+   */
+  const ownBody = (g, col) => {
+    const status = groupStatus(data?.items, g.key);
+    return (
+      <>
+        <p className="cm-sec">Danh mục</p>
+        <div className="cm-cats cm-own" role="group" aria-label={`Danh mục nhóm ${g.label}`}>
+          {g.cats.map(({ name: c, label, count }) => {
+            const on = curCat === c;
+            const pct = g.count ? Math.round((count / g.count) * 100) : 0;
+            return (
+              <Link key={c} role="menuitem" data-col={col} to={catUrl(c)} className={`cat-item cm-own-item ${on ? 'on' : ''}`}
+                aria-current={on ? 'page' : undefined} aria-label={`${label}: ${count} sản phẩm, ${pct}% của nhóm`}>
+                <span className="cm-own-icon" style={{ '--h': visualOf(c).hue }} aria-hidden="true"><Icon name={iconFor(c)} size={18} /></span>
+                <span className="cm-own-text">
+                  <span className="cm-own-name">{label}</span>
+                  <span className="cm-share" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+                </span>
+                <span className="cat-item-n" aria-hidden="true">{num(count)}</span>
+              </Link>
+            );
+          })}
+        </div>
+        <div className="cm-status-wrap">
+        <p className="cm-sec">Tình trạng trong nhóm</p>
+        <div className="cm-status">
+          {status.map((x) => (
+            <Link key={x.filter} role="menuitem" data-col={col} to={src.statusUrl(g.key, x.filter)} className={`cm-stat tone-${x.tone}`}
+              aria-label={`${x.label} trong nhóm ${g.label}: ${x.count} sản phẩm`}>
+              <strong>{num(x.count)}</strong><span>{x.label}</span>
+            </Link>
+          ))}
+        </div>
+        </div>
+      </>
+    );
+  };
 
   /** Danh mục + 3 ảnh của một nhóm (cột phải ở desktop, phần mở ra ở màn hẹp). */
-  const groupBody = (g, col) => (
+  const groupBody = (g, col) => (context === 'products' ? ownBody(g, col) : (
     <>
       <div className="cm-cats" role="group" aria-label={`Danh mục nhóm ${g.label}`}>
-        {categoriesIn(g.key, counts).map((c) => {
+        {g.cats.map(({ name: c, label, count }) => {
           const on = curCat === c;
           return (
             <Link key={c} role="menuitem" data-col={col} to={catUrl(c)} className={`cat-item ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined}>
               <span className="cat-item-icon" style={{ '--h': visualOf(c).hue }} aria-hidden="true"><Icon name={iconFor(c)} size={18} /></span>
-              <span className="cat-item-name">{c}</span>
-              <span className="cat-item-n">{num(counts[c] || 0)}</span>
+              <span className="cat-item-name">{label}</span>
+              <span className="cat-item-n">{num(count)}</span>
               {on && <span className="cat-item-check" aria-hidden="true"><Icon name="check" size={16} /></span>}
             </Link>
           );
@@ -142,12 +200,12 @@ function CategoryPanel({ focusFirst, onClose }) {
         </div>
       )}
     </>
-  );
+  ));
 
   const groupHead = (g) => (
     <>
       <span className="cm-g-icon" aria-hidden="true"><Icon name={g.icon} size={18} /></span>
-      <span className="cm-g-name">{g.label}</span>
+      <span className="cm-g-name">{g.label}{curGroup === g.key && !curCat && <span className="sr-only"> (đang lọc)</span>}</span>
       <span className="cat-item-n">{num(g.count)}<span className="sr-only"> sản phẩm</span></span>
     </>
   );
@@ -156,6 +214,7 @@ function CategoryPanel({ focusFirst, onClose }) {
     return (
       <div className="pop cat-drop cm-narrow" id="cat-drop" role="menu" aria-label="Danh mục sản phẩm" ref={panel} onKeyDown={onKey}>
         {allLink}
+        {emptyNote}
         {groups.map((g) => {
           const isOpen = expanded === g.key;
           return (
@@ -181,7 +240,8 @@ function CategoryPanel({ focusFirst, onClose }) {
   return (
     <div className="pop cat-drop cm-wide" id="cat-drop" role="menu" aria-label="Danh mục sản phẩm" ref={panel} onKeyDown={onKey}>
       {allLink}
-      <div className="cm-cols">
+      {emptyNote}
+      {g && <div className="cm-cols">
         <div className="cm-groups" role="group" aria-label="Nhóm danh mục">
           {groups.map((x) => (
             <Link key={x.key} role="menuitem" data-col="left" data-group={x.key} to={groupUrl(x.key)}
@@ -192,14 +252,14 @@ function CategoryPanel({ focusFirst, onClose }) {
             </Link>
           ))}
         </div>
-        <div className="cm-panel" aria-live="polite">
+        <div className={`cm-panel ${context === 'products' ? 'cm-panel-own' : ''}`} aria-live="polite">
           <div className="cm-panel-head">
-            <span className="cm-panel-title">{g.label}<span className="muted"> · {num(g.count)}</span></span>
+            <span className="cm-panel-title">{g.label}<span className="muted"> · {num(g.count)}{context === 'products' ? ' sản phẩm' : ''}</span></span>
             <Link role="menuitem" data-col="right" to={groupUrl(g.key)} className="cm-all-group">Xem cả nhóm<Icon name="arrowRight" size={14} /></Link>
           </div>
           {groupBody(g, 'right')}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
