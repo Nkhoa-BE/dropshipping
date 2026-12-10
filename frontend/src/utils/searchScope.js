@@ -2,7 +2,7 @@
  * Ô tìm kiếm ở thanh trên cùng tìm theo trang đang mở (không còn ô chọn phạm vi).
  * Hàm thuần: đường dẫn + query hiện tại → { scope, placeholder, buildUrl(q) }.
  * Mỗi trang đích đọc tham số q có sẵn của nó và giữ bộ lọc đang chọn (KEEP): Kho giữ nhóm và danh mục (group, category),
- * Nhà cung cấp giữ nhóm (group), 3 trang Công cụ AI tìm ngay trên trang đó và giữ tab đang xem (tab).
+ * Nhà cung cấp giữ nhóm, danh mục và cách sắp xếp (group, cat, sort), 3 trang Công cụ AI tìm ngay trên trang đó và giữ tab đang xem (tab).
  */
 const SCOPES = {
   catalog: { path: '/catalog', placeholder: 'Tìm trong Kho sản phẩm… ( / )' },
@@ -13,7 +13,7 @@ const SCOPES = {
   compliance: { path: '/tools/compliance', placeholder: 'Tìm trong Kiểm tra tuân thủ… ( / )' },
 };
 /** Tham số bộ lọc được giữ lại khi tìm (chỉ khi đang ở đúng trang danh sách). */
-const KEEP = { catalog: ['group', 'category'], suppliers: ['group'], research: ['tab'], content: ['tab'], compliance: ['tab'] };
+const KEEP = { catalog: ['group', 'category'], suppliers: ['group', 'cat', 'sort'], research: ['tab'], content: ['tab'], compliance: ['tab'] };
 
 const under = (pathname, base) => pathname === base || pathname.startsWith(`${base}/`);
 

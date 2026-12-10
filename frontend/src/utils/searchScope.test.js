@@ -52,6 +52,7 @@ test('Không nhầm đường dẫn có tiền tố giống', () => {
 test('Nhà cung cấp: tìm giữ nhóm đang chọn', () => {
   assert.equal(searchScope('/suppliers', '?group=jewelry&q=a').buildUrl('CJ'), '/suppliers?group=jewelry&q=CJ');
   assert.equal(searchScope('/suppliers/7', '?group=jewelry').buildUrl('CJ'), '/suppliers?q=CJ');
+  assert.equal(searchScope('/suppliers', '?cat=Nh%E1%BA%ABn&sort=name&q=a').buildUrl('CJ'), '/suppliers?cat=Nh%E1%BA%ABn&sort=name&q=CJ');
 });
 
 test('Công cụ AI: tìm ngay trên trang, giữ tab, điền sẵn q', () => {

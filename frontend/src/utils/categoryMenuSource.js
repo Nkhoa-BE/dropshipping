@@ -3,11 +3,13 @@
 // - 'catalog' (mọi trang trừ /products): đếm trên Kho (#49), đích /catalog?group=|category=, có 3 ảnh điểm AI cao nhất.
 // - 'products' (/products, kể cả có query): đếm trên sản phẩm của người bán (#4), ở lại /products và giữ q/filter/sort,
 //   ẩn nhóm/danh mục 0 sản phẩm, không có khối ảnh.
+// - 'suppliers' (/suppliers, kể cả có query): đếm số nhà cung cấp (#9) theo danh mục hàng, ở lại /suppliers
+//   (?group= / ?cat=, giữ q và sort), ẩn mục 0, cột phải liệt kê nhà cung cấp của nhóm thay cho khối ảnh.
 import { groupOf } from './categoryGroups.js';
 import { NONE, pickParams } from './productFilters.js';
 
 /** Ngữ cảnh menu theo đường dẫn: chỉ đúng trang danh sách /products (không phải /products/:id). */
-export const menuContext = (pathname) => (pathname === '/products' ? 'products' : 'catalog');
+export const menuContext = (pathname) => (pathname === '/products' ? 'products' : pathname === '/suppliers' ? 'suppliers' : 'catalog');
 
 const qs = (p) => { const s = p.toString(); return s ? `?${s}` : ''; };
 
@@ -26,6 +28,21 @@ export function menuSource(context, pathname = '/', search = '') {
       // Nhóm + tình trạng (vd Sẵn sàng bán trong nhóm Trang sức): ghi đè ?filter=, giữ q và sort
       statusUrl: (k, filter) => { const p = pickParams(sp, { group: k }); p.set('filter', filter); return `/products?${p.toString()}`; },
       current: { group, category },
+      tops: false,
+      hideEmpty: true,
+    };
+  }
+  if (context === 'suppliers') {
+    const cat = sp.get('cat') || '';
+    // Giữ q và sort; chọn nhóm thì bỏ cat, chọn danh mục thì bỏ group
+    const url = (k, v) => { const p = new URLSearchParams(); ['q', 'sort'].forEach((x) => sp.get(x) && p.set(x, sp.get(x))); if (k) p.set(k, v); return `/suppliers${qs(p)}`; };
+    return {
+      context,
+      allLabel: 'Tất cả nhà cung cấp',
+      allUrl: url(),
+      groupUrl: (k) => url('group', k),
+      catUrl: (c) => url('cat', c),
+      current: { group: cat ? groupOf(cat) : sp.get('group') || '', category: cat },
       tops: false,
       hideEmpty: true,
     };

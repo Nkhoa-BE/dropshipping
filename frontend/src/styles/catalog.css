@@ -109,6 +109,17 @@
 .cm-stat.tone-ok strong { color: var(--green-fg); }
 .cm-stat.tone-warn strong { color: var(--accent-text); }
 .cm-acc-body .cm-own { grid-template-columns: minmax(0, 1fr); }
+/* Menu ở ngữ cảnh Nhà cung cấp: các nhà cung cấp của nhóm, mỗi nhà cung cấp 1 dòng */
+.cm-sups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.cm-sup { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--soft); color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+.cm-sup:hover, .cm-sup:focus-visible { border-color: var(--accent); text-decoration: none; }
+.cm-sup:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.cm-sup-av { width: 30px; height: 30px; font-size: var(--fs-xs); border-radius: var(--radius-sm); }
+.cm-sup-name { flex: 1 1 auto; min-width: 0; }
+.cm-sup-n { flex: none; font-size: var(--fs-xs); font-weight: 400; color: var(--text-2); }
+.cm-sup-n strong { color: var(--text); font-weight: 700; }
+.cm-acc-body .cm-sups { grid-template-columns: minmax(0, 1fr); }
 .cm-acc-body .cm-status-wrap { margin-top: 0; padding-top: 0; }
 .cm-acc-body .cm-sec { padding: 0; }
 .cm-top { border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }

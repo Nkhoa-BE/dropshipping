@@ -4,7 +4,7 @@ import CopyButton from './CopyButton';
 import Icon from './Icon';
 import { formatDateTime, formatInt } from '../utils/format';
 import {
-  EMPTY_TEXT, SUPPLIER_SECTIONS, initialOf, isCjSupplier, leadTimeText, maskAccount, moqText, paymentLabel, siteLabel, telHref,
+  EMPTY_TEXT, SUPPLIER_SECTIONS, initialsOf, isCjSupplier, leadTimeText, maskAccount, moqText, paymentLabel, siteLabel, telHref,
 } from '../utils/supplier';
 
 /**
@@ -54,30 +54,23 @@ function Fields({ items, className = '' }) {
   );
 }
 
-/** Liên hệ nhanh: chỉ hiện kênh có dữ liệu. compact: nút chỉ có icon (thẻ danh bạ). */
-export function QuickContacts({ s, compact = false }) {
+/** Liên hệ nhanh ở đầu trang chi tiết: chỉ hiện kênh có dữ liệu. */
+export function QuickContacts({ s }) {
   const items = [
     has(s.phone) && { href: telHref(s.phone), icon: 'phone', label: 'Gọi điện', sub: s.phone },
     has(s.email) && { href: `mailto:${s.email}`, icon: 'mail', label: 'Gửi email', sub: s.email },
     has(s.link) && { href: s.link, icon: 'globe', label: 'Website', sub: siteLabel(s.link), external: true },
   ].filter(Boolean);
-  if (!items.length) return compact ? null : <p className="muted small">Chưa có thông tin liên hệ nhanh.</p>;
+  if (!items.length) return <p className="muted small">Chưa có thông tin liên hệ nhanh.</p>;
   return (
-    <ul className={compact ? 'sp-quick-icons' : 'sp-quick'} aria-label={compact ? `Liên hệ nhanh ${s.name}` : 'Liên hệ nhanh'}>
+    <ul className="sp-quick" aria-label="Liên hệ nhanh">
       {items.map((x) => (
         <li key={x.icon}>
-          {compact ? (
-            <a className="icon-btn sp-quick-icon" href={x.href} title={`${x.label}: ${x.sub}`} aria-label={`${x.label}: ${x.sub}${x.external ? ' (mở tab mới)' : ''}`}
-              {...(x.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-              <Icon name={x.icon} size={16} />
-            </a>
-          ) : (
-            <a className="sp-quick-btn" href={x.href} {...(x.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-              <span className="sp-quick-ico" aria-hidden="true"><Icon name={x.icon} size={16} /></span>
-              <span className="sp-quick-text"><strong>{x.label}</strong><span className="clamp-1">{x.sub}</span></span>
-              {x.external && <span className="sr-only">(mở tab mới)</span>}
-            </a>
-          )}
+          <a className="sp-quick-btn" href={x.href} {...(x.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+            <span className="sp-quick-ico" aria-hidden="true"><Icon name={x.icon} size={16} /></span>
+            <span className="sp-quick-text"><strong>{x.label}</strong><span className="clamp-1">{x.sub}</span></span>
+            {x.external && <span className="sr-only">(mở tab mới)</span>}
+          </a>
         </li>
       ))}
     </ul>
@@ -101,7 +94,7 @@ export default function SupplierProfile({ supplier: s, admin = false, actions })
     <>
       <header className="card sp-head">
         <div className="sp-id">
-          <span className="sup-avatar sp-avatar" aria-hidden="true">{initialOf(s)}</span>
+          <span className="sup-avatar sp-avatar" aria-hidden="true">{initialsOf(s)}</span>
           <div className="sp-titles">
             <h1 className="sp-name">{s.name}</h1>
             <p className="sp-meta">

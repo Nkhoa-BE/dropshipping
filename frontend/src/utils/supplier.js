@@ -1,5 +1,5 @@
 // Nhãn, định dạng và quy tắc kiểm tra dùng chung cho nhà cung cấp (Contract V2.7).
-import { formatInt } from './format';
+import { formatInt } from './format.js';
 
 export const EMPTY_TEXT = 'Chưa cập nhật';
 
@@ -42,8 +42,15 @@ export const telHref = (v) => `tel:${String(v).replace(/[^\d+]/g, '')}`;
 /** "https://bachn.vn/" → "bachn.vn" (chữ hiển thị của nút Website). */
 export const siteLabel = (v) => String(v).replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
-/** Chữ cái đại diện cho ô avatar: chữ cái đầu của tên. */
-export const initialOf = (s) => (s?.name || '?').trim()[0]?.toUpperCase() || '?';
+/**
+ * Chữ đại diện cho ô avatar nhà cung cấp: chữ đầu của 2 từ đầu tiên ("CJ Dropshipping" → "CD", "xưởng bạc" → "XB");
+ * tên 1 từ → 1 chữ; bỏ qua ký tự không phải chữ/số ở đầu từ ("(Hà Nội)" → "H"). Dùng chung cho danh sách và trang chi tiết.
+ */
+export function initialsOf(s) {
+  const words = String(s?.name || '').trim().split(/\s+/)
+    .map((w) => w.match(/[\p{L}\p{N}]/u)?.[0]).filter(Boolean);
+  return words.slice(0, 2).join('').toLocaleUpperCase('vi') || '?';
+}
 
 /** Độ dài tối đa (ký tự) của từng trường chuỗi, khớp Backend V2.7: form dùng cho cả maxLength lẫn kiểm tra trước khi gửi. */
 export const MAX_LEN = {

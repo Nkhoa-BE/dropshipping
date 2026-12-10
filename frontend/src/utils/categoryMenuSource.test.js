@@ -7,6 +7,8 @@ test('ngữ cảnh: chỉ /products là sản phẩm của tôi; /products/:id v
   assert.equal(menuContext('/products/7'), 'catalog');
   assert.equal(menuContext('/dashboard'), 'catalog');
   assert.equal(menuContext('/catalog'), 'catalog');
+  assert.equal(menuContext('/suppliers'), 'suppliers');
+  assert.equal(menuContext('/suppliers/7'), 'catalog');
 });
 
 test('nguồn Kho: đích /catalog, có ảnh, không ẩn nhóm rỗng; đánh dấu chỉ khi đang ở /catalog', () => {
@@ -32,4 +34,16 @@ test('nguồn Sản phẩm của tôi: ở lại /products, giữ q/filter/sort,
   assert.deepEqual(s.current, { group: 'jewelry', category: '' });
   assert.deepEqual(menuSource('products', '/products', '?category=__none').current, { group: 'other', category: '__none' });
   assert.equal(menuSource('products', '/products', '').allUrl, '/products');
+});
+
+test('nguồn Nhà cung cấp: ở lại /suppliers, giữ q/sort; nhóm bỏ cat, danh mục bỏ group', () => {
+  const s = menuSource('suppliers', '/suppliers', '?q=cj&sort=name&cat=Nh%E1%BA%ABn&group=home');
+  assert.equal(s.allUrl, '/suppliers?q=cj&sort=name');
+  assert.equal(s.groupUrl('jewelry'), '/suppliers?q=cj&sort=name&group=jewelry');
+  assert.equal(s.catUrl('Vòng tay'), '/suppliers?q=cj&sort=name&cat=V%C3%B2ng+tay');
+  assert.deepEqual(s.current, { group: 'jewelry', category: 'Nhẫn' });
+  assert.deepEqual(menuSource('suppliers', '/suppliers', '?group=home').current, { group: 'home', category: '' });
+  assert.equal(menuSource('suppliers', '/suppliers', '').allUrl, '/suppliers');
+  assert.equal(s.tops, false);
+  assert.equal(s.hideEmpty, true);
 });

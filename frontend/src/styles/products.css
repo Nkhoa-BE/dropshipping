@@ -61,7 +61,6 @@
 @container (min-width: 560px) {
   .quick-add { grid-template-columns: 150px minmax(110px, 1fr) minmax(140px, 2fr) auto; grid-template-areas: "date amount desc btn"; }
 }
-.supplier-card { display: flex; flex-direction: column; gap: 12px; }
 .contact { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-base); flex: 1; }
 .contact dd { word-break: break-word; }
 @media (max-width: 760px) {
@@ -114,8 +113,6 @@
 /* Nhà cung cấp */
 .sup-name { min-width: 0; }
 .sup-avatar { width: 40px; height: 40px; border-radius: var(--radius-md); flex: none; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--accent-soft); color: var(--accent-text); }
-.supplier-card { transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
-.supplier-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-hover); }
 /* Thẻ sản phẩm: ảnh + tên là liên kết tới trang chi tiết, một nút chính theo bước tiếp theo ở cuối thẻ */
 .product-card { transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
 .product-card:hover { border-color: var(--border-strong); }

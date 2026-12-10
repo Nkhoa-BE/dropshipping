@@ -14,7 +14,7 @@ import { SkeletonStats, SkeletonTable } from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { formatInt } from '../../utils/format';
-import { initialOf, isCjSupplier } from '../../utils/supplier';
+import { initialsOf, isCjSupplier } from '../../utils/supplier';
 import SupplierStatusDialog from './SupplierStatusDialog';
 
 /**
@@ -120,7 +120,7 @@ export default function AdminSuppliersPage() {
                       <tr key={s.id} className={s.active ? '' : 'row-off'}>
                         <td className="ac-title">
                           <span className="sup-cell">
-                            <span className="sup-avatar sup-avatar-sm" aria-hidden="true">{initialOf(s)}</span>
+                            <span className="sup-avatar sup-avatar-sm" aria-hidden="true">{initialsOf(s)}</span>
                             <span className="sup-cell-text">
                               <Link to={`/admin/suppliers/${s.id}`} className="strong sup-link">{s.name}</Link>
                             </span>
