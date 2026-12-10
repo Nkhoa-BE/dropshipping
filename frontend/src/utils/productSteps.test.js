@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextAction, productSteps, stepProgress } from './productSteps.js';
+import { STATUS_FILTERS, filterTest, nextAction, productSteps, stepProgress } from './productSteps.js';
 
 // Sản phẩm theo #4: chỉ các trường dùng để xét bước
 const base = { id: 7, sourceCount: 0, cost: null, overallScore: null, readyContentId: null, latestContentStatus: null };
@@ -32,4 +32,18 @@ test('nextAction: nút theo bước tiếp theo, bước 4 luôn là Kiểm tra 
   assert.deepEqual(nextAction(p2), { label: 'Tạo nội dung', to: '/products/7/content' });
   assert.deepEqual(nextAction(p3), { label: 'Kiểm tra tuân thủ', to: '/products/7/compliance' });
   assert.deepEqual(nextAction(p4), { label: 'Xem chi tiết', to: '/products/7' });
+});
+
+test('?filter=nolink / nocost tách 2 điều kiện của bước Nguồn hàng; nosource = hợp của hai', () => {
+  const list = [
+    { id: 1, sourceCount: 0, cost: null },
+    { id: 2, sourceCount: 0, cost: 50 }, // từng có giá vốn rồi bỏ nguồn
+    { id: 3, sourceCount: 2, cost: null },
+    { id: 4, sourceCount: 1, cost: 50 },
+  ];
+  const ids = (k) => list.filter(filterTest(k)).map((p) => p.id);
+  assert.deepEqual(ids('nolink'), [1, 2]);
+  assert.deepEqual(ids('nocost'), [3]);
+  assert.deepEqual(ids('nosource'), [1, 2, 3]);
+  assert.deepEqual(STATUS_FILTERS.map((f) => f.key).slice(0, 4), ['', 'nosource', 'nolink', 'nocost']);
 });

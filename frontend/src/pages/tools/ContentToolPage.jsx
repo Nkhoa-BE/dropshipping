@@ -1,22 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import Icon from '../../components/Icon';
+import Pagination from '../../components/Pagination';
 import QueryChip from '../../components/QueryChip';
 import { SkeletonList } from '../../components/Skeleton';
 import { formatInt } from '../../utils/format';
-import { CONTENT_TABS, STAGE, contentAction, contentRows, tabRows } from '../../utils/contentGroups';
-import { BlockTitle, NeedStep, NoProducts, ProductMini, ToolHeader, matchName, useToolParams, useToolProducts } from './shared';
+import { CONTENT_TABS, STAGE, contentAction, contentRows, progressParts, tabRows, todoBoxes } from '../../utils/contentGroups';
+import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, matchName, useToolPaging, useToolParams, useToolProducts } from './shared';
 
 /**
- * Nội dung AI — "Sản phẩm nào đã có nội dung sẵn sàng đăng bán?". Chỉ dùng #4 (utils/contentGroups.js).
- * Bố cục: khối Tiến độ nội dung (số + tỷ lệ + thanh) → tab Tất cả / Chưa có nội dung / Bản nháp / Sẵn sàng đăng
- * → danh sách dạng hàng (ảnh, tên, danh mục, trạng thái, 1 nút theo trạng thái); sản phẩm chưa đủ điều kiện
- * tách thành nhóm cuối tab với nút mở bước còn thiếu. Tìm theo tên bằng ô tìm ở thanh trên (?q=), tab trên URL (?tab=).
+ * Nội dung AI — DANH SÁCH VIỆC, không có trình sửa nội dung trên trang: mọi thao tác sửa/đánh dấu sẵn sàng ở Bước 3/4
+ * của trang sản phẩm. Chỉ dùng #4 (utils/contentGroups.js, điều kiện bước của utils/productSteps.js).
+ * Bố cục: khối Tiến độ nội dung (thanh 4 phần không giao nhau: Chưa có nội dung / Bản nháp / Sẵn sàng đăng / Chưa đủ điều kiện,
+ * tổng = số sản phẩm) → khung việc cần làm (chưa gắn nguồn / chưa chọn giá vốn / chưa phân tích, chỉ khung n > 0)
+ * → tab (số trên tab = số trên thanh) → danh sách có phân trang; mỗi hàng 1 nút đúng trạng thái mở Bước 3.
+ * Tab Tất cả: nhóm Chưa đủ điều kiện ở cuối, có dòng tiêu đề. Tìm theo tên bằng ô tìm ở thanh trên (?q=), tab trên URL (?tab=).
  */
-const PAGE = 10;
 const TAB_KEYS = CONTENT_TABS.map((t) => t.key);
 const AI_MAKES = [
   { icon: 'pen', title: 'Tiêu đề', text: 'Ngắn gọn, có từ khóa chính để khách tìm thấy trên sàn.' },
@@ -26,10 +28,12 @@ const AI_MAKES = [
 ];
 const EMPTY_TAB = {
   all: 'Không có sản phẩm.',
-  none: 'Mọi sản phẩm đều đã có nội dung.',
+  none: 'Không có sản phẩm nào đang chờ tạo nội dung.',
   draft: 'Không có sản phẩm nào đang ở bản nháp.',
   ready: 'Chưa có sản phẩm nào có bản Sẵn sàng đăng. Hoàn thiện bản nháp, kiểm tra tuân thủ rồi đánh dấu Sẵn sàng ở Bước 4.',
+  locked: 'Mọi sản phẩm đều đủ điều kiện tạo nội dung.',
 };
+const BOX_ICON = { nolink: 'truck', nocost: 'wallet', unanalyzed: 'search' };
 
 function Row({ r, images }) {
   const { p, stage } = r;
@@ -37,7 +41,7 @@ function Row({ r, images }) {
     return (
       <li className="ct-row is-locked">
         <ProductMini p={p} images={images} size={40} />
-        <NeedStep productId={p.id} step={r.step} />
+        <NeedStep productId={p.id} step={r.step} banned={r.lock === 'banned'} />
       </li>
     );
   }
@@ -55,37 +59,41 @@ function Row({ r, images }) {
 export default function ContentToolPage() {
   const { products, images } = useToolProducts();
   const { q, tab, setTab, clearQ } = useToolParams(TAB_KEYS, 'all');
-  const [shown, setShown] = useState({ active: PAGE, blocked: PAGE });
-  useEffect(() => { setShown({ active: PAGE, blocked: PAGE }); }, [tab, q]);
-
+  const listRef = useRef(null);
   const { rows, counts } = useMemo(() => contentRows(products.data || []), [products.data]);
+  const { active, blocked } = tabRows(rows, tab, (p) => matchName(p, q));
+  const list = [...active, ...blocked]; // một danh sách liền: nhóm bị khóa luôn ở cuối
+  const paged = useToolPaging(list, listRef);
 
-  const header = <ToolHeader icon="pen" title="Nội dung AI" question="Sản phẩm nào đã có nội dung sẵn sàng đăng bán?"
-    description="AI viết tiêu đề, mô tả, từ khóa, hashtag; bạn chỉnh sửa và đánh dấu Sẵn sàng khi hài lòng." />;
+  const header = <ToolHeader icon="pen" title="Nội dung AI"
+    description="AI viết tiêu đề, mô tả, từ khóa, hashtag; bạn chỉnh sửa và đánh dấu Sẵn sàng ở trang sản phẩm." />;
   if (products.loading && !products.data) return <div className="page tool-content">{header}<SkeletonList rows={5} /></div>;
   if (products.error) return <div className="page tool-content">{header}<ErrorState error={products.error} onRetry={products.reload} /></div>;
   if (!products.data.length) return <div className="page tool-content">{header}<NoProducts /></div>;
 
   const total = counts.all;
-  const { active, blocked } = tabRows(rows, tab, (p) => matchName(p, q));
-  const stages = CONTENT_TABS.filter((t) => t.key !== 'all');
+  const parts = progressParts(counts);
+  const { boxes, banned } = todoBoxes(rows);
+  const firstLocked = paged.pageItems.findIndex((r) => r.locked);
 
   return (
     <div className="page tool-content">
       {header}
 
       <section className="card ct-progress" aria-labelledby="progress">
-        <div className="ct-progress-head">
-          <h2 id="progress" className="card-title">Tiến độ nội dung</h2>
-          <p className="ct-progress-num"><strong>{formatInt(counts.ready)}/{formatInt(total)}</strong> sản phẩm Sẵn sàng đăng
-            <span className="muted"> ({Math.round((counts.ready * 100) / total)}%)</span></p>
+        <div className="ct-progress-main">
+          <div className="ct-progress-bar">
+            <h2 id="progress" className="ct-title">Tiến độ nội dung</h2>
+            <div className="stack-bar ct-stack" role="img"
+              aria-label={`${parts.map((t) => `${t.label} ${formatInt(t.value)}`).join(', ')}, trên ${formatInt(total)} sản phẩm`}>
+              {parts.map((t) => t.value > 0 && <span key={t.key} className={`sb-${t.tone}`} style={{ width: `${(t.value * 100) / total}%` }} />)}
+            </div>
+            <ul className="stack-legend" aria-hidden="true">
+              {parts.map((t) => <li key={t.key}><i className={`sb-${t.tone}`} />{t.label}: <strong>{formatInt(t.value)}</strong></li>)}
+            </ul>
+          </div>
+          <p className="ct-progress-num"><strong>{formatInt(counts.ready)}/{formatInt(total)}</strong><span>sẵn sàng đăng</span></p>
         </div>
-        <div className="stack-bar" role="img" aria-label={stages.map((t) => `${t.label} ${counts[t.key]}`).join(', ') + ` trên ${total} sản phẩm`}>
-          {stages.map((t) => counts[t.key] > 0 && <span key={t.key} className={`sb-${t.tone}`} style={{ width: `${(counts[t.key] * 100) / total}%` }} />)}
-        </div>
-        <ul className="stack-legend" aria-hidden="true">
-          {stages.map((t) => <li key={t.key}><i className={`sb-${t.tone}`} />{t.label}: <strong>{formatInt(counts[t.key])}</strong></li>)}
-        </ul>
         <details className="ct-makes">
           <summary>AI tạo ra những gì?</summary>
           <ul className="ai-makes">
@@ -98,7 +106,25 @@ export default function ContentToolPage() {
         </details>
       </section>
 
-      <section className="card tool-table" aria-labelledby="board">
+      {(boxes.length > 0 || banned > 0) && (
+        <section className="ct-todo" aria-label="Việc cần làm trước khi tạo nội dung">
+          {boxes.length > 0 && (
+            <ul className="ct-boxes">
+              {boxes.map((b) => (
+                <li key={b.key} className={`ct-box ct-box-${b.tone}`}>
+                  <span className="ct-box-icon" aria-hidden="true"><Icon name={BOX_ICON[b.key]} size={18} /></span>
+                  <span className="ct-box-text"><strong>{formatInt(b.n)} sản phẩm {b.title}</strong><span className="small">{b.text}</span></span>
+                  <Link className="btn btn-secondary btn-sm" to={b.to} aria-label={`Xem danh sách ${formatInt(b.n)} sản phẩm ${b.title}`}>
+                    Xem danh sách<Icon name="arrowRight" size={14} /></Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {banned > 0 && <p className="muted small ct-banned">{formatInt(banned)} sản phẩm thuộc nhóm cấm, không tạo được nội dung.</p>}
+        </section>
+      )}
+
+      <section className="card tool-table" aria-labelledby="board" ref={listRef}>
         <BlockTitle id="board" extra={<QueryChip q={q} onClear={clearQ} />}>Danh sách sản phẩm</BlockTitle>
         <div className="seg tool-tabs" role="group" aria-label="Lọc theo trạng thái nội dung">
           {CONTENT_TABS.map((t) => (
@@ -106,29 +132,24 @@ export default function ContentToolPage() {
               {t.label} ({formatInt(counts[t.key])})</button>
           ))}
         </div>
-        {!active.length && !blocked.length ? (
+        {!list.length ? (
           <EmptyState compact art={q ? 'search' : 'check'} title={q ? `Không có sản phẩm khớp “${q}”` : EMPTY_TAB[tab]}
             action={q ? <button type="button" className="btn btn-secondary" onClick={clearQ}>Xóa tìm kiếm</button> : undefined} />
         ) : (
           <>
-            {active.length > 0 && (
-              <ul className="ct-list">{active.slice(0, shown.active).map((r) => <Row key={r.p.id} r={r} images={images} />)}</ul>
-            )}
-            {active.length > shown.active && (
-              <button type="button" className="link-btn ct-more" onClick={() => setShown((s) => ({ ...s, active: s.active + PAGE }))}>
-                Xem thêm {formatInt(active.length - shown.active)} sản phẩm</button>
-            )}
-            {blocked.length > 0 && (
-              <section className="ct-blocked" aria-labelledby="ct-blocked">
-                <h3 id="ct-blocked" className="ct-blocked-title">Chưa đủ điều kiện ({formatInt(blocked.length)})
-                  <span className="muted small"> · cần xong các bước trước mới tạo được nội dung</span></h3>
-                <ul className="ct-list">{blocked.slice(0, shown.blocked).map((r) => <Row key={r.p.id} r={r} images={images} />)}</ul>
-                {blocked.length > shown.blocked && (
-                  <button type="button" className="link-btn ct-more" onClick={() => setShown((s) => ({ ...s, blocked: s.blocked + PAGE }))}>
-                    Xem thêm {formatInt(blocked.length - shown.blocked)} sản phẩm</button>
-                )}
-              </section>
-            )}
+            <ul className="ct-list">
+              {paged.pageItems.map((r, i) => (
+                <Fragment key={r.p.id}>
+                  {tab === 'all' && i === firstLocked && (
+                    <li className="ct-blocked-head">
+                      Chưa đủ điều kiện ({formatInt(blocked.length)})<span className="muted small"> · cần xong các bước trước mới tạo được nội dung</span>
+                    </li>
+                  )}
+                  <Row r={r} images={images} />
+                </Fragment>
+              ))}
+            </ul>
+            <Pagination page={paged.page} size={paged.size} total={paged.total} sizes={PAGE_SIZES} onPage={paged.setPage} onSize={paged.setSize} label="sản phẩm" />
           </>
         )}
       </section>

@@ -143,6 +143,9 @@ export function nextAction(p) {
 export const STATUS_FILTERS = [
   { key: '', label: 'Tất cả', test: () => true },
   { key: 'nosource', label: 'Chưa có nguồn hàng hoặc giá vốn', test: (p) => !STEP_DONE.sources(p) },
+  // Tách 2 điều kiện của bước Nguồn hàng (FLOW[0].checks), dùng cho khung việc cần làm của Nội dung AI; nosource giữ cho liên kết cũ
+  { key: 'nolink', label: 'Chưa gắn nguồn hàng', test: (p) => !((p.sourceCount || 0) > 0) },
+  { key: 'nocost', label: 'Có nguồn, chưa chọn giá vốn', test: (p) => (p.sourceCount || 0) > 0 && p.cost == null },
   { key: 'unanalyzed', label: 'Chưa phân tích', test: (p) => !STEP_DONE.research(p) },
   { key: 'nocontent', label: 'Chưa có nội dung', test: (p) => !STEP_DONE.content(p) },
   { key: 'notready', label: 'Có nội dung, chưa sẵn sàng', test: (p) => STEP_DONE.content(p) && !STEP_DONE.compliance(p) },
