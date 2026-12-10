@@ -2,110 +2,112 @@
   "runs": [
     {
       "run": 1,
-      "measuredAt": "2026-12-06T05:08:47+07:00",
+      "measuredAt": "2026-12-11T03:07:56+07:00",
       "products": 20,
       "ok": 20,
-      "passedFirstAttempt": 16,
-      "regenerations": 4,
-      "secondsMedian": 1.9,
-      "recordsFailedModelCalls": false
+      "passedFirstAttempt": 18,
+      "regenerations": 2,
+      "secondsMedian": 4.5,
+      "recordsFailedModelCalls": true
     },
     {
       "run": 2,
-      "measuredAt": "2026-12-06T05:13:33+07:00",
+      "measuredAt": "2026-12-11T03:12:38+07:00",
       "products": 20,
       "ok": 20,
       "passedFirstAttempt": 17,
-      "regenerations": 3,
-      "secondsMedian": 2.8,
+      "regenerations": 4,
+      "secondsMedian": 7.2,
       "recordsFailedModelCalls": true
     },
     {
       "run": 3,
-      "measuredAt": "2026-12-07T03:03:47+07:00",
+      "measuredAt": "2026-12-11T03:17:26+07:00",
       "products": 20,
-      "ok": 20,
-      "passedFirstAttempt": 18,
+      "ok": 19,
+      "passedFirstAttempt": 17,
       "regenerations": 3,
-      "secondsMedian": 1.4,
+      "secondsMedian": 7.7,
       "recordsFailedModelCalls": true
     }
   ],
   "combined": {
     "products": 60,
-    "ok": 60,
-    "okRate": 1.0,
-    "passedFirstAttempt": 51,
-    "passedFirstAttemptRate": 0.85,
+    "ok": 59,
+    "okRate": 0.983,
+    "passedFirstAttempt": 52,
+    "passedFirstAttemptRate": 0.867,
     "attemptsDistributionOk": {
-      "1": 51,
-      "2": 8,
-      "3": 1
+      "1": 52,
+      "2": 5,
+      "3": 2
     },
-    "regenerationsTotal": 10,
-    "regenerationsPerProductMean": 0.17,
-    "okWithFinalWarnings": 29,
+    "regenerationsTotal": 9,
+    "regenerationsPerProductMean": 0.15,
+    "okWithFinalWarnings": 28,
     "outcomes": {
-      "ok": 60
+      "ok": 59,
+      "llm_unavailable": 1
     },
     "secondsAll": {
-      "mean": 5.2,
-      "median": 2.4,
-      "min": 0.9,
-      "max": 34.8
+      "mean": 6.9,
+      "median": 6.5,
+      "min": 1.1,
+      "max": 37.1
     },
     "secondsOk": {
-      "mean": 5.2,
-      "median": 2.4,
-      "min": 0.9,
-      "max": 34.8
-    },
-    "secondsOkFirstAttempt": {
-      "mean": 4.8,
-      "median": 1.9,
-      "min": 0.9,
+      "mean": 6.4,
+      "median": 6.4,
+      "min": 1.1,
       "max": 23.2
     },
+    "secondsOkFirstAttempt": {
+      "mean": 5.6,
+      "median": 5.9,
+      "min": 1.1,
+      "max": 13.7
+    },
     "modelsAnswered": {
-      "gemini-4-hydrogen": 6,
-      "gemini-3.5-flash-lite": 64
+      "gemini-3.5-flash-lite": 66,
+      "gemini-4-hydrogen": 2
     },
     "modelCallsFailed": {
-      "gemini-4-hydrogen": 5
+      "gemini-3.5-flash-lite": 2,
+      "gemini-4-hydrogen": 2
     },
-    "productsWithFailover": 5,
+    "productsWithFailover": 3,
     "errorGroups": [
       {
         "group": "Từ ngữ không có trong dữ liệu",
         "occurrences": 6,
-        "products": 5
+        "products": 4
       },
       {
         "group": "Cụm từ bị cấm",
-        "occurrences": 4,
-        "products": 4
+        "occurrences": 3,
+        "products": 3
       }
     ],
     "complianceRuleCodes": {},
     "finalWarningGroups": {
-      "Mô tả quá ngắn": 29,
+      "Mô tả quá ngắn": 28,
       "Từ ngữ không có trong dữ liệu": 1
     },
     "missingInfoProducts": 59
   },
   "finalWarnings": {
-    "resultsWithWarnings": 29,
+    "resultsWithWarnings": 28,
     "messagesByGroup": {
-      "Mô tả quá ngắn": 29,
+      "Mô tả quá ngắn": 28,
       "Từ ngữ không có trong dữ liệu": 1
     },
     "shortDescription": {
-      "count": 29,
+      "count": 28,
       "configuredMinChars": 250,
       "chars": {
-        "mean": 159.5,
-        "median": 158,
-        "min": 69,
+        "mean": 144.3,
+        "median": 136.5,
+        "min": 76,
         "max": 244
       }
     },

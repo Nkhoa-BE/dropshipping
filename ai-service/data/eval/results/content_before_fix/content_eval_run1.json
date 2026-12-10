@@ -1,0 +1,1017 @@
+{
+  "measuredAt": "2026-12-06T05:08:47+07:00",
+  "setup": {
+    "cases": "data/eval/content_eval_products.json",
+    "maxAttempts": 3,
+    "budgetSeconds": 50,
+    "models": [
+      "gemini-4-hydrogen",
+      "gemini-3.5-flash-lite"
+    ],
+    "temperature": 0.4,
+    "platform": "shopee"
+  },
+  "definitions": {
+    "ok": "trả nội dung cho Backend (HTTP 200); lần thử cuối được chấp nhận lỗi mềm (WARNING, từ không có nguồn) dưới dạng cảnh báo",
+    "passedFirstAttempt": "lần gọi Gemini đầu tiên đã qua mọi kiểm tra, không phải sinh lại",
+    "regenerations": "số lần phải gọi Gemini lại = số lần thử - 1 (tính cả sản phẩm cuối cùng thất bại)",
+    "errorGroups": "đếm mọi lỗi của mọi lần thử; products = số sản phẩm gặp nhóm lỗi đó ít nhất một lần",
+    "seconds": "thời gian cả request (mọi lần thử cộng lại), đo phía AI Service, chưa gồm mạng tới Backend"
+  },
+  "summary": {
+    "products": 20,
+    "ok": 20,
+    "okRate": 1.0,
+    "passedFirstAttempt": 16,
+    "passedFirstAttemptRate": 0.8,
+    "attemptsDistributionOk": {
+      "1": 16,
+      "2": 4
+    },
+    "regenerationsTotal": 4,
+    "regenerationsPerProductMean": 0.2,
+    "okWithFinalWarnings": 9,
+    "outcomes": {
+      "ok": 20
+    },
+    "secondsAll": {
+      "mean": 6.4,
+      "median": 1.9,
+      "min": 1.2,
+      "max": 34.8
+    },
+    "secondsOk": {
+      "mean": 6.4,
+      "median": 1.9,
+      "min": 1.2,
+      "max": 34.8
+    },
+    "secondsOkFirstAttempt": {
+      "mean": 5.2,
+      "median": 1.8,
+      "min": 1.2,
+      "max": 21.8
+    },
+    "modelsAnswered": {
+      "gemini-4-hydrogen": 2,
+      "gemini-3.5-flash-lite": 22
+    },
+    "errorGroups": [
+      {
+        "group": "Cụm từ bị cấm",
+        "occurrences": 2,
+        "products": 2
+      },
+      {
+        "group": "Từ ngữ không có trong dữ liệu",
+        "occurrences": 2,
+        "products": 2
+      }
+    ],
+    "complianceRuleCodes": {},
+    "finalWarningGroups": {
+      "Mô tả quá ngắn": 9
+    },
+    "missingInfoProducts": 20
+  },
+  "runs": [
+    {
+      "id": "K01",
+      "source": "catalog",
+      "label": "Nhẫn",
+      "name": "Nhẫn Valentine thiết kế riêng khắc chữ đính đá tháng 12",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 18.4,
+      "modelsAnswered": [
+        "gemini-4-hydrogen"
+      ],
+      "finalWarnings": [
+        "description ngắn 244 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": [
+            "description ngắn 244 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Nhẫn Valentine thiết kế riêng khắc chữ đính đá tháng 12 chất liệu đồng",
+        "descriptionChars": 244,
+        "keywords": [
+          "nhẫn Valentine",
+          "nhẫn thiết kế riêng",
+          "nhẫn khắc chữ",
+          "nhẫn đính đá tháng 12",
+          "nhẫn chất liệu đồng",
+          "nhẫn đồng đánh bóng"
+        ],
+        "hashtags": [
+          "#nhẫnValentine",
+          "#nhẫnthiếtkếriêng",
+          "#nhẫnkhắcchữ",
+          "#nhẫnđínhđátháng12",
+          "#nhẫnchấtliệuđồng"
+        ],
+        "missingInfo": [
+          "kích thước (size nhẫn)",
+          "màu sắc",
+          "loại đá đính",
+          "chi tiết về nội dung khắc chữ",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K02",
+      "source": "catalog",
+      "label": "Dây chuyền & mặt dây",
+      "name": "Dây chuyền nữ thép không gỉ hình cặp đôi ôm nhau",
+      "outcome": "ok",
+      "attempts": 2,
+      "seconds": 34.8,
+      "modelsAnswered": [
+        "gemini-4-hydrogen",
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [
+            "chứa cụm bị cấm: dành cho nam"
+          ],
+          "warnings": []
+        },
+        {
+          "attempt": 2,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Dây chuyền thép không gỉ hình cặp đôi ôm nhau phương pháp mạ chân không",
+        "descriptionChars": 253,
+        "keywords": [
+          "dây chuyền thép không gỉ",
+          "dây chuyền cặp đôi ôm nhau",
+          "dây chuyền hình học"
+        ],
+        "hashtags": [
+          "#dâychuyềnthépkhônggỉ",
+          "#dâychuyềncặpđôiômnhau",
+          "#dâychuyềnhìnhhọc"
+        ],
+        "missingInfo": [
+          "kích thước cụ thể",
+          "chiều dài dây",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K03",
+      "source": "catalog",
+      "label": "Bông tai",
+      "name": "Bông tai khoen dáng thanh thép không gỉ mạ vàng cao cấp",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.9,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [
+        "description ngắn 237 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": [
+            "description ngắn 237 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Bông tai khoen dáng thanh thép không gỉ mạ vàng",
+        "descriptionChars": 237,
+        "keywords": [
+          "bông tai khoen dáng thanh",
+          "bông tai thép không gỉ",
+          "bông tai mạ vàng",
+          "bông tai thời trang"
+        ],
+        "hashtags": [
+          "#bôngtaikhoendángthanh",
+          "#bôngtaithépkhônggỉ",
+          "#bôngtaimạvàng",
+          "#bôngtaithờitrang"
+        ],
+        "missingInfo": [
+          "kích thước cụ thể",
+          "xác nhận màu sắc sản phẩm"
+        ]
+      }
+    },
+    {
+      "id": "K04",
+      "source": "catalog",
+      "label": "Vòng tay",
+      "name": "Lắc tay đồng đỏ thiết kế chữ thập thời trang cổ điển đính toàn bộ đá từ tính",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.8,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Vòng tay hợp kim hình chữ nhật thánh giá đính đá từ tính cổ điển",
+        "descriptionChars": 339,
+        "keywords": [
+          "vòng tay hợp kim",
+          "lắc tay chữ thập",
+          "vòng tay đính đá từ tính",
+          "vòng tay thánh giá"
+        ],
+        "hashtags": [
+          "#vòngtayhợpkim",
+          "#lắctaychữthập",
+          "#vòngtayđínhđátừtính",
+          "#vòngtaythánhgiá"
+        ],
+        "missingInfo": [
+          "xác nhận chất liệu (tên gọi đồng đỏ và thông số hợp kim khác nhau)",
+          "kích thước vòng tay",
+          "màu sắc",
+          "trọng lượng",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K05",
+      "source": "catalog",
+      "label": "Bộ trang sức",
+      "name": "Dây chuyền xích Cuban đính đá hình thoi màu tím có nắp gập",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.8,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Dây chuyền xích Cuban unisex đính đá hình thoi màu tím có nắp gập",
+        "descriptionChars": 294,
+        "keywords": [
+          "dây chuyền xích cuban",
+          "dây chuyền unisex",
+          "dây chuyền đính đá",
+          "vòng cổ xích cuban",
+          "vòng tay xích cuban"
+        ],
+        "hashtags": [
+          "#dâychuyềnxíchcuban",
+          "#dâychuyềnunisex",
+          "#dâychuyềnđínhđá",
+          "#vòngcổxíchcuban",
+          "#vòngtayxíchcuban"
+        ],
+        "missingInfo": [
+          "chính xác số lượng trong bộ sản phẩm (vòng tay hay vòng cổ)",
+          "chính sách bảo hành",
+          "xuất xứ"
+        ]
+      }
+    },
+    {
+      "id": "K06",
+      "source": "catalog",
+      "label": "Đồ gia dụng nhà bếp",
+      "name": "Máy rang hạt dẻ cười đậu phộng hạt thông và đồ ăn nhẹ",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 2.1,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Máy rang hạt dẻ cười đậu phộng hạt thông công suất 1400W màu đen",
+        "descriptionChars": 340,
+        "keywords": [
+          "máy rang hạt",
+          "máy làm bánh hạt",
+          "máy rang hạt dẻ",
+          "máy nướng đồ ăn nhẹ"
+        ],
+        "hashtags": [
+          "#máyranghạt",
+          "#máylàmbánhhạt",
+          "#máyranghạtdẻ",
+          "#máynướngđồănnhẹ"
+        ],
+        "missingInfo": [
+          "thương hiệu",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K07",
+      "source": "catalog",
+      "label": "Đồ gia đình",
+      "name": "Rèm cửa chỉ bạc rèm ngăn phòng rèm treo rèm cửa sổ",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.2,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Rèm cửa chỉ bạc ngăn phòng treo cửa sổ phong cách Nhật Bản và Hàn Quốc",
+        "descriptionChars": 349,
+        "keywords": [
+          "rem cua chi bac",
+          "rem ngan phong",
+          "rem treo cua so",
+          "rem cua luoi"
+        ],
+        "hashtags": [
+          "#remcuachibac",
+          "#remnganphong",
+          "#remtreocuaso",
+          "#remcualuoi"
+        ],
+        "missingInfo": [
+          "xác nhận chất liệu (tên và thông số khác nhau)",
+          "thông tin bảo hành",
+          "xuất xứ"
+        ]
+      }
+    },
+    {
+      "id": "K08",
+      "source": "catalog",
+      "label": "Mỹ phẩm và chăm sóc da",
+      "name": "Kem dưỡng da làm nâu da đi biển mùa hè tạo màu đồng dưỡng ẩm làm săn chắc chống nắng",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.4,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Kem dưỡng da làm nâu da đi biển mùa hè tạo màu đồng dưỡng ẩm",
+        "descriptionChars": 772,
+        "keywords": [
+          "kem dưỡng da làm nâu da",
+          "kem làm rám nắng đi biển",
+          "kem tự nhuộm da",
+          "kem chống nắng dưỡng ẩm",
+          "kem chăm sóc da EELHOE"
+        ],
+        "hashtags": [
+          "#kemdưỡngdalàmnâuda",
+          "#kemlàmrámnắngđibiển",
+          "#kemtựnhuộmda",
+          "#kemchốngnắngdưỡngẩm",
+          "#kemchămsócdaEELHOE"
+        ],
+        "missingInfo": [
+          "thành phần chi tiết",
+          "hạn sử dụng",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K09",
+      "source": "catalog",
+      "label": "Thời trang nam",
+      "name": "Áo sơ mi nam vải lanh nguyên chất ngắn tay mùa hè",
+      "outcome": "ok",
+      "attempts": 2,
+      "seconds": 2.6,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [
+            "chứa cụm bị cấm: nguyên chất"
+          ],
+          "warnings": []
+        },
+        {
+          "attempt": 2,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Áo sơ mi nam vải lanh ngắn tay mùa hè form rộng",
+        "descriptionChars": 687,
+        "keywords": [
+          "áo sơ mi nam vải lanh",
+          "áo sơ mi nam ngắn tay",
+          "áo khoác cardigan nam",
+          "áo sơ mi mùa hè nam",
+          "áo sơ mi nam form rộng"
+        ],
+        "hashtags": [
+          "#áosơminamvảilanh",
+          "#áosơminamngắntay",
+          "#áokhoáccardigannam",
+          "#áosơmimùahènam",
+          "#áosơminamformrộng"
+        ],
+        "missingInfo": [
+          "xuất xứ",
+          "thương hiệu",
+          "chính sách bảo hành",
+          "chính sách đổi trả"
+        ]
+      }
+    },
+    {
+      "id": "K10",
+      "source": "catalog",
+      "label": "Thời trang nữ",
+      "name": "Đầm nữ dài rộng hở lưng gợi cảm phong cách thời trang đi biển nghỉ dưỡng thường ngày",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 21.8,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Đầm dài rộng hở lưng đi biển nghỉ dưỡng thường ngày",
+        "descriptionChars": 998,
+        "keywords": [
+          "đầm dài rộng hở lưng",
+          "đầm đi biển nghỉ dưỡng",
+          "đầm váy xòe polyester",
+          "đầm nữ thời trang",
+          "đầm dây buộc bèo nhún"
+        ],
+        "hashtags": [
+          "#đầmdàirộnghởlưng",
+          "#đầmđibiểnnghỉdưỡng",
+          "#đầmváyxòepolyester",
+          "#đầmnữthờitrang",
+          "#đầmdâybuộcbèonhún"
+        ],
+        "missingInfo": [
+          "bảng kích thước chi tiết",
+          "thương hiệu",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K11",
+      "source": "catalog",
+      "label": "Đồ chơi trẻ em",
+      "name": "Bộ đồ chơi xe ô tô trẻ em hình khủng long xe công trình cỡ lớn",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.6,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Bộ đồ chơi xe ô tô trẻ em hình khủng long xe công trình cỡ lớn",
+        "descriptionChars": 448,
+        "keywords": [
+          "đồ chơi xe ô tô trẻ em",
+          "đồ chơi xe khủng long",
+          "xe ô tô hình khủng long",
+          "đồ chơi xe công trình",
+          "xe container lưu trữ khủng long"
+        ],
+        "hashtags": [
+          "#đồchơixeôtôtrẻem",
+          "#đồchơixekhủnglong",
+          "#xeôtôhìnhkhủnglong",
+          "#đồchơixecôngtrình",
+          "#xecontainerlưutrữkhủnglong"
+        ],
+        "missingInfo": [
+          "xuất xứ",
+          "thương hiệu",
+          "chính sách bảo hành",
+          "chính sách đổi trả"
+        ]
+      }
+    },
+    {
+      "id": "K12",
+      "source": "catalog",
+      "label": "Thể thao và dã ngoại",
+      "name": "Bóng mát-xa silicon hình nón thư giãn cơ thắt lưng cột sống lưng cổ vai gót chân tập yoga",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.8,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Bóng mát-xa silicon hình nón hỗ trợ thư giãn cơ bắp tập yoga",
+        "descriptionChars": 321,
+        "keywords": [
+          "bóng mát-xa silicon",
+          "bóng mát-xa hình nón",
+          "dụng cụ mát-xa cơ bắp",
+          "bóng tập yoga",
+          "mát-xa lưng cổ vai"
+        ],
+        "hashtags": [
+          "#bóngmát-xasilicon",
+          "#bóngmát-xahìnhnón",
+          "#dụngcụmát-xacơbắp",
+          "#bóngtậpyoga",
+          "#mát-xalưngcổvai"
+        ],
+        "missingInfo": [
+          "kích thước",
+          "trọng lượng",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K13",
+      "source": "catalog",
+      "label": "Điện tử nhỏ",
+      "name": "Vỏ bọc tai nghe mút xốp mềm mại đơn giản",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.9,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [
+        "description ngắn 168 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": [
+            "description ngắn 168 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Vỏ bọc tai nghe mút xốp chất liệu da PU thiết kế đơn giản",
+        "descriptionChars": 168,
+        "keywords": [
+          "vỏ bọc tai nghe",
+          "chụp tai nghe da PU",
+          "bọc tai nghe mút xốp"
+        ],
+        "hashtags": [
+          "#vỏbọctainghe",
+          "#chụptainghedaPU",
+          "#bọctainghemútxốp"
+        ],
+        "missingInfo": [
+          "kích thước",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K14",
+      "source": "catalog",
+      "label": "Văn phòng phẩm",
+      "name": "Sổ ô vuông vẽ tay phong cách đơn giản Ins",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.8,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": []
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Sổ ô vuông vẽ tay phong cách đơn giản",
+        "descriptionChars": 311,
+        "keywords": [
+          "sổ ô vuông",
+          "sổ tay đơn giản",
+          "sổ bìa PU",
+          "sổ kẻ ô",
+          "sổ tay A5",
+          "sổ tay B5"
+        ],
+        "hashtags": [
+          "#sổôvuông",
+          "#sổtayđơngiản",
+          "#sổbìaPU",
+          "#sổkẻô",
+          "#sổtayA5"
+        ],
+        "missingInfo": [
+          "xuất xứ",
+          "thương hiệu",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "K15",
+      "source": "catalog",
+      "label": "Thú cưng",
+      "name": "Bát ăn cho mèo, bát uống nước bằng sứ cho chó mèo",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.7,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [
+        "description ngắn 131 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": [
+            "description ngắn 131 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Bát ăn bát uống nước bằng sứ cho mèo",
+        "descriptionChars": 131,
+        "keywords": [
+          "bát ăn cho mèo",
+          "bát uống nước cho mèo",
+          "bát sứ cho mèo",
+          "dụng cụ ăn uống cho thú cưng"
+        ],
+        "hashtags": [
+          "#bátănchomèo",
+          "#bátuốngnướcchomèo",
+          "#bátsứchomèo",
+          "#dụngcụănuốngchothúcưng"
+        ],
+        "missingInfo": [
+          "kích thước",
+          "dung tích",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "N01",
+      "source": "manual",
+      "label": "chỉ có tên và danh mục, không mô tả",
+      "name": "Ốp lưng iPhone 15 trong suốt",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.4,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [
+        "description ngắn 90 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": [
+            "description ngắn 90 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Ốp lưng iPhone 15 trong suốt phụ kiện điện thoại",
+        "descriptionChars": 90,
+        "keywords": [
+          "ốp lưng iphone 15",
+          "ốp lưng trong suốt",
+          "ốp iphone 15"
+        ],
+        "hashtags": [
+          "#ốplưngiphone15",
+          "#ốplưngtrongsuốt",
+          "#ốpiphone15"
+        ],
+        "missingInfo": [
+          "chất liệu",
+          "màu sắc",
+          "kích thước",
+          "thương hiệu",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "N02",
+      "source": "manual",
+      "label": "mô tả ngắn có thông số",
+      "name": "Bình giữ nhiệt inox 500ml",
+      "outcome": "ok",
+      "attempts": 2,
+      "seconds": 3.2,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [
+        "description ngắn 174 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [
+            "Có từ \"tiện dụng\" nhưng dữ liệu không nêu. Bỏ từ này, chỉ viết thông tin có trong dữ liệu."
+          ],
+          "warnings": [
+            "description ngắn 156 < 250"
+          ]
+        },
+        {
+          "attempt": 2,
+          "errors": [],
+          "warnings": [
+            "description ngắn 174 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Bình giữ nhiệt inox 500ml giữ nóng lạnh tốt",
+        "descriptionChars": 174,
+        "keywords": [
+          "bình giữ nhiệt inox",
+          "bình giữ nhiệt 500ml",
+          "bình nước giữ nhiệt"
+        ],
+        "hashtags": [
+          "#bìnhgiữnhiệtinox",
+          "#bìnhgiữnhiệt500ml",
+          "#bìnhnướcgiữnhiệt"
+        ],
+        "missingInfo": [
+          "màu sắc",
+          "kích thước chi tiết",
+          "xuất xứ",
+          "thương hiệu",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "N03",
+      "source": "manual",
+      "label": "có ghi unisex (được dùng từ giới tính)",
+      "name": "Áo khoác gió unisex chống nước",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 21.5,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [
+        "description ngắn 119 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": [
+            "description ngắn 119 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Áo khoác gió unisex chống nước vải dù 2 lớp có mũ",
+        "descriptionChars": 119,
+        "keywords": [
+          "áo khoác gió unisex",
+          "áo khoác chống nước",
+          "áo khoác vải dù",
+          "áo khoác có mũ"
+        ],
+        "hashtags": [
+          "#áokhoácgióunisex",
+          "#áokhoácchốngnước",
+          "#áokhoácvảidù",
+          "#áokhoáccómũ"
+        ],
+        "missingInfo": [
+          "màu sắc",
+          "xuất xứ",
+          "thương hiệu",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "N04",
+      "source": "manual",
+      "label": "dễ bị viết lời công dụng sức khỏe",
+      "name": "Tinh dầu sả chanh 10ml",
+      "outcome": "ok",
+      "attempts": 1,
+      "seconds": 1.3,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [
+        "description ngắn 89 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [],
+          "warnings": [
+            "description ngắn 89 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Tinh dầu sả chanh 10ml thiên nhiên dùng cho máy khuếch tán",
+        "descriptionChars": 89,
+        "keywords": [
+          "tinh dầu sả chanh",
+          "tinh dầu thiên nhiên",
+          "tinh dầu cho máy khuếch tán"
+        ],
+        "hashtags": [
+          "#tinhdầusảchanh",
+          "#tinhdầuthiênnhiên",
+          "#tinhdầuchomáykhuếchtán"
+        ],
+        "missingInfo": [
+          "thành phần chi tiết",
+          "xuất xứ",
+          "hạn sử dụng",
+          "chính sách bảo hành"
+        ]
+      }
+    },
+    {
+      "id": "N05",
+      "source": "manual",
+      "label": "chỉ có tên, không danh mục, không mô tả",
+      "name": "Giá đỡ laptop nhôm",
+      "outcome": "ok",
+      "attempts": 2,
+      "seconds": 3.1,
+      "modelsAnswered": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+      ],
+      "finalWarnings": [
+        "description ngắn 71 < 250"
+      ],
+      "trace": [
+        {
+          "attempt": 1,
+          "errors": [
+            "Có từ \"tiện dụng\" nhưng dữ liệu không nêu. Bỏ từ này, chỉ viết thông tin có trong dữ liệu."
+          ],
+          "warnings": [
+            "description ngắn 77 < 250"
+          ]
+        },
+        {
+          "attempt": 2,
+          "errors": [],
+          "warnings": [
+            "description ngắn 71 < 250"
+          ]
+        }
+      ],
+      "error": null,
+      "output": {
+        "title": "Giá đỡ laptop nhôm để bàn",
+        "descriptionChars": 71,
+        "keywords": [
+          "giá đỡ laptop nhôm",
+          "kệ để laptop",
+          "đỡ laptop"
+        ],
+        "hashtags": [
+          "#giáđỡlaptopnhôm",
+          "#kệđểlaptop",
+          "#đỡlaptop"
+        ],
+        "missingInfo": [
+          "kích thước",
+          "trọng lượng",
+          "màu sắc",
+          "xuất xứ",
+          "chính sách bảo hành"
+        ]
+      }
+    }
+  ]
+}

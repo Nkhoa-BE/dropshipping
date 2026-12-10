@@ -207,7 +207,7 @@ def generate_validated(product: dict, trace: list | None = None) -> dict:
             if trace is not None:
                 trace.append({"attempt": attempt, "errors": list(feedback), "warnings": []})
             continue
-        errors, warnings = validate_content(content)
+        errors, warnings = validate_content(content, source_text(product))
         errors += check_gender_claims(content, product)
         errors += check_color_codes(content)
         rule_hard, rule_soft = check_against_rules(content)

@@ -1,3 +1,5 @@
+import unicodedata
+
 from src import config
 from src.vietnamese_text import has_vietnamese_marks
 
@@ -6,8 +8,14 @@ def _normalize(text: str) -> str:
     return text.lower().replace(" ", "").lstrip("#")
 
 
-def validate_content(content: dict):
-    """Trả về (errors, warnings), cả hai là danh sách chuỗi."""
+def _comparable(text: str) -> str:
+    """Chữ thường, dạng NFC: để so chữ tiếng Việt gõ dựng sẵn và gõ tổ hợp là như nhau."""
+    return unicodedata.normalize("NFC", text).lower()
+
+
+def validate_content(content: dict, source: str = ""):
+    """Trả về (errors, warnings), cả hai là danh sách chuỗi. source: dữ liệu sản phẩm đầu vào, để cho phép các cụm trong
+    CONTENT_SOURCE_ALLOWED_PHRASES khi dữ liệu đã có sẵn; không truyền thì mọi cụm cấm đều bị cấm."""
     errors, warnings = [], []
     limits = config.CONTENT_LIMITS[config.CONTENT_PLATFORM]
     title = content["title"]
@@ -40,9 +48,11 @@ def validate_content(content: dict):
             elif item != item.strip():
                 errors.append(f"{name} có phần tử thừa khoảng trắng hai đầu: {item!r}")
 
-    text = " ".join([title, desc] + content["keywords"]).lower()
+    text = _comparable(" ".join([title, desc] + content["keywords"]))
+    source = _comparable(source)
     for phrase in config.CONTENT_BANNED_PHRASES:
-        if phrase in text:
+        allowed = phrase in config.CONTENT_SOURCE_ALLOWED_PHRASES and phrase in source
+        if phrase in text and not allowed:
             errors.append(f"chứa cụm bị cấm: {phrase}")
 
     for item in content["keywords"] + content["hashtags"]:

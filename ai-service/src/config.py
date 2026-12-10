@@ -207,6 +207,9 @@ CONTENT_BANNED_PHRASES = [
     "nguyên chất", "cao cấp", "chính hãng", "dành cho nữ", "dành cho nam",
     "đá quý",
 ]
+# Cụm mô tả (không phải khuyến mãi) trong danh sách trên: được dùng khi tên, danh mục hoặc mô tả sản phẩm đã có sẵn cụm đó,
+# ví dụ sản phẩm tên "vải lanh nguyên chất". Các cụm còn lại luôn bị cấm.
+CONTENT_SOURCE_ALLOWED_PHRASES = ("nguyên chất",)
 CONTENT_GENDER_TERMS = {
     "nữ": ["women", "woman", "female", "ladies", "lady", "girl"],
     "nam": ["men", "man", "male", "boy"],

@@ -1,40 +1,48 @@
-# Số liệu đánh giá phần AI cho Chương 4 (đo 06–09/12/2026)
+# Số liệu đánh giá phần AI cho Chương 4 (đo 06–11/12/2026)
 
 ## 1. Content Assistant
 
 20 sản phẩm (15 từ Kho, mỗi danh mục 1 sản phẩm; 5 sản phẩm tự gõ), chạy 3 lần = 60 lượt.
-File: `data/eval/results/content_eval_run1.json`, `run2`, `run3`; số gộp `content_eval_combined.json`.
+**Số dùng cho báo cáo:** đo ngày 11/12 với cấu hình demo. File `data/eval/results/content_eval_run1.json`, `run2`, `run3`; số gộp `content_eval_combined.json`.
+Số đo cũ (08/12) giữ ở `data/eval/results/content_before_fix/`.
 
-| Chỉ số | Kết quả gộp |
-|---|---|
-| Trả được nội dung (HTTP 200) | 60/60 |
-| Đạt ngay lần đầu | 51/60 (85%); từng lần chạy 16, 17, 18 trên 20 |
-| Số lần thử | 51 lượt 1 lần, 8 lượt 2 lần, 1 lượt 3 lần |
-| Số lần sinh lại | 10 (trung bình 0,17 mỗi lượt) |
-| Thời gian | trung vị 2,4 giây; trung bình 5,2 giây; lâu nhất 34,8 giây |
-| Lỗi làm sinh lại | từ không có trong dữ liệu: 6 lần; cụm từ bị cấm: 4 lần |
+Giữa hai lần đo có hai thay đổi: model chính đổi từ `gemini-4-hydrogen` sang `gemini-3.5-flash-lite` (dự phòng đổi ngược lại), và sửa lỗi bắt nhầm cụm "nguyên chất".
 
-Model trả lời: `gemini-3.5-flash-lite` (dự phòng) 64 câu, `gemini-4-hydrogen` (chính) 6 câu. **Chất lượng đo được chủ yếu là của model dự phòng.**
+| Chỉ số | 08/12 (cũ) | **11/12 (dùng)** |
+|---|---|---|
+| Trả được nội dung (HTTP 200) | 60/60 | **59/60** |
+| Đạt ngay lần đầu | 51/60 (85%) | **52/60 (87%)**; từng lần chạy 18, 17, 17 trên 20 |
+| Số lần thử của các lượt đạt | 51 / 8 / 1 (1, 2, 3 lần) | **52 / 5 / 2** |
+| Số lần sinh lại | 10 | **9** |
+| Thời gian trung vị / trung bình / lâu nhất (giây) | 2,4 / 5,2 / 34,8 | **6,5 / 6,9 / 37,1** |
+| Lỗi làm sinh lại: từ không có trong dữ liệu | 6 lần | **6 lần** |
+| Lỗi làm sinh lại: cụm từ bị cấm | 4 lần | **3 lần** |
+| Model trả lời (flash-lite / hydrogen) | 64 / 6 | **66 / 2** |
 
-### "29/60 bản cuối có cảnh báo" nghĩa là gì
+- Chênh lệch tỷ lệ đạt lần đầu (51 và 52 trên 60) quá nhỏ để coi là cải thiện.
+- **Lượt không đạt:** một sản phẩm (K14, lần 3) cả hai model cùng báo `503 UNAVAILABLE` (quá tải), dịch vụ trả 503 sau 37 giây.
+- **Thời gian chậm hơn lần đo cũ.** Hai lần đo cách nhau ba ngày, chưa biết nguyên nhân; phần code thay đổi không gọi thêm model. Không nên kết luận model nào nhanh hơn từ hai số này.
 
-Nội dung đã qua mọi kiểm tra bắt buộc và được trả cho Backend, nhưng còn một điểm chưa đạt mức mong muốn. Cảnh báo chỉ nằm trong AI Service, không gửi sang Backend.
+### "28 trên 59 bản trả về có cảnh báo" nghĩa là gì
 
-- **Cả 29 lượt:** mô tả ngắn hơn 250 ký tự (từ 69 đến 244, trung vị 158). 250 là mức tối thiểu **nhóm tự đặt** trong cấu hình, không phải giới hạn của Contract.
-- **1 trong 29 lượt** còn thêm cảnh báo: chữ "thuận tiện" không có trong dữ liệu, vẫn còn ở lần thử thứ 3 (lần cuối).
+Nội dung đã qua mọi kiểm tra bắt buộc và được trả cho Backend, nhưng còn một điểm chưa đạt mức mong muốn. Cảnh báo chỉ nằm trong AI Service, không gửi sang Backend. (Lần đo cũ là 29 trên 60.)
+
+- **Cả 28 lượt:** mô tả ngắn hơn 250 ký tự (từ 76 đến 244, trung vị khoảng 137). 250 là mức tối thiểu **nhóm tự đặt** trong cấu hình, không phải giới hạn của Contract.
+- **1 trong 28 lượt** còn thêm cảnh báo: chữ "tiện dụng" không có trong dữ liệu, vẫn còn ở lần thử thứ 3 (lần cuối).
 
 Vì sao vẫn chấp nhận:
-- Mô tả ngắn: dữ liệu sản phẩm ít thông tin (thiếu mô tả, mô tả rất ngắn, hoặc chỉ liệt kê màu và kích thước). Ép viết dài thì model phải bịa, trong khi prompt yêu cầu viết ngắn hơn chứ không thêm. Phần thiếu được báo cho người bán qua `missingInfo` (59/60 lượt có).
+- Mô tả ngắn: dữ liệu sản phẩm ít thông tin (thiếu mô tả, mô tả rất ngắn, hoặc chỉ liệt kê màu và kích thước). Ép viết dài thì model phải bịa, trong khi prompt yêu cầu viết ngắn hơn chứ không thêm. Phần thiếu được báo cho người bán qua `missingInfo` (59 lượt có).
 - Lỗi mềm (tính từ không có nguồn, luật Compliance mức WARNING): bắt sinh lại, chỉ chấp nhận ở lần cuối để người dùng vẫn nhận được nội dung thay vì lỗi 502.
 
-### Lỗi 504 của model chính
+### Lỗi 504 của model hydrogen (đo 08/12, khi còn là model chính)
 
 Đúng là do giới hạn của AI Service. Mỗi lần gọi giới hạn 20 giây (`LLM_TIMEOUT_SECONDS`), thư viện Gemini gửi giới hạn này cho Google qua header `X-Server-Timeout`; quá hạn thì Google hủy yêu cầu và trả `504 DEADLINE_EXCEEDED`.
 
-Nhưng model chính còn lỗi `503 UNAVAILABLE` (quá tải) rất thường, không liên quan giới hạn của ta. Ngày 08/12 gọi thử 8 lần với giới hạn 90 giây: 7 lần 503, 1 lần 429, nên **chưa biết** chờ lâu hơn thì model chính có trả lời được không.
+Model này còn lỗi `503 UNAVAILABLE` (quá tải) rất thường, không liên quan giới hạn của ta. Ngày 08/12 gọi thử 8 lần với giới hạn 90 giây: 7 lần 503, 1 lần 429, nên **chưa biết** chờ lâu hơn thì nó có trả lời được không.
 
-### Hạn chế
-- Bộ kiểm tra cụm cấm không xem dữ liệu nguồn: sản phẩm tên "vải lanh nguyên chất" bị bắt sinh lại vì chữ "nguyên chất" (xảy ra ở lần 1 và lần 3).
+### Đã sửa và còn hạn chế
+- **Đã sửa:** sản phẩm tên "vải lanh nguyên chất" từng bị bắt sinh lại vì chữ "nguyên chất". Nay chữ này được dùng khi dữ liệu sản phẩm có sẵn; không còn bị bắt trong 60 lượt mới.
+- **Còn hạn chế:** cụm "dành cho nữ", "dành cho nam" luôn bị cấm, kể cả khi dữ liệu ghi rõ giới tính. Cả 3 lần bắt cụm cấm trong lần đo mới đều thuộc trường hợp này (K02, K03, K09), làm tốn thêm một lần gọi model.
 
 ## 2. Compliance: bộ 30 câu có nhãn
 

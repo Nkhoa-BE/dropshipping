@@ -196,7 +196,8 @@ class Smoke:
         missing = [k for k in CONTENT_KEYS if k not in body]
         if missing:
             return f"thiếu trường {missing}"
-        errors, _warnings = validate_content({k: body[k] for k in CONTENT_KEYS})
+        errors, _warnings = validate_content({k: body[k] for k in CONTENT_KEYS},
+                                             " ".join(str(v) for v in case["request"].values()))
         if errors:
             return f"nội dung không qua kiểm tra: {errors[:2]}"
         self.generated = {k: body[k] for k in CONTENT_KEYS}

@@ -91,3 +91,35 @@ README và `docs/` (proposal_what_if, proposal_demand_model, scoring_rationale) 
 Lịch gốc: Cố vấn tài chính 4 nhóm (03/12), gán nhãn câu hỏi và chatbot cùng Model B (04 đến 06/12), DeepSeek dự phòng thứ ba (06 đến 07/12), Compliance kép Regex và ngữ nghĩa cùng Auto-Fix (07 đến 09/12), đánh giá (09 đến 12/12), dự phòng 13/12.
 
 Điều chỉnh sau quyết định ngày 04/12: câu sửa Compliance (Auto-Fix) lên trước vì Khoa đang chờ; các tính năng mới còn lại chờ Khoa xác nhận vì sắp khóa chức năng tuần 13.
+
+## 10. Số liệu đánh giá cho Chương 4 (06 đến 10/12/2026)
+Khoa chốt ngày 06/12: bỏ Cố vấn tài chính 4 nhóm (trùng Trang chủ); không nhận chatbot, Model B, DeepSeek trước khóa chức năng; Duy làm số liệu đánh giá. Tài liệu cho Khoa: `docs/evaluation_chapter4.md`.
+
+| Phần | Cách đo | Kết quả |
+|---|---|---|
+| Content | `evaluate_content.py`, 20 sản phẩm × 3 lần | 60/60 trả được nội dung, 51/60 đạt ngay lần đầu, trung vị 2,4 giây |
+| Compliance | `evaluate_compliance.py`, 30 câu có nhãn | precision 85,7%, recall 60%; vi phạm diễn đạt khác bị sót 8/8 |
+| Quét Kho | `scan_catalog_compliance.py`, 132 sản phẩm | 1 cảnh báo, quá ít để tính precision |
+| Research | `evaluate_research.py`, bộ tham chiếu 140 | trang sức đúng loại 21/30; ngành khác đúng ngành 62/100 |
+
+- Lỗi 504 của model chính là do giới hạn 20 giây mỗi lần gọi của AI Service (gửi cho Google qua header). Model chính còn hay lỗi 503, không liên quan giới hạn này.
+- README còn ghi 20/30, là số đo ngày 03/11 trên bộ cũ có 50 sản phẩm ảo. Đã thay bằng 21/30 và thêm script để chạy lại được.
+- **Lỗi của tôi:** một lệnh sửa file hỏng nhưng lệnh chạy đứng sau vẫn chạy, thành một lượt đo thật ngoài ý muốn. Đã dừng trước khi ghi file (tốn một ít hạn mức), thêm chặn tham số lạ cho script.
+
+## 11. Gợi ý sửa Compliance giúp lách kiểm duyệt (08 đến 09/12/2026)
+- **Vấn đề:** khi đo 30 câu, `/compliance/suggest` "sửa" cả hàng cấm và hàng giả để qua được bộ luật: "Dao bấm" thành "Dụng cụ", "ngà voi" thành "trắng ngà", xóa "hàng fake" và "replica". Kết quả "14/14 SAFE" vì vậy không phải tỷ lệ sửa đúng.
+- **Cách sửa:** cảnh báo có mã `BANNED-` hoặc `COUNTERFEIT-` (cả WARNING) trả `suggestion = null`; cả mục hoặc câu chứa nó không gửi Gemini.
+- **Kiểm chứng:** `try_compliance_fixer.py` 41/41, bộ kiểm tra nhanh 19/19; đo lại: 7 câu hàng cấm, giả đều `null`, 7 câu còn lại ra SAFE. Số liệu trước khi sửa: `data/eval/results/compliance_eval_before_block.json`.
+- **Còn hạn chế:** "chữa khỏi tiểu đường" thành "hỗ trợ cho người tiểu đường" vẫn là lời chữa bệnh; "tốt nhất" thành "phổ biến" là thêm ý không có.
+- Cần Khoa: thêm quy tắc vào Contract; giao diện hiện "Không có gợi ý cho mục này".
+
+## 12. Cấu hình model cho demo và sửa bắt nhầm "nguyên chất" (11/12/2026)
+- **Model:** trong `.env` đặt `GEMINI_MODEL=gemini-3.5-flash-lite`, `GEMINI_FALLBACK_MODEL=gemini-4-hydrogen` (đổi thứ tự, không sửa code), để không phải chờ model hay quá tải lỗi rồi mới đến model còn lại. Máy chạy demo khác phải đặt đúng hai dòng này.
+- **"nguyên chất":** `content_validator.py` cho phép cụm trong `CONTENT_SOURCE_ALLOWED_PHRASES` khi dữ liệu sản phẩm có sẵn; các cụm khuyến mãi và "chính hãng", "cao cấp" vẫn cấm.
+- **Đo lại 3 lần Content:** 59/60 trả được nội dung (1 lượt cả hai model 503), 52/60 đạt lần đầu, trung vị 6,5 giây (chậm hơn lần trước 2,4 giây, chưa rõ nguyên nhân). Số cũ giữ ở `data/eval/results/content_before_fix/`.
+- **Còn hạn chế:** "dành cho nữ/nam" bị cấm cả khi dữ liệu ghi rõ giới tính (3 lượt trong lần đo mới). Chưa sửa.
+
+## 13. Còn treo (đến 11/12/2026)
+- Chờ Khoa: Contract thêm quy tắc `suggestion = null` và giao diện tương ứng; gắn nhãn 1 cảnh báo quét Kho; viết Chương 4.
+- Chờ người chấm: bộ SP01..SP20. Chờ thầy: dữ liệu Tiki.
+- Trước demo: chạy thử cả hệ thống cùng Khoa.
