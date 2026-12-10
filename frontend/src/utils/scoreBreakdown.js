@@ -101,6 +101,34 @@ export function explainScore(product, analysis) {
   return breakdownFromApi(analysis) || { ...scoreBreakdown(product, analysis), source: 'derived' };
 }
 
+/** Lệch P (0–1) tối đa coi là "giá không đổi": score của API làm tròn 3 chữ số lẻ. */
+const PRICE_TOLERANCE = 0.005;
+export const STALE_TEXT = {
+  price: 'Giá bán/giá vốn đã đổi sau lần phân tích',
+  edited: 'Sản phẩm đã sửa sau lần phân tích (có thể đổi giá bán/giá vốn)',
+};
+
+/**
+ * Kết quả phân tích (#17/#18) có còn khớp giá hiện tại của sản phẩm (#4/#5) không. Dùng chung cho Công cụ Phân tích (Top 3)
+ * và trang chi tiết phân tích. Trả null khi không có dấu hiệu, hoặc { kind, text }:
+ * - Có scoreBreakdown (V2.11): so P của phần profit (giá lúc phân tích) với profitOf(price, cost) hiện tại; lệch > 0,005
+ *   → 'price'. Đổi tên/mô tả/danh mục không làm đổi P nên không cảnh báo.
+ * - Kết quả cũ (không có scoreBreakdown): updatedAt của sản phẩm > analyzedAt → 'edited' (không biết sửa trường nào).
+ */
+export function priceChangedSince(product, analysis) {
+  if (!product || !analysis) return null;
+  const api = breakdownFromApi(analysis);
+  if (api) {
+    const then = api.parts.find((x) => x.key === 'profit').value;
+    const { P } = profitOf(product.price, product.cost);
+    return Math.abs(P - then) > PRICE_TOLERANCE ? { kind: 'price', text: STALE_TEXT.price } : null;
+  }
+  if (product.updatedAt && analysis.analyzedAt && String(product.updatedAt) > String(analysis.analyzedAt)) {
+    return { kind: 'edited', text: STALE_TEXT.edited };
+  }
+  return null;
+}
+
 /** Câu giải thích (V2.11): mảng chuỗi khác rỗng của API; null, không phải mảng hoặc không còn câu nào → null (ẩn đoạn). */
 export function explanationsOf(analysis) {
   const arr = analysis?.explanations;

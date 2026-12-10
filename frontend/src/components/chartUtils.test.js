@@ -1,7 +1,7 @@
 // Chạy: npm test  (node --test, không cần thư viện). Hàm hình học của RadarChart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { radarAngle, radarPath, radarPoint } from './chartUtils.js';
+import { radarAngle, radarPath, radarPoint, truncateText } from './chartUtils.js';
 
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg}: ${a} ≠ ${b}`);
 
@@ -42,4 +42,11 @@ test('radarPath đi qua đủ các đỉnh theo thứ tự trục và khép kín
   assert.equal(radarPath([100, 0, 0], 100, 100, 100, 50), 'M100.0,50.0 L100.0,100.0 L100.0,100.0 Z');
   const d = radarPath([100, 100, 100], 100, 0, 0, 100);
   assert.equal(d, 'M0.0,-100.0 L86.6,50.0 L-86.6,50.0 Z');
+});
+
+test('truncateText: vừa thì giữ, dài thì cắt và thêm "…"', () => {
+  assert.equal(truncateText('Nhẫn bạc', 70, 7), 'Nhẫn bạc');
+  assert.equal(truncateText('Bông tai ngọc trai cao cấp', 70, 7), 'Bông tai…');
+  assert.equal(truncateText('', 70), '');
+  assert.equal(truncateText('ABCDEF', 5, 7), 'A…');
 });

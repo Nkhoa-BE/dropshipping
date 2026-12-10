@@ -15,12 +15,13 @@ import { PROHIBITED_TEXT } from '../../utils/productSteps';
  * Tìm theo tên dùng ô tìm kiếm ở thanh trên (?q=, utils/searchScope.js), không còn ô lọc riêng trong trang.
  * tool: research | content | compliance — quyết định màu nhấn (.tool-<tool> trong tools.css).
  */
-export function ToolHeader({ icon, title, question, description }) {
+export function ToolHeader({ icon, title, question, description, actions }) {
+  // Không có question: đầu trang gọn tiêu đề + 1 dòng mô tả (Phân tích sản phẩm); actions: nút chính bên phải
   return (
-    <PageHeader
+    <PageHeader actions={actions}
       title={<span className="tool-title"><span className="tool-tile" aria-hidden="true"><Icon name={icon} size={22} /></span>{title}</span>}
-      description={<span className="tool-question">{question}</span>}>
-      <p className="tool-desc">{description}</p>
+      description={question ? <span className="tool-question">{question}</span> : description}>
+      {question && <p className="tool-desc">{description}</p>}
       <p className="ai-note tool-note"><Icon name="info" size={16} />AI chỉ gợi ý, quyết định cuối cùng là của bạn.</p>
     </PageHeader>
   );

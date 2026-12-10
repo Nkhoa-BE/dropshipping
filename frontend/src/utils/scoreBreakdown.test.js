@@ -7,7 +7,7 @@
 // #18 và #49/#50 không trả hai trường này nên Frontend không tính lại D độc lập được — xem các test khứ hồi bên dưới.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { breakdownFromApi, demandOf, explainScore, explanationsOf, fillLevel, isTip, profitOf, scoreBreakdown } from './scoreBreakdown.js';
+import { breakdownFromApi, demandOf, explainScore, explanationsOf, fillLevel, isTip, priceChangedSince, profitOf, scoreBreakdown } from './scoreBreakdown.js';
 
 const REAL = [
   { id: 34, name: 'Stainless Steel Gold-plated', price: 303000, cost: 24000, overall: 30.53, comp: 14.05, expectP: 0.9208, expectD: 0.3333,
@@ -240,4 +240,31 @@ test('fillLevel theo points / maxPoints, ngưỡng 0,33 và 0,66', () => {
   assert.equal(fillLevel(0, 10), 'low');
   assert.equal(fillLevel(10, 10), 'high');
   assert.equal(fillLevel(1, 0), 'mid'); // không chia được → không tô màu cảnh báo
+});
+
+// ---------- Giá đã đổi sau lần phân tích (dùng chung Top 3 và trang chi tiết) ----------
+test('priceChangedSince V2.11: so P của API với giá hiện tại; đổi giá → cảnh báo, đổi tên → không', () => {
+  const a = API_EXAMPLE(); // P lúc phân tích 0,486 ≈ (350000 − 180000) / 350000
+  const same = { name: 'A', price: 350000, cost: 180000, updatedAt: '2026-12-01T00:00:00' };
+  assert.equal(priceChangedSince(same, a), null);
+  // đổi tên sau lần phân tích (updatedAt mới hơn) nhưng giá giữ nguyên → không cảnh báo
+  assert.equal(priceChangedSince({ ...same, name: 'B', updatedAt: '2026-12-05T00:00:00' }, a), null);
+  // đổi giá vốn → P = 0,4 → lệch 0,086
+  assert.deepEqual(priceChangedSince({ ...same, cost: 210000 }, a), { kind: 'price', text: 'Giá bán/giá vốn đã đổi sau lần phân tích' });
+  // đổi giá bán
+  assert.equal(priceChangedSince({ ...same, price: 400000 }, a).kind, 'price');
+  // bỏ giá vốn → P = 0
+  assert.equal(priceChangedSince({ ...same, cost: null }, a).kind, 'price');
+  // lệch trong dung sai làm tròn (P 0,4857 so với 0,486)
+  assert.equal(priceChangedSince({ ...same, cost: 180100 }, a), null);
+});
+
+test('priceChangedSince kết quả cũ (không có scoreBreakdown): theo updatedAt > analyzedAt', () => {
+  const old = { overallScore: 53.03, competitivenessScore: 87.11, analyzedAt: '2026-11-09T01:47:40' };
+  assert.equal(priceChangedSince({ price: 1, cost: 1, updatedAt: '2026-10-12T00:29:31' }, old), null);
+  assert.deepEqual(priceChangedSince({ price: 1, cost: 1, updatedAt: '2026-11-10T00:00:00' }, old),
+    { kind: 'edited', text: 'Sản phẩm đã sửa sau lần phân tích (có thể đổi giá bán/giá vốn)' });
+  assert.equal(priceChangedSince({ price: 1 }, old), null);
+  assert.equal(priceChangedSince(null, old), null);
+  assert.equal(priceChangedSince({ price: 1 }, null), null);
 });

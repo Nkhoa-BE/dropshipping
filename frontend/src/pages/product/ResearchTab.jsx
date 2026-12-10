@@ -14,7 +14,7 @@ import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import { SkeletonPanels } from '../../components/Skeleton';
 import { formatDateTime, formatDecimal, formatInt, formatPercent, formatScore, formatVnd } from '../../utils/format';
-import { explainScore, explanationsOf, fillLevel, isTip } from '../../utils/scoreBreakdown';
+import { explainScore, explanationsOf, fillLevel, isTip, priceChangedSince } from '../../utils/scoreBreakdown';
 import { displayName, hasVi } from '../../utils/displayText';
 import { PROHIBITED_TEXT, readBlocked, writeBlocked } from '../../utils/productSteps';
 
@@ -83,10 +83,13 @@ const PART = {
  * "Điểm được tính thế nào": 3 thanh có trọng số + radar cùng số liệu; tổng đóng góp = (≈) Điểm tổng.
  * Số của API (V2.11): thanh màu theo points / maxPoints kèm nhãn mức bằng chữ, đóng góp 2 chữ số lẻ, tổng luôn "=".
  * Suy ngược (không có số API) mà dữ liệu không còn khớp (ok = false) thì chỉ hiện công thức và thông báo, không vẽ thanh lẫn radar.
+ * Giá đổi sau lần phân tích (priceChangedSince, dùng chung với Công cụ Phân tích): số API vẫn hiện nhưng kèm cảnh báo
+ * + nút Phân tích lại và ghi chú đây là số của lần phân tích trước.
  */
 function ScoreBreakdown({ product, data, onReanalyze, busy }) {
   const b = explainScore(product, data);
   const api = b.source === 'api';
+  const stale = priceChangedSince(product, data);
   return (
     <section className="card rs-break" aria-labelledby="rs-break-title">
       <div className="rs-break-head">
@@ -95,11 +98,17 @@ function ScoreBreakdown({ product, data, onReanalyze, busy }) {
       </div>
       {!b.ok ? (
         <div className="alert alert-amber rs-stale" role="note">
-          <span className="rs-stale-text"><Icon name="alert" size={18} />Giá bán/giá vốn đã thay đổi sau lần phân tích – bấm Phân tích lại để xem chi tiết.</span>
+          <span className="rs-stale-text"><Icon name="alert" size={18} />{stale?.text || 'Giá bán/giá vốn đã thay đổi sau lần phân tích'} – bấm Phân tích lại để xem chi tiết.</span>
           <Button variant="secondary" onClick={onReanalyze} loading={busy}><Icon name="refresh" size={16} />Phân tích lại</Button>
         </div>
       ) : (
         <>
+          {stale && (
+            <div className="alert alert-amber rs-stale" role="note">
+              <span className="rs-stale-text"><Icon name="alert" size={18} />{stale.text}. Phần chia nhỏ bên dưới là của lần phân tích trước – bấm Phân tích lại để cập nhật.</span>
+              <Button variant="secondary" onClick={onReanalyze} loading={busy}><Icon name="refresh" size={16} />Phân tích lại</Button>
+            </div>
+          )}
           <div className="rs-break-grid">
             <ul className="rs-parts">
               {b.parts.map((x) => {

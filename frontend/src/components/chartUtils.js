@@ -23,6 +23,16 @@ export function useWidth(ref) {
   return w;
 }
 
+/**
+ * Cắt chữ cho vừa maxPx (ước lượng charPx mỗi ký tự, SVG không tự cắt "…"): vừa thì giữ nguyên, không thì cắt + "…".
+ * Dùng cho nhãn tên sản phẩm của HBarChart (tên đầy đủ nằm ở <title> và tooltip).
+ */
+export function truncateText(text, maxPx, charPx = 7) {
+  const t = String(text ?? '');
+  const n = Math.max(1, Math.floor(maxPx / charPx));
+  return t.length <= n ? t : `${t.slice(0, Math.max(1, n - 1)).trimEnd()}…`;
+}
+
 // ---------- Radar (RadarChart): hàm thuần, có test ở chartUtils.test.js ----------
 
 /** Góc (radian) của trục i trong n trục: trục 0 ở hướng 12 giờ, các trục sau đi theo chiều kim đồng hồ. */
