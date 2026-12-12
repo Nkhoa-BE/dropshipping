@@ -47,3 +47,19 @@ test('nguồn Nhà cung cấp: ở lại /suppliers, giữ q/sort; nhóm bỏ ca
   assert.equal(s.tops, false);
   assert.equal(s.hideEmpty, true);
 });
+
+test('nguồn Công cụ AI: ở lại đúng trang công cụ (không sang Kho), giữ q/tab, bỏ page; đếm như Sản phẩm của tôi', () => {
+  for (const t of ['research', 'content', 'compliance']) {
+    const path = `/tools/${t}`;
+    assert.equal(menuContext(path), 'tools');
+    const s = menuSource('tools', path, '?tab=pending&q=a&page=3&category=Nh%E1%BA%ABn');
+    assert.equal(s.allUrl, `${path}?tab=pending&q=a`);
+    assert.equal(s.groupUrl('home'), `${path}?tab=pending&q=a&group=home`);
+    assert.equal(s.catUrl('Thú cưng'), `${path}?tab=pending&q=a&category=${encodeURIComponent('Thú cưng').replace(/%20/g, '+')}`);
+    assert.deepEqual(s.current, { group: 'jewelry', category: 'Nhẫn' });
+    assert.equal(s.hideEmpty, true);
+    assert.equal(s.tops, false);
+  }
+  assert.equal(menuContext('/tools'), 'catalog');
+  assert.deepEqual(menuSource('tools', '/tools/content', '?group=home').current, { group: 'home', category: '' });
+});

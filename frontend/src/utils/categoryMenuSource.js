@@ -5,11 +5,15 @@
 //   ẩn nhóm/danh mục 0 sản phẩm, không có khối ảnh.
 // - 'suppliers' (/suppliers, kể cả có query): đếm số nhà cung cấp (#9) theo danh mục hàng, ở lại /suppliers
 //   (?group= / ?cat=, giữ q và sort), ẩn mục 0, cột phải liệt kê nhà cung cấp của nhóm thay cho khối ảnh.
+// - 'tools' (/tools/research, /tools/content, /tools/compliance): đếm trên sản phẩm của người bán (#4), ở lại đúng trang
+//   công cụ (?group= / ?category=, giữ q và tab), ẩn mục 0, chỉ có thẻ danh mục (không khối ảnh / tình trạng).
 import { groupOf } from './categoryGroups.js';
 import { NONE, pickParams } from './productFilters.js';
 
 /** Ngữ cảnh menu theo đường dẫn: chỉ đúng trang danh sách /products (không phải /products/:id). */
-export const menuContext = (pathname) => (pathname === '/products' ? 'products' : pathname === '/suppliers' ? 'suppliers' : 'catalog');
+export const TOOL_PATHS = ['/tools/research', '/tools/content', '/tools/compliance'];
+export const menuContext = (pathname) => (pathname === '/products' ? 'products' : pathname === '/suppliers' ? 'suppliers'
+  : TOOL_PATHS.includes(pathname) ? 'tools' : 'catalog');
 
 const qs = (p) => { const s = p.toString(); return s ? `?${s}` : ''; };
 
@@ -28,6 +32,21 @@ export function menuSource(context, pathname = '/', search = '') {
       // Nhóm + tình trạng (vd Sẵn sàng bán trong nhóm Trang sức): ghi đè ?filter=, giữ q và sort
       statusUrl: (k, filter) => { const p = pickParams(sp, { group: k }); p.set('filter', filter); return `/products?${p.toString()}`; },
       current: { group, category },
+      tops: false,
+      hideEmpty: true,
+    };
+  }
+  if (context === 'tools') {
+    // Ở lại trang công cụ đang xem; pickParams giữ q, tab (bỏ page), chọn nhóm thì bỏ category và ngược lại
+    const path = TOOL_PATHS.includes(pathname) ? pathname : TOOL_PATHS[0];
+    const category = sp.get('category') || '';
+    return {
+      context,
+      allLabel: 'Tất cả sản phẩm của bạn',
+      allUrl: `${path}${qs(pickParams(sp, {}))}`,
+      groupUrl: (k) => `${path}${qs(pickParams(sp, { group: k }))}`,
+      catUrl: (c) => `${path}${qs(pickParams(sp, { category: c }))}`,
+      current: { group: category ? groupOf(category === NONE ? '' : category) : sp.get('group') || '', category },
       tops: false,
       hideEmpty: true,
     };

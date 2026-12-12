@@ -22,10 +22,11 @@ const NARROW = '(max-width: 768px)';
 const LOAD = {
   catalog: () => catalogApi.list({}).then((d) => ({ items: d.items || [], total: d.catalogSize ?? (d.items || []).length, counts: countByCategory(d.items) })),
   products: () => productApi.list().then((l) => ({ items: l || [], total: (l || []).length, counts: countCategories(l) })),
+  tools: () => LOAD.products(), // 3 trang Công cụ AI: cùng nguồn #4 với Sản phẩm của tôi
   suppliers: () => supplierApi.list().then((l) => ({ items: l || [], total: (l || []).length, counts: countSupplierCategories(l) })),
 };
 /** Đơn vị đếm theo ngữ cảnh (số ở menu, nhãn đọc màn hình). */
-const UNIT = { catalog: 'sản phẩm', products: 'sản phẩm', suppliers: 'nhà cung cấp' };
+const UNIT = { catalog: 'sản phẩm', products: 'sản phẩm', suppliers: 'nhà cung cấp', tools: 'sản phẩm' };
 const SUP_MAX = 4; // số nhà cung cấp hiện trong cột phải của một nhóm
 
 /**
@@ -100,8 +101,11 @@ function CategoryPanel({ context, focusFirst, onClose }) {
     : visibleGroups(counts).map((g) => ({ ...g, cats: categoriesIn(g.key, counts).map((c) => ({ name: c, label: c, count: counts[c] || 0 })) }));
   const tops = useMemo(() => (src.tops ? topByGroup(data?.items || [], 3) : {}), [data, src.tops]);
   const num = (v) => (data ? formatInt(v) : '');
+  // Nhóm đang mở sẵn = nhóm của bộ lọc đang xem; chọn khi danh sách nhóm đã có (menu tải dữ liệu sau khi mở)
+  const [picked, setPicked] = useState(null);
   const initial = groups.some((g) => g.key === curGroup) ? curGroup : groups[0]?.key || CATEGORY_GROUPS[0].key;
-  const [active, setActive] = useState(initial);
+  const active = picked && groups.some((g) => g.key === picked) ? picked : initial;
+  const setActive = setPicked;
   const [expanded, setExpanded] = useState(curGroup || null); // accordion (màn hẹp)
 
   const items = (scope) => [...(panel.current?.querySelectorAll(scope ? `[data-col="${scope}"]` : '[role="menuitem"]') || [])];
@@ -130,7 +134,7 @@ function CategoryPanel({ context, focusFirst, onClose }) {
   const allLink = (
     <Link role="menuitem" data-col="left" to={src.allUrl} className={`cat-item cat-item-all ${allOn ? 'on' : ''}`}
       aria-current={allOn ? 'page' : undefined}>
-      <span className="cat-item-icon" aria-hidden="true"><Icon name={{ products: 'box', suppliers: 'truck' }[context] || 'store'} size={18} /></span>
+      <span className="cat-item-icon" aria-hidden="true"><Icon name={{ products: 'box', tools: 'box', suppliers: 'truck' }[context] || 'store'} size={18} /></span>
       <span className="cat-item-name">{src.allLabel}</span>
       <span className="cat-item-n">{num(data?.total ?? 0)}</span>
     </Link>
@@ -210,7 +214,8 @@ function CategoryPanel({ context, focusFirst, onClose }) {
   };
 
   /** Danh mục + 3 ảnh của một nhóm (cột phải ở desktop, phần mở ra ở màn hẹp). */
-  const groupBody = (g, col) => (context === 'products' ? ownBody(g, col) : context === 'suppliers' ? supBody(g, col) : (
+  const groupBody = (g, col) => (context === 'products' ? ownBody(g, col) : context === 'suppliers' ? supBody(g, col)
+    : context === 'tools' ? catCards(g, col) : (
     <>
       <div className="cm-cats" role="group" aria-label={`Danh mục nhóm ${g.label}`}>
         {g.cats.map(({ name: c, label, count }) => {

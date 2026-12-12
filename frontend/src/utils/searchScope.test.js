@@ -55,13 +55,15 @@ test('Nhà cung cấp: tìm giữ nhóm đang chọn', () => {
   assert.equal(searchScope('/suppliers', '?cat=Nh%E1%BA%ABn&sort=name&q=a').buildUrl('CJ'), '/suppliers?cat=Nh%E1%BA%ABn&sort=name&q=CJ');
 });
 
-test('Công cụ AI: tìm ngay trên trang, giữ tab, điền sẵn q', () => {
+test('Công cụ AI: tìm ngay trên trang, giữ tab và nhóm/danh mục, điền sẵn q', () => {
   for (const t of ['research', 'content', 'compliance']) {
     const s = searchScope(`/tools/${t}`, '?tab=draft&q=b%C3%B3ng&page=3');
     assert.equal(s.scope, t);
     assert.equal(s.initialQuery, 'bóng');
     assert.equal(s.buildUrl('nhẫn'), `/tools/${t}?tab=draft&q=${encodeURIComponent('nhẫn')}`); // bỏ page: về trang 1
     assert.equal(searchScope(`/tools/${t}`).buildUrl(''), `/tools/${t}`);
+    // giữ nhóm/danh mục chọn ở menu Danh mục khi tìm
+    assert.equal(searchScope(`/tools/${t}`, '?tab=draft&group=home&page=2').buildUrl('a'), `/tools/${t}?tab=draft&group=home&q=a`);
   }
   assert.match(searchScope('/tools/content').placeholder, /Nội dung AI/);
 });

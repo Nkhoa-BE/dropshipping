@@ -2,7 +2,7 @@
    Phân tích: cam (màu người bán) · Nội dung: tím · Tuân thủ: xanh lá (mức rủi ro dùng đỏ/cam theo mức). */
 .tool-research { --tool: var(--seller-accent); --tool-soft: var(--seller-soft); --tool-text: var(--seller-text); }
 .tool-content { --tool: var(--seller-accent); --tool-soft: var(--seller-soft); --tool-text: var(--seller-text); } /* cam như Phân tích, không dùng tím */
-.tool-compliance { --tool: var(--ok-bar); --tool-soft: var(--green-bg); --tool-text: var(--green-fg); }
+.tool-compliance { --tool: var(--seller-accent); --tool-soft: var(--seller-soft); --tool-text: var(--seller-text); } /* cam; đỏ/vàng/xanh/tím chỉ cho trạng thái */
 
 /* Đầu trang: icon tile + tiêu đề, câu hỏi nghiệp vụ, mô tả, nhắc AI, ô lọc */
 .tool-title { display: inline-flex; align-items: center; gap: 12px; }
@@ -78,32 +78,11 @@ a.tool-mini-name:hover { color: var(--tool-text); }
 .ai-makes li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 
 /* Danh sách theo rủi ro */
-.risk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.risk-row { display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(0, 2fr) auto; align-items: center; gap: 10px 16px; padding: 10px 14px;
-  border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
-.risk-red { border-left-color: var(--loss); }
-.risk-amber { border-left-color: var(--status-warn); }
-.risk-purple { border-left-color: var(--purple-fg); }
-.risk-gray { border-left-color: var(--text-3); }
-.risk-green { border-left-color: var(--ok-bar); }
-.risk-row.risk-held { background: var(--soft); border-style: dashed dashed dashed solid; } /* dòng vừa kiểm tra, đang giữ vị trí cũ */
-.risk-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.risk-badges { display: flex; gap: 6px; flex-wrap: wrap; }
-.risk-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.risk-sk { display: block; height: 32px; border-radius: var(--radius-sm); grid-column: 2 / -1; }
-.risk-row .row-error { text-align: left; max-width: none; }
 .risk-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
 
 @media (max-width: 1100px) {
   .tool-charts { grid-template-columns: minmax(0, 1fr); }
   .ai-makes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 900px) {
-  .risk-row { grid-template-columns: minmax(0, 1fr); }
-  .risk-actions { justify-content: flex-start; }
-  .risk-sk { grid-column: auto; }
-}
-@media (max-width: 767px) {
 }
 @media (max-width: 600px) {
   .ai-makes { grid-template-columns: minmax(0, 1fr); }
@@ -158,20 +137,9 @@ a.tool-mini-name:hover { color: var(--tool-text); }
 }
 
 /* Kiểm tra tuân thủ: tổng quan 2 nhóm + dòng danh sách */
-.cc-summary { display: flex; flex-direction: column; gap: 12px; }
-.cc-denominator { margin: 0; color: var(--text-2); }
-.cc-denominator strong { color: var(--text); }
-.cc-groups { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-.cc-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cc-group h3 { font-size: var(--fs-md); font-weight: 700; }
-.cc-legal { display: flex; align-items: center; gap: 6px; margin: 0; }
-.risk-reason { color: var(--text-2); }
-@media (max-width: 1100px) {
-  .cc-groups { grid-template-columns: minmax(0, 1fr); }
-}
 
 /* ===== Phân tích sản phẩm: thẻ số liệu → 2 biểu đồ → Top 3 → bảng ===== */
-.tool-research .tool-block-head h2, .tool-content .tool-block-head h2 { padding-left: 0; border-left: 0; } /* khối không có vạch màu trước tiêu đề */
+.tool-research .tool-block-head h2, .tool-content .tool-block-head h2, .tool-compliance .tool-block-head h2 { padding-left: 0; border-left: 0; } /* khối không có vạch màu trước tiêu đề */
 .rt-best { display: block; max-width: 100%; color: var(--accent-text); font-weight: 600; }
 .rt-best:hover { text-decoration: underline; text-underline-offset: 2px; }
 .rt-sub { margin: -4px 0 0; }
@@ -244,3 +212,93 @@ a.tool-mini-name:hover { color: var(--tool-text); }
   .ct-progress-bar .stack-legend { flex-direction: column; gap: 4px; }
   .ct-box .btn { grid-column: 1 / -1; justify-self: stretch; justify-content: center; min-height: 44px; }
 }
+
+/* ===== Kiểm tra tuân thủ ===== */
+.cc-batch { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.cc-ring { display: inline-flex; flex-direction: column; align-items: center; gap: 0; flex: none; font-size: var(--fs-xs); color: var(--text-2); position: relative; }
+.cc-ring svg { display: block; }
+.cc-ring > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cc-ring-bg { fill: none; stroke: var(--soft); stroke-width: 5; }
+.cc-ring-fg { fill: none; stroke: var(--ok-bar); stroke-width: 5; stroke-linecap: round; }
+.cc-insight { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.cc-insight.is-solo { grid-template-columns: minmax(0, 1fr); }
+.cc-detail { display: flex; flex-direction: column; gap: 14px; }
+.cc-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+.cc-detail-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cc-detail-title .tool-label { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--loss); }
+.cc-detail-title h2 { font-size: var(--fs-xl); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.cc-detail-title h2 a { color: var(--text); }
+.cc-detail-title h2 a:hover { color: var(--accent-text); }
+.cc-detail-title p { margin: 0; }
+.cc-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cc-warns { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cc-warn { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--tint-amber-line); background: var(--tint-amber); }
+.cc-warn.is-high { border-color: var(--tint-red-line); background: var(--tint-red); }
+.cc-warn-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cc-warn-head strong { overflow-wrap: anywhere; }
+.cc-warn-head .badge { flex: none; }
+.cc-warn-where { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.cc-warn-where q { color: var(--text); font-weight: 600; }
+.cc-warn-fix { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; color: var(--accent-text); margin-top: auto; }
+.cc-more { margin: -4px 0 0; }
+.cc-more a { color: var(--accent-text); font-weight: 600; }
+.cc-rules { display: flex; flex-direction: column; gap: 10px; }
+.cc-rules-title { font-size: var(--fs-lg); font-weight: 700; }
+.cc-rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cc-rule-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
+.cc-rule-list li:first-child { border-top: 0; }
+.cc-rule-list strong { font-variant-numeric: tabular-nums; }
+.cc-rule-name { overflow-wrap: anywhere; }
+.cc-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--status-warn); flex: none; }
+.cc-dot.is-high { background: var(--loss); }
+.cc-legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
+.cc-legend .cc-dot + .cc-dot, .cc-legend .cc-dot:not(:first-child) { margin-left: 8px; }
+.cc-rules p { margin: 0; }
+.cq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cq-row { display: grid; grid-template-columns: auto minmax(200px, 1.2fr) minmax(0, 2fr) 100px 230px; align-items: center; gap: 8px 16px; padding: 10px 14px;
+  border: 1px solid var(--border); border-left: 4px solid var(--text-3); border-radius: var(--radius-sm); }
+.cq-high { border-left-color: var(--loss); }
+.cq-review { border-left-color: var(--status-warn); }
+.cq-pending { border-left-color: var(--purple-fg); }
+.cq-safe { border-left-color: var(--ok-bar); }
+.cq-held { background: var(--soft); border-style: dashed dashed dashed solid; }
+.cq-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; background: var(--soft); color: var(--text-2); }
+.cq-high .cq-icon { background: var(--tint-red); color: var(--loss); }
+.cq-review .cq-icon { background: var(--tint-amber); color: var(--warn); }
+.cq-pending .cq-icon { background: var(--purple-bg); color: var(--purple-fg); }
+.cq-safe .cq-icon { background: var(--green-bg); color: var(--green-fg); }
+.cq-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cq-name a { font-weight: 600; color: var(--text); }
+.cq-name a:hover { color: var(--accent-text); }
+.cq-status { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cq-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.cq-reason { color: var(--text-2); }
+.cq-status .row-error { text-align: left; max-width: none; }
+.cq-action { display: flex; justify-content: flex-end; min-width: 0; }
+.cq-action .tool-need { flex-wrap: wrap; justify-content: flex-end; text-align: right; }
+.cc-legal-box { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--soft); color: var(--text-2); }
+.cc-legal-box svg { flex: none; margin-top: 2px; }
+.cc-legal-box p { margin: 0; }
+@media (max-width: 1100px) {
+  .cc-insight { grid-template-columns: minmax(0, 1fr); }
+  .cq-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .cq-action .tool-need { justify-content: flex-start; text-align: left; }
+  .cq-status { grid-column: 2 / -1; }
+  .cq-time { grid-column: 2; }
+  .cq-action { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 760px) {
+  .cc-batch { width: 100%; }
+  .cc-batch .btn { width: 100%; justify-content: center; min-height: 44px; }
+  .cc-detail-actions { width: 100%; flex-direction: column; }
+  .cc-detail-actions .btn { width: 100%; justify-content: center; min-height: 44px; }
+  .cc-warns { grid-template-columns: minmax(0, 1fr); }
+  .cq-row { grid-template-columns: auto minmax(0, 1fr); }
+  .cq-status, .cq-time, .cq-action { grid-column: 2; grid-row: auto; }
+  .cq-action { justify-content: flex-start; }
+  .cq-action .btn { min-height: 44px; }
+}
+
+/* Chip lọc (danh mục từ menu + tìm kiếm) cạnh tiêu đề danh sách của trang Công cụ AI */
+.tool-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tool-chips:empty { display: none; }

@@ -9,6 +9,8 @@ import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
 import { usePaged } from '../../components/Pagination';
 import { PROHIBITED_TEXT } from '../../utils/productSteps';
+import { categoryLabel, matchCategory, pickParams } from '../../utils/productFilters';
+import { GROUP_KEYS, groupLabel } from '../../utils/categoryGroups';
 
 /**
  * Đầu trang công cụ: icon tile màu riêng + tiêu đề, CÂU HỎI NGHIỆP VỤ ngay dưới tiêu đề, 1 câu mô tả, dòng nhắc AI.
@@ -125,6 +127,25 @@ export function useToolPaging(items, anchorRef) {
     setParams(next, { replace: true });
   };
   return { ...paged, resetPage };
+}
+
+/**
+ * Lọc theo nhóm/danh mục chọn ở menu "Danh mục" (ngữ cảnh 'tools', ?group= / ?category=, chỉ lọc ở Frontend).
+ * Lọc danh sách của trang như ô tìm (?q=); thẻ số liệu, biểu đồ, số trên tab tính trên toàn bộ sản phẩm.
+ * Trả { group, category, active, match(p), chip, clear } — chip: "Nhóm: …" / "Danh mục: …" kèm nút bỏ lọc.
+ */
+export function useCategoryScope() {
+  const [params, setParams] = useSearchParams();
+  const category = params.get('category') || '';
+  const group = category ? '' : (GROUP_KEYS.includes(params.get('group')) ? params.get('group') : '');
+  const clear = () => setParams(pickParams(params, {}), { replace: true });
+  const active = !!(category || group);
+  const chip = active ? (
+    <span className="filter-chip">{category ? `Danh mục: ${categoryLabel(category)}` : `Nhóm: ${groupLabel(group)}`}
+      <button type="button" aria-label="Bỏ lọc danh mục" onClick={clear}><Icon name="close" size={12} /></button>
+    </span>
+  ) : null;
+  return { group, category, active, match: (p) => matchCategory(p, { group, category }), chip, clear };
 }
 
 export const matchName = (p, q) => !q || p.name.toLowerCase().includes(q.trim().toLowerCase());

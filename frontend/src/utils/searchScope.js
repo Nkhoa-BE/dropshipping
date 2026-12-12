@@ -13,7 +13,7 @@ const SCOPES = {
   compliance: { path: '/tools/compliance', placeholder: 'Tìm trong Kiểm tra tuân thủ… ( / )' },
 };
 /** Tham số bộ lọc được giữ lại khi tìm (chỉ khi đang ở đúng trang danh sách). */
-const KEEP = { catalog: ['group', 'category'], suppliers: ['group', 'cat', 'sort'], research: ['tab'], content: ['tab'], compliance: ['tab'] };
+const KEEP = { catalog: ['group', 'category'], suppliers: ['group', 'cat', 'sort'], research: ['tab', 'group', 'category'], content: ['tab', 'group', 'category'], compliance: ['tab', 'group', 'category'] };
 
 const under = (pathname, base) => pathname === base || pathname.startsWith(`${base}/`);
 

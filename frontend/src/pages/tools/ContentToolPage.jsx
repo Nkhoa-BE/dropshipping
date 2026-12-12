@@ -9,7 +9,7 @@ import QueryChip from '../../components/QueryChip';
 import { SkeletonList } from '../../components/Skeleton';
 import { formatInt } from '../../utils/format';
 import { CONTENT_TABS, STAGE, contentAction, contentRows, progressParts, tabRows, todoBoxes } from '../../utils/contentGroups';
-import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, matchName, useToolPaging, useToolParams, useToolProducts } from './shared';
+import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, matchName, useCategoryScope, useToolPaging, useToolParams, useToolProducts } from './shared';
 
 /**
  * Nội dung AI — DANH SÁCH VIỆC, không có trình sửa nội dung trên trang: mọi thao tác sửa/đánh dấu sẵn sàng ở Bước 3/4
@@ -60,8 +60,9 @@ export default function ContentToolPage() {
   const { products, images } = useToolProducts();
   const { q, tab, setTab, clearQ } = useToolParams(TAB_KEYS, 'all');
   const listRef = useRef(null);
+  const scope = useCategoryScope(); // ?group= / ?category= từ menu Danh mục: chỉ lọc danh sách, như ô tìm
   const { rows, counts } = useMemo(() => contentRows(products.data || []), [products.data]);
-  const { active, blocked } = tabRows(rows, tab, (p) => matchName(p, q));
+  const { active, blocked } = tabRows(rows, tab, (p) => matchName(p, q) && scope.match(p));
   const list = [...active, ...blocked]; // một danh sách liền: nhóm bị khóa luôn ở cuối
   const paged = useToolPaging(list, listRef);
 
@@ -125,7 +126,7 @@ export default function ContentToolPage() {
       )}
 
       <section className="card tool-table" aria-labelledby="board" ref={listRef}>
-        <BlockTitle id="board" extra={<QueryChip q={q} onClear={clearQ} />}>Danh sách sản phẩm</BlockTitle>
+        <BlockTitle id="board" extra={<span className="tool-chips">{scope.chip}<QueryChip q={q} onClear={clearQ} /></span>}>Danh sách sản phẩm</BlockTitle>
         <div className="seg tool-tabs" role="group" aria-label="Lọc theo trạng thái nội dung">
           {CONTENT_TABS.map((t) => (
             <button key={t.key} type="button" className={tab === t.key ? 'on' : ''} aria-pressed={tab === t.key} onClick={() => setTab(t.key)}>
@@ -133,8 +134,9 @@ export default function ContentToolPage() {
           ))}
         </div>
         {!list.length ? (
-          <EmptyState compact art={q ? 'search' : 'check'} title={q ? `Không có sản phẩm khớp “${q}”` : EMPTY_TAB[tab]}
-            action={q ? <button type="button" className="btn btn-secondary" onClick={clearQ}>Xóa tìm kiếm</button> : undefined} />
+          <EmptyState compact art={q || scope.active ? 'search' : 'check'}
+            title={q ? `Không có sản phẩm khớp “${q}”` : scope.active ? 'Không có sản phẩm thuộc nhóm/danh mục đang lọc ở tab này' : EMPTY_TAB[tab]}
+            action={q || scope.active ? <button type="button" className="btn btn-secondary" onClick={() => { scope.clear(); clearQ(); }}>Xóa bộ lọc</button> : undefined} />
         ) : (
           <>
             <ul className="ct-list">

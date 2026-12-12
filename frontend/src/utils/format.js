@@ -55,6 +55,22 @@ export function formatDateTime(v) {
   return `${formatDate(s)} ${s.slice(11, 16)}`.trim();
 }
 
+/**
+ * "vừa xong" / "5 phút trước" / "3 giờ trước" / "2 ngày trước"; từ 7 ngày trở lên → ngày (dd/MM/yyyy).
+ * v: thời điểm dạng ISO không múi giờ (giờ địa phương như Backend trả); now: để test.
+ */
+export function timeAgo(v, now = new Date()) {
+  if (isEmpty(v)) return DASH;
+  const t = new Date(String(v)).getTime();
+  if (Number.isNaN(t)) return DASH;
+  const min = Math.floor((now.getTime() - t) / 60000);
+  if (min < 1) return 'vừa xong';
+  if (min < 60) return `${min} phút trước`;
+  if (min < 1440) return `${Math.floor(min / 60)} giờ trước`;
+  if (min < 10080) return `${Math.floor(min / 1440)} ngày trước`;
+  return formatDate(v);
+}
+
 /** Ngày hôm nay theo giờ máy, dạng yyyy-MM-dd cho input type=date và query from/to. */
 export function todayIso(offsetDays = 0) {
   const d = new Date();

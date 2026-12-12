@@ -19,8 +19,8 @@ import { formatDecimal, formatInt, formatScore } from '../../utils/format';
 import { flowState, readBlocked, writeBlocked } from '../../utils/productSteps';
 import { priceChangedSince } from '../../utils/scoreBreakdown';
 import { researchStats, scoreBins, topParts } from '../../utils/researchStats';
-import { countCategories, matchCategory } from '../../utils/productFilters';
-import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, matchName, useToolPaging, useToolParams, useToolProducts } from './shared';
+import { countCategories, pickParams } from '../../utils/productFilters';
+import { BlockTitle, NeedStep, NoProducts, PAGE_SIZES, ProductMini, ToolHeader, matchName, useCategoryScope, useToolPaging, useToolParams, useToolProducts } from './shared';
 
 /**
  * Phân tích sản phẩm — "Nên ưu tiên bán sản phẩm nào?". Bố cục: 4 thẻ số liệu → 2 biểu đồ (Điểm AI theo sản phẩm 2/3,
@@ -87,7 +87,8 @@ export default function ResearchToolPage() {
   const { products, images } = useToolProducts();
   const { q, tab, setTab, clearQ } = useToolParams(TAB_KEYS, 'done');
   const [params, setParams] = useSearchParams();
-  const category = params.get('category') || '';
+  const scope = useCategoryScope(); // ?group= / ?category= từ menu Danh mục hoặc ô chọn ở bảng
+  const { category } = scope;
   const [sort, setSort] = useState('rank');
   const [rowState, setRowState] = useState({}); // id → { busy, error }
   const [batch, setBatch] = useState(null); // { kind: 'pending' | 'stale', done, total } khi đang chạy hàng loạt
@@ -118,14 +119,11 @@ export default function ResearchToolPage() {
 
   // Bảng xếp hạng: lọc tab → danh mục → tìm → sắp xếp → cắt trang. Thẻ, biểu đồ, Top 3, số đếm trên tab tính trên toàn bộ.
   const list = (tab === 'done' ? [...done].sort(SORTS[sort].fn) : tab === 'pending' ? pending : blocked)
-    .filter((r) => matchCategory(r.p, { category }) && matchName(r.p, q));
+    .filter((r) => scope.match(r.p) && matchName(r.p, q));
   const paged = useToolPaging(list, tableRef);
   const changeSort = (v) => { setSort(v); paged.resetPage(); };
   const setCategory = (v) => {
-    const next = new URLSearchParams(params);
-    if (v) next.set('category', v); else next.delete('category');
-    next.delete('page');
-    setParams(next, { replace: true });
+    setParams(pickParams(params, { category: v }), { replace: true }); // bỏ ?group= của menu, về trang 1
   };
   const toTable = (t) => {
     if (t && t !== tab) setTab(t);
@@ -255,7 +253,7 @@ export default function ResearchToolPage() {
       )}
 
       <section className="card tool-table" aria-labelledby="rank" ref={tableRef}>
-        <BlockTitle id="rank" extra={<QueryChip q={q} onClear={clearQ} />}>Bảng xếp hạng</BlockTitle>
+        <BlockTitle id="rank" extra={<span className="tool-chips">{scope.group && scope.chip}<QueryChip q={q} onClear={clearQ} /></span>}>Bảng xếp hạng</BlockTitle>
         <div className="rt-table-bar">
           <div className="seg tool-tabs" role="group" aria-label="Nhóm sản phẩm">
             {TABS.map(([key, label, arr]) => (
@@ -265,10 +263,10 @@ export default function ResearchToolPage() {
           <CategorySelect counts={catCounts} value={category} onChange={setCategory} total={rows.length} />
         </div>
         {!list.length ? (
-          <EmptyState compact art={q || category ? 'search' : 'check'}
-            title={q ? `Không có sản phẩm khớp “${q}”` : category ? 'Không có sản phẩm thuộc danh mục này trong nhóm đang xem'
+          <EmptyState compact art={q || scope.active ? 'search' : 'check'}
+            title={q ? `Không có sản phẩm khớp “${q}”` : scope.active ? 'Không có sản phẩm thuộc nhóm/danh mục đang lọc ở tab này'
               : tab === 'pending' ? 'Không có sản phẩm chờ phân tích' : tab === 'blocked' ? 'Mọi sản phẩm đều đủ điều kiện' : 'Chưa có sản phẩm được phân tích'}
-            action={q || category ? <button type="button" className="btn btn-secondary" onClick={() => { setCategory(''); clearQ(); }}>Xóa bộ lọc</button> : undefined} />
+            action={q || scope.active ? <button type="button" className="btn btn-secondary" onClick={() => { scope.clear(); clearQ(); }}>Xóa bộ lọc</button> : undefined} />
         ) : (
           <div className="table-wrap">
             <table className="table">
