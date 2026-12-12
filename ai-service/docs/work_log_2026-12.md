@@ -123,3 +123,10 @@ Khoa chốt ngày 06/12: bỏ Cố vấn tài chính 4 nhóm (trùng Trang chủ
 - Chờ Khoa: Contract thêm quy tắc `suggestion = null` và giao diện tương ứng; gắn nhãn 1 cảnh báo quét Kho; viết Chương 4.
 - Chờ người chấm: bộ SP01..SP20. Chờ thầy: dữ liệu Tiki.
 - Trước demo: chạy thử cả hệ thống cùng Khoa.
+
+## 14. Chatbot hỏi đáp (11/12/2026)
+- Duy quyết làm ngay phía AI Service, không chờ Khoa. Nhánh riêng `duy-chatbot`; giao diện và Backend chưa có.
+- `POST /chat`: tài liệu cách dùng, điểm AI, tài chính, dropshipping, hàng cấm; sản phẩm Kho; sản phẩm và số liệu người dùng nếu gửi kèm. Số tiền do code tính (dùng lại what-if), Gemini chỉ diễn giải.
+- **Vấn đề gặp phải:** bản đầu chọn 4 đoạn tài liệu theo độ giống, trượt 6/19 câu hỏi đời thường và làm trả lời sai. Tài liệu chỉ khoảng 10.000 ký tự nên đổi sang gửi cả.
+- **Đo:** 44 câu, trả lời 44/44, từ chối đúng 6/6, đúng đoạn tài liệu 28/28. 32 câu đầu đã dùng để sửa nên không độc lập; 12 câu sau: 9/9 và 2/2.
+- Hạn chế: danh mục CJ có chỗ gắn nhầm; tài liệu cách dùng phải sửa khi giao diện đổi.

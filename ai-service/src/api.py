@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException
 
 from src import config
 from src.api_auth import UnauthorizedError, require_api_key
+from src.chat_service import ChatAssistant, ChatInputError, ChatUnavailableError
 from src.compliance_checker import ComplianceInputError, check_content
 from src.compliance_fixer import suggest
 from src.content_generator import LLMUnavailableError
@@ -32,6 +33,12 @@ async def lifespan(app: FastAPI):
     log.info("Bộ tham chiếu %d sản phẩm | D lấy từ %s, khoảng %s | khoảng C (độ giống): %s",
              len(scorer._products), config.DEMAND_SOURCE, scorer.demand_range, scorer.competition_range)
     app.state.research_scorer = scorer
+    # Chatbot là phần phụ: nạp lỗi thì chỉ /chat báo lỗi, các endpoint khác vẫn khởi động và chạy.
+    try:
+        app.state.chat = ChatAssistant.load(scorer)
+    except Exception as e:
+        log.exception("Không nạp được chatbot, /chat sẽ trả %s", config.API_CHAT_UNAVAILABLE_ERROR)
+        app.state.chat = ChatUnavailableError(f"chatbot không khởi động được: {e}")
     yield
 
 
@@ -59,6 +66,16 @@ def _on_compliance_input_error(_request: Request, e: ComplianceInputError):
 @app.exception_handler(ResearchInputError)
 def _on_research_input_error(_request: Request, e: ResearchInputError):
     return _invalid_input(str(e))
+
+
+@app.exception_handler(ChatInputError)
+def _on_chat_input_error(_request: Request, e: ChatInputError):
+    return _invalid_input(str(e))
+
+
+@app.exception_handler(ChatUnavailableError)
+def _on_chat_unavailable(_request: Request, e: ChatUnavailableError):
+    return _error_response(config.API_CHAT_UNAVAILABLE_STATUS, config.API_CHAT_UNAVAILABLE_ERROR, str(e))
 
 
 @app.exception_handler(ContentInputError)
@@ -123,3 +140,11 @@ def research_what_if(http_request: Request, payload: dict = Body(...)):
 @app.post(config.API_CONTENT_PATH, dependencies=_PROTECTED)
 def content_generate(payload: dict = Body(...)):
     return generate(payload)
+
+
+@app.post(config.API_CHAT_PATH, dependencies=_PROTECTED)
+def chat(http_request: Request, payload: dict = Body(...)):
+    assistant = http_request.app.state.chat
+    if isinstance(assistant, ChatUnavailableError):
+        raise assistant
+    return assistant.answer(payload)

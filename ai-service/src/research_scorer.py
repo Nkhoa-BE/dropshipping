@@ -115,6 +115,11 @@ class ResearchScorer:
         return cls(load_model(config.EMBEDDING_MODEL_NAME), products, vectors, pids, load_glossary(config.QUERY_GLOSSARY_PATH),
                    load_names_vi())
 
+    @property
+    def model(self):
+        """Model embedding đã nạp, để phần khác (chatbot) dùng chung, không nạp lần hai."""
+        return self._model
+
     def _embed(self, name, description):
         hints = ". ".join(english_hints(name, self._glossary))
         description = ". ".join(part for part in (description, hints) if part)

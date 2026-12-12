@@ -359,7 +359,43 @@ RESEARCH_EVAL_REQUEST = {"productId": 1, "price": 1}  # phần còn lại của 
 RESEARCH_EVAL_LABEL_BY_CATEGORY = "category"         # `labelBy` trong bộ câu hỏi: đúng loại = trùng đoạn cuối đường dẫn danh mục CJ
 RESEARCH_EVAL_LABEL_BY_GROUP = "group"               # đúng ngành = trùng nhóm ngành lớn
 
+# --- Chatbot hỏi đáp (POST /chat; src/chat_*.py) ---
+CHAT_DOCS_DIR = BASE_DIR / "data" / "chat"            # tài liệu *.md; mỗi mục "## " là một đoạn tìm kiếm, mã "<tên file>#<số>"
+CHAT_PROMPT_PATH = BASE_DIR / "prompts" / "chat_system.txt"
+CHAT_PRODUCT_TOP_K = 3                                # sản phẩm Kho có tên gần với câu hỏi
+CHAT_PRODUCT_MIN_SIMILARITY = 0.5
+CHAT_TOP_PRODUCTS = 5                                 # sản phẩm điểm cao nhất (cho câu hỏi "nên bán gì")
+# Cách gọi trong câu hỏi -> các danh mục Kho (ngoài việc khớp đúng tên danh mục)
+CHAT_CATEGORY_ALIASES = {
+    "trang sức": ("Nhẫn", "Bông tai", "Dây chuyền & mặt dây", "Vòng tay", "Bộ trang sức"),
+    "dây chuyền": ("Dây chuyền & mặt dây",), "gia dụng": ("Đồ gia dụng nhà bếp", "Đồ gia đình"),
+    "nhà bếp": ("Đồ gia dụng nhà bếp",), "mỹ phẩm": ("Mỹ phẩm và chăm sóc da",), "thời trang": ("Thời trang nam", "Thời trang nữ"),
+    "đồ chơi": ("Đồ chơi trẻ em",), "thể thao": ("Thể thao và dã ngoại",), "điện tử": ("Điện tử nhỏ",),
+    "văn phòng": ("Văn phòng phẩm",), "chó": ("Thú cưng",), "mèo": ("Thú cưng",),
+}
+CHAT_MAX_MESSAGE_CHARS = 1000
+CHAT_MAX_HISTORY = 6                                  # số lượt gần nhất được giữ (cũ hơn bỏ đi)
+CHAT_HISTORY_ITEM_CHARS = 1000                        # mỗi lượt cũ cắt còn tối đa từng này ký tự
+CHAT_MAX_DASHBOARD_CHARS = 6000                       # số liệu tổng quan Backend gửi kèm, tính theo độ dài JSON
+CHAT_BUDGET_SECONDS = 40                              # mọi lần gọi Gemini của một câu hỏi
+CHAT_TEMPERATURE = 0.3
+# Che dữ liệu cá nhân trong câu hỏi và lịch sử trước khi gửi ra Gemini: (mẫu regex, chữ thay)
+CHAT_REDACT_PATTERNS = (
+    (r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[email]"),
+    (r"(?<!\d)(?:\+84|0)[\s.\-]?\d(?:[\s.\-]?\d){8}(?!\d)", "[số điện thoại]"),
+)
+
+# Đo chatbot (evaluate_chat.py) và chat thử (chat_cli.py)
+CHAT_EVAL_CASES_PATH = BASE_DIR / "data" / "eval" / "chat_eval_cases.json"
+CHAT_EVAL_RESULT_PATH = BASE_DIR / "data" / "eval" / "results" / "chat_eval.json"
+CHAT_EVAL_CONTEXT_PATH = BASE_DIR / "data" / "demo" / "chat_context.json"   # sản phẩm và số liệu mẫu
+CHAT_EVAL_GAP_SECONDS = 5                             # giãn cách giữa hai câu (gói miễn phí 15 yêu cầu/phút)
+CHAT_EVAL_NUMBER_DIGITS = 3                           # số từ ngần này chữ số mà không có trong dữ liệu gửi đi là "số lạ"
+
 # --- API (FastAPI) ---
+API_CHAT_PATH = "/chat"
+API_CHAT_UNAVAILABLE_STATUS = 503                    # chatbot không nạp được lúc khởi động; các endpoint khác vẫn chạy
+API_CHAT_UNAVAILABLE_ERROR = "CHAT_UNAVAILABLE"
 API_TITLE = "AI Dropship Assistant - AI Service"
 API_VERSION = "0.1.0"
 API_COMPLIANCE_PATH = "/compliance/check"

@@ -108,6 +108,7 @@ Lỗi luôn có dạng `{ "error": "...", "message": "...", "ruleCode": ... }`:
 | `src/demand_model.py`, `demand_model_store.py`, `demand_data.py`, `train_demand_model.py`, `export_demand_model.py`, `evaluate_demand_source.py`, `data/models/` | Model A đoán nhu cầu thị trường (công tắc `DEMAND_SOURCE`, giữ `"neighbors"`; số đo dùng cho báo cáo) |
 | `src/score_evaluation.py`, `human_eval.py`, `evaluate_weights.py`, `prepare_human_eval.py`, `evaluate_human_eval.py`, `data/eval/` | Đánh giá công thức điểm: độ nhạy trọng số, bộ chấm bởi người, kết quả |
 | `evaluate_research.py`, `evaluate_content.py`, `evaluate_compliance.py`, `scan_catalog_compliance.py`, `docs/evaluation_chapter4.md` | Số liệu đánh giá cho báo cáo Chương 4 (Research không gọi mạng; Content và câu sửa Compliance gọi Gemini thật); câu hỏi trong `data/eval/*_cases.json`, kết quả trong `data/eval/results/` |
+| `src/chat_*.py`, `data/chat/`, `prompts/chat_system.txt`, `chat_cli.py`, `evaluate_chat.py` | Chatbot hỏi đáp `POST /chat` (gọi Gemini). Chat thử: `python chat_cli.py` (thêm `--context` để gửi kèm số liệu mẫu). Đặc tả và số đo: `docs/proposal_chat.md`. Test: `python try_chat.py` |
 | `data/sources/` | Danh mục CJ đã chọn, mã CJ loại bằng tay (`cj_excluded_pids.json`) và mã không đưa vào Kho (`catalog_excluded_pids.json`) |
 | `docs/` | Căn cứ công thức điểm và các bản đề xuất gửi Backend (`proposal_*.md`) |
 
