@@ -8,13 +8,17 @@
 .adm-kpis .stat { min-width: 0; }
 .adm-kpis .stat-value { overflow-wrap: anywhere; }
 
+/* Tổng quan: 4 màu phân loại cho 4 chức năng AI (không mang nghĩa trạng thái; vàng/đỏ dành cho cảnh báo).
+   Sáng: xanh dương / tím đậm / xanh ngọc / tím nhạt; tối: đảo độ sáng của 2 sắc tím để vẫn tách nhau trên nền tối. */
+:root { --ai-research: #2563EB; --ai-content: #5B21B6; --ai-check: #0D9488; --ai-suggest: #A78BFA; }
+:root[data-theme="dark"] { --ai-research: #60A5FA; --ai-content: #C4B5FD; --ai-check: #2DD4BF; --ai-suggest: #7C3AED; }
+
 /* Hàng biểu đồ chính 2/3 + cột phải 1/3; hàng dưới chia đôi */
 .adm-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .adm-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .adm-chart { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
 /* Tỷ lệ thành công theo chức năng: thanh ngang + vạch ngưỡng hiển thị */
-.adm-rates { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .adm-rate-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
 .adm-rate-list li { display: flex; flex-direction: column; gap: 6px; }
 .adm-rate-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -26,16 +30,6 @@
 .adm-rate-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-2); border-radius: 1px; }
 .adm-rate-note { margin: auto 0 0; display: flex; align-items: center; gap: 8px; }
 .adm-mark-key { display: inline-block; width: 2px; height: 14px; background: var(--text-2); border-radius: 1px; }
-
-/* Bộ quy tắc tuân thủ */
-.adm-rules { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.adm-rules .card-head { margin-bottom: 0; }
-.adm-fill { background: var(--accent); }
-.adm-rule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.adm-rule-grid > div { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--soft); min-width: 0; }
-.adm-rule-grid dt { font-size: var(--fs-xs); color: var(--text-2); font-weight: 600; }
-.adm-rule-grid dd { margin: 2px 0 0; }
-.adm-rule-grid dd a strong { font-size: var(--fs-2xl); color: var(--accent-text); font-variant-numeric: tabular-nums; }
 
 /* Cần chú ý */
 .adm-attn { display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
@@ -76,7 +70,6 @@
 }
 @media (max-width: 600px) {
   .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* U33: 2 cột, thẻ gọn ở components.css */
-  .adm-rule-grid { grid-template-columns: minmax(0, 1fr); }
   .adm-search { max-width: none; }
 }
 
@@ -105,4 +98,30 @@
   .adm-cards .adm-date { flex-direction: row; flex-wrap: wrap; gap: 0 6px; }
   .adm-cards .sup-cell { min-width: 0; max-width: none; }
   .adm-cards .sup-actions { flex-wrap: wrap; justify-content: flex-start; white-space: normal; }
+}
+
+/* ===== Tổng quan quản trị (cùng kiểu Trang chủ người bán) ===== */
+.adm-overview .block-head h2 { font-size: var(--fs-xl); }
+.adm-perf, .adm-new { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.adm-perf .block-head, .adm-new .block-head, .adm-chart .block-head { margin: 0; }
+.adm-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: 0; }
+.adm-rate-n { font-variant-numeric: tabular-nums; color: var(--text-2); font-size: var(--fs-sm); }
+.adm-rate-sub { display: block; }
+.adm-rate-list li.is-low { padding: 8px 10px; margin: -8px -10px; border-radius: var(--radius-sm); background: var(--tint-amber); }
+.adm-more { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: var(--fs-sm); color: var(--accent-text); white-space: nowrap; }
+.adm-perf .adm-more { margin-top: auto; align-self: flex-start; }
+.adm-perf .adm-rate-note { margin: 0; }
+.adm-block-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.adm-sub { font-size: var(--fs-md); font-weight: 700; margin-top: 4px; }
+.adm-new-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.adm-new-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--row-line); }
+.adm-new-list li:first-child { border-top: 0; }
+.adm-new-email { font-weight: 600; min-width: 0; }
+.adm-sup-line { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text-2); font-size: var(--fs-sm); margin-top: auto; }
+.adm-sup-line a { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); font-weight: 600; }
+.adm-sup-line a strong { color: var(--text); }
+.adm-sup-err { color: var(--loss); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .adm-new-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .adm-new-email { grid-column: 1 / -1; }
 }

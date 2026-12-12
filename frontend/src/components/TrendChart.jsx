@@ -16,6 +16,7 @@ import { dayMonth, shortVnd } from '../utils/periods';
  * - labelOf(p): nhãn đầy đủ (tooltip, aria, bảng ẩn) thay rangeText; tickOf(p, slotPx): chữ trục X thay dayMonth, hiện ở mọi điểm.
  * - yMax: cố định đỉnh trục Y (vd 100 cho thang điểm); onSelect(p): bấm/Enter để mở; rowHeader: cột đầu bảng ẩn;
  *   initialFocus="first": Tab dừng ở điểm đầu (mặc định điểm cuối = mới nhất). Điểm không có from thì dùng id làm key.
+ * - legendValue(s): số hiện sau tên ở chú giải (vd tổng của từng phần trong kỳ); không truyền thì chú giải chỉ có tên.
  */
 const INSET = 14; // điểm đầu/cuối không dính mép
 
@@ -37,7 +38,7 @@ function partialNote(size, kind) {
 export default function TrendChart({
   points, series, kind = 'line', caption, size = 1, compact = false, integer = false, area = false, height: fixedHeight,
   axisFormat = shortVnd, valueFormat = formatInt, tipMain, tipExtra, emptyText = 'Chưa có dữ liệu trong khoảng đã chọn',
-  labelOf = rangeText, tickOf, yMax: fixedYMax, onSelect, rowHeader = 'Khoảng ngày', initialFocus = 'last',
+  labelOf = rangeText, tickOf, yMax: fixedYMax, onSelect, rowHeader = 'Khoảng ngày', initialFocus = 'last', legendValue,
 }) {
   const wrapRef = useRef(null);
   const ptRefs = useRef([]);
@@ -114,7 +115,7 @@ export default function TrendChart({
     <div className="tc">
       {series.length > 1 && (
         <ul className="tc-legend" aria-hidden="true">
-          {series.map((x) => <li key={x.key}><Swatch s={x} />{x.label}</li>)}
+          {series.map((x) => <li key={x.key}><Swatch s={x} />{x.label}{legendValue && <>: <strong>{legendValue(x)}</strong></>}</li>)}
         </ul>
       )}
       <div className="tc-plot" ref={wrapRef}>

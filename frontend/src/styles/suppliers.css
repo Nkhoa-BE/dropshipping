@@ -95,7 +95,6 @@
 .sf-bar-state { margin-right: auto; }
 
 /* ---------- Bảng quản trị ---------- */
-.adm-kpis-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sup-table { min-width: 1040px; }
 .sup-table td { vertical-align: middle; }
 .sup-cell { display: flex; align-items: center; gap: 10px; min-width: 220px; max-width: 320px; }
@@ -124,11 +123,7 @@
 .source-off-note svg { flex: none; margin-top: 3px; }
 
 /* ---------- Màn hẹp ---------- */
-@media (max-width: 1400px) {
-  .adm-kpis-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 1100px) {
-  .adm-kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sf { grid-template-columns: minmax(0, 1fr); }
   .sf-nav { position: static; }
   .sf-nav ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
