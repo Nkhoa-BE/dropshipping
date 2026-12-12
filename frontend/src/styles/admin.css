@@ -56,12 +56,6 @@
 .adm-nolock { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 
 /* Thống kê AI: mỗi chức năng một khối rộng (5 ô số liệu + biểu đồ xu hướng) */
-.adm-feature { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.adm-feature-head { display: flex; align-items: flex-start; gap: 12px; }
-.adm-feature-head h3 { font-size: var(--fs-xl); font-weight: 700; }
-.adm-feature-head p { margin: 2px 0 0; font-size: var(--fs-sm); }
-.adm-feature-chart { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px solid var(--border); min-width: 0; }
-.adm-feature-chart h4 { font-weight: 600; }
 .adm-chart-sk { display: block; width: 100%; height: 240px; border-radius: var(--radius-sm); }
 
 @media (max-width: 1100px) {
@@ -125,3 +119,36 @@
   .adm-new-list li { grid-template-columns: minmax(0, 1fr) auto; }
   .adm-new-email { grid-column: 1 / -1; }
 }
+
+/* ===== Thống kê AI ===== */
+.adm-rate-fill.is-ok { background: var(--ok-bar); }
+.adm-rate-track.is-big { height: 14px; }
+.adm-fail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.adm-fail .block-head { margin: 0; }
+.adm-fail-all { display: flex; flex-direction: column; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.adm-fail-rate { font-size: var(--fs-2xl); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.adm-fail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.adm-fail-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 9px 0; border-top: 1px solid var(--row-line); font-size: var(--fs-sm); }
+.adm-fail-list li:first-child { border-top: 0; }
+.adm-fail-name { font-weight: 600; }
+.adm-fail-n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-fail .adm-rate-note { margin-top: auto; }
+.adm-fc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.adm-fc { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.adm-fc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.adm-fc-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--soft); border: 1px solid var(--border); }
+.adm-fc-title h3 { font-size: var(--fs-lg); font-weight: 700; }
+.adm-fc-title p { margin: 2px 0 0; }
+.adm-fc-none { padding: 18px 0 6px; }
+.adm-fc-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.adm-fc-nums dt { font-size: var(--fs-xs); color: var(--text-2); font-weight: 600; }
+.adm-fc-nums dd { margin: 2px 0 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.adm-fc-nums strong { font-size: var(--fs-2xl); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.adm-fc-sk { display: block; height: 120px; border-radius: var(--radius-sm); }
+.adm-fc-rate { display: flex; flex-direction: column; gap: 6px; }
+.adm-fc-rate strong { font-variant-numeric: tabular-nums; }
+.adm-fc-time { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); margin-top: auto; }
+.adm-fc-time strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .adm-fc-grid { grid-template-columns: minmax(0, 1fr); } }
+.adm-fc .tc-note { display: none; } /* chú thích tuần đầu đã có ở biểu đồ lớn phía trên */
+.adm-stats .kpi-spark:empty { display: none; } /* thẻ Thống kê AI không có sparkline: bỏ khoảng trống */

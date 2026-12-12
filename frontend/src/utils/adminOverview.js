@@ -32,3 +32,45 @@ export const featurePoints = (points = []) => points.map((p) => ({
   ...p,
   ...Object.fromEntries(FEATURE_KEYS.map((k) => [k, (Number(p[`${k}_success`]) || 0) + (Number(p[`${k}_failed`]) || 0)])),
 }));
+
+// ===== Thống kê AI (#43): hàm thuần =====
+const d1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * Thời gian phản hồi trung bình chung: trung bình avgDurationMs có trọng số theo total của từng chức năng.
+ * Bỏ chức năng 0 lượt hoặc avgDurationMs null; không còn chức năng nào → null.
+ */
+export function weightedAvgMs(aiUsage = []) {
+  const rows = aiUsage.filter((a) => Number(a.total) > 0 && a.avgDurationMs != null);
+  const n = rows.reduce((s, a) => s + Number(a.total), 0);
+  return n ? rows.reduce((s, a) => s + Number(a.avgDurationMs) * Number(a.total), 0) / n : null;
+}
+
+/** Giây 1 số lẻ: "3,9 giây"; dưới 0,1 giây → "< 0,1 giây"; null → "—". */
+export function secondsText(ms) {
+  if (ms == null || !Number.isFinite(Number(ms))) return '—';
+  const s = Number(ms) / 1000;
+  return s < 0.1 ? '< 0,1 giây' : `${d1.format(s)} giây`;
+}
+
+/**
+ * So thời gian phản hồi với kỳ trước (thấp hơn là tốt), cùng dạng kết quả với changeOf để KpiCard hiển thị.
+ * prevLoaded=false → null (chưa tải kỳ trước); kỳ này không có lượt gọi → null; kỳ trước không có → "Kỳ trước chưa có dữ liệu".
+ */
+export function durationChange(curMs, prevMs, prevLoaded = true) {
+  if (!prevLoaded || curMs == null) return null;
+  if (prevMs == null) return { dir: 0, tone: 'neutral', text: 'Kỳ trước chưa có dữ liệu', noBase: true };
+  const d = (Number(curMs) - Number(prevMs)) / 1000;
+  if (Math.abs(d) < 0.05) return { dir: 0, tone: 'neutral', text: 'không đổi', sr: 'Không đổi' };
+  const text = `${d < 0 ? 'nhanh hơn' : 'chậm hơn'} ${d1.format(Math.abs(d))} giây`;
+  return { dir: d < 0 ? -1 : 1, tone: d < 0 ? 'good' : 'bad', text, sr: text };
+}
+
+/** Tỷ lệ lỗi (%) = failed / total; 0 lượt → null. */
+export const failRate = (a) => (a && Number(a.total) > 0 ? ((Number(a.failed) || 0) * 100) / Number(a.total) : null);
+
+/** Trạng thái chức năng theo ngưỡng hiển thị: 'ok' (≥ ngưỡng), 'low' (dưới ngưỡng), null khi 0 lượt. */
+export function featureStatus(a, threshold) {
+  if (!a || !(Number(a.total) > 0) || a.successRate == null) return null;
+  return Number(a.successRate) >= threshold ? 'ok' : 'low';
+}

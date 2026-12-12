@@ -13,6 +13,9 @@ export const SUCCESS_RATE_DISPLAY_THRESHOLD = 80;
 /** 4 chức năng AI theo đúng thứ tự cố định của #43 (V2.13 thêm COMPLIANCE_SUGGEST ở cuối). */
 export const FEATURES = ['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST'].map((key) => ({ key, label: AI_FEATURE[key] }));
 
+/** 4 màu phân loại của 4 chức năng AI (biến --ai-* trong styles/admin.css, có giá trị cho sáng/tối); dùng chung Tổng quan và Thống kê AI. */
+export const AI_COLOR = { PRODUCT_RESEARCH: 'var(--ai-research)', CONTENT_GENERATION: 'var(--ai-content)', COMPLIANCE_CHECK: 'var(--ai-check)', COMPLIANCE_SUGGEST: 'var(--ai-suggest)' };
+
 /** Màu biểu đồ: xanh = thành công, đỏ = lỗi (không dùng cặp xanh lá/đỏ để người mù màu đỏ-lục vẫn phân biệt). */
 export const CALL_SERIES = [
   { key: 'success', label: 'Thành công', color: 'var(--rev)' },

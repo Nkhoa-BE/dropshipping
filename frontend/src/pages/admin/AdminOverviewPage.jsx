@@ -15,7 +15,7 @@ import { formatDate, formatInt, formatPercent } from '../../utils/format';
 import { USER_STATUS, labelOf } from '../../utils/labels';
 import { bucketLabel, changeOf, previousRange } from '../../utils/periods';
 import { activeSellers, featurePoints, greetingOf, latestSellers, todayLabel } from '../../utils/adminOverview';
-import { FEATURES, SUCCESS_RATE_DISPLAY_THRESHOLD, seconds, sellerSignups, sumUsage, useUsageSeries } from './adminData';
+import { AI_COLOR, FEATURES, SUCCESS_RATE_DISPLAY_THRESHOLD, seconds, sellerSignups, sumUsage, useUsageSeries } from './adminData';
 
 /**
  * Tổng quan quản trị (/admin), cùng kiểu Trang chủ người bán: 4 thẻ KpiCard → lượt gọi AI theo chức năng (cột chồng) +
@@ -25,7 +25,6 @@ import { FEATURES, SUCCESS_RATE_DISPLAY_THRESHOLD, seconds, sellerSignups, sumUs
  */
 const SELLER_SERIES = [{ key: 'sellers', label: 'Người bán mới', color: 'var(--rev)' }];
 // 4 màu phân loại (không mang nghĩa trạng thái), biến trong admin.css có giá trị cho cả sáng và tối
-const AI_COLOR = { PRODUCT_RESEARCH: 'var(--ai-research)', CONTENT_GENERATION: 'var(--ai-content)', COMPLIANCE_CHECK: 'var(--ai-check)', COMPLIANCE_SUGGEST: 'var(--ai-suggest)' };
 const AI_SERIES = FEATURES.map((f) => ({ key: f.key, label: f.label, color: AI_COLOR[f.key] }));
 
 /** "Cần chú ý": chỉ từ dữ liệu thật, mỗi dòng có liên kết xử lý. */

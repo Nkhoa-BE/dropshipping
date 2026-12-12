@@ -23,8 +23,9 @@ function ChangeLine({ change }) {
  * onClick: thẻ thành nút (vd áp bộ lọc), pressed = bộ lọc đó đang bật.
  * Tùy chọn (Kiểm tra tuân thủ): tone="red" thẻ nổi bật (viền + biểu tượng đỏ, nền giữ nguyên), icon cạnh nhãn,
  * aside: phần tử nhỏ bên phải số (vd vòng tròn tỷ lệ).
+ * Tùy chọn (Thống kê AI): note = dòng phụ dưới dòng so với kỳ trước; iconTone="red" chỉ tô đỏ biểu tượng (viền giữ nguyên).
  */
-export default function KpiCard({ label, value, big = false, loss = false, change, spark, sparkLabel, sub, onClick, pressed, tone, icon, aside }) {
+export default function KpiCard({ label, value, big = false, loss = false, change, spark, sparkLabel, sub, note, onClick, pressed, tone, icon, iconTone, aside }) {
   const body = (
     <>
       <span className="kpi-label">{icon && <Icon name={icon} size={16} />}{label}</span>
@@ -34,12 +35,13 @@ export default function KpiCard({ label, value, big = false, loss = false, chang
       {sub !== undefined ? <span className="kpi-sub">{sub}</span> : (
         <>
           <ChangeLine change={change} />
+          {note && <span className="kpi-sub">{note}</span>}
           <div className="kpi-spark">{spark && <Sparkline values={spark} label={sparkLabel} />}</div>
         </>
       )}
     </>
   );
-  const cls = `card kpi ${big ? 'kpi-big' : ''} ${tone ? `kpi-${tone}` : ''}`;
+  const cls = `card kpi ${big ? 'kpi-big' : ''} ${tone ? `kpi-${tone}` : ''} ${iconTone ? `kpi-icon-${iconTone}` : ''}`;
   if (onClick) {
     return <button type="button" className={`${cls} kpi-btn ${pressed ? 'on' : ''}`} aria-pressed={!!pressed} onClick={onClick}>{body}</button>;
   }

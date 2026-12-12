@@ -2,73 +2,126 @@ import { useCallback, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import { useAsync } from '../../hooks/useAsync';
 import RangePicker, { presetRange } from '../../components/RangePicker';
-import StatCard from '../../components/StatCard';
-import MetricTile from '../../components/MetricTile';
 import PageHeader from '../../components/PageHeader';
+import KpiCard from '../../components/KpiCard';
 import TrendChart from '../../components/TrendChart';
-import EmptyState from '../../components/EmptyState';
+import Badge from '../../components/Badge';
 import Icon from '../../components/Icon';
 import { SkeletonStats } from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
 import { formatDate, formatDecimal, formatInt, formatPercent } from '../../utils/format';
-import { bucketLabel } from '../../utils/periods';
-import { CALL_SERIES, FEATURES, SUCCESS_RATE_DISPLAY_THRESHOLD, sumUsage, useUsageSeries } from './adminData';
+import { bucketLabel, changeOf, previousRange } from '../../utils/periods';
+import { durationChange, failRate, featurePoints, featureStatus, secondsText, weightedAvgMs } from '../../utils/adminOverview';
+import { AI_COLOR, CALL_SERIES, FEATURES, SUCCESS_RATE_DISPLAY_THRESHOLD, sumUsage, useUsageSeries } from './adminData';
 
 /**
- * Thống kê AI (#43). Thứ tự: Tổng quan AI (cộng dồn 4 chức năng) → Tài khoản → mỗi chức năng một khối rộng
- * (5 ô số liệu + biểu đồ cột chồng theo tuần từ các lần gọi #43 theo tuần, dùng chung với trang Tổng quan).
- * Mọi số đều lấy từ aiUsage của #43; "chiếm x%" = lượt của chức năng / tổng lượt 4 chức năng trong cùng khoảng.
+ * Thống kê AI (#43), cùng kiểu Tổng quan quản trị: 4 thẻ (so với kỳ trước) → lượt gọi theo thời gian + lỗi theo chức năng
+ * → lưới 2×2 hiệu suất từng chức năng. Chỉ dùng #43: kỳ đang xem, kỳ trước (previousRange) và chuỗi useUsageSeries.
+ * Màu chức năng (--ai-*) chỉ để phân loại; thanh tỷ lệ thành công dùng màu trạng thái (xanh lá đạt ngưỡng, vàng dưới ngưỡng).
  */
 const FEATURE_INFO = {
-  PRODUCT_RESEARCH: { icon: 'search', tone: 'blue', text: 'AI so sánh sản phẩm của người bán với bộ tham chiếu để chấm điểm cạnh tranh và xếp hạng.' },
-  CONTENT_GENERATION: { icon: 'pen', tone: 'purple', text: 'AI viết tiêu đề, mô tả, từ khóa và hashtag cho tin đăng của người bán.' },
-  COMPLIANCE_CHECK: { icon: 'shield', tone: 'green', text: 'AI rà nội dung tin đăng theo bộ quy tắc tuân thủ đang bật và cảnh báo đoạn có rủi ro.' },
-  COMPLIANCE_SUGGEST: { icon: 'sparkle', tone: 'amber', text: 'AI (Gemini) viết lại câu vi phạm thành câu gợi ý thay thế khi người bán bấm "Gợi ý sửa"; người bán tự áp dụng và lưu.' },
+  PRODUCT_RESEARCH: { icon: 'search', text: 'So sánh sản phẩm với bộ tham chiếu để chấm điểm cạnh tranh và xếp hạng.' },
+  CONTENT_GENERATION: { icon: 'pen', text: 'Viết tiêu đề, mô tả, từ khóa và hashtag cho tin đăng.' },
+  COMPLIANCE_CHECK: { icon: 'shield', text: 'Rà nội dung tin đăng theo bộ quy tắc đang bật, cảnh báo đoạn có rủi ro.' },
+  COMPLIANCE_SUGGEST: { icon: 'sparkle', text: 'Viết lại câu vi phạm thành câu gợi ý khi người bán bấm "Gợi ý sửa".' },
 };
 const EMPTY = { total: 0, success: 0, failed: 0, successRate: null, avgDurationMs: null };
-const num1 = { format: (v) => formatDecimal(v, 1) };
-const isLow = (rate) => rate != null && Number(rate) < SUCCESS_RATE_DISPLAY_THRESHOLD;
+const pct1 = (v) => `${formatDecimal(v, 1)}%`;
+const T = SUCCESS_RATE_DISPLAY_THRESHOLD;
 
-/** Một chức năng AI: tiêu đề + mô tả, 5 ô số liệu, biểu đồ xu hướng rộng hết khối. */
-function FeatureBlock({ feature, usage, allTotal, series, range }) {
+/** Thanh tỷ lệ thành công: màu trạng thái + vạch ngưỡng hiển thị. */
+function RateBar({ rate, big = false }) {
+  const low = rate != null && rate < T;
+  return (
+    <span className={`adm-rate-track ${big ? 'is-big' : ''}`} aria-hidden="true">
+      {rate != null && <span className={`adm-rate-fill ${low ? 'is-low' : 'is-ok'}`} style={{ width: `${rate}%` }} />}
+      <span className="adm-rate-mark" style={{ left: `${T}%` }} />
+    </span>
+  );
+}
+
+/** Khối phải: tỷ lệ thành công chung + số lỗi và tỷ lệ lỗi từng chức năng. */
+function FailPanel({ all, byFeature }) {
+  const low = all.rate != null && all.rate < T;
+  return (
+    <section className="card adm-fail" aria-labelledby="adm-fail-title">
+      <div className="block-head"><h2 id="adm-fail-title">Lỗi theo chức năng</h2></div>
+      <div className="adm-fail-all">
+        <span className="muted small">Tỷ lệ thành công chung</span>
+        <strong className={`adm-fail-rate ${low ? 'adm-low-text' : ''}`}>{all.rate == null ? '—' : formatPercent(all.rate)}</strong>
+        <RateBar rate={all.rate} big />
+        <span className="muted small">{all.rate == null ? 'Chưa có lượt gọi trong kỳ' : `${formatInt(all.failed)} lỗi / ${formatInt(all.total)} lượt gọi`}</span>
+      </div>
+      <ul className="adm-fail-list">
+        {FEATURES.map((f) => {
+          const a = byFeature[f.key] || EMPTY;
+          const fr = failRate(a);
+          return (
+            <li key={f.key}>
+              <span className="adm-fail-name"><i className="adm-key" style={{ background: AI_COLOR[f.key] }} aria-hidden="true" />{f.label}</span>
+              {fr == null ? <span className="muted small">Chưa có lượt gọi</span> : (
+                <span className="adm-fail-n">
+                  <strong className={a.failed ? 'text-red' : ''}>{formatInt(a.failed)} lỗi</strong>
+                  <span className="muted"> · {pct1(fr)}</span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted small adm-rate-note"><span className="adm-mark-key" aria-hidden="true" />Vạch dọc: ngưỡng hiển thị {T}%</p>
+    </section>
+  );
+}
+
+/** Thẻ hiệu suất một chức năng (lưới 2×2). */
+function FeatureCard({ feature, usage, allTotal, series, range }) {
   const info = FEATURE_INFO[feature.key];
   const a = usage || EMPTY;
-  const low = a.total > 0 && isLow(a.successRate);
-  const share = allTotal ? (a.total * 100) / allTotal : null;
+  const status = featureStatus(a, T);
+  const rate = status ? Number(a.successRate) : null;
+  const color = AI_COLOR[feature.key];
+  const fs = [{ key: feature.key, label: 'Lượt gọi', color }];
   return (
-    <section className="card adm-feature" aria-labelledby={`f-${feature.key}`}>
-      <header className="adm-feature-head">
-        <span className={`stat-icon tint-${info.tone}`} aria-hidden="true"><Icon name={info.icon} size={20} /></span>
-        <div><h3 id={`f-${feature.key}`}>{feature.label}</h3><p className="muted">{info.text}</p></div>
+    <section className="card adm-fc" aria-labelledby={`fc-${feature.key}`}>
+      <header className="adm-fc-head">
+        <span className="adm-fc-icon" style={{ color }} aria-hidden="true"><Icon name={info.icon} size={18} /></span>
+        <div className="adm-fc-title">
+          <h3 id={`fc-${feature.key}`}>{feature.label}</h3>
+          <p className="muted small">{info.text}</p>
+        </div>
+        {status === 'ok' && <Badge tone="green">Ổn định</Badge>}
+        {status === 'low' && <Badge tone="amber">Dưới ngưỡng</Badge>}
       </header>
 
-      <div className="metric-grid">
-        <MetricTile label="Tổng lượt gọi" value={formatInt(a.total)}
-          note={share == null ? 'Chưa có lượt gọi AI nào trong khoảng này' : `Chiếm ${num1.format(share)}% tổng lượt gọi AI`} />
-        <MetricTile label="Thành công" value={formatInt(a.success)} tone="green" note="Lượt gọi AI trả kết quả bình thường" />
-        <MetricTile label="Lỗi" value={formatInt(a.failed)} tone="red" note="Lượt gọi không thành công, mọi nguyên nhân" />
-        <MetricTile label="Tỷ lệ thành công" value={a.total ? formatPercent(a.successRate) : '—'}
-          progress={a.total ? Number(a.successRate) : null}
-          flag={low ? `Dưới ngưỡng ${SUCCESS_RATE_DISPLAY_THRESHOLD}%` : null}
-          note={a.total ? `Ngưỡng hiển thị ${SUCCESS_RATE_DISPLAY_THRESHOLD}%` : 'Chưa có lượt gọi'} />
-        <MetricTile label="Thời gian phản hồi TB" value={a.avgDurationMs == null ? '—' : num1.format(Number(a.avgDurationMs) / 1000)}
-          unit={a.avgDurationMs == null ? null : 'giây'} note={a.avgDurationMs == null ? 'Chưa có lượt gọi' : 'Trung bình mỗi lượt gọi'} />
-      </div>
-
-      <div className="adm-feature-chart">
-        <h4 className="muted small">Xu hướng {series.data ? bucketLabel(series.data.size) : 'theo tuần'}</h4>
-        {!a.total ? (
-          <EmptyState compact art="chart" title="Chưa có lượt gọi trong khoảng đã chọn" text="Biểu đồ hiện khi chức năng này có lượt gọi." />
-        ) : series.error ? (
-          <p className="muted small">Không tải được biểu đồ. <button type="button" className="link-btn" onClick={series.reload}>Thử lại</button></p>
-        ) : !series.data ? <span className="sk adm-chart-sk" aria-hidden="true" /> : (
-          <TrendChart kind="bar" integer height={240} size={series.data.size} series={CALL_SERIES}
-            points={series.data.points.map((p) => ({ ...p, success: p[`${feature.key}_success`] || 0, failed: p[`${feature.key}_failed`] || 0 }))}
-            caption={`${feature.label}: lượt gọi ${bucketLabel(series.data.size)} từ ${formatDate(range.from)} đến ${formatDate(range.to)}, chia thành công và lỗi`}
-            axisFormat={(v) => formatInt(v)} tipMain={(p) => `${formatInt(p.success + p.failed)} lượt`}
-            emptyText="Chưa có lượt gọi" />
-        )}
-      </div>
+      {!a.total ? <p className="adm-fc-none muted">Chưa có lượt gọi trong kỳ</p> : (
+        <>
+          <dl className="adm-fc-nums">
+            <div><dt>Tổng lượt gọi</dt><dd><strong>{formatInt(a.total)}</strong>
+              <span className="muted small">{allTotal ? `chiếm ${pct1((a.total * 100) / allTotal)}` : ''}</span></dd></div>
+            <div><dt>Thành công</dt><dd><strong>{formatInt(a.success)}</strong></dd></div>
+          </dl>
+          {series.error ? (
+            <p className="muted small">Không tải được biểu đồ. <button type="button" className="link-btn" onClick={series.reload}>Thử lại</button></p>
+          ) : !series.data ? <span className="sk adm-fc-sk" aria-hidden="true" /> : (
+            <TrendChart kind="bar" compact integer height={120} size={series.data.size} series={fs}
+              points={featurePoints(series.data.points)}
+              caption={`${feature.label}: lượt gọi ${bucketLabel(series.data.size)} từ ${formatDate(range.from)} đến ${formatDate(range.to)}`}
+              axisFormat={(v) => formatInt(v)} valueFormat={(v) => `${formatInt(v)} lượt`} emptyText="Chưa có lượt gọi" />
+          )}
+          <div className="adm-fc-rate">
+            <div className="adm-rate-top">
+              <span className="small">Tỷ lệ thành công</span>
+              <strong className={status === 'low' ? 'adm-low-text' : ''}>{formatPercent(rate)}</strong>
+            </div>
+            <RateBar rate={rate} />
+          </div>
+          <div className="adm-fc-time">
+            <span className="small muted">Thời gian phản hồi TB</span>
+            <strong>{secondsText(a.avgDurationMs)}</strong>
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -77,45 +130,68 @@ export default function AdminStatsPage() {
   const [range, setRange] = useState(presetRange(30));
   const onRange = useCallback((r) => setRange(r), []);
   const { data, loading, error, reload } = useAsync(() => adminApi.stats(range), [range.from, range.to]);
+  const prev = useAsync(() => adminApi.stats(previousRange(range)), [range.from, range.to]);
   const series = useUsageSeries(range);
 
   const usage = data?.aiUsage || [];
   const all = sumUsage(usage);
   const byFeature = Object.fromEntries(usage.map((a) => [a.feature, a]));
+  const before = prev.data ? sumUsage(prev.data.aiUsage || []) : null;
+  const avgMs = weightedAvgMs(usage);
+  const prevAvgMs = prev.data ? weightedAvgMs(prev.data.aiUsage || []) : null;
+  const days = Math.round((new Date(range.to) - new Date(range.from)) / 864e5) + 1;
+
   return (
-    <div className="page">
+    <div className="page adm-stats">
       <PageHeader title="Thống kê AI"
-        description={`Tài khoản và lượt dùng 4 chức năng AI từ ${formatDate(range.from)} đến ${formatDate(range.to)}.`}
+        description={`Lượt dùng 4 chức năng AI từ ${formatDate(range.from)} đến ${formatDate(range.to)} (${formatInt(days)} ngày), so với ${formatInt(days)} ngày liền trước.`}
         actions={<RangePicker onChange={onRange} />} />
       {loading && !data ? <SkeletonStats /> : error ? <ErrorState error={error} onRetry={reload} /> : (
         <>
-          <section className="stack" aria-labelledby="ai-sum">
-            <h2 id="ai-sum" className="adm-h2">Tổng quan AI</h2>
-            <div className="adm-kpis">
-              <StatCard label="Tổng lượt gọi AI" icon="sparkle" iconTone="purple" value={formatInt(all.total)} sub="Cộng cả 4 chức năng" />
-              <StatCard label="Thành công" icon="check" iconTone="green" value={formatInt(all.success)} tone="green" sub="Lượt gọi AI trả kết quả bình thường" />
-              <StatCard label="Lỗi" icon="alert" iconTone="red" value={formatInt(all.failed)} tone="red" sub="Lượt gọi không thành công, mọi nguyên nhân" />
-              <StatCard label="Tỷ lệ thành công chung" icon="percent" iconTone="blue"
-                value={all.rate == null ? '—' : `${num1.format(all.rate)}%`}
-                sub={all.rate == null ? 'Chưa có lượt gọi' : isLow(all.rate) ? `Dưới ngưỡng hiển thị ${SUCCESS_RATE_DISPLAY_THRESHOLD}%` : 'Thành công / tổng lượt gọi'}
-                subTone={isLow(all.rate) ? 'adm-low-text' : 'muted'} />
+          <div className="kpi-row">
+            <KpiCard label="Tổng lượt gọi AI" icon="sparkle" value={formatInt(all.total)}
+              change={before ? changeOf(all.total, before.total) : null} note="Cộng cả 4 chức năng" />
+            <KpiCard label="Thành công" icon="check" value={formatInt(all.success)}
+              change={before ? changeOf(all.success, before.success) : null}
+              note={all.total ? `${pct1(all.rate)} tổng lượt gọi` : 'Chưa có lượt gọi'} />
+            <KpiCard label="Lỗi" icon="alert" iconTone={all.failed > 0 ? 'red' : undefined} value={formatInt(all.failed)}
+              change={before ? changeOf(all.failed, before.failed, false) : null}
+              note={all.total ? `${pct1((all.failed * 100) / all.total)} tổng lượt gọi` : 'Chưa có lượt gọi'} />
+            <KpiCard label="Phản hồi trung bình" icon="clock" value={secondsText(avgMs)}
+              change={durationChange(avgMs, prevAvgMs, !!prev.data)}
+              note={avgMs == null ? 'Chưa có lượt gọi' : 'Trung bình 4 chức năng'} />
+          </div>
+
+          <div className="adm-main">
+            <section className="card adm-chart" aria-labelledby="adm-time-title">
+              <div className="block-head">
+                <h2 id="adm-time-title">Lượt gọi AI theo thời gian</h2>
+                <p className="muted">Cột {series.data?.size === 1 ? 'mỗi ngày' : series.data?.size === 7 ? 'mỗi tuần' : `mỗi ${series.data?.size || 7} ngày`} · thành công và lỗi · đơn vị: lượt</p>
+              </div>
+              {series.error ? (
+                <ErrorState error={series.error} onRetry={series.reload} />
+              ) : !series.data ? <span className="sk adm-chart-sk" aria-hidden="true" /> : (
+                <TrendChart kind="bar" integer height={300} size={series.data.size} series={CALL_SERIES} points={series.data.points}
+                  caption={`Lượt gọi AI ${bucketLabel(series.data.size)} từ ${formatDate(range.from)} đến ${formatDate(range.to)}, chia thành công và lỗi`}
+                  axisFormat={(v) => formatInt(v)} legendValue={(x) => formatInt(all[x.key])}
+                  tipMain={(p) => `Tổng ${formatInt(p.success + p.failed)} lượt`}
+                  tipExtra={(p) => [['Tỷ lệ thành công', p.success + p.failed ? pct1((p.success * 100) / (p.success + p.failed)) : '—']]}
+                  emptyText="Chưa có lượt gọi AI trong khoảng đã chọn" />
+              )}
+            </section>
+            <FailPanel all={all} byFeature={byFeature} />
+          </div>
+
+          <section className="stack" aria-labelledby="adm-fc-title">
+            <div className="block-head">
+              <h2 id="adm-fc-title">Hiệu suất theo chức năng</h2>
+              <p className="muted">"Ổn định" khi tỷ lệ thành công từ {T}% (ngưỡng hiển thị của giao diện, không phải cam kết chất lượng).</p>
             </div>
-          </section>
-          <section className="stack" aria-labelledby="u">
-            <h2 id="u" className="adm-h2">Tài khoản</h2>
-            <div className="adm-kpis">
-              <StatCard label="Tổng tài khoản" icon="users" iconTone="blue" value={formatInt(data.users.total)} sub="Số hiện tại, gồm cả quản trị viên" />
-              <StatCard label="Đang hoạt động" icon="userCheck" iconTone="green" value={formatInt(data.users.active)} sub="Số hiện tại" />
-              <StatCard label="Bị khóa" icon="lock" iconTone="red" value={formatInt(data.users.locked)} tone={data.users.locked ? 'red' : undefined} sub="Số hiện tại" />
-              <StatCard label="Mới trong khoảng" icon="userPlus" iconTone="purple" value={formatInt(data.users.newInPeriod)} sub="Theo khoảng ngày đã chọn" />
+            <div className="adm-fc-grid">
+              {FEATURES.map((f) => (
+                <FeatureCard key={f.key} feature={f} usage={byFeature[f.key]} allTotal={all.total} series={series} range={range} />
+              ))}
             </div>
-          </section>
-          <section className="stack" aria-labelledby="ai">
-            <h2 id="ai" className="adm-h2">Theo từng chức năng</h2>
-            {FEATURES.map((f) => (
-              <FeatureBlock key={f.key} feature={f} usage={byFeature[f.key]} allTotal={all.total} series={series} range={range} />
-            ))}
-            <p className="muted small">Số tài khoản tổng/hoạt động/khóa là số hiện tại; khoảng ngày áp dụng cho lượt dùng AI và tài khoản mới.</p>
           </section>
         </>
       )}

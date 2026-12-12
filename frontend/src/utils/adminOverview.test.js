@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeSellers, featurePoints, greetingOf, latestSellers, todayLabel } from './adminOverview.js';
+import { activeSellers, featurePoints, greetingOf, latestSellers, todayLabel, weightedAvgMs, secondsText, durationChange, failRate, featureStatus } from './adminOverview.js';
 
 test('greetingOf: sáng < 11 giờ, chiều < 18 giờ, tối từ 18 giờ', () => {
   const at = (h, m = 0) => new Date(2026, 11, 13, h, m);
@@ -42,4 +42,43 @@ test('featurePoints: mỗi chức năng = thành công + lỗi; tổng 4 phần 
   ]);
   assert.deepEqual(['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST'].map((k) => pts[0][k]), [4, 4, 1, 1]);
   for (const p of pts) assert.equal(p.PRODUCT_RESEARCH + p.CONTENT_GENERATION + p.COMPLIANCE_CHECK + p.COMPLIANCE_SUGGEST, p.total);
+});
+
+test('weightedAvgMs: trung bình có trọng số theo total, bỏ chức năng 0 lượt / thời gian null', () => {
+  const u = [
+    { feature: 'A', total: 30, avgDurationMs: 1000 },
+    { feature: 'B', total: 10, avgDurationMs: 5000 },
+    { feature: 'C', total: 0, avgDurationMs: null },
+    { feature: 'D', total: 5, avgDurationMs: null },
+  ];
+  assert.equal(weightedAvgMs(u), 2000);
+  assert.equal(weightedAvgMs([{ total: 0, avgDurationMs: null }]), null);
+  assert.equal(weightedAvgMs([]), null);
+});
+
+test('secondsText: 1 số lẻ, dưới 0,1 giây, null', () => {
+  assert.equal(secondsText(3940), '3,9 giây');
+  assert.equal(secondsText(2000), '2,0 giây');
+  assert.equal(secondsText(60), '< 0,1 giây');
+  assert.equal(secondsText(null), '—');
+});
+
+test('durationChange: nhanh hơn là tốt, chậm hơn là xấu, kỳ trước trống', () => {
+  assert.deepEqual(
+    [durationChange(3600, 3900).text, durationChange(3600, 3900).tone, durationChange(3600, 3900).dir],
+    ['nhanh hơn 0,3 giây', 'good', -1]);
+  assert.equal(durationChange(4200, 3900).tone, 'bad');
+  assert.equal(durationChange(4200, 3900).text, 'chậm hơn 0,3 giây');
+  assert.equal(durationChange(3920, 3900).text, 'không đổi');
+  assert.equal(durationChange(3900, null).noBase, true);
+  assert.equal(durationChange(null, 3900), null);
+  assert.equal(durationChange(3900, 3900, false), null);
+});
+
+test('failRate và featureStatus: 0 lượt → null; ngưỡng tính "lớn hơn hoặc bằng" là ổn định', () => {
+  assert.equal(failRate({ total: 40, failed: 2 }), 5);
+  assert.equal(failRate({ total: 0, failed: 0 }), null);
+  assert.equal(featureStatus({ total: 10, successRate: 80 }, 80), 'ok');
+  assert.equal(featureStatus({ total: 10, successRate: 79.99 }, 80), 'low');
+  assert.equal(featureStatus({ total: 0, successRate: null }, 80), null);
 });
