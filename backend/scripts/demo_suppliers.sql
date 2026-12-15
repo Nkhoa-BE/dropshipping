@@ -201,3 +201,5 @@ DROP TEMPORARY TABLE IF EXISTS demo_new_suppliers;
 DROP TEMPORARY TABLE IF EXISTS demo_test_suppliers;
 SET @cleanup_apply = NULL;
 SET SESSION sql_safe_updates = @old_sql_safe_updates;
+
+
