@@ -45,12 +45,12 @@
 .is-user .chat-bubble { background: var(--accent); color: #fff; border-bottom-right-radius: var(--radius-xs); }
 .is-bot .chat-bubble { background: var(--soft); border: 1px solid var(--border); border-bottom-left-radius: var(--radius-xs); }
 .chat-q { margin: 0; white-space: pre-wrap; }
-.chat-time { font-size: var(--fs-2xs); color: var(--text-3); }
+.chat-time { font-size: var(--fs-xs); color: var(--text-3); }
 .chat-text p { margin: 0; }
 .chat-text p + p, .chat-text p + ul, .chat-text ul + p { margin-top: 8px; }
 .chat-text ul { margin: 6px 0 0; padding-left: 20px; }
 .chat-text li + li { margin-top: 2px; }
-.chat-sources { margin: 8px 0 0; font-size: var(--fs-xs); color: var(--text-2); }
+.chat-sources { text-wrap: pretty; margin: 8px 0 0; font-size: var(--fs-xs); color: var(--text-2); }
 .chat-products { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .chat-product { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--border);
   border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: var(--fs-sm); }
@@ -74,15 +74,18 @@ a.chat-product .chat-product-name { color: var(--accent-text); font-weight: 600;
 .chat-error { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--tint-red); border: 1px solid var(--tint-red-line); color: var(--tint-red-fg); font-size: var(--fs-sm); }
 .chat-input { width: 100%; resize: none; min-height: 44px; max-height: 132px; padding: 10px 12px; border: 1px solid var(--field-border); border-radius: var(--radius-sm);
   background: var(--field-bg); color: var(--text); font: inherit; font-size: var(--fs-base); line-height: 1.45; overflow-y: auto; }
-.chat-input::placeholder { color: var(--placeholder); }
+.chat-input::placeholder { color: var(--text-3); opacity: 1; } /* --text-3 đạt AA (≥ 4,5:1) cả sáng và tối */
 .chat-input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
 .chat-input[aria-invalid='true'] { border-color: var(--invalid); }
 .chat-input:disabled { opacity: .7; }
 .chat-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .chat-count { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .chat-count.is-over { color: var(--loss); font-weight: 600; }
-.chat-hint { margin-right: auto; font-size: var(--fs-2xs); color: var(--text-3); }
-.chat-count { flex: none; }
+.chat-count { flex: 1; min-width: 0; }
+/* Nút Gửi bị khóa: kiểu ô nhập bị khóa chung (nền soft, chữ text-2, base.css) thay vì làm mờ cả nút màu nhấn */
+.chat-actions .btn-primary:disabled { opacity: 1; background: var(--soft); color: var(--text-2); border: 1px solid var(--border); box-shadow: none; }
+.chat-actions .btn-primary:disabled .spinner { opacity: .8; }
+.is-pending .chat-bubble { opacity: .75; }
 
 @media (prefers-reduced-motion: reduce) {
   .chat-panel { animation: none; }

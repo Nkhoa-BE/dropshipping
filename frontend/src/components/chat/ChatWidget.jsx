@@ -81,7 +81,7 @@ export default function ChatWidget() {
   useEffect(() => {
     const el = listRef.current;
     if (open && el) el.scrollTop = el.scrollHeight;
-  }, [open, count, busy, state?.loaded]);
+  }, [open, count, state?.pending, state?.loaded]);
 
   // Ô nhập tự cao theo nội dung (tối đa khoảng 5 dòng, CSS max-height)
   useEffect(() => {
@@ -141,9 +141,19 @@ export default function ChatWidget() {
             <MessageTime at={m.createdAt} />
           </li>
         ))}
-        {busy && (
+        {state.pending && (
+          <li key={state.pending.tempId} className="chat-msg is-user is-pending">
+            <span className="sr-only">Bạn hỏi:</span>
+            <div className="chat-bubble"><p className="chat-q">{state.pending.content}</p></div>
+            <span className="chat-time">Đang gửi…</span>
+          </li>
+        )}
+        {state.pending && (
           <li className="chat-msg is-bot">
-            <div className="chat-bubble chat-typing"><span className="chat-dots" aria-hidden="true"><i /><i /><i /></span>Đang trả lời…</div>
+            <div className="chat-bubble chat-typing">
+              <span className="chat-dots" aria-hidden="true"><i /><i /><i /></span>
+              <span className="sr-only">Trợ lý đang trả lời</span>
+            </div>
           </li>
         )}
       </ol>
@@ -172,7 +182,7 @@ export default function ChatWidget() {
             <span>Câu hỏi được gửi tới dịch vụ AI bên ngoài. Không nhập thông tin cá nhân. Câu trả lời chỉ để tham khảo.</span>
           </p>
 
-          <div className="chat-body" ref={listRef} aria-live="polite" aria-busy={busy || state.loading}>{body}</div>
+          <div className="chat-body" ref={listRef} aria-live="polite" aria-busy={state.loading}>{body}</div>
 
           <div className="chat-compose">
             {product && (
@@ -187,14 +197,14 @@ export default function ChatWidget() {
             <textarea id={`${titleId}-q`} ref={inputRef} className="chat-input" rows={1} value={state.draft}
               placeholder="Nhập câu hỏi…" disabled={busy}
               onChange={(e) => chat.setDraft(e.target.value)} onKeyDown={onKeyDown}
-              aria-describedby={`${titleId}-count ${titleId}-hint`} aria-invalid={q.tooLong || undefined} />
+              aria-describedby={`${titleId}-count`}
+              aria-keyshortcuts="Enter" aria-invalid={q.tooLong || undefined} />
             <div className="chat-actions">
               <span id={`${titleId}-count`} className={`chat-count ${q.tooLong ? 'is-over' : ''}`}>
-                {formatInt(q.length)}/{formatInt(MAX_QUESTION)}{q.tooLong ? ' · quá giới hạn' : ''}
+                {q.length > 0 && <>{formatInt(q.length)}/{formatInt(MAX_QUESTION)}{q.tooLong ? ' · quá giới hạn' : ''}</>}
               </span>
-              <span id={`${titleId}-hint`} className="chat-hint">Enter để gửi · Shift+Enter xuống dòng</span>
               <Button onClick={submit} disabled={!q.ok} loading={busy}>
-                {!busy && <Icon name="send" size={16} />}{busy ? 'Đang trả lời…' : 'Gửi'}
+                {!busy && <Icon name="send" size={16} />}Gửi
               </Button>
             </div>
           </div>

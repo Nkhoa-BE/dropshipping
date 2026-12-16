@@ -81,11 +81,31 @@ export function parseAnswer(text = '') {
 }
 
 /**
+ * Tin tạm khi gửi (optimistic): hiện câu hỏi ngay, chưa có id thật hay thời gian.
+ * - addPending: xóa ô nhập, giữ nguyên chữ gốc trong pending.draft để trả lại khi lỗi.
+ * - resolvePending: thay bản tạm bằng đúng userMessage + assistantMessage của #62; bỏ tin trùng id nếu đã có.
+ * - rejectPending: gỡ bản tạm, trả lại nguyên chữ vào ô nhập, ghi thông báo lỗi.
+ */
+export function addPending(state, draft, tempId) {
+  return { ...state, sending: true, sendError: null, draft: '', pending: { tempId, content: String(draft).trim(), draft } };
+}
+
+export function resolvePending(state, userMessage, assistantMessage) {
+  const added = [userMessage, assistantMessage].filter(Boolean);
+  const ids = new Set(added.map((m) => m.id));
+  return { ...state, sending: false, pending: null, draft: '', messages: [...state.messages.filter((m) => !ids.has(m.id)), ...added] };
+}
+
+export function rejectPending(state, errorText) {
+  return { ...state, sending: false, pending: null, draft: state.pending ? state.pending.draft : state.draft, sendError: errorText };
+}
+
+/**
  * Trạng thái khung chat (useReducer trong ChatProvider). owner = tài khoản đang đăng nhập:
  * đổi tài khoản hoặc đăng xuất (owner null) thì làm rỗng tin, chữ đang gõ, cờ đã tải và sản phẩm bỏ gắn.
  */
 export const initialChat = (owner = null) => ({
-  owner, loaded: false, loading: false, loadError: null, messages: [], draft: '', sending: false, sendError: null, detached: null,
+  owner, loaded: false, loading: false, loadError: null, messages: [], draft: '', sending: false, sendError: null, detached: null, pending: null,
 });
 
 export function chatReducer(state, a) {
@@ -95,11 +115,9 @@ export function chatReducer(state, a) {
     case 'loadOk': return a.owner !== state.owner ? state : { ...state, loading: false, loaded: true, messages: a.messages || [] };
     case 'loadFail': return a.owner !== state.owner ? state : { ...state, loading: false, loadError: a.error };
     case 'draft': return { ...state, draft: a.text, sendError: null };
-    case 'sendStart': return { ...state, sending: true, sendError: null };
-    case 'sendOk':
-      if (a.owner !== state.owner) return state;
-      return { ...state, sending: false, draft: '', messages: [...state.messages, a.userMessage, a.assistantMessage].filter(Boolean) };
-    case 'sendFail': return a.owner !== state.owner ? state : { ...state, sending: false, sendError: a.text };
+    case 'sendStart': return state.sending ? state : addPending(state, a.text, a.tempId);
+    case 'sendOk': return a.owner !== state.owner ? state : resolvePending(state, a.userMessage, a.assistantMessage);
+    case 'sendFail': return a.owner !== state.owner ? state : rejectPending(state, a.text);
     case 'cleared': return a.owner !== state.owner ? state : { ...state, messages: [], loaded: true };
     case 'detach': return { ...state, detached: a.productId };
     case 'reattach': return state.detached == null ? state : { ...state, detached: null };

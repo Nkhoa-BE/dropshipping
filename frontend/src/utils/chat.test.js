@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_QUESTION, chatErrorText, chatFabVisible, chatReducer, checkQuestion, initialChat, parseAnswer, parseInline, productIdFromPath,
+  MAX_QUESTION, addPending, rejectPending, resolvePending, chatErrorText, chatFabVisible, chatReducer, checkQuestion, initialChat, parseAnswer, parseInline, productIdFromPath,
 } from './chat.js';
 
 test('parseAnswer: dòng trống tách đoạn, xuống dòng đơn giữ trong cùng đoạn', () => {
@@ -81,7 +81,7 @@ test('chatErrorText: ánh xạ theo mã HTTP', () => {
 test('chatReducer: gửi thành công thêm đúng 2 tin từ response; lỗi giữ chữ trong ô nhập', () => {
   let s = chatReducer(initialChat('7'), { type: 'loadOk', owner: '7', messages: [] });
   s = chatReducer(s, { type: 'draft', text: 'Lãi bao nhiêu?' });
-  s = chatReducer(s, { type: 'sendStart' });
+  s = chatReducer(s, { type: 'sendStart', text: 'Lãi bao nhiêu?', tempId: 'tmp-1' });
   assert.equal(s.sending, true);
   const fail = chatReducer(s, { type: 'sendFail', owner: '7', text: 'Trợ lý đang bận' });
   assert.equal(fail.draft, 'Lãi bao nhiêu?');
@@ -116,4 +116,41 @@ test('chatReducer: bỏ gắn / gắn lại sản phẩm, xóa lịch sử', () 
   s = chatReducer(chatReducer(s, { type: 'loadOk', owner: '7', messages: [{ id: 1 }] }), { type: 'cleared', owner: '7' });
   assert.deepEqual(s.messages, []);
   assert.equal(s.loaded, true);
+});
+
+test('tin tạm: gửi thì xóa ô nhập và thêm 1 câu hỏi tạm (đã bỏ khoảng trắng), chưa có id thật', () => {
+  const s0 = { ...initialChat('7'), loaded: true, messages: [{ id: 1, role: 'USER' }, { id: 2, role: 'ASSISTANT' }], draft: '  Lãi?  ' };
+  const s1 = chatReducer(s0, { type: 'sendStart', text: s0.draft, tempId: 'tmp-1' });
+  assert.equal(s1.draft, '');
+  assert.equal(s1.sending, true);
+  assert.deepEqual(s1.pending, { tempId: 'tmp-1', content: 'Lãi?', draft: '  Lãi?  ' });
+  assert.equal(s1.messages.length, 2, 'bản tạm không nằm trong messages');
+  // Đang chờ thì không nhận câu thứ hai
+  assert.equal(chatReducer(s1, { type: 'sendStart', text: 'Câu 2', tempId: 'tmp-2' }), s1);
+});
+
+test('tin tạm: thành công thay đúng bằng userMessage + assistantMessage, không giữ bản tạm, không trùng id', () => {
+  const s1 = addPending({ ...initialChat('7'), messages: [{ id: 1 }, { id: 2 }] }, 'Lãi?', 'tmp-1');
+  const u = { id: 3, role: 'USER', content: 'Lãi?' };
+  const a = { id: 4, role: 'ASSISTANT', content: 'Lãi 150.000 đ' };
+  const ok = resolvePending(s1, u, a);
+  assert.equal(ok.pending, null);
+  assert.equal(ok.sending, false);
+  assert.deepEqual(ok.messages.map((m) => m.id), [1, 2, 3, 4]);
+  assert.ok(!ok.messages.some((m) => String(m.id).startsWith('tmp')));
+  // #63 tải lại đã có id 3, 4 rồi mới nhận response #62: không thêm trùng
+  const again = resolvePending({ ...s1, messages: [{ id: 1 }, { id: 2 }, u, a] }, u, a);
+  assert.deepEqual(again.messages.map((m) => m.id), [1, 2, 3, 4]);
+});
+
+test('tin tạm: lỗi gỡ sạch bản tạm và 3 chấm, trả lại nguyên chữ vào ô nhập, giữ thông báo lỗi', () => {
+  const s0 = { ...initialChat('7'), messages: [{ id: 1 }, { id: 2 }] };
+  const s1 = chatReducer(s0, { type: 'sendStart', text: 'Câu hỏi\ncó xuống dòng ', tempId: 'tmp-1' });
+  const bad = chatReducer(s1, { type: 'sendFail', owner: '7', text: 'Trợ lý đang bận, thử lại sau khoảng 1 phút.' });
+  assert.equal(bad.pending, null);
+  assert.equal(bad.sending, false);
+  assert.equal(bad.draft, 'Câu hỏi\ncó xuống dòng ');
+  assert.equal(bad.sendError, 'Trợ lý đang bận, thử lại sau khoảng 1 phút.');
+  assert.deepEqual(bad.messages, s0.messages);
+  assert.equal(rejectPending(s0, 'x').draft, s0.draft, 'không có bản tạm thì giữ ô nhập như cũ');
 });

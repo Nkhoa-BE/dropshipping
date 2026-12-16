@@ -48,6 +48,7 @@ export function ChatProvider({ children }) {
 
   const productRef = useRef(product);
   productRef.current = product;
+  const tempSeq = useRef(0);
   const sendingRef = useRef(false);
   sendingRef.current = state.sending;
 
@@ -56,8 +57,9 @@ export function ChatProvider({ children }) {
     if (!q.ok || sendingRef.current) return;
     const o = ownerRef.current;
     const p = productRef.current;
-    dispatch({ type: 'draft', text });
-    dispatch({ type: 'sendStart' });
+    sendingRef.current = true; // chặn bấm 2 lần trước khi kịp vẽ lại
+    tempSeq.current += 1;
+    dispatch({ type: 'sendStart', text, tempId: `tmp-${tempSeq.current}` });
     try {
       const res = await chatApi.sendMessage({ message: q.value, productId: p?.id ?? null });
       dispatch({ type: 'sendOk', owner: o, userMessage: res?.userMessage, assistantMessage: res?.assistantMessage });
