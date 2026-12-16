@@ -153,12 +153,29 @@ class ChatApiWebTest {
         verifyNoInteractions(chatService);
     }
 
+    /** Định dạng A.2 như các API khác: message chung, lý do cụ thể nằm trong fieldErrors. */
     @Test
-    void emptyMessage_fieldErrorOnMessage() throws Exception {
-        mvc.perform(postJson("{\"message\":\"   \"}").with(asUser()))
+    void emptyOrMissingMessage_A2_fieldErrorVuiLongNhapCauHoi() throws Exception {
+        for (String body : List.of("{\"message\":\"   \"}", "{\"message\":\"\"}", "{}")) {
+            mvc.perform(postJson(body).with(asUser()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.message").value("Dữ liệu không hợp lệ"))
+                    .andExpect(jsonPath("$.fieldErrors.length()").value(1))
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("message"))
+                    .andExpect(jsonPath("$.fieldErrors[0].message").value("Vui lòng nhập câu hỏi"));
+        }
+    }
+
+    @Test
+    void message1001Chars_A2_fieldErrorToiDa1000() throws Exception {
+        mvc.perform(postJson("{\"message\":\"" + "a".repeat(1001) + "\"}").with(asUser()))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("Dữ liệu không hợp lệ"))
+                .andExpect(jsonPath("$.fieldErrors.length()").value(1))
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("message"))
-                .andExpect(jsonPath("$.fieldErrors[0].message").value("Câu hỏi không được để trống"));
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("Câu hỏi tối đa 1000 ký tự"));
     }
 
     // ---------- #63, #64 ----------

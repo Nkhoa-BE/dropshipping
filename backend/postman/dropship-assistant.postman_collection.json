@@ -12795,6 +12795,7 @@
                       "st(400);",
                       "err('VALIDATION_ERROR');",
                       "fe('message');",
+                      "t('A.2: message chung \"Dữ liệu không hợp lệ\", fieldErrors message = \"Vui lòng nhập câu hỏi\"', function () { var b = body() || {}; pm.expect(b.message).to.eql('Dữ liệu không hợp lệ'); var f = (b.fieldErrors || []).filter(function (x) { return x.field === 'message'; }); pm.expect(f.length, 'fieldErrors = ' + JSON.stringify(b.fieldErrors)).to.eql(1); pm.expect(f[0].message).to.eql('Vui lòng nhập câu hỏi'); });",
                       "aiCheck('CHATBOT', { total: 0, success: 0, failed: 0 });"
                     ]
                   }
@@ -12822,7 +12823,7 @@
                     }
                   }
                 },
-                "description": "Mã TC: TC-CHAT-04\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Câu hỏi chỉ có khoảng trắng → 400, không gọi AI\nDữ liệu vào: Token A; message = \"   \"\nKết quả mong đợi: 400 VALIDATION_ERROR; fieldErrors có message; #43 CHATBOT không đổi"
+                "description": "Mã TC: TC-CHAT-04\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Câu hỏi chỉ có khoảng trắng → 400, không gọi AI\nDữ liệu vào: Token A; message = \"   \"\nKết quả mong đợi: 400 VALIDATION_ERROR, message \"Dữ liệu không hợp lệ\"; fieldErrors có message = \"Vui lòng nhập câu hỏi\"; #43 CHATBOT không đổi"
               }
             },
             {
@@ -12847,7 +12848,7 @@
                       "st(400);",
                       "err('VALIDATION_ERROR');",
                       "fe('message');",
-                      "msgHas('1000');"
+                      "t('A.2: message chung \"Dữ liệu không hợp lệ\", fieldErrors message = \"Câu hỏi tối đa 1000 ký tự\"', function () { var b = body() || {}; pm.expect(b.message).to.eql('Dữ liệu không hợp lệ'); var f = (b.fieldErrors || []).filter(function (x) { return x.field === 'message'; }); pm.expect(f.length, 'fieldErrors = ' + JSON.stringify(b.fieldErrors)).to.eql(1); pm.expect(f[0].message).to.eql('Câu hỏi tối đa 1000 ký tự'); });"
                     ]
                   }
                 }
@@ -12874,7 +12875,7 @@
                     }
                   }
                 },
-                "description": "Mã TC: TC-CHAT-05\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Câu hỏi 1001 ký tự → 400\nDữ liệu vào: Token A; message dài 1001 ký tự\nKết quả mong đợi: 400 VALIDATION_ERROR; fieldErrors có message; thông báo nêu tối đa 1000 ký tự"
+                "description": "Mã TC: TC-CHAT-05\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Câu hỏi 1001 ký tự → 400\nDữ liệu vào: Token A; message dài 1001 ký tự\nKết quả mong đợi: 400 VALIDATION_ERROR, message \"Dữ liệu không hợp lệ\"; fieldErrors có message = \"Câu hỏi tối đa 1000 ký tự\""
               }
             },
             {

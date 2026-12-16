@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
  */
 public record ChatMessageRequest(
 
-        @NotBlank(message = "Câu hỏi không được để trống")
+        @NotBlank(message = "Vui lòng nhập câu hỏi")
         @Size(max = 1000, message = "Câu hỏi tối đa 1000 ký tự")
         String message,
 
