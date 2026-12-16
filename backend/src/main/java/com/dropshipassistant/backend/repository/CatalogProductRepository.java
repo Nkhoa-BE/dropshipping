@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -57,4 +58,7 @@ public interface CatalogProductRepository extends JpaRepository<CatalogProduct, 
 
     /** #50: rank một sản phẩm = 1 + số sản phẩm điểm lớn hơn (cùng định nghĩa với #49). */
     long countByOverallScoreGreaterThan(BigDecimal score);
+
+    /** V2.15 #62: tra catalogId cho suggestedProducts[] theo referenceId (pid CJ) lúc lưu tin trả lời. */
+    List<CatalogProduct> findByReferenceIdIn(Collection<String> referenceIds);
 }

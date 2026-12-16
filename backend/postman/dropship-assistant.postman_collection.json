@@ -10494,7 +10494,7 @@
                       "",
                       "var j = body() || {};",
                       "t('from, to = null', function () { pm.expect(j.from).to.eql(null); pm.expect(j.to).to.eql(null); });",
-                      "t('aiUsage đúng thứ tự 4 chức năng (V2.13 thêm COMPLIANCE_SUGGEST cuối)', function () { pm.expect(j.aiUsage.map(function (x) { return x.feature; })).to.eql(['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST']); });",
+                      "t('aiUsage đúng thứ tự 5 chức năng (V2.13 thêm COMPLIANCE_SUGGEST, V2.15 thêm CHATBOT cuối)', function () { pm.expect(j.aiUsage.map(function (x) { return x.feature; })).to.eql(['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST', 'CHATBOT']); });",
                       "t('success + failed = total; successRate/avgDurationMs null khi total = 0', function () { j.aiUsage.forEach(function (x) { pm.expect(x.success + x.failed).to.eql(x.total); if (x.total === 0) { pm.expect(x.successRate).to.eql(null); pm.expect(x.avgDurationMs).to.eql(null); } else { pm.expect(num(x.successRate)).to.be.closeTo(Math.round(x.success / x.total * 10000) / 100, 0.01); } }); });",
                       "t('users.active + users.locked = users.total', function () { pm.expect(j.users.active + j.users.locked).to.eql(j.users.total); });",
                       "api('GET', '/api/admin/users', 'admin', undefined, function (e, r, u) { t('users.total = số phần tử #37', function () { pm.expect(j.users.total).to.eql(u.length); }); });"
@@ -10511,7 +10511,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/api/admin/stats",
-                "description": "Mã TC: TC-ADM-45\nNhóm: Quản trị\nAPI: #43 GET /api/admin/stats\nMô tả: Thống kê toàn thời gian → 200\nDữ liệu vào: Không query\nKết quả mong đợi: 200; from, to = null; users.total = số phần tử #37; aiUsage đủ 4 chức năng theo thứ tự cố định (V2.13 thêm COMPLIANCE_SUGGEST cuối); successRate null khi total 0"
+                "description": "Mã TC: TC-ADM-45\nNhóm: Quản trị\nAPI: #43 GET /api/admin/stats\nMô tả: Thống kê toàn thời gian → 200\nDữ liệu vào: Không query\nKết quả mong đợi: 200; from, to = null; users.total = số phần tử #37; aiUsage đủ 5 chức năng theo thứ tự cố định (V2.13 thêm COMPLIANCE_SUGGEST, V2.15 thêm CHATBOT cuối); successRate null khi total 0"
               }
             },
             {
@@ -12613,6 +12613,645 @@
       ]
     },
     {
+      "name": "13 Chatbot",
+      "description": "V2.15 #62–#64: chatbot hỏi đáp cho người bán. TC-CHAT-01 đến 03 gọi AI Service thật và Gemini nên chỉ kiểm cấu trúc response, không kiểm nội dung câu trả lời. Người bán A gửi 4 câu đếm vào giới hạn 5 câu/phút (3 câu gọi AI, câu 404 của B tính cho B); ca 400 không được đếm. TC-CHAT-15 xóa lịch sử của A ở cuối.",
+      "item": [
+        {
+          "name": "#62 POST /api/chat/messages",
+          "item": [
+            {
+              "name": "TC-CHAT-01 | Hỏi chung, không gắn sản phẩm (AI thật) → 200, lưu 2 tin",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "aiSnap();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "var p = chatPair('Tôi mới bắt đầu bán dropship, nên chọn sản phẩm như thế nào?', null);",
+                      "aiCheck('CHATBOT', { total: 1, success: 1, failed: 0 });",
+                      "api('GET', '/api/chat/messages?limit=2', 'A', undefined, function (e, r, h) { t('#63 limit=2 trả đúng 2 tin vừa lưu, cũ trước mới sau', function () { pm.expect(r.code).to.eql(200); pm.expect(h.map(function (x) { return x.id; })).to.eql([p.u.id, p.a.id]); }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"  Tôi mới bắt đầu bán dropship, nên chọn sản phẩm như thế nào?  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-01\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Hỏi chung, không gắn sản phẩm (AI thật) → 200, lưu 2 tin\nDữ liệu vào: Token A; message có khoảng trắng hai đầu, không có productId; gọi AI Service thật và Gemini\nKết quả mong đợi: 200; userMessage USER (câu hỏi đã bỏ khoảng trắng, inScope null, mảng rỗng), assistantMessage ASSISTANT (answer chuỗi khác rỗng, inScope boolean, sources và suggestedProducts là mảng); productId null; #63 limit=2 trả đúng 2 tin này, cũ trước; #43 CHATBOT +1 thành công. Không kiểm nội dung câu trả lời"
+              }
+            },
+            {
+              "name": "TC-CHAT-02 | Hỏi kèm sản phẩm P1 (AI thật) → 200, productId gắn ở cả 2 tin",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "aiSnap();",
+                      "setTimeout(function () {}, 5000);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "chatPair('Sản phẩm này mỗi đơn tôi lời bao nhiêu?', Number(v('productA')));",
+                      "aiCheck('CHATBOT', { total: 1, success: 1, failed: 0 });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Sản phẩm này mỗi đơn tôi lời bao nhiêu?\",\n  \"productId\": {{productA}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-02\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Hỏi kèm sản phẩm P1 (AI thật) → 200, productId gắn ở cả 2 tin\nDữ liệu vào: Token A; productId = P1; chờ 5 giây trước khi gửi (giảm tải Gemini)\nKết quả mong đợi: 200; đúng cấu trúc như TC-CHAT-01; userMessage.productId = assistantMessage.productId = P1; #43 CHATBOT +1 thành công"
+              }
+            },
+            {
+              "name": "TC-CHAT-03 | Câu hỏi ngoài phạm vi (AI thật) → 200, inScope false",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "setTimeout(function () {}, 5000);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "t('assistantMessage.inScope === false', function () { pm.expect(((body() || {}).assistantMessage || {}).inScope).to.equal(false); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Hôm nay thời tiết ở Hà Nội thế nào?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-03\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Câu hỏi ngoài phạm vi (AI thật) → 200, inScope false\nDữ liệu vào: Token A; câu hỏi về thời tiết; chờ 5 giây trước khi gửi\nKết quả mong đợi: 200; assistantMessage.inScope = false (chỉ kiểm trường này)"
+              }
+            },
+            {
+              "name": "TC-CHAT-04 | Câu hỏi chỉ có khoảng trắng → 400, không gọi AI",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "aiSnap();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "fe('message');",
+                      "aiCheck('CHATBOT', { total: 0, success: 0, failed: 0 });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"   \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-04\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Câu hỏi chỉ có khoảng trắng → 400, không gọi AI\nDữ liệu vào: Token A; message = \"   \"\nKết quả mong đợi: 400 VALIDATION_ERROR; fieldErrors có message; #43 CHATBOT không đổi"
+              }
+            },
+            {
+              "name": "TC-CHAT-05 | Câu hỏi 1001 ký tự → 400",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "v('chatLong', new Array(1002).join('a'));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "fe('message');",
+                      "msgHas('1000');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"{{chatLong}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-05\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Câu hỏi 1001 ký tự → 400\nDữ liệu vào: Token A; message dài 1001 ký tự\nKết quả mong đợi: 400 VALIDATION_ERROR; fieldErrors có message; thông báo nêu tối đa 1000 ký tự"
+              }
+            },
+            {
+              "name": "TC-CHAT-06 | productId = 0 → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "fe('productId');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Hỏi về sản phẩm\",\n  \"productId\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-06\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: productId = 0 → 400\nDữ liệu vào: Token A; productId = 0\nKết quả mong đợi: 400 VALIDATION_ERROR; fieldErrors có productId"
+              }
+            },
+            {
+              "name": "TC-CHAT-07 | IDOR: người bán B hỏi kèm sản phẩm của A → 404, không gọi AI",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "aiSnap();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(404);",
+                      "err('NOT_FOUND');",
+                      "aiCheck('CHATBOT', { total: 0, success: 0, failed: 0 });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenB}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Sản phẩm này lời bao nhiêu?\",\n  \"productId\": {{productA}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-07\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: IDOR: người bán B hỏi kèm sản phẩm của A → 404, không gọi AI\nDữ liệu vào: Token B; productId = P1 của A\nKết quả mong đợi: 404 NOT_FOUND; #43 CHATBOT không đổi"
+              }
+            },
+            {
+              "name": "TC-CHAT-08 | Thiếu token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(401);",
+                      "err('UNAUTHORIZED');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Xin chào\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-08\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Thiếu token → 401\nDữ liệu vào: Không gửi header Authorization\nKết quả mong đợi: 401 UNAUTHORIZED"
+              }
+            },
+            {
+              "name": "TC-CHAT-09 | Sai vai trò: token Admin → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(403);",
+                      "err('FORBIDDEN');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Xin chào\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Mã TC: TC-CHAT-09\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: Sai vai trò: token Admin → 403\nDữ liệu vào: Token Admin\nKết quả mong đợi: 403 FORBIDDEN (chatbot chỉ dành cho người bán)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "#63 GET /api/chat/messages",
+          "item": [
+            {
+              "name": "TC-CHAT-10 | Xem lịch sử (limit mặc định) → 200, cũ trước mới sau",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "var h = arr();",
+                      "t('Từ 6 đến 50 tin, id tăng dần', function () { pm.expect(h.length).to.be.within(6, 50); for (var i = 1; i < h.length; i++) { pm.expect(h[i].id).to.be.above(h[i - 1].id); } });",
+                      "t('Đúng dạng theo role', function () { h.forEach(function (x) { pm.expect(['USER', 'ASSISTANT']).to.include(x.role); if (x.role === 'USER') { pm.expect(x.inScope).to.eql(null); pm.expect(x.sources).to.eql([]); pm.expect(x.suggestedProducts).to.eql([]); } else { pm.expect(x.inScope).to.be.a('boolean'); } }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "description": "Mã TC: TC-CHAT-10\nNhóm: Chatbot\nAPI: #63 GET /api/chat/messages\nMô tả: Xem lịch sử (limit mặc định) → 200, cũ trước mới sau\nDữ liệu vào: Token A; không có limit (mặc định 50)\nKết quả mong đợi: 200; mảng ≤ 50 tin, id tăng dần, có ít nhất 6 tin của TC-CHAT-01 đến 03; role USER/ASSISTANT; tin USER có inScope null, sources và suggestedProducts rỗng; tin ASSISTANT có inScope boolean"
+              }
+            },
+            {
+              "name": "TC-CHAT-11 | limit=2 → đúng 2 tin mới nhất",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(200);",
+                      "var h = arr(); t('2 tin, USER trước ASSISTANT, là cặp tin của TC-CHAT-03', function () { pm.expect(h.length).to.eql(2); pm.expect(h[0].role).to.eql('USER'); pm.expect(h[1].role).to.eql('ASSISTANT'); pm.expect(h[0].content).to.eql('Hôm nay thời tiết ở Hà Nội thế nào?'); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages?limit=2",
+                "description": "Mã TC: TC-CHAT-11\nNhóm: Chatbot\nAPI: #63 GET /api/chat/messages\nMô tả: limit=2 → đúng 2 tin mới nhất\nDữ liệu vào: Token A; limit=2\nKết quả mong đợi: 200; 2 tin: câu hỏi của TC-CHAT-03 (\"Hôm nay thời tiết ở Hà Nội thế nào?\") rồi câu trả lời"
+              }
+            },
+            {
+              "name": "TC-CHAT-12 | limit=0 → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');",
+                      "msgHas('limit');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages?limit=0",
+                "description": "Mã TC: TC-CHAT-12\nNhóm: Chatbot\nAPI: #63 GET /api/chat/messages\nMô tả: limit=0 → 400\nDữ liệu vào: Token A; limit=0\nKết quả mong đợi: 400 VALIDATION_ERROR; message nêu tham số limit"
+              }
+            },
+            {
+              "name": "TC-CHAT-13 | limit=abc → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(400);",
+                      "err('VALIDATION_ERROR');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages?limit=abc",
+                "description": "Mã TC: TC-CHAT-13\nNhóm: Chatbot\nAPI: #63 GET /api/chat/messages\nMô tả: limit=abc → 400\nDữ liệu vào: Token A; limit=abc\nKết quả mong đợi: 400 VALIDATION_ERROR"
+              }
+            },
+            {
+              "name": "TC-CHAT-14 | Sai vai trò: token Admin → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(403);",
+                      "err('FORBIDDEN');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "description": "Mã TC: TC-CHAT-14\nNhóm: Chatbot\nAPI: #63 GET /api/chat/messages\nMô tả: Sai vai trò: token Admin → 403\nDữ liệu vào: Token Admin\nKết quả mong đợi: 403 FORBIDDEN"
+              }
+            }
+          ]
+        },
+        {
+          "name": "#64 DELETE /api/chat/messages",
+          "item": [
+            {
+              "name": "TC-CHAT-15 | Xóa toàn bộ lịch sử → 204, #63 rỗng",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "t('HTTP 204', function () { pm.expect(pm.response.code).to.eql(204); });",
+                      "api('GET', '/api/chat/messages', 'A', undefined, function (e, r, h) { t('#63 của A vẫn rỗng: không lưu tin nào', function () { pm.expect(r.code).to.eql(200); pm.expect(h).to.eql([]); }); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenA}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "description": "Mã TC: TC-CHAT-15\nNhóm: Chatbot\nAPI: #64 DELETE /api/chat/messages\nMô tả: Xóa toàn bộ lịch sử → 204, #63 rỗng\nDữ liệu vào: Token A\nKết quả mong đợi: 204; #63 trả mảng rỗng"
+              }
+            },
+            {
+              "name": "TC-CHAT-16 | Sai vai trò: token Admin → 403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('lib'));",
+                      "st(403);",
+                      "err('FORBIDDEN');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tokenAdmin}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/chat/messages",
+                "description": "Mã TC: TC-CHAT-16\nNhóm: Chatbot\nAPI: #64 DELETE /api/chat/messages\nMô tả: Sai vai trò: token Admin → 403\nDữ liệu vào: Token Admin\nKết quả mong đợi: 403 FORBIDDEN"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "99 Dọn dữ liệu",
       "description": "Ngừng nhà cung cấp test, xóa sản phẩm xóa được, mở khóa C. Không xóa được: P1 (đã có nội dung, Contract không có API xóa nội dung), quy tắc tuân thủ test (đã tắt ở #42), nhà cung cấp test (đã ngừng).",
       "item": [
@@ -13167,6 +13806,59 @@
             ],
             "url": "{{baseUrl}}/api/contents/{{offContent}}/compliance-check",
             "description": "Mã TC: TC-CMP-11\nNhóm: Tuân thủ\nAPI: #25 POST /api/contents/{id}/compliance-check\nMô tả: AI Service tắt → 503, không lưu kết quả, ghi log thất bại\nDữ liệu vào: Đã dừng AI Service\nKết quả mong đợi: 503 AI_SERVICE_UNAVAILABLE; lịch sử #26 không đổi; #43 COMPLIANCE_CHECK +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-CHAT-26 | AI Service tắt → 503, không lưu tin, ghi log thất bại",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();",
+                  "api('GET', '/api/chat/messages?limit=1', 'A', undefined, function (e, r, h) { v('offChatLast', h && h.length ? h[0].id : 'none'); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(503);",
+                  "err('AI_SERVICE_UNAVAILABLE');",
+                  "aiCheck('CHATBOT', { total: 1, success: 0, failed: 1 });",
+                  "api('GET', '/api/chat/messages?limit=1', 'A', undefined, function (e, r, h) { t('Không lưu tin mới (tin mới nhất ở #63 không đổi)', function () { pm.expect(h && h.length ? String(h[0].id) : 'none').to.eql(v('offChatLast')); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Tháng này tôi lời hay lỗ?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-26\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: AI Service tắt → 503, không lưu tin, ghi log thất bại\nDữ liệu vào: Đã dừng AI Service; token A; câu hỏi không gắn sản phẩm\nKết quả mong đợi: 503 AI_SERVICE_UNAVAILABLE; tin mới nhất ở #63 không đổi; #43 CHATBOT +1 thất bại"
           }
         }
       ]
@@ -13753,6 +14445,538 @@
           }
         },
         {
+          "name": "[Chuẩn bị] WireMock: đăng nhập người bán B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "pm.environment.set('tokenB', (body() || {}).accessToken || '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{sellerBEmail}}\",\n  \"password\": \"{{sellerBPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "[Chuẩn bị] WireMock: A, B xóa lịch sử chat (#64); A tạo sản phẩm cho chatbot",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "api('DELETE', '/api/chat/messages', 'A', undefined, function (e, r) { t('Xóa lịch sử A → 204', function () { pm.expect(r.code).to.eql(204); }); });",
+                  "api('DELETE', '/api/chat/messages', 'B', undefined, function (e, r) { t('Xóa lịch sử B → 204', function () { pm.expect(r.code).to.eql(204); }); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(201);",
+                  "v('wmChatProduct', (body() || {}).id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nhẫn chat WM {{wmRun}}\",\n  \"price\": 300000,\n  \"description\": \"Nhẫn bạc 925\",\n  \"category\": \"Nhẫn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Chatbot (V2.15) chọn mapping theo câu hỏi: [CHAT-401], [CHAT-422], [CHAT-500], [CHAT-503], [CHAT-BAD-EMPTY], [CHAT-BAD-SP]; không đánh dấu → chat-1-ok.json. A gửi đúng 5 câu (4 lỗi, 1 thành công) rồi câu thứ 6 → 429; hai ca sai hợp đồng dùng B để không vượt giới hạn của A."
+          }
+        },
+        {
+          "name": "TC-CHAT-17 | WireMock: AI trả 401 → 502, không lưu tin, ghi log thất bại (V2.15)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(502);",
+                  "err('AI_SERVICE_ERROR');",
+                  "api('GET', '/api/chat/messages', 'A', undefined, function (e, r, h) { t('#63 của A vẫn rỗng: không lưu tin nào', function () { pm.expect(r.code).to.eql(200); pm.expect(h).to.eql([]); }); });",
+                  "aiCheck('CHATBOT', { total: 1, success: 0, failed: 1 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Câu hỏi thử [CHAT-401]\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-17\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: WireMock: AI trả 401 → 502, không lưu tin, ghi log thất bại (V2.15)\nDữ liệu vào: Token A; câu hỏi có [CHAT-401] (mapping chat-2-unauth.json)\nKết quả mong đợi: 502 AI_SERVICE_ERROR (log AI_UNAUTHORIZED); #63 không thêm tin; #43 CHATBOT +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-CHAT-18 | WireMock: AI trả 422 INVALID_INPUT → 502, không lưu tin (V2.15)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(502);",
+                  "err('AI_SERVICE_ERROR');",
+                  "api('GET', '/api/chat/messages', 'A', undefined, function (e, r, h) { t('#63 của A vẫn rỗng: không lưu tin nào', function () { pm.expect(r.code).to.eql(200); pm.expect(h).to.eql([]); }); });",
+                  "aiCheck('CHATBOT', { total: 1, success: 0, failed: 1 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Câu hỏi thử [CHAT-422]\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-18\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: WireMock: AI trả 422 INVALID_INPUT → 502, không lưu tin (V2.15)\nDữ liệu vào: Token A; câu hỏi có [CHAT-422] (mapping chat-3-invalid-input.json)\nKết quả mong đợi: 502 AI_SERVICE_ERROR (lỗi phía hệ thống, không trả 422 cho người dùng); #63 không thêm tin; #43 CHATBOT +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-CHAT-19 | WireMock: AI trả 500 → 502, không lưu tin (V2.15)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(502);",
+                  "err('AI_SERVICE_ERROR');",
+                  "api('GET', '/api/chat/messages', 'A', undefined, function (e, r, h) { t('#63 của A vẫn rỗng: không lưu tin nào', function () { pm.expect(r.code).to.eql(200); pm.expect(h).to.eql([]); }); });",
+                  "aiCheck('CHATBOT', { total: 1, success: 0, failed: 1 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Câu hỏi thử [CHAT-500]\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-19\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: WireMock: AI trả 500 → 502, không lưu tin (V2.15)\nDữ liệu vào: Token A; câu hỏi có [CHAT-500] (mapping chat-4-ai500.json)\nKết quả mong đợi: 502 AI_SERVICE_ERROR; #63 không thêm tin; #43 CHATBOT +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-CHAT-20 | WireMock: AI trả 503 CHAT_UNAVAILABLE → 503, không lưu tin (V2.15)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(503);",
+                  "err('AI_SERVICE_UNAVAILABLE');",
+                  "api('GET', '/api/chat/messages', 'A', undefined, function (e, r, h) { t('#63 của A vẫn rỗng: không lưu tin nào', function () { pm.expect(r.code).to.eql(200); pm.expect(h).to.eql([]); }); });",
+                  "aiCheck('CHATBOT', { total: 1, success: 0, failed: 1 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Câu hỏi thử [CHAT-503]\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-20\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: WireMock: AI trả 503 CHAT_UNAVAILABLE → 503, không lưu tin (V2.15)\nDữ liệu vào: Token A; câu hỏi có [CHAT-503] (mapping chat-5-ai503.json)\nKết quả mong đợi: 503 AI_SERVICE_UNAVAILABLE; #63 không thêm tin; #43 CHATBOT +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-CHAT-21 | WireMock: answer rỗng → 502, không lưu tin (V2.15)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(502);",
+                  "err('AI_SERVICE_ERROR');",
+                  "api('GET', '/api/chat/messages', 'B', undefined, function (e, r, h) { t('#63 của B vẫn rỗng: không lưu tin nào', function () { pm.expect(r.code).to.eql(200); pm.expect(h).to.eql([]); }); });",
+                  "aiCheck('CHATBOT', { total: 1, success: 0, failed: 1 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Câu hỏi thử [CHAT-BAD-EMPTY]\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-21\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: WireMock: answer rỗng → 502, không lưu tin (V2.15)\nDữ liệu vào: Token B; câu hỏi có [CHAT-BAD-EMPTY] (mapping chat-6-bad-empty.json)\nKết quả mong đợi: 502 AI_SERVICE_ERROR (log AI_INVALID_RESPONSE); #63 không thêm tin; #43 CHATBOT +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-CHAT-22 | WireMock: overallScore ngoài 0..100 → 502, không lưu tin (V2.15)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(502);",
+                  "err('AI_SERVICE_ERROR');",
+                  "api('GET', '/api/chat/messages', 'B', undefined, function (e, r, h) { t('#63 của B vẫn rỗng: không lưu tin nào', function () { pm.expect(r.code).to.eql(200); pm.expect(h).to.eql([]); }); });",
+                  "aiCheck('CHATBOT', { total: 1, success: 0, failed: 1 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Câu hỏi thử [CHAT-BAD-SP]\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-22\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: WireMock: overallScore ngoài 0..100 → 502, không lưu tin (V2.15)\nDữ liệu vào: Token B; câu hỏi có [CHAT-BAD-SP] (mapping chat-7-bad-score.json)\nKết quả mong đợi: 502 AI_SERVICE_ERROR (log AI_INVALID_RESPONSE); #63 không thêm tin; #43 CHATBOT +1 thất bại"
+          }
+        },
+        {
+          "name": "TC-CHAT-23 | WireMock: AI trả lời hợp lệ → 200, lưu 2 tin, tra catalogId theo Kho (V2.15)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(200);",
+                  "var p = chatPair('Sản phẩm này mỗi đơn lời bao nhiêu?', Number(v('wmChatProduct')));",
+                  "t('inScope true, sources đúng đoạn của mapping', function () { pm.expect(p.a.inScope).to.eql(true); pm.expect(p.a.sources).to.eql(['Tài chính: lãi, lỗ, hòa vốn: Lãi một đơn hàng']); pm.expect(p.a.content).to.include('150.000'); });",
+                  "t('suggestedProducts: catalogId tra theo referenceId (có trong Kho → số, không có → null)', function () { var s = p.a.suggestedProducts; pm.expect(s.length).to.eql(2); pm.expect(s[0].referenceId).to.eql('2609160737371634000'); pm.expect(s[0].catalogId, 'Kho cần có referenceId 2609160737371634000 (seed V2.12)').to.be.a('number'); pm.expect(num(s[0].overallScore)).to.eql(24.47); pm.expect(s[1].catalogId).to.eql(null); pm.expect(num(s[1].overallScore)).to.eql(60.33); });",
+                  "aiCheck('CHATBOT', { total: 1, success: 1, failed: 0 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Sản phẩm này mỗi đơn lời bao nhiêu?\",\n  \"productId\": {{wmChatProduct}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-23\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: WireMock: AI trả lời hợp lệ → 200, lưu 2 tin, tra catalogId theo Kho (V2.15)\nDữ liệu vào: Token A; productId = sản phẩm chatbot của A; câu hỏi không đánh dấu (mapping chat-1-ok.json)\nKết quả mong đợi: 200; đúng cấu trúc; inScope true; sources đúng 1 đoạn; suggestedProducts[0] có trong Kho → catalogId là số, suggestedProducts[1] không có trong Kho → catalogId null; #43 CHATBOT +1 thành công"
+          }
+        },
+        {
+          "name": "TC-CHAT-24 | WireMock: xóa sản phẩm có tin chat → 204, tin còn lại với productId null (#7, V2.15)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "t('HTTP 204', function () { pm.expect(pm.response.code).to.eql(204); });",
+                  "api('GET', '/api/chat/messages', 'A', undefined, function (e, r, h) { t('#63 vẫn 2 tin, productId = null', function () { pm.expect(r.code).to.eql(200); pm.expect(h.length).to.eql(2); h.forEach(function (x) { pm.expect(x.productId).to.eql(null); }); }); });",
+                  "api('GET', '/api/products/' + v('wmChatProduct'), 'A', undefined, function (e, r) { t('GET #5 sản phẩm đã xóa → 404', function () { pm.expect(r.code).to.eql(404); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{wmChatProduct}}",
+            "description": "Mã TC: TC-CHAT-24\nNhóm: Chatbot\nAPI: #7 DELETE /api/products/{id}\nMô tả: WireMock: xóa sản phẩm có tin chat → 204, tin còn lại với productId null (#7, V2.15)\nDữ liệu vào: Token A; sản phẩm chatbot vừa được hỏi ở TC-CHAT-23 (không có chi phí, doanh thu, nội dung)\nKết quả mong đợi: 204 (tin chat không chặn việc xóa); #63 vẫn 2 tin, cả 2 có productId null; GET #5 sản phẩm → 404"
+          }
+        },
+        {
+          "name": "TC-CHAT-25 | WireMock: câu thứ 6 trong 60 giây → 429, không gọi AI (V2.15)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "aiSnap();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('lib'));",
+                  "st(429);",
+                  "err('TOO_MANY_ATTEMPTS');",
+                  "msgHas('tối đa 5 câu hỏi');",
+                  "api('GET', '/api/chat/messages', 'A', undefined, function (e, r, h) { t('#63 vẫn 2 tin', function () { pm.expect(r.code).to.eql(200); pm.expect(h.length).to.eql(2); }); });",
+                  "aiCheck('CHATBOT', { total: 0, success: 0, failed: 0 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chat/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Câu thứ sáu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mã TC: TC-CHAT-25\nNhóm: Chatbot\nAPI: #62 POST /api/chat/messages\nMô tả: WireMock: câu thứ 6 trong 60 giây → 429, không gọi AI (V2.15)\nDữ liệu vào: Token A; A đã gửi 5 câu từ TC-CHAT-17 (4 lỗi AI vẫn được đếm, 1 thành công)\nKết quả mong đợi: 429 TOO_MANY_ATTEMPTS; message nêu tối đa 5 câu hỏi mỗi phút; #63 không thêm tin; #43 CHATBOT không đổi"
+          }
+        },
+        {
           "name": "[Dọn dữ liệu] WireMock: xóa 4 sản phẩm thử",
           "event": [
             {
@@ -13786,7 +15010,7 @@
   "variable": [
     {
       "key": "lib",
-      "value": "function body() { try { return pm.response.json(); } catch (e) { return null; } }\nfunction arr() { var b = body(); return Array.isArray(b) ? b : []; }\nfunction txt() { try { return pm.response.text().slice(0, 300); } catch (e) { return ''; } }\nfunction t(name, fn) { pm.test(name, fn); }\nfunction v(k, val) { if (arguments.length === 1) return pm.collectionVariables.get(k); pm.collectionVariables.set(k, val === undefined || val === null ? '' : String(val)); }\nfunction st(code) { pm.test('HTTP ' + code, function () { pm.expect(pm.response.code, 'Thực tế HTTP ' + pm.response.code + ': ' + txt()).to.eql(code); }); }\nfunction err(code) {\n  pm.test('error = ' + code + ' (định dạng lỗi A.2)', function () {\n    var b = body();\n    pm.expect(b, 'body lỗi').to.be.an('object');\n    pm.expect(b.error, 'error').to.eql(code);\n    pm.expect(b.status, 'status trong body').to.eql(pm.response.code);\n    pm.expect(b, 'body lỗi').to.have.property('message');\n    pm.expect(b, 'body lỗi').to.have.property('path');\n    pm.expect(b, 'body lỗi').to.have.property('timestamp');\n  });\n}\nfunction fe(field) {\n  pm.test('fieldErrors có trường ' + field, function () {\n    var b = body() || {};\n    pm.expect(b.fieldErrors, 'fieldErrors').to.be.an('array');\n    var names = b.fieldErrors.map(function (f) { return f.field; });\n    pm.expect(names.some(function (n) { return n === field || n.indexOf(field + '[') === 0; }), 'fieldErrors = ' + JSON.stringify(names)).to.equal(true);\n  });\n}\nfunction msgHas(part) { pm.test('message chứa \"' + part + '\"', function () { pm.expect((body() || {}).message || '').to.include(part); }); }\nfunction num(x) { return x === null || x === undefined ? x : Number(x); }\nfunction tok(who) { return pm.environment.get({ A: 'tokenA', B: 'tokenB', C: 'tokenC', admin: 'tokenAdmin' }[who]); }\nfunction api(method, path, who, data, cb) {\n  var h = [{ key: 'Content-Type', value: 'application/json' }];\n  var tk = who ? tok(who) : null;\n  if (tk) h.push({ key: 'Authorization', value: 'Bearer ' + tk });\n  var o = { url: pm.environment.get('baseUrl') + path, method: method, header: h };\n  if (data !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(data) };\n  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(e, r, j); });\n}\nfunction repeat(n, step, done) { if (n <= 0) { done(); return; } step(function () { repeat(n - 1, step, done); }); }\nfunction stopRun() { if (pm.execution && pm.execution.setNextRequest) { pm.execution.setNextRequest(null); } else { postman.setNextRequest(null); } }\nfunction aiSnap() { api('GET', '/api/admin/stats', 'admin', undefined, function (e, r, j) { v('aiSnap', JSON.stringify(j && j.aiUsage ? j.aiUsage : null)); }); }\nfunction aiCheck(feature, d) {\n  var before = JSON.parse(v('aiSnap') || 'null');\n  api('GET', '/api/admin/stats', 'admin', undefined, function (e, r, j) {\n    var label = 'ai_usage_logs ' + feature + ': tổng +' + d.total + ', thành công +' + d.success + ', thất bại +' + d.failed + ' (đọc qua #43)';\n    pm.test(label, function () {\n      pm.expect(before, 'Không chụp được #43 trước request (kiểm tra token Admin)').to.be.an('array');\n      pm.expect(j && j.aiUsage, 'Không đọc được #43 sau request').to.be.an('array');\n      var f0 = before.filter(function (x) { return x.feature === feature; })[0];\n      var f1 = j.aiUsage.filter(function (x) { return x.feature === feature; })[0];\n      pm.expect(f1.total - f0.total, 'số lượt gọi').to.eql(d.total);\n      pm.expect(f1.success - f0.success, 'số lượt thành công').to.eql(d.success);\n      pm.expect(f1.failed - f0.failed, 'số lượt thất bại').to.eql(d.failed);\n    });\n  });\n}",
+      "value": "function body() { try { return pm.response.json(); } catch (e) { return null; } }\nfunction arr() { var b = body(); return Array.isArray(b) ? b : []; }\nfunction txt() { try { return pm.response.text().slice(0, 300); } catch (e) { return ''; } }\nfunction t(name, fn) { pm.test(name, fn); }\nfunction v(k, val) { if (arguments.length === 1) return pm.collectionVariables.get(k); pm.collectionVariables.set(k, val === undefined || val === null ? '' : String(val)); }\nfunction st(code) { pm.test('HTTP ' + code, function () { pm.expect(pm.response.code, 'Thực tế HTTP ' + pm.response.code + ': ' + txt()).to.eql(code); }); }\nfunction err(code) {\n  pm.test('error = ' + code + ' (định dạng lỗi A.2)', function () {\n    var b = body();\n    pm.expect(b, 'body lỗi').to.be.an('object');\n    pm.expect(b.error, 'error').to.eql(code);\n    pm.expect(b.status, 'status trong body').to.eql(pm.response.code);\n    pm.expect(b, 'body lỗi').to.have.property('message');\n    pm.expect(b, 'body lỗi').to.have.property('path');\n    pm.expect(b, 'body lỗi').to.have.property('timestamp');\n  });\n}\nfunction fe(field) {\n  pm.test('fieldErrors có trường ' + field, function () {\n    var b = body() || {};\n    pm.expect(b.fieldErrors, 'fieldErrors').to.be.an('array');\n    var names = b.fieldErrors.map(function (f) { return f.field; });\n    pm.expect(names.some(function (n) { return n === field || n.indexOf(field + '[') === 0; }), 'fieldErrors = ' + JSON.stringify(names)).to.equal(true);\n  });\n}\nfunction msgHas(part) { pm.test('message chứa \"' + part + '\"', function () { pm.expect((body() || {}).message || '').to.include(part); }); }\nfunction num(x) { return x === null || x === undefined ? x : Number(x); }\nfunction tok(who) { return pm.environment.get({ A: 'tokenA', B: 'tokenB', C: 'tokenC', admin: 'tokenAdmin' }[who]); }\nfunction api(method, path, who, data, cb) {\n  var h = [{ key: 'Content-Type', value: 'application/json' }];\n  var tk = who ? tok(who) : null;\n  if (tk) h.push({ key: 'Authorization', value: 'Bearer ' + tk });\n  var o = { url: pm.environment.get('baseUrl') + path, method: method, header: h };\n  if (data !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(data) };\n  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(e, r, j); });\n}\nfunction repeat(n, step, done) { if (n <= 0) { done(); return; } step(function () { repeat(n - 1, step, done); }); }\nfunction stopRun() { if (pm.execution && pm.execution.setNextRequest) { pm.execution.setNextRequest(null); } else { postman.setNextRequest(null); } }\nfunction aiSnap() { api('GET', '/api/admin/stats', 'admin', undefined, function (e, r, j) { v('aiSnap', JSON.stringify(j && j.aiUsage ? j.aiUsage : null)); }); }\nfunction aiCheck(feature, d) {\n  var before = JSON.parse(v('aiSnap') || 'null');\n  api('GET', '/api/admin/stats', 'admin', undefined, function (e, r, j) {\n    var label = 'ai_usage_logs ' + feature + ': tổng +' + d.total + ', thành công +' + d.success + ', thất bại +' + d.failed + ' (đọc qua #43)';\n    pm.test(label, function () {\n      pm.expect(before, 'Không chụp được #43 trước request (kiểm tra token Admin)').to.be.an('array');\n      pm.expect(j && j.aiUsage, 'Không đọc được #43 sau request').to.be.an('array');\n      var f0 = before.filter(function (x) { return x.feature === feature; })[0];\n      var f1 = j.aiUsage.filter(function (x) { return x.feature === feature; })[0];\n      pm.expect(f1.total - f0.total, 'số lượt gọi').to.eql(d.total);\n      pm.expect(f1.success - f0.success, 'số lượt thành công').to.eql(d.success);\n      pm.expect(f1.failed - f0.failed, 'số lượt thất bại').to.eql(d.failed);\n    });\n  });\n}\nfunction chatPair(question, productId) {\n  var j = body() || {}; var u = j.userMessage || {}; var a = j.assistantMessage || {};\n  var keys = ['id', 'role', 'content', 'productId', 'inScope', 'sources', 'suggestedProducts', 'createdAt'];\n  t('Trả userMessage (USER) và assistantMessage (ASSISTANT) đủ 8 key, id tăng dần', function () {\n    pm.expect(u).to.have.all.keys(keys); pm.expect(a).to.have.all.keys(keys);\n    pm.expect(u.role).to.eql('USER'); pm.expect(a.role).to.eql('ASSISTANT');\n    pm.expect(a.id).to.be.above(u.id);\n  });\n  t('Tin người bán: câu hỏi đã bỏ khoảng trắng hai đầu, inScope null, sources và suggestedProducts rỗng', function () {\n    pm.expect(u.content).to.eql(question); pm.expect(u.inScope).to.eql(null);\n    pm.expect(u.sources).to.eql([]); pm.expect(u.suggestedProducts).to.eql([]);\n  });\n  t('Tin trợ lý đúng cấu trúc: answer là chuỗi khác rỗng, inScope boolean, sources và suggestedProducts là mảng', function () {\n    pm.expect(a.content).to.be.a('string'); pm.expect(a.content.trim().length).to.be.above(0);\n    pm.expect(a.inScope).to.be.a('boolean'); pm.expect(a.sources).to.be.an('array'); pm.expect(a.suggestedProducts).to.be.an('array');\n  });\n  t('productId của cả 2 tin = ' + productId, function () { pm.expect(u.productId).to.eql(productId); pm.expect(a.productId).to.eql(productId); });\n  return { u: u, a: a };\n}\n",
       "type": "string"
     },
     {
@@ -14211,6 +15435,21 @@
     },
     {
       "key": "wmSgContent",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "chatLong",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wmChatProduct",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "offChatLast",
       "value": "",
       "type": "string"
     }

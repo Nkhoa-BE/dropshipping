@@ -51,7 +51,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        // Gồm cả #59, #60 /api/account/profile (V2.14: Admin không dùng thông tin cá nhân → 403).
+                        // Gồm cả #59, #60 /api/account/profile (V2.14: Admin không dùng thông tin cá nhân → 403)
+                        // và chatbot #62–#64 /api/chat/** (V2.15: chỉ người bán, Admin → 403).
                         .requestMatchers("/api/**").hasRole("USER")
                         .anyRequest().denyAll()
                 )

@@ -1,10 +1,10 @@
 # Kiểm thử tích hợp Backend bằng Postman
 
-Bộ kiểm thử 57 Public API theo **API Contract V2.14** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`; V2.11 thêm giải thích điểm ở #17, #18 và tên, mô tả tiếng Việt của Kho ở #49, #50, #51; V2.12 mở rộng Kho lên 132 sản phẩm, 15 danh mục; V2.13 thêm #61 Gợi ý sửa; V2.14 Admin gọi #59, #60 → 403) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 4 Internal API được kiểm gián tiếp qua #17, #19, #25, #61.
+Bộ kiểm thử 60 Public API theo **API Contract V2.15** (V2.9 thêm #59, #60 thông tin cá nhân, thư mục `12 Thông tin cá nhân`; V2.11 thêm giải thích điểm ở #17, #18 và tên, mô tả tiếng Việt của Kho ở #49, #50, #51; V2.12 mở rộng Kho lên 132 sản phẩm, 15 danh mục; V2.13 thêm #61 Gợi ý sửa; V2.14 Admin gọi #59, #60 → 403; V2.15 thêm #62–#64 chatbot, thư mục `13 Chatbot`) (`docs/api-contract.md` trên nhánh `main`), gồm cả các API đã bỏ (#8, #10, #11 → 405; #48 → 404). 5 Internal API được kiểm gián tiếp qua #17, #19, #25, #61, #62.
 
 | File | Nội dung |
 |---|---|
-| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 366 test case |
+| `dropship-assistant.postman_collection.json` | Collection Postman v2.1, 400 test case |
 | `local.postman_environment.example.json` | Environment mẫu (commit được, không có mật khẩu thật) |
 | `local.postman_environment.json` | Bản bạn điền, **bị `.gitignore` chặn** |
 | `tools/build-testcases.mjs` | Sinh `test-cases.md` từ file kết quả chạy |
@@ -54,11 +54,11 @@ Trong Postman app: Import collection và environment, chọn environment, rồi 
    (newman: `--folder "AI tắt"` thay cho `-i "AI tắt"`.)
 3. Bật lại AI Service.
 
-Thư mục này dùng sản phẩm và nội dung mà phần chính đã tạo, nên phải chạy phần chính ít nhất một lần trước.
+Thư mục này dùng sản phẩm và nội dung mà phần chính đã tạo, nên phải chạy phần chính ít nhất một lần trước. TC-CHAT-26 (V2.15) gửi một câu hỏi chatbot: mong đợi 503, tin mới nhất ở #63 không đổi, #43 `CHATBOT` +1 thất bại.
 
-## 3b. Chạy thư mục "AI giả lập (WireMock)" (riêng, V2.11, V2.13)
+## 3b. Chạy thư mục "AI giả lập (WireMock)" (riêng, V2.11, V2.13, V2.15)
 
-AI Service thật chỉ trả phần giải thích điểm khi bật `RESEARCH_INCLUDE_EXPLANATION`, và không bao giờ trả sai hợp đồng. Thư mục này cho Backend gọi WireMock (`backend/wiremock-ai`) để kiểm chắc chắn các trường hợp đó (TC-RES-18 đến TC-RES-23 cho #17, TC-CMP-16 đến TC-CMP-19 cho #61 Gợi ý sửa):
+AI Service thật chỉ trả phần giải thích điểm khi bật `RESEARCH_INCLUDE_EXPLANATION`, và không bao giờ trả sai hợp đồng. Thư mục này cho Backend gọi WireMock (`backend/wiremock-ai`) để kiểm chắc chắn các trường hợp đó (TC-RES-18 đến TC-RES-23 cho #17, TC-CMP-16 đến TC-CMP-19 cho #61 Gợi ý sửa, TC-CHAT-17 đến TC-CHAT-25 cho #62 chatbot):
 
 | Tên sản phẩm có | Mapping | Mong đợi |
 |---|---|---|
@@ -77,9 +77,23 @@ AI Service thật chỉ trả phần giải thích điểm khi bật `RESEARCH_I
 | `[SUGGEST-503]` | `compliance-13-suggest-ai503.json` | 503 `AI_SERVICE_UNAVAILABLE` |
 | (không đánh dấu) | `compliance-9-suggest-safe.json` | 200 `SAFE`, không cảnh báo (thư mục không dùng) |
 
+#62 chatbot (V2.15) chọn mapping theo **câu hỏi** (`$.message`):
+
+| Câu hỏi có | Người gửi | Mapping | Mong đợi |
+|---|---|---|---|
+| `[CHAT-401]` | A | `chat-2-unauth.json` | 502 `AI_SERVICE_ERROR` (log `AI_UNAUTHORIZED`) |
+| `[CHAT-422]` | A | `chat-3-invalid-input.json` | 502 (422 `INVALID_INPUT` là lỗi phía hệ thống) |
+| `[CHAT-500]` | A | `chat-4-ai500.json` | 502 |
+| `[CHAT-503]` | A | `chat-5-ai503.json` | 503 `AI_SERVICE_UNAVAILABLE` |
+| `[CHAT-BAD-EMPTY]` | B | `chat-6-bad-empty.json` | 502, `answer` rỗng (log `AI_INVALID_RESPONSE`) |
+| `[CHAT-BAD-SP]` | B | `chat-7-bad-score.json` | 502, `overallScore` 150 |
+| (không đánh dấu) | A | `chat-1-ok.json` | 200, lưu 2 tin; `suggestedProducts[0]` có trong Kho → `catalogId` là số, `[1]` không có → `null` |
+
+Các ca lỗi đều kiểm #63 không thêm tin và #43 `CHATBOT` +1 thất bại. Sau ca 200, TC-CHAT-24 xóa sản phẩm đã hỏi (#7 → 204) và kiểm 2 tin còn lại có `productId` null; TC-CHAT-25 là câu thứ 6 của A trong 60 giây → 429. Giới hạn 5 câu/phút giữ trong bộ nhớ Backend, nên chạy lại thư mục này thì khởi động lại Backend hoặc chờ quá 60 giây kể từ câu cuối của A. Không có ca hết thời gian chờ 60 giây (đã kiểm bằng test Java của `AiServiceClient`). `chat-1-ok.json` dùng `referenceId` 2609160737371634000 của seed Kho V2.12.
+
 Các mapping #61 dùng `ruleCode` của seed (`TITLE-PROMO-WORD-KEYWORD-ERROR`, `CONTACT-INFO-KEYWORD`, `CONTACT-INFO-REGEX`, `COUNTERFEIT-KEYWORD-ERROR`). Admin tắt một quy tắc trong số đó thì Backend coi response là sai hợp đồng và TC-CMP-16, TC-CMP-17 ra 502.
 
-Thư mục tự tạo 4 sản phẩm thử cho A (tên gắn số lượt chạy) và xóa chúng ở cuối, không cần chạy phần chính trước. Sản phẩm `Nhẫn gợi ý sửa WM <số>` của #61 có nội dung nên **không xóa được** (409); mỗi lượt để lại 1 sản phẩm này cho A.
+Thư mục tự tạo 4 sản phẩm thử cho A (tên gắn số lượt chạy) và xóa chúng ở cuối, cùng sản phẩm `Nhẫn chat WM <số>` (xóa ở TC-CHAT-24); đầu phần chatbot xóa lịch sử chat của A và B (#64), không cần chạy phần chính trước. Sản phẩm `Nhẫn gợi ý sửa WM <số>` của #61 có nội dung nên **không xóa được** (409); mỗi lượt để lại 1 sản phẩm này cho A.
 
 1. Chạy WireMock với response templating toàn cục (các mapping lấy `productId` từ request). Repo chưa có script khởi động WireMock; lệnh dưới đây là **giả định**, dùng jar `wiremock-standalone` 3.13.2 mà Maven đã tải về theo `pom.xml`, cổng 8089:
    ```powershell
@@ -119,7 +133,7 @@ Lệnh này ghi đè `backend/postman/test-cases.md`:
 ## 5. Dọn tài khoản test (SQL)
 
 Mỗi lượt chạy để lại 1 tài khoản `pm.reg.<số>@example.test` (ca đăng ký #1). `cleanup-test-data.sql` xóa các tài khoản này cùng dữ liệu phụ thuộc nếu có:
-- `password_reset_tokens`, `ai_usage_logs`;
+- `password_reset_tokens`, `ai_usage_logs`, `chat_messages` (V2.15; xóa trước sản phẩm và tài khoản vì có khóa ngoại tới cả hai);
 - sản phẩm của tài khoản và mọi thứ gắn với sản phẩm (`contents` → `compliance_checks`, `costs`, `revenues`, `product_analyses`, `product_suppliers`);
 - quy tắc tuân thủ mã `PM_…` đã tắt (`active = 0`): mỗi lượt TC-ADM-31 tạo 1 quy tắc, TC-ADM-39 tắt nó, không có API xóa nên chúng tích dần trong `compliance_rules`. Không bảng nào có khóa ngoại tới `compliance_rules`.
 
@@ -158,10 +172,10 @@ Dòng `che_do` đầu tiên cho biết đang chạy thử hay xóa thật; dòng
   - Mỗi API kinh doanh có ca gọi bằng token Admin (403 `FORBIDDEN`), mỗi API Admin có ca gọi bằng token người bán (403).
   - Ở #38, Admin khóa C, rồi kiểm tra token còn hạn của C trên #3, #4, #9, #34, #49 và kiểm tra đăng nhập của C. Tất cả phải ra 403 `ACCOUNT_LOCKED`. Sau đó mở khóa (#39).
 - **`ai_usage_logs`.** Không có API đọc trực tiếp bảng này, nên script gọi #43 trước và sau mỗi lời gọi AI, rồi so `aiUsage[feature].total/success/failed`. Áp dụng cho:
-  - thành công (#17, #19, #25, #61);
+  - thành công (#17, #19, #25, #61, #62);
   - 422 `PRODUCT_PROHIBITED` (#17, #19);
-  - 503 khi AI tắt, và 502/503 của #61 ở thư mục WireMock;
-  - ca không được gọi AI (IDOR, 400): số liệu không đổi.
+  - 503 khi AI tắt, và 502/503 của #61, #62 ở thư mục WireMock;
+  - ca không được gọi AI (IDOR, 400, 429 của #62): số liệu không đổi.
 
   Vì so số liệu toàn hệ thống, đừng gọi AI từ chỗ khác trong lúc chạy.
 - **Dọn dữ liệu (`99`).** Ngừng nhà cung cấp test, xóa sản phẩm xóa được, mở khóa C. Mỗi lượt chạy để lại:
@@ -181,3 +195,4 @@ Dòng `che_do` đầu tiên cho biết đang chạy thử hay xóa thật; dòng
 - V2.13, #61 Gợi ý sửa ở phần chính (TC-CMP-12) gọi AI Service thật và Gemini: chấp nhận 200 hoặc 503 (Gemini hết hạn mức, AI Service thiếu khóa Gemini). Log của ca ghi rõ nhận 200 (bao nhiêu cảnh báo có câu sửa) hay 503. Cả hai trường hợp đều kiểm #43 `COMPLIANCE_SUGGEST` và #26 không thêm bản ghi. AI Service chưa có `/compliance/suggest` (chưa pull commit `7444373`) thì Backend trả 502 và ca không đạt. #61 có thể chờ tới 60 giây; `--timeout-request 90000` đã đủ.
 - V2.12, Kho 132 sản phẩm, 15 danh mục: TC-CAT-23 (lọc `category=Thú cưng`) và TC-CAT-24 (chọn sản phẩm ngành mới, kiểm tên tiếng Việt) chỉ đạt sau khi Backend đã đồng bộ file seed V2.12 (`CATALOG_SYNC_ON_STARTUP=true`, xem `backend/src/main/resources/seed/`); trước đó hai ca báo rõ "Kho đã đồng bộ seed V2.12". TC-CAT-01 kiểm mọi `category` thuộc 15 tên F.8 nhưng không kiểm cứng `catalogSize` = 132.
 - V2.11, tên tiếng Việt của Kho: khi seed chưa có `nameVi`, TC-CAT-20 tìm theo tên gốc và TC-CAT-22 kiểm tên gốc (vẫn đạt). Phần `name_vi` chỉ được kiểm thật sau khi nạp seed có `nameVi` (`CATALOG_SYNC_ON_STARTUP=true`). TC-CAT-21 không dùng `Intl` (sandbox của newman không có): tên được chuẩn hóa NFD, bỏ dấu, đổi `đ/Đ` thành `d~`, chữ thường rồi so chuỗi thường. Đ là chữ riêng đứng sau D (MySQL xếp "Dụng cụ…", "Dzô…" trước "Đầm…"); `~` lớn hơn mọi chữ thường nên tên bắt đầu bằng "đ" đứng sau mọi tên bắt đầu bằng "d". Cách này gần với collation `utf8mb4_0900_ai_ci` cho tên chữ cái, có thể lệch ở tên có ký tự đặc biệt.
+- V2.15, chatbot ở phần chính (`13 Chatbot`): TC-CHAT-01 đến TC-CHAT-03 gọi AI Service thật và Gemini nên chỉ kiểm cấu trúc (`answer` là chuỗi khác rỗng, `inScope` boolean, `sources` và `suggestedProducts` là mảng, 2 tin đúng role, đúng `productId`); ca ngoài phạm vi chỉ kiểm `inScope === false`. Không chấp nhận 503: Gemini hết hạn mức thì 3 ca này không đạt. TC-CHAT-02, 03 chờ 5 giây trước khi gửi. Người bán A gửi 3 câu đếm vào giới hạn 5 câu/phút, nên chạy lại phần chính ngay trong vòng 60 giây có thể nhận 429. AI Service chưa có `/chat` thì Backend trả 502 và các ca này không đạt. TC-CHAT-15 xóa lịch sử chat của A ở cuối thư mục. Bảng `chat_messages` do Backend V2.15 tạo khi khởi động; `cleanup-test-data.sql` cần bảng này nên chạy Backend V2.15 ít nhất một lần trước khi dọn.

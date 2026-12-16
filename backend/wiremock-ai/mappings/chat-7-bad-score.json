@@ -1,0 +1,27 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/chat",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.message",
+          "contains": "[CHAT-BAD-SP]"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"answer\": \"Bạn có thể cân nhắc sản phẩm dưới đây.\", \"inScope\": true, \"sources\": [], \"suggestedProducts\": [{\"referenceId\": \"2609160737371634000\", \"name\": \"Nhẫn Valentine\", \"overallScore\": 150}]}"
+  }
+}

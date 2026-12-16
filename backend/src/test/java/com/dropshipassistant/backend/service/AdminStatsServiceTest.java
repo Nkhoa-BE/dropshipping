@@ -106,7 +106,7 @@ class AdminStatsServiceTest {
     }
 
     @Test
-    void aiUsage_alwaysFourFeaturesInOrder_missingAreZeroWithNulls() {
+    void aiUsage_alwaysFiveFeaturesInOrder_missingAreZeroWithNulls() {
         when(logRepository.summarize(any(), any())).thenReturn(List.of(
                 new Row(AiFeature.COMPLIANCE_CHECK, 3L, 2L, 1234.5)));
 
@@ -114,9 +114,11 @@ class AdminStatsServiceTest {
 
         assertThat(usage).extracting(AdminStatsResponse.AiUsage::feature).containsExactly(
                 AiFeature.PRODUCT_RESEARCH, AiFeature.CONTENT_GENERATION, AiFeature.COMPLIANCE_CHECK,
-                AiFeature.COMPLIANCE_SUGGEST);                 // V2.13: thêm Gợi ý sửa ở cuối
-        assertThat(usage).hasSize(4);
+                AiFeature.COMPLIANCE_SUGGEST,                  // V2.13: thêm Gợi ý sửa
+                AiFeature.CHATBOT);                            // V2.15: thêm chatbot ở cuối
+        assertThat(usage).hasSize(5);
         assertThat(usage.get(3)).isEqualTo(new AdminStatsResponse.AiUsage(AiFeature.COMPLIANCE_SUGGEST, 0, 0, 0, null, null));
+        assertThat(usage.get(4)).isEqualTo(new AdminStatsResponse.AiUsage(AiFeature.CHATBOT, 0, 0, 0, null, null));
         assertThat(usage.get(0)).isEqualTo(new AdminStatsResponse.AiUsage(AiFeature.PRODUCT_RESEARCH, 0, 0, 0, null, null));
         assertThat(usage.get(2)).isEqualTo(new AdminStatsResponse.AiUsage(AiFeature.COMPLIANCE_CHECK, 3, 2, 1,
                 new BigDecimal("66.67"), 1235L));

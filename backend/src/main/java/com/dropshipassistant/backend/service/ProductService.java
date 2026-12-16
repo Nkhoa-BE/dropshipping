@@ -4,6 +4,7 @@ import com.dropshipassistant.backend.dto.product.ProductRequest;
 import com.dropshipassistant.backend.dto.product.ProductResponse;
 import com.dropshipassistant.backend.entity.Product;
 import com.dropshipassistant.backend.exception.BusinessException;
+import com.dropshipassistant.backend.repository.ChatMessageRepository;
 import com.dropshipassistant.backend.repository.ContentRepository;
 import com.dropshipassistant.backend.repository.CostRepository;
 import com.dropshipassistant.backend.repository.ProductRepository;
@@ -25,6 +26,7 @@ public class ProductService {
     private final CostRepository costRepository;
     private final RevenueRepository revenueRepository;
     private final ContentRepository contentRepository;
+    private final ChatMessageRepository chatMessageRepository;
 
     @Transactional
     public ProductResponse create(Long userId, ProductRequest request) {
@@ -66,6 +68,9 @@ public class ProductService {
             throw BusinessException.conflict("Sản phẩm đã có " + joinVietnamese(blockers) + ", không thể xóa");
         }
 
+        // V2.15 (A.3 "Xóa dữ liệu"): chatbot không chặn việc xóa; tin gắn sản phẩm giữ lại với product_id = NULL,
+        // trong cùng transaction. Làm tường minh vì FK chat_messages.product_id không có ON DELETE SET NULL.
+        chatMessageRepository.clearProduct(productId);
         productRepository.delete(product);
     }
 

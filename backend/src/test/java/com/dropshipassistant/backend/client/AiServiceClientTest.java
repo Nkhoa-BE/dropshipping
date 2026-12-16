@@ -36,7 +36,8 @@ class AiServiceClientTest {
         wireMock = new WireMockServer(options().dynamicPort());
         wireMock.start();
         client = new AiServiceClient(RestClient.builder(), wireMock.baseUrl(), API_KEY,
-                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1));
+                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1),
+                Duration.ofSeconds(1));
     }
 
     @AfterEach
@@ -207,7 +208,8 @@ class AiServiceClientTest {
     @Test
     void suggest_usesOwnTimeout_separateFromCheck() {
         AiServiceClient slowSuggest = new AiServiceClient(RestClient.builder(), wireMock.baseUrl(), API_KEY,
-                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(4));
+                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(4),
+                Duration.ofSeconds(1));
         wireMock.stubFor(post(urlEqualTo("/compliance/suggest")).willReturn(aResponse().withStatus(200)
                 .withHeader("Content-Type", "application/json").withBody("{\"status\":\"SAFE\"}").withFixedDelay(1500)));
         wireMock.stubFor(post(urlEqualTo("/compliance/check")).willReturn(aResponse().withStatus(200)
@@ -266,5 +268,73 @@ class AiServiceClientTest {
         assertThat(AiServiceClient.prohibitedMessage("{\"error\":\"PRODUCT_PROHIBITED\",\"message\":\" \"}")).isNull();
         String longBody = "{\"error\":\"PRODUCT_PROHIBITED\",\"message\":\"" + "a".repeat(800) + "\"}";
         assertThat(AiServiceClient.prohibitedMessage(longBody)).hasSize(AiServiceClient.MAX_PROHIBITED_MESSAGE);
+    }
+
+    // ===== V2.15 C.5: POST /chat =====
+
+    /** Thời gian chờ riêng (60 giây khi vận hành): chậm hơn thời gian chờ của /compliance/check nhưng trong thời gian chờ của /chat. */
+    @Test
+    void chat_usesOwnTimeout_separateFromOthers() {
+        AiServiceClient slowChat = new AiServiceClient(RestClient.builder(), wireMock.baseUrl(), API_KEY,
+                Duration.ofSeconds(2), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1),
+                Duration.ofSeconds(4));
+        wireMock.stubFor(post(urlEqualTo("/chat")).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withBody("{\"status\":\"OK\"}").withFixedDelay(1500)));
+
+        assertThat(slowChat.post(AiEndpoint.CHAT, new Echo("x"), Echo.class).status()).isEqualTo("OK");
+        wireMock.verify(postRequestedFor(urlEqualTo("/chat")).withHeader("X-Internal-Api-Key", equalTo(API_KEY)));
+    }
+
+    @Test
+    void chat_overTimeout_503() {
+        wireMock.stubFor(post(urlEqualTo("/chat")).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withBody("{\"status\":\"OK\"}").withFixedDelay(2500)));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.CHAT, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(503);
+                });
+    }
+
+    /** 422 INVALID_INPUT của /chat là dữ liệu Backend gửi sai → 502, không phải lỗi người dùng. */
+    @Test
+    void chat_invalidInput422_maps502() {
+        wireMock.stubFor(post(urlEqualTo("/chat")).willReturn(aResponse().withStatus(422)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\": \"INVALID_INPUT\", \"message\": \"dashboard dài hơn 6000 ký tự\", \"ruleCode\": null}")));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.CHAT, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_ERROR");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(502);
+                });
+    }
+
+    /** CHAT_UNAVAILABLE (chatbot không nạp được) và LLM_UNAVAILABLE đều là 503. */
+    @Test
+    void chat_chatUnavailable503_maps503() {
+        wireMock.stubFor(post(urlEqualTo("/chat")).willReturn(aResponse().withStatus(503)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\": \"CHAT_UNAVAILABLE\", \"message\": \"chatbot không khởi động được\", \"ruleCode\": null}")));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.CHAT, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_SERVICE_UNAVAILABLE");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(503);
+                });
+    }
+
+    @Test
+    void chat_unauthorized401_maps502_AI_UNAUTHORIZED() {
+        wireMock.stubFor(post(urlEqualTo("/chat")).willReturn(aResponse().withStatus(401)
+                .withHeader("Content-Type", "application/json")
+                .withBody("{\"error\": \"UNAUTHORIZED\", \"message\": \"sai khóa\", \"ruleCode\": null}")));
+
+        assertThatThrownBy(() -> client.post(AiEndpoint.CHAT, new Echo("x"), Echo.class))
+                .isInstanceOfSatisfying(AiServiceException.class, ex -> {
+                    assertThat(ex.getLogCode()).isEqualTo("AI_UNAUTHORIZED");
+                    assertThat(ex.getErrorCode().getHttpStatus().value()).isEqualTo(502);
+                });
     }
 }

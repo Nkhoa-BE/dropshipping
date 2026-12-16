@@ -13,6 +13,7 @@ import com.dropshipassistant.backend.service.AdminUserService;
 import com.dropshipassistant.backend.service.AuthService;
 import com.dropshipassistant.backend.service.CatalogService;
 import com.dropshipassistant.backend.service.ComplianceService;
+import com.dropshipassistant.backend.service.ChatService;
 import com.dropshipassistant.backend.service.ComplianceSuggestionService;
 import com.dropshipassistant.backend.service.ContentService;
 import com.dropshipassistant.backend.service.DashboardService;
@@ -80,6 +81,8 @@ class RemovedAccountApiWebTest {
     @MockitoBean private AdminSupplierService adminSupplierService;
     // V2.9: ProfileController (#59, #60) map /api/account/profile; DELETE /api/account vẫn phải 404
     @MockitoBean private ProfileService profileService;
+    // V2.15: ChatController (#62–#64)
+    @MockitoBean private ChatService chatService;
 
     @Test
     void user_deleteAccount_removed_404_userDataUntouched() throws Exception {

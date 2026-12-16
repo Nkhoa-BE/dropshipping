@@ -40,7 +40,7 @@ for (let i = 0; i < args.length; i++) {
 }
 
 const GROUP_ORDER = ['Xác thực', 'Kho sản phẩm', 'Sản phẩm', 'Nhà cung cấp', 'Nguồn hàng', 'Phân tích AI',
-  'Nội dung AI', 'Tuân thủ', 'Tài chính', 'Báo cáo', 'Quản trị', 'Thông tin cá nhân'];
+  'Nội dung AI', 'Tuân thủ', 'Tài chính', 'Báo cáo', 'Quản trị', 'Thông tin cá nhân', 'Chatbot'];
 
 // ---------------------------------------------------------------- đọc collection
 const collection = JSON.parse(readFileSync(collectionPath, 'utf8'));
@@ -116,8 +116,8 @@ const col = (base, run) => (multi ? `${base} (${run.label})` : base);
 const md = [];
 md.push('# Bảng test case kiểm thử tích hợp – AI Dropship Assistant');
 md.push('');
-md.push('- Phạm vi: 56 Public API theo API Contract V2.9 (V2.8 có 54 API; V2.9 thêm #59, #60 thông tin cá nhân, nhóm "Thông tin cá nhân") cùng các API đã bỏ #8, #10, #11, #48; 3 Internal API được kiểm gián tiếp qua #17, #19, #25.');
-md.push('- Lượt chạy trước khi có V2.9 không có kết quả cho nhóm "Thông tin cá nhân" (hiện là "chưa chạy").');
+md.push('- Phạm vi: 60 Public API theo API Contract V2.15 (V2.9 thêm #59, #60 thông tin cá nhân, nhóm "Thông tin cá nhân"; V2.13 thêm #61; V2.15 thêm #62–#64 chatbot, nhóm "Chatbot") cùng các API đã bỏ #8, #10, #11, #48; 5 Internal API được kiểm gián tiếp qua #17, #19, #25, #61, #62.');
+md.push('- Lượt chạy trước khi có V2.9 không có kết quả cho nhóm "Thông tin cá nhân", trước V2.15 không có kết quả cho nhóm "Chatbot" (hiện là "chưa chạy").');
 md.push('- Công cụ: Postman collection `dropship-assistant.postman_collection.json`, chạy bằng Postman CLI hoặc newman.');
 for (const run of R) {
   md.push(run.info.length

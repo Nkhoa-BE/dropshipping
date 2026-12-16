@@ -1,6 +1,7 @@
 package com.dropshipassistant.backend.config;
 
 import com.dropshipassistant.backend.entity.enums.AiFeature;
+import com.dropshipassistant.backend.entity.enums.ChatRole;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -40,7 +41,9 @@ public class EnumCheckConstraintSync implements SmartInitializingSingleton {
         }
     }
 
-    static final List<EnumColumn> COLUMNS = List.of(EnumColumn.of("ai_usage_logs", "feature", AiFeature.class));
+    static final List<EnumColumn> COLUMNS = List.of(
+            EnumColumn.of("ai_usage_logs", "feature", AiFeature.class),   // V2.15 thêm CHATBOT
+            EnumColumn.of("chat_messages", "role", ChatRole.class));      // V2.15, bảng mới
 
     static final String FIND_CHECKS = """
             SELECT cc.CONSTRAINT_NAME AS name, cc.CHECK_CLAUSE AS clause

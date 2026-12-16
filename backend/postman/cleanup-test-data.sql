@@ -2,7 +2,7 @@
 -- Dọn tài khoản test do collection Postman tạo ra (ca đăng ký #1: pm.reg.<số>@example.test)
 -- =====================================================================================
 -- XÓA : users có email khớp 'pm.reg.%@example.test' và role = 'USER', kèm dữ liệu phụ thuộc:
---       password_reset_tokens, ai_usage_logs, products và mọi thứ gắn với sản phẩm
+--       password_reset_tokens, ai_usage_logs, chat_messages (V2.15), products và mọi thứ gắn với sản phẩm
 --       (contents → compliance_checks, costs, revenues, product_analyses, product_suppliers).
 --       Thêm: quy tắc tuân thủ mã PM_… đã tắt (mỗi lượt TC-ADM-31 tạo 1 quy tắc, TC-ADM-39 tắt; không có API xóa).
 -- GIỮ : postman.seller.a/b/c@example.test (tài khoản A/B/C dùng lại giữa các lượt chạy),
@@ -39,6 +39,7 @@ ORDER BY u.id;
 SELECT COUNT(*) INTO @n_users    FROM cleanup_users;
 SELECT COUNT(*) INTO @n_tokens   FROM password_reset_tokens t JOIN cleanup_users cu ON cu.id = t.user_id;
 SELECT COUNT(*) INTO @n_ai_logs  FROM ai_usage_logs l JOIN cleanup_users cu ON cu.id = l.user_id;
+SELECT COUNT(*) INTO @n_chats    FROM chat_messages m JOIN cleanup_users cu ON cu.id = m.user_id;
 SELECT COUNT(*) INTO @n_products FROM cleanup_products;
 SELECT COUNT(*) INTO @n_contents FROM contents c JOIN cleanup_products cp ON cp.id = c.product_id;
 SELECT COUNT(*) INTO @n_checks   FROM compliance_checks k JOIN contents c ON c.id = k.content_id JOIN cleanup_products cp ON cp.id = c.product_id;
@@ -51,6 +52,7 @@ SELECT COUNT(*) INTO @n_pm_rules FROM compliance_rules WHERE active = 0 AND rule
 SELECT 'users' AS bang, @n_users AS so_dong_se_xoa
 UNION ALL SELECT 'password_reset_tokens', @n_tokens
 UNION ALL SELECT 'ai_usage_logs',         @n_ai_logs
+UNION ALL SELECT 'chat_messages',         @n_chats
 UNION ALL SELECT 'products',              @n_products
 UNION ALL SELECT 'contents',              @n_contents
 UNION ALL SELECT 'compliance_checks',     @n_checks
@@ -62,6 +64,8 @@ UNION ALL SELECT 'compliance_rules (PM_ đã tắt)', @n_pm_rules;
 
 -- ---------------------------------------------------------------- Bước 2: xóa (con trước, cha sau)
 -- Ghi rõ từng bảng thay vì dựa vào ON DELETE CASCADE, để kết quả không phụ thuộc cách Hibernate tạo khóa ngoại.
+-- chat_messages trước: khóa ngoại user_id tới users và product_id tới products (V2.15, A.13).
+DELETE m FROM chat_messages m     JOIN cleanup_users cu ON cu.id = m.user_id;
 DELETE k FROM compliance_checks k JOIN contents c ON c.id = k.content_id JOIN cleanup_products cp ON cp.id = c.product_id;
 DELETE c FROM contents c          JOIN cleanup_products cp ON cp.id = c.product_id;
 DELETE x FROM costs x             JOIN cleanup_products cp ON cp.id = x.product_id;

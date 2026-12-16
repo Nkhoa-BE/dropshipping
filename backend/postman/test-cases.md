@@ -1,7 +1,7 @@
 # Bảng test case kiểm thử tích hợp – AI Dropship Assistant
 
-- Phạm vi: 56 Public API theo API Contract V2.9 (V2.8 có 54 API; V2.9 thêm #59, #60 thông tin cá nhân, nhóm "Thông tin cá nhân") cùng các API đã bỏ #8, #10, #11, #48; 3 Internal API được kiểm gián tiếp qua #17, #19, #25.
-- Lượt chạy trước khi có V2.9 không có kết quả cho nhóm "Thông tin cá nhân" (hiện là "chưa chạy").
+- Phạm vi: 60 Public API theo API Contract V2.15 (V2.9 thêm #59, #60 thông tin cá nhân, nhóm "Thông tin cá nhân"; V2.13 thêm #61; V2.15 thêm #62–#64 chatbot, nhóm "Chatbot") cùng các API đã bỏ #8, #10, #11, #48; 5 Internal API được kiểm gián tiếp qua #17, #19, #25, #61, #62.
+- Lượt chạy trước khi có V2.9 không có kết quả cho nhóm "Thông tin cá nhân", trước V2.15 không có kết quả cho nhóm "Chatbot" (hiện là "chưa chạy").
 - Công cụ: Postman collection `dropship-assistant.postman_collection.json`, chạy bằng Postman CLI hoặc newman.
 - Lượt 1: kết quả lấy từ main.json (23:49:51 14/12/2026); ai-off.json (23:55:17 14/12/2026); wiremock.json (00:07:58 15/12/2026).
 - "Không đạt" kèm mô tả assertion sai; test case không có trong file kết quả của lượt đó để trống (chưa chạy).
@@ -22,9 +22,10 @@
 | Báo cáo | 17 | 17 | 0 | 0 |
 | Quản trị | 89 | 89 | 0 | 0 |
 | Thông tin cá nhân | 17 | 17 | 0 | 0 |
-| **Tổng** | **374** | **374** | **0** | **0** |
+| Chatbot | 26 | 0 | 0 | 26 |
+| **Tổng** | **400** | **374** | **0** | **26** |
 
-- Lượt 1: đã chạy 374/374, đạt 374, không đạt 0 (tỷ lệ đạt 100.00%).
+- Lượt 1: đã chạy 374/400, đạt 374, không đạt 0 (tỷ lệ đạt 100.00%).
 
 ## Lỗi phát hiện và đã sửa
 
@@ -400,7 +401,7 @@
 | TC-ADM-42 | Quản trị | #42 PUT /api/admin/compliance-rules/{id} | Quy tắc không tồn tại → 404 | id = 999999999 | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-ADM-43 | Quản trị | #42 PUT /api/admin/compliance-rules/{id} | Sai vai trò: token người bán gọi API Admin → 403 | Token người bán A | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
 | TC-ADM-44 | Quản trị | #42 PUT /api/admin/compliance-rules/{id} | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
-| TC-ADM-45 | Quản trị | #43 GET /api/admin/stats | Thống kê toàn thời gian → 200 | Không query | 200; from, to = null; users.total = số phần tử #37; aiUsage đủ 4 chức năng theo thứ tự cố định (V2.13 thêm COMPLIANCE_SUGGEST cuối); successRate null khi total 0 | HTTP 200 | Đạt |
+| TC-ADM-45 | Quản trị | #43 GET /api/admin/stats | Thống kê toàn thời gian → 200 | Không query | 200; from, to = null; users.total = số phần tử #37; aiUsage đủ 5 chức năng theo thứ tự cố định (V2.13 thêm COMPLIANCE_SUGGEST, V2.15 thêm CHATBOT cuối); successRate null khi total 0 | HTTP 200 | Đạt |
 | TC-ADM-46 | Quản trị | #43 GET /api/admin/stats | Lọc from = to = hôm nay → 200 | from = to = hôm nay | 200; from, to trả đúng; newInPeriod ≥ 1 (lần chạy có đăng ký mới); PRODUCT_RESEARCH.total ≥ 1 | HTTP 200 | Đạt |
 | TC-ADM-47 | Quản trị | #43 GET /api/admin/stats | from sau to → 400 | from=2026-11-10, to=2026-11-01 | 400 VALIDATION_ERROR | HTTP 400 VALIDATION_ERROR | Đạt |
 | TC-ADM-48 | Quản trị | #43 GET /api/admin/stats | Ngày sai định dạng → 400 | to=2026-13-01 | 400 VALIDATION_ERROR | HTTP 400 VALIDATION_ERROR | Đạt |
@@ -467,3 +468,34 @@
 | TC-PRF-15 | Thông tin cá nhân | #60 PUT /api/account/profile | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-PRF-16 | Thông tin cá nhân | #60 PUT /api/account/profile | DELETE /api/account/profile → 405 | Token A, phương thức DELETE | 405 METHOD_NOT_ALLOWED | HTTP 405 METHOD_NOT_ALLOWED | Đạt |
 | TC-PRF-17 | Thông tin cá nhân | #48 DELETE /api/account (đã bỏ) | Sau khi thêm /api/account/profile, DELETE /api/account vẫn 404 | Token A | 404 NOT_FOUND; thông tin cá nhân của A vẫn còn | HTTP 200 | Đạt |
+
+## Chatbot
+
+| Mã TC | Nhóm chức năng | API | Mô tả | Dữ liệu vào | Kết quả mong đợi | Kết quả thực tế | Đạt/Không đạt |
+|---|---|---|---|---|---|---|---|
+| TC-CHAT-01 | Chatbot | #62 POST /api/chat/messages | Hỏi chung, không gắn sản phẩm (AI thật) → 200, lưu 2 tin | Token A; message có khoảng trắng hai đầu, không có productId; gọi AI Service thật và Gemini | 200; userMessage USER (câu hỏi đã bỏ khoảng trắng, inScope null, mảng rỗng), assistantMessage ASSISTANT (answer chuỗi khác rỗng, inScope boolean, sources và suggestedProducts là mảng); productId null; #63 limit=2 trả đúng 2 tin này, cũ trước; #43 CHATBOT +1 thành công. Không kiểm nội dung câu trả lời |  |  |
+| TC-CHAT-02 | Chatbot | #62 POST /api/chat/messages | Hỏi kèm sản phẩm P1 (AI thật) → 200, productId gắn ở cả 2 tin | Token A; productId = P1; chờ 5 giây trước khi gửi (giảm tải Gemini) | 200; đúng cấu trúc như TC-CHAT-01; userMessage.productId = assistantMessage.productId = P1; #43 CHATBOT +1 thành công |  |  |
+| TC-CHAT-03 | Chatbot | #62 POST /api/chat/messages | Câu hỏi ngoài phạm vi (AI thật) → 200, inScope false | Token A; câu hỏi về thời tiết; chờ 5 giây trước khi gửi | 200; assistantMessage.inScope = false (chỉ kiểm trường này) |  |  |
+| TC-CHAT-04 | Chatbot | #62 POST /api/chat/messages | Câu hỏi chỉ có khoảng trắng → 400, không gọi AI | Token A; message = "   " | 400 VALIDATION_ERROR; fieldErrors có message; #43 CHATBOT không đổi |  |  |
+| TC-CHAT-05 | Chatbot | #62 POST /api/chat/messages | Câu hỏi 1001 ký tự → 400 | Token A; message dài 1001 ký tự | 400 VALIDATION_ERROR; fieldErrors có message; thông báo nêu tối đa 1000 ký tự |  |  |
+| TC-CHAT-06 | Chatbot | #62 POST /api/chat/messages | productId = 0 → 400 | Token A; productId = 0 | 400 VALIDATION_ERROR; fieldErrors có productId |  |  |
+| TC-CHAT-07 | Chatbot | #62 POST /api/chat/messages | IDOR: người bán B hỏi kèm sản phẩm của A → 404, không gọi AI | Token B; productId = P1 của A | 404 NOT_FOUND; #43 CHATBOT không đổi |  |  |
+| TC-CHAT-08 | Chatbot | #62 POST /api/chat/messages | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED |  |  |
+| TC-CHAT-09 | Chatbot | #62 POST /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN (chatbot chỉ dành cho người bán) |  |  |
+| TC-CHAT-10 | Chatbot | #63 GET /api/chat/messages | Xem lịch sử (limit mặc định) → 200, cũ trước mới sau | Token A; không có limit (mặc định 50) | 200; mảng ≤ 50 tin, id tăng dần, có ít nhất 6 tin của TC-CHAT-01 đến 03; role USER/ASSISTANT; tin USER có inScope null, sources và suggestedProducts rỗng; tin ASSISTANT có inScope boolean |  |  |
+| TC-CHAT-11 | Chatbot | #63 GET /api/chat/messages | limit=2 → đúng 2 tin mới nhất | Token A; limit=2 | 200; 2 tin: câu hỏi của TC-CHAT-03 ("Hôm nay thời tiết ở Hà Nội thế nào?") rồi câu trả lời |  |  |
+| TC-CHAT-12 | Chatbot | #63 GET /api/chat/messages | limit=0 → 400 | Token A; limit=0 | 400 VALIDATION_ERROR; message nêu tham số limit |  |  |
+| TC-CHAT-13 | Chatbot | #63 GET /api/chat/messages | limit=abc → 400 | Token A; limit=abc | 400 VALIDATION_ERROR |  |  |
+| TC-CHAT-14 | Chatbot | #63 GET /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN |  |  |
+| TC-CHAT-15 | Chatbot | #64 DELETE /api/chat/messages | Xóa toàn bộ lịch sử → 204, #63 rỗng | Token A | 204; #63 trả mảng rỗng |  |  |
+| TC-CHAT-16 | Chatbot | #64 DELETE /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN |  |  |
+| TC-CHAT-26 | Chatbot | #62 POST /api/chat/messages | AI Service tắt → 503, không lưu tin, ghi log thất bại | Đã dừng AI Service; token A; câu hỏi không gắn sản phẩm | 503 AI_SERVICE_UNAVAILABLE; tin mới nhất ở #63 không đổi; #43 CHATBOT +1 thất bại |  |  |
+| TC-CHAT-17 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 401 → 502, không lưu tin, ghi log thất bại (V2.15) | Token A; câu hỏi có [CHAT-401] (mapping chat-2-unauth.json) | 502 AI_SERVICE_ERROR (log AI_UNAUTHORIZED); #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
+| TC-CHAT-18 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 422 INVALID_INPUT → 502, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-422] (mapping chat-3-invalid-input.json) | 502 AI_SERVICE_ERROR (lỗi phía hệ thống, không trả 422 cho người dùng); #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
+| TC-CHAT-19 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 500 → 502, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-500] (mapping chat-4-ai500.json) | 502 AI_SERVICE_ERROR; #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
+| TC-CHAT-20 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 503 CHAT_UNAVAILABLE → 503, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-503] (mapping chat-5-ai503.json) | 503 AI_SERVICE_UNAVAILABLE; #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
+| TC-CHAT-21 | Chatbot | #62 POST /api/chat/messages | WireMock: answer rỗng → 502, không lưu tin (V2.15) | Token B; câu hỏi có [CHAT-BAD-EMPTY] (mapping chat-6-bad-empty.json) | 502 AI_SERVICE_ERROR (log AI_INVALID_RESPONSE); #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
+| TC-CHAT-22 | Chatbot | #62 POST /api/chat/messages | WireMock: overallScore ngoài 0..100 → 502, không lưu tin (V2.15) | Token B; câu hỏi có [CHAT-BAD-SP] (mapping chat-7-bad-score.json) | 502 AI_SERVICE_ERROR (log AI_INVALID_RESPONSE); #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
+| TC-CHAT-23 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả lời hợp lệ → 200, lưu 2 tin, tra catalogId theo Kho (V2.15) | Token A; productId = sản phẩm chatbot của A; câu hỏi không đánh dấu (mapping chat-1-ok.json) | 200; đúng cấu trúc; inScope true; sources đúng 1 đoạn; suggestedProducts[0] có trong Kho → catalogId là số, suggestedProducts[1] không có trong Kho → catalogId null; #43 CHATBOT +1 thành công |  |  |
+| TC-CHAT-24 | Chatbot | #7 DELETE /api/products/{id} | WireMock: xóa sản phẩm có tin chat → 204, tin còn lại với productId null (#7, V2.15) | Token A; sản phẩm chatbot vừa được hỏi ở TC-CHAT-23 (không có chi phí, doanh thu, nội dung) | 204 (tin chat không chặn việc xóa); #63 vẫn 2 tin, cả 2 có productId null; GET #5 sản phẩm → 404 |  |  |
+| TC-CHAT-25 | Chatbot | #62 POST /api/chat/messages | WireMock: câu thứ 6 trong 60 giây → 429, không gọi AI (V2.15) | Token A; A đã gửi 5 câu từ TC-CHAT-17 (4 lỗi AI vẫn được đếm, 1 thành công) | 429 TOO_MANY_ATTEMPTS; message nêu tối đa 5 câu hỏi mỗi phút; #63 không thêm tin; #43 CHATBOT không đổi |  |  |
