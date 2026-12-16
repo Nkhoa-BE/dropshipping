@@ -1970,7 +1970,7 @@ Cảnh báo không sửa được vẫn có khóa `suggestion` với giá trị 
 
 ### C.5 Chatbot — `POST /chat` (V2.15)
 
-AI Service tìm đoạn tài liệu liên quan (`data/chat/*.md`) và sản phẩm Kho liên quan, tự tính số liệu (lãi một đơn, giá hòa vốn, điểm AI), rồi gọi Gemini **một lần** để diễn giải. AI Service **không lưu hội thoại**: Backend gửi lại các tin gần nhất trong `history`. Backend gọi từ #62 (A.13).
+AI Service gửi **toàn bộ** các đoạn tài liệu (`data/chat/*.md`, mỗi mục `## ` là một đoạn) cho Gemini, không lọc theo câu hỏi. Chỉ sản phẩm Kho được chọn theo câu hỏi: tối đa **3** sản phẩm có tên gần nhất theo độ giống embedding (tên và danh mục, độ giống từ 0,5; câu hỏi được ghép với câu hỏi trước đó của người dùng để hiểu câu hỏi nối tiếp), cộng **5** sản phẩm điểm cao nhất của danh mục được nhắc trong câu hỏi (không nhắc danh mục nào thì lấy trong toàn Kho). AI Service tự tính số liệu (lãi một đơn, giá hòa vốn, điểm AI), rồi gọi Gemini **một lần** để diễn giải. AI Service **không lưu hội thoại**: Backend gửi lại các tin gần nhất trong `history`. Backend gọi từ #62 (A.13).
 
 **Request**
 
