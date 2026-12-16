@@ -16,6 +16,7 @@ import './styles/admin.css';
 import './styles/tools.css';
 import './styles/catalog.css';
 import './styles/suppliers.css';
+import './styles/chat.css';
 
 function Root() {
   return (

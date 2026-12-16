@@ -20,6 +20,7 @@ import { usePopover } from '../hooks/usePopover';
 import { DASH, formatScore, formatVnd } from '../utils/format';
 import { FLOW, flowState, readBlocked } from '../utils/productSteps';
 import { ownContents, ownProduct } from '../utils/contentSync';
+import { useChatProduct } from '../components/chat/ChatProvider';
 
 // Mỗi bước là một gói riêng, chỉ tải khi mở bước đó
 const COMPONENTS = {
@@ -114,6 +115,7 @@ export default function ProductDetailPage() {
   // Chuyển từ sản phẩm này sang sản phẩm khác, useAsync còn giữ dữ liệu cũ trong lúc tải: không dùng nó, kẻo đầu trang
   // hiện tên/giá của sản phẩm trước cùng các bước của sản phẩm mới
   const p = ownProduct(product.data, id);
+  useChatProduct(p ? id : null, p?.name); // trợ lý AI: dòng "Đang hỏi về: <tên>" (V2.15)
   const productContents = ownContents(contents.data, id);
   const flow = p && productContents ? flowState(p, { contents: productContents, blocked: !!readBlocked(id) }) : null;
   const current = flow?.steps.find((s) => s.key === tab) || null;

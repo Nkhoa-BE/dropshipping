@@ -6,6 +6,8 @@ import SellerSidebar from './SellerSidebar';
 import AdminSidebar from './AdminSidebar';
 import Topbar from './Topbar';
 import { SkeletonDetail } from './Skeleton';
+import { ChatProvider } from './chat/ChatProvider';
+import ChatWidget from './chat/ChatWidget';
 
 const MOBILE = '(max-width: 760px)';
 
@@ -14,6 +16,7 @@ const MOBILE = '(max-width: 760px)';
  * Màn hẹp (≤760px): sidebar thành ngăn trượt từ trái, mở bằng nút ☰ ở thanh trên.
  * Mở thì phần còn lại bị khóa (inert) để Tab không lọt ra sau, Esc/bấm nền/chuyển trang thì đóng và trả focus về nút ☰.
  * Đăng nhập (#2, #47) không trả họ tên: người bán vào khung thì gọi #59 một lần để thanh trên hiện họ tên thay email.
+ * Người bán (V2.15): nút trợ lý AI nổi góc phải (ChatProvider + ChatWidget); khu quản trị không có.
  * Quản trị viên không gọi #59 (V2.14: 403, mà 403 sẽ đẩy về /admin); menu dùng thông tin đăng nhập sẵn có.
  */
 export default function Layout({ admin = false }) {
@@ -62,7 +65,7 @@ export default function Layout({ admin = false }) {
   }, [navOpen]);
 
   const sideProps = { open: navOpen, onClose: () => setNavOpen(false), sideRef };
-  return (
+  const shell = (
     <div className={`shell ${admin ? 'theme-admin' : 'theme-seller'}`}>
       <a href="#main" className="skip-link">Bỏ qua đến nội dung chính</a>
       {admin ? <AdminSidebar onLogout={() => logout()} {...sideProps} /> : <SellerSidebar {...sideProps} />}
@@ -72,6 +75,8 @@ export default function Layout({ admin = false }) {
           onAddProduct={() => navigate('/products?new=1')} onLogout={() => logout()} />
         <main className="content" id="main" tabIndex={-1}><Suspense fallback={<SkeletonDetail />}><Outlet /></Suspense></main>
       </div>
+      {!admin && <ChatWidget />}
     </div>
   );
+  return admin ? shell : <ChatProvider>{shell}</ChatProvider>;
 }

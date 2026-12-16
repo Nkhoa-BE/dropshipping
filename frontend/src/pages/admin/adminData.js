@@ -3,6 +3,7 @@ import { adminApi } from '../../api/admin';
 import { useAsync } from '../../hooks/useAsync';
 import { splitRange } from '../../utils/periods';
 import { AI_FEATURE } from '../../utils/labels';
+import { FEATURE_KEYS } from '../../utils/adminOverview';
 
 /**
  * Ngưỡng HIỂN THỊ của khối "Cần chú ý": chức năng AI có tỷ lệ thành công dưới mức này được liệt kê để quản trị viên xem lại.
@@ -10,11 +11,11 @@ import { AI_FEATURE } from '../../utils/labels';
  */
 export const SUCCESS_RATE_DISPLAY_THRESHOLD = 80;
 
-/** 4 chức năng AI theo đúng thứ tự cố định của #43 (V2.13 thêm COMPLIANCE_SUGGEST ở cuối). */
-export const FEATURES = ['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST'].map((key) => ({ key, label: AI_FEATURE[key] }));
+/** Các chức năng AI theo đúng thứ tự cố định của #43 (FEATURE_KEYS; V2.15 có 5, CHATBOT ở cuối). */
+export const FEATURES = FEATURE_KEYS.map((key) => ({ key, label: AI_FEATURE[key] }));
 
-/** 4 màu phân loại của 4 chức năng AI (biến --ai-* trong styles/admin.css, có giá trị cho sáng/tối); dùng chung Tổng quan và Thống kê AI. */
-export const AI_COLOR = { PRODUCT_RESEARCH: 'var(--ai-research)', CONTENT_GENERATION: 'var(--ai-content)', COMPLIANCE_CHECK: 'var(--ai-check)', COMPLIANCE_SUGGEST: 'var(--ai-suggest)' };
+/** Màu phân loại của từng chức năng AI (biến --ai-* trong styles/admin.css, có giá trị cho sáng/tối); dùng chung Tổng quan và Thống kê AI. */
+export const AI_COLOR = { PRODUCT_RESEARCH: 'var(--ai-research)', CONTENT_GENERATION: 'var(--ai-content)', COMPLIANCE_CHECK: 'var(--ai-check)', COMPLIANCE_SUGGEST: 'var(--ai-suggest)', CHATBOT: 'var(--ai-chat)' };
 
 /** Màu biểu đồ: xanh = thành công, đỏ = lỗi (không dùng cặp xanh lá/đỏ để người mù màu đỏ-lục vẫn phân biệt). */
 export const CALL_SERIES = [

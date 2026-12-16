@@ -132,8 +132,8 @@ export const api = {
   del: (path, opts) => request('DELETE', path, opts),
 };
 
-// Chỉ các API gọi AI Service (#17 phân tích, #19 tạo nội dung, #25 kiểm tra tuân thủ, #61 gợi ý sửa) mới được báo lỗi "Dịch vụ AI".
-const AI_PATH = /\/products\/\d+\/(analyze|contents)$|\/contents\/\d+\/compliance-(check|suggestions)$/;
+// Chỉ các API gọi AI Service (#17 phân tích, #19 tạo nội dung, #25 kiểm tra tuân thủ, #61 gợi ý sửa, #62 trợ lý) mới được báo lỗi "Dịch vụ AI".
+const AI_PATH = /\/products\/\d+\/(analyze|contents)$|\/contents\/\d+\/compliance-(check|suggestions)$|\/chat\/messages$/;
 
 /**
  * Thông báo cho người dùng theo bảng mã lỗi A.2.

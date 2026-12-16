@@ -82,3 +82,18 @@ test('failRate và featureStatus: 0 lượt → null; ngưỡng tính "lớn hơ
   assert.equal(featureStatus({ total: 10, successRate: 79.99 }, 80), 'low');
   assert.equal(featureStatus({ total: 0, successRate: null }, 80), null);
 });
+
+test('V2.15: #43 có 5 chức năng theo thứ tự cố định, CHATBOT ở cuối, mỗi chức năng có nhãn', async () => {
+  const { FEATURE_KEYS } = await import('./adminOverview.js');
+  const { AI_FEATURE } = await import('./labels.js');
+  assert.deepEqual(FEATURE_KEYS, ['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST', 'CHATBOT']);
+  assert.equal(AI_FEATURE.CHATBOT, 'Chatbot');
+  FEATURE_KEYS.forEach((k) => assert.ok(AI_FEATURE[k], k));
+});
+
+test('featurePoints: đủ 5 phần, tổng 5 phần bằng total của điểm', () => {
+  const [p] = featurePoints([{ total: 12, PRODUCT_RESEARCH_success: 2, CONTENT_GENERATION_success: 3, COMPLIANCE_CHECK_failed: 1,
+    COMPLIANCE_SUGGEST_success: 1, CHATBOT_success: 4, CHATBOT_failed: 1 }]);
+  assert.equal(p.CHATBOT, 5);
+  assert.equal(['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST', 'CHATBOT'].reduce((s, k) => s + p[k], 0), 12);
+});

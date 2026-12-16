@@ -23,6 +23,7 @@ const FEATURE_INFO = {
   PRODUCT_RESEARCH: { icon: 'search', text: 'So sánh sản phẩm với bộ tham chiếu để chấm điểm cạnh tranh và xếp hạng.' },
   CONTENT_GENERATION: { icon: 'pen', text: 'Viết tiêu đề, mô tả, từ khóa và hashtag cho tin đăng.' },
   COMPLIANCE_CHECK: { icon: 'shield', text: 'Rà nội dung tin đăng theo bộ quy tắc đang bật, cảnh báo đoạn có rủi ro.' },
+  CHATBOT: { icon: 'chat', text: 'Trả lời câu hỏi của người bán về cách dùng ứng dụng, điểm AI, lãi lỗ và sản phẩm trong Kho.' },
   COMPLIANCE_SUGGEST: { icon: 'sparkle', text: 'Viết lại câu vi phạm thành câu gợi ý khi người bán bấm "Gợi ý sửa".' },
 };
 const EMPTY = { total: 0, success: 0, failed: 0, successRate: null, avgDurationMs: null };
@@ -144,13 +145,13 @@ export default function AdminStatsPage() {
   return (
     <div className="page adm-stats">
       <PageHeader title="Thống kê AI"
-        description={`Lượt dùng 4 chức năng AI từ ${formatDate(range.from)} đến ${formatDate(range.to)} (${formatInt(days)} ngày), so với ${formatInt(days)} ngày liền trước.`}
+        description={`Lượt dùng ${FEATURES.length} chức năng AI từ ${formatDate(range.from)} đến ${formatDate(range.to)} (${formatInt(days)} ngày), so với ${formatInt(days)} ngày liền trước.`}
         actions={<RangePicker onChange={onRange} />} />
       {loading && !data ? <SkeletonStats /> : error ? <ErrorState error={error} onRetry={reload} /> : (
         <>
           <div className="kpi-row">
             <KpiCard label="Tổng lượt gọi AI" icon="sparkle" value={formatInt(all.total)}
-              change={before ? changeOf(all.total, before.total) : null} note="Cộng cả 4 chức năng" />
+              change={before ? changeOf(all.total, before.total) : null} note={`Cộng cả ${FEATURES.length} chức năng`} />
             <KpiCard label="Thành công" icon="check" value={formatInt(all.success)}
               change={before ? changeOf(all.success, before.success) : null}
               note={all.total ? `${pct1(all.rate)} tổng lượt gọi` : 'Chưa có lượt gọi'} />
@@ -159,7 +160,7 @@ export default function AdminStatsPage() {
               note={all.total ? `${pct1((all.failed * 100) / all.total)} tổng lượt gọi` : 'Chưa có lượt gọi'} />
             <KpiCard label="Phản hồi trung bình" icon="clock" value={secondsText(avgMs)}
               change={durationChange(avgMs, prevAvgMs, !!prev.data)}
-              note={avgMs == null ? 'Chưa có lượt gọi' : 'Trung bình 4 chức năng'} />
+              note={avgMs == null ? 'Chưa có lượt gọi' : `Trung bình ${FEATURES.length} chức năng`} />
           </div>
 
           <div className="adm-main">

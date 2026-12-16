@@ -227,13 +227,13 @@ export default function AdminOverviewPage() {
           {series.error ? <ErrorState error={series.error} onRetry={series.reload} title="Không tải được biểu đồ" />
             : !points ? <span className="sk rev-chart-sk" aria-hidden="true" /> : (
               <TrendChart kind="bar" integer height={narrow ? 220 : 320} points={points} series={AI_SERIES} size={series.data.size}
-                caption={`Lượt gọi AI ${unit} từ ${formatDate(range.from)} đến ${formatDate(range.to)}, chia theo 4 chức năng`}
+                caption={`Lượt gọi AI ${unit} từ ${formatDate(range.from)} đến ${formatDate(range.to)}, chia theo ${FEATURES.length} chức năng`}
                 axisFormat={(v) => formatInt(v)} tipMain={(p) => `Tổng ${formatInt(p.total)} lượt`}
                 legendValue={stats.data ? (s) => formatInt(totalOf(s.key)) : undefined}
                 emptyText="Chưa có lượt gọi AI trong khoảng đã chọn" />
             )}
         </section>
-        {stats.data ? <Performance usage={usage} /> : <SkeletonList rows={4} />}
+        {stats.data ? <Performance usage={usage} /> : <SkeletonList rows={FEATURES.length} />}
       </div>
 
       <div className="adm-row">

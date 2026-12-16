@@ -1,6 +1,7 @@
 // Tổng quan quản trị: hàm thuần (test bằng node --test). Chỉ dùng dữ liệu #37 (người dùng) và chuỗi #43 đã tải.
 
-const FEATURE_KEYS = ['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST'];
+/** Chức năng AI theo đúng thứ tự cố định của aiUsage #43: V2.13 thêm COMPLIANCE_SUGGEST, V2.15 thêm CHATBOT ở cuối. Nguồn duy nhất cho khu quản trị. */
+export const FEATURE_KEYS = ['PRODUCT_RESEARCH', 'CONTENT_GENERATION', 'COMPLIANCE_CHECK', 'COMPLIANCE_SUGGEST', 'CHATBOT'];
 
 /** Lời chào theo giờ máy: trước 11 giờ sáng, từ 11 đến trước 18 giờ chiều, từ 18 giờ tối. */
 export function greetingOf(date = new Date()) {
@@ -25,8 +26,8 @@ export function latestSellers(users = [], n = 5) {
 }
 
 /**
- * Điểm của chuỗi useUsageSeries → thêm khóa <FEATURE> = thành công + lỗi của chức năng đó (cột chồng 4 phần).
- * Tổng 4 phần của mỗi điểm bằng total của điểm.
+ * Điểm của chuỗi useUsageSeries → thêm khóa <FEATURE> = thành công + lỗi của chức năng đó (cột chồng, mỗi chức năng một phần).
+ * Tổng các phần của mỗi điểm bằng total của điểm.
  */
 export const featurePoints = (points = []) => points.map((p) => ({
   ...p,

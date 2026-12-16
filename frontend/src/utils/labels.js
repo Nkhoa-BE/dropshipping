@@ -44,6 +44,7 @@ export const AI_FEATURE = {
   CONTENT_GENERATION: 'Tạo nội dung',
   COMPLIANCE_CHECK: 'Kiểm tra tuân thủ',
   COMPLIANCE_SUGGEST: 'Gợi ý sửa tuân thủ', // V2.13, #61
+  CHATBOT: 'Chatbot', // V2.15, #62
 };
 
 export function labelOf(map, key, fallback = '—') {
