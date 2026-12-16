@@ -1,8 +1,31 @@
-# API Contract V2.14 - AI Dropship Assistant
+# API Contract V2.15 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.14): 57 Public API (44 người dùng/công khai + 13 Admin) + 4 Internal API = 61 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân); V2.10, V2.11, V2.12 không đổi endpoint; V2.13 thêm #61 (Gợi ý sửa, User) và Internal `/compliance/suggest` (C.4); V2.14 không đổi số endpoint (#59, #60 chỉ còn User). Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.15): 60 Public API (47 người dùng/công khai + 13 Admin) + 5 Internal API = 65 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân); V2.10, V2.11, V2.12 không đổi endpoint; V2.13 thêm #61 (Gợi ý sửa, User) và Internal `/compliance/suggest` (C.4); V2.14 không đổi số endpoint (#59, #60 chỉ còn User); V2.15 thêm #62–#64 (Chatbot, User) và Internal `/chat` (C.5). Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.14 → V2.15 (16/12/2026)
+
+V2.15 thêm **chatbot hỏi đáp cho người bán**, theo đặc tả của AI Service (nhánh `duy-ai-service`, `ai-service/docs/proposal_chat.md`, commit `c49a45b`; chỗ đặc tả khác code thì theo code). Khoa chốt ngày 16/12/2026: chỉ User dùng; nút nổi ở mọi trang người bán; lịch sử lưu CSDL, mỗi người dùng một luồng hội thoại; giới hạn 5 câu hỏi/phút. Thêm 3 Public API (#62–#64), 1 Internal API (C.5) và bảng `chat_messages`.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Chatbot, Internal | Thêm **C.5 `POST /chat`**: request `message` (bắt buộc, tối đa 1000 ký tự), `history[]` (`role` chữ thường `user`/`assistant`), `product`, `dashboard` (tùy chọn); response `answer`, `inScope`, `sources[]`, `suggestedProducts[]`. Lỗi: 401, 422 `INVALID_INPUT`, 503 `LLM_UNAVAILABLE`, 503 `CHAT_UNAVAILABLE`. AI Service không lưu hội thoại, che email và số điện thoại trong câu hỏi và lịch sử | Theo code AI Service `c49a45b` (`chat_service.py`, `config.py`) |
+| 2 | Chatbot | Thêm **#62 `POST /api/chat/messages`** (User): body `{ message, productId? }`. Thứ tự: kiểm tra dữ liệu → giới hạn tần suất → kiểm tra `productId` → lấy 6 tin gần nhất làm `history` → gọi C.5 (chờ 60 giây) → thành công thì lưu tin người dùng và tin trả lời trong **một transaction** → 200 `{ userMessage, assistantMessage }`. AI Service lỗi thì **không lưu tin nào** | Câu hỏi không có trả lời thì không đưa vào lịch sử, tránh lượt hỏi "treo" trong `history` lần sau |
+| 3 | Chatbot | Thêm **#63 `GET /api/chat/messages?limit=`** (mặc định 50, tối đa 100): N tin mới nhất, sắp **cũ trước** để giao diện hiển thị ngay; **#64 `DELETE /api/chat/messages`**: xóa hẳn toàn bộ lịch sử của người gọi, luôn 204 | Một luồng hội thoại cho mỗi người dùng nên không cần mã hội thoại |
+| 4 | Chatbot | ChatMessage: `id`, `role` (`USER`/`ASSISTANT`), `content`, `productId`, `inScope`, `sources[]`, `suggestedProducts[]`, `createdAt`. Tin `USER`: `inScope = null`, `sources = []`, `suggestedProducts = []`. `suggestedProducts[]`: `referenceId`, `catalogId`, `name`, `overallScore`; Backend tra `referenceId` trong Kho để điền `catalogId`, không có thì `null` | Giao diện gắn liên kết sang Kho (#50) mà không phải tự tra; mảng rỗng thay cho `null` để giao diện khỏi kiểm null |
+| 5 | Chatbot | Dữ liệu Backend gửi sang C.5: `product` (khi có `productId`) chỉ gồm `productId`, `name`, `category`, `description`, `price`, `cost`, `referenceId`, `overallScore` (lần phân tích mới nhất); **không** gửi `shippingFee`, `adCostPerOrder`, `otherCostPerOrder`, `platformFeePercent` vì hệ thống không có các trường này (What-if đã hoãn). `dashboard`: 30 ngày gần nhất gồm `overview` (#34), `products` (tối đa 20 phần tử đầu của #35 theo lợi nhuận), `alerts` (#36); JSON gọn tối đa **5000 ký tự**, vượt thì bớt `products` từ cuối, rồi `alerts` từ cuối. Không gửi email, `userId` hay dữ liệu tài khoản | AI Service giới hạn 6000 ký tự nhưng đo bằng `json.dumps` của Python (có khoảng trắng sau `:` và `,`), nên Backend chừa khoảng chênh |
+| 6 | Chatbot, CSDL | Bảng mới **`chat_messages`** (A.13). Xóa sản phẩm (#7): chatbot **không chặn**; tin gắn sản phẩm đó giữ lại, `product_id = NULL` (A.3 "Xóa dữ liệu") | Lịch sử hội thoại không phải dữ liệu kinh doanh cần giữ sản phẩm |
+| 7 | Chatbot, Lỗi | Giới hạn **5 câu hỏi/phút** mỗi người dùng (`app.chat.max-per-minute`, mặc định 5), cửa sổ trượt 60 giây, đếm trong bộ nhớ như giới hạn đăng nhập; đếm mọi câu đã qua bước kiểm tra dữ liệu, kể cả khi sau đó bị 404 hoặc AI Service lỗi. Vượt → 429 `TOO_MANY_ATTEMPTS`, `message` nêu số giây phải chờ | Chatbot dùng chung hạn mức Gemini 15 yêu cầu/phút với Content và Gợi ý sửa |
+| 8 | Lỗi | #62: 400 `VALIDATION_ERROR` (`message` rỗng sau khi bỏ khoảng trắng hoặc dài hơn 1000 ký tự, `productId` sai kiểu); 404 (`productId` không tồn tại hoặc thuộc tài khoản khác); 429; 503 `AI_SERVICE_UNAVAILABLE` (AI Service tắt, quá 60 giây, `LLM_UNAVAILABLE`, `CHAT_UNAVAILABLE`); 502 `AI_SERVICE_ERROR` (AI Service trả 401, 422 `INVALID_INPUT` hoặc lỗi khác; response sai cấu trúc hoặc `answer` dài hơn 5000 ký tự, ghi log `AI_INVALID_RESPONSE`, không tự cắt). #63: 400 khi `limit` sai. Admin gọi #62–#64 → 403. Không thêm mã lỗi mới ở A.2 | Ánh xạ giống #19 (A.3, V2.4 dòng 8). AI Service trả 422 nghĩa là dữ liệu Backend gửi sai, không phải lỗi người dùng |
+| 9 | Nhật ký dùng AI, Admin | Chức năng mới **`CHATBOT`** trong `ai_usage_logs`; #62 ghi cả khi thành công và khi lỗi, như #19 (chỉ khi đã gọi C.5: lỗi 400/404/429 không ghi). #43 `aiUsage` thành **5 chức năng**, `CHATBOT` ở cuối thứ tự cố định. Cột `feature` là `VARCHAR(30)` | Thống kê riêng lượt gọi Gemini của chatbot |
+| 10 | Frontend | Nút nổi góc phải ở **mọi trang người bán** (không có ở trang Admin và trang đăng nhập); ở trang chi tiết sản phẩm gửi kèm `productId`. Mở khung chat thì gọi #63; #62 đặt thời gian chờ lớn hơn 60 giây, hiện "Đang trả lời" và khóa nút gửi khi chờ; `catalogId = null` thì không gắn liên kết; hỏi xác nhận trước khi gọi #64 (E) | Người bán hỏi được ở bất kỳ màn hình nào; hỏi về sản phẩm đang xem mà không phải chép thông tin |
+| 11 | Dữ liệu gửi ra ngoài | Câu hỏi, lịch sử và số liệu kèm theo được gửi tới dịch vụ mô hình ngôn ngữ bên ngoài (Gemini). AI Service che email và số điện thoại trong câu hỏi và lịch sử; mô tả sản phẩm và số liệu không được che. Không gửi email, `userId` hay dữ liệu tài khoản (A.3) | Người dùng cần biết dữ liệu nào rời hệ thống |
+| 12 | Hạn chế | (a) Không có phí vận chuyển, quảng cáo, phí sàn nên "lãi một đơn" = giá bán − giá vốn; câu trả lời phải nói rõ **chưa tính chi phí khác** (AI Service đang sửa phía mình). (b) Danh mục CJ có chỗ gắn nhầm nên gợi ý theo ngành có thể lạc; điểm Kho chưa tính lợi nhuận. (c) Phần hướng dẫn cách dùng viết theo giao diện ngày 11/12/2026; giao diện đổi thì phải sửa tài liệu của AI Service. (d) Đếm tần suất trong bộ nhớ: khởi động lại Backend thì mất đếm. (e) Bộ đo 44 câu do AI soạn, 32 câu đầu đã dùng để sửa thiết kế nên không phải kiểm tra độc lập | Ghi vào phần hạn chế của báo cáo |
+| 13 | Triển khai | (1) AI Service: đã có `/chat` (commit `c49a45b`), cùng khóa `X-Internal-Api-Key`; chatbot nạp lỗi thì chỉ `/chat` trả 503 `CHAT_UNAVAILABLE`, các endpoint khác vẫn chạy; **đang sửa** cách tính lãi theo giá người dùng nêu trong câu hỏi. (2) Backend: bảng `chat_messages`, #62–#64, giới hạn tần suất, thời gian chờ 60 giây cho C.5, chức năng `CHATBOT`; giá trị mới `CHATBOT` của `ai_usage_logs.feature` phải được `EnumCheckConstraintSync` cập nhật vào ràng buộc CHECK khi khởi động (Hibernate `ddl-auto=update` không tự sửa CHECK đã có). (3) Frontend: nút nổi và khung chat | Mỗi bước không làm hỏng bước trước; chưa làm Frontend thì #62–#64 vẫn kiểm thử được bằng Postman |
+| 14 | Tài liệu | Thêm #62–#64 vào bảng Public API (A), A.13, C.5; sửa A.2 (403, 404, 429), A.3 (Xóa dữ liệu, Admin, Nhật ký dùng AI, thêm "Chatbot" và "Dữ liệu gửi ra ngoài"), #43 (A.9), B (bảng Internal API, thời gian chờ, khởi động), D (UC39), E; số tổng ở đầu tài liệu và mục E ghi "V2.15". Các bảng thay đổi của phiên bản cũ giữ nguyên làm lịch sử | Đồng bộ toàn tài liệu |
 
 ---
 
@@ -336,6 +359,9 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 59 | Account | GET | `/api/account/profile` | — | Profile: email, fullName, phone, shopName, role, createdAt (V2.9); Admin gọi → 403 (V2.14) | User |
 | 60 | Account | PUT | `/api/account/profile` | fullName, phone, shopName | Profile (V2.9); 400 sai độ dài/định dạng; không đổi email, role, status; Admin gọi → 403 (V2.14) | User |
 | 61 | Compliance | POST | `/api/contents/{contentId}/compliance-suggestions` | — | 200, `contentId`, `status`, `warningDetails` kèm `suggestion` (V2.13); không lưu ComplianceCheck | User |
+| 62 | Chatbot | POST | `/api/chat/messages` | message, productId (tùy chọn) | 200, `userMessage`, `assistantMessage` (ChatMessage, A.13); 429 quá 5 câu/phút (V2.15) | User |
+| 63 | Chatbot | GET | `/api/chat/messages` | — (query: `limit`, tùy chọn) | Danh sách ChatMessage, cũ trước (V2.15) | User |
+| 64 | Chatbot | DELETE | `/api/chat/messages` | — | 204, xóa toàn bộ lịch sử của người gọi (V2.15) | User |
 
 ---
 
@@ -503,7 +529,7 @@ Tài khoản được xác định bằng `sub` (userId) của token; không có
 
 ### A.2 Định dạng lỗi chung
 
-Mọi lỗi của 57 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
+Mọi lỗi của 60 Public API trả về cùng một cấu trúc. `fieldErrors` chỉ có khi lỗi kiểm tra dữ liệu đầu vào (400).
 
 ```json
 {
@@ -523,13 +549,13 @@ Mọi lỗi của 57 Public API trả về cùng một cấu trúc. `fieldErrors
 | 400 | `VALIDATION_ERROR` | Thiếu trường bắt buộc, sai định dạng, giá trị ngoài khoảng cho phép |
 | 400 | `INVALID_STATE` | Chuyển trạng thái Content không hợp lệ; link đặt lại mật khẩu sai/hết hạn/đã dùng (#46); (V2.6) #12 gắn nhà cung cấp đã ngừng ("Nhà cung cấp đã ngừng sử dụng"), #57 ngừng sử dụng CJ Dropshipping, #56 đổi tên CJ Dropshipping |
 | 401 | `UNAUTHORIZED` | Thiếu, sai hoặc hết hạn token; đăng nhập sai email hoặc mật khẩu |
-| 403 | `FORBIDDEN` | Gọi API không đúng vai trò (User gọi `/api/admin/**`; Admin gọi API kinh doanh hoặc, từ V2.14, #59, #60) |
+| 403 | `FORBIDDEN` | Gọi API không đúng vai trò (User gọi `/api/admin/**`; Admin gọi API kinh doanh hoặc, từ V2.14, #59, #60; từ V2.15, #62–#64) |
 | 403 | `ACCOUNT_LOCKED` | Tài khoản đang bị khóa |
 | 405 | `METHOD_NOT_ALLOWED` | Gọi sai phương thức HTTP cho endpoint; (V2.6) gồm `POST /api/suppliers`, `PUT`/`DELETE /api/suppliers/{id}` (#8, #10, #11 đã bỏ) |
-| 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác**; (V2.6) #52 nhà cung cấp đã ngừng mà người gọi không còn sản phẩm gắn; (V2.8) `DELETE /api/account` (#48 đã bỏ) |
+| 404 | `NOT_FOUND` | Tài nguyên không tồn tại **hoặc thuộc tài khoản khác**; (V2.6) #52 nhà cung cấp đã ngừng mà người gọi không còn sản phẩm gắn; (V2.8) `DELETE /api/account` (#48 đã bỏ); (V2.15) #62 `productId` không tồn tại hoặc thuộc tài khoản khác |
 | 409 | `CONFLICT` | Trùng email, trùng liên kết sản phẩm – nguồn, xóa sản phẩm đã có dữ liệu liên quan; đã chọn sản phẩm kho (#51); (V2.6) #55/#56 trùng tên nhà cung cấp trong **toàn hệ thống** — so sánh không phân biệt hoa thường **và dấu** ("Xưởng A" trùng "Xuong A"); V2.7 bỏ 409 trùng mã số thuế (không còn `taxCode`) |
 | 422 | `PRODUCT_PROHIBITED` | (V2.5 dòng 10, 12) #17, #19: sản phẩm thuộc nhóm cấm đăng bán, AI Service từ chối chấm điểm hoặc sinh nội dung; `message` nêu luật và cụm từ trúng. Riêng #17: kết quả phân tích cũ bị xóa |
-| 429 | `TOO_MANY_ATTEMPTS` | (V2.4 dòng 18) Thử quá số lần cho phép: đăng nhập sai, yêu cầu quên mật khẩu, ~~nhập sai mật khẩu khi xóa tài khoản~~ (bỏ ở V2.8) |
+| 429 | `TOO_MANY_ATTEMPTS` | (V2.4 dòng 18) Thử quá số lần cho phép: đăng nhập sai, yêu cầu quên mật khẩu, ~~nhập sai mật khẩu khi xóa tài khoản~~ (bỏ ở V2.8); (V2.15) gửi câu hỏi chatbot quá 5 lần/phút (#62) |
 | 502 | `AI_SERVICE_ERROR` | AI Service trả dữ liệu sai hợp đồng hoặc báo lỗi |
 | 503 | `AI_SERVICE_UNAVAILABLE` | Không kết nối được AI Service hoặc quá thời gian chờ |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; không trả stack trace ra ngoài |
@@ -552,6 +578,8 @@ Mọi API có AUTH = Có chỉ thao tác trên dữ liệu của tài khoản đ
 | Xóa Product không có các dữ liệu trên | 204; ProductSupplier và ProductAnalysis bị xóa theo |
 | Supplier (V2.6) | Không có API xóa. Admin ngừng sử dụng (#57): không gắn mới được (#12 → 400), liên kết cũ giữ nguyên và vẫn sửa giá/gỡ/áp giá vốn được, `Product.cost` đã chụp giữ nguyên |
 | Content | Không có API xóa; người dùng lưu trữ bằng archive |
+| (V2.15) Xóa Product có tin chatbot gắn kèm | Chatbot **không chặn** việc xóa; các tin gắn sản phẩm đó giữ lại, `product_id` đặt `NULL` trong cùng transaction xóa |
+| (V2.15) Lịch sử chatbot | #64 xóa hẳn toàn bộ tin của người gọi, không khôi phục được; `ai_usage_logs` không chứa nội dung tin nên giữ nguyên |
 
 #### Giá vốn `Product.cost`
 
@@ -595,7 +623,7 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 
 #### Admin
 
-- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52, #61; V2.8 bỏ #48) và (V2.14) thông tin cá nhân (#59, #60) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403.
+- **Quy tắc nghiệp vụ:** Admin chỉ dùng API `/api/admin/**`; không gọi được các API kinh doanh (#3–#36, #49–#52, #61; V2.8 bỏ #48), (V2.14) thông tin cá nhân (#59, #60) và (V2.15) chatbot (#62–#64) (403). Phân quyền cài đặt theo từng nhóm đường dẫn. Ngược lại User gọi `/api/admin/**` (kể cả #53–#58) → 403.
 - (V2.6) Admin quản lý nhà cung cấp dùng chung (#53–#58, mục A.5): không xóa, chỉ ngừng sử dụng/kích hoạt lại; chỉ thấy `linkedProductCount` (tổng số liên kết nguồn hàng), không thấy người bán nào gắn, giá nguồn bao nhiêu.
 - Admin chỉ thấy thông tin tài khoản (email, vai trò, trạng thái, ngày tạo) và số liệu tổng hợp; **không xem được** sản phẩm, nội dung, chi phí, doanh thu của người dùng.
 - Không khóa được tài khoản Admin.
@@ -615,9 +643,22 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
   - Bật cờ một lần sau khi chép file seed mới, khởi động, kiểm tra log rồi tắt cờ.
 - Phạm vi MVP: bộ quy tắc tham chiếu pháp luật Việt Nam được lựa chọn và chính sách đăng bán của Shopee; không có tham số sàn.
 
+#### Chatbot (V2.15)
+
+- Chỉ User dùng (#62–#64); Admin gọi → 403 `FORBIDDEN`. Mỗi người dùng có **một luồng hội thoại**, lưu ở bảng `chat_messages` (A.13); không có mã hội thoại.
+- **Giới hạn tần suất:** tối đa 5 câu hỏi trong 60 giây gần nhất cho mỗi người dùng (cửa sổ trượt), cấu hình `app.chat.max-per-minute` (mặc định 5). Đếm mọi lần gọi #62 đã qua bước kiểm tra dữ liệu, **kể cả** khi sau đó bị 404 hoặc AI Service lỗi; lỗi 400 không đếm. Vượt → 429 `TOO_MANY_ATTEMPTS`, `message` nêu số giây phải chờ (làm tròn lên). Lưu trong bộ nhớ Backend như giới hạn đăng nhập: khởi động lại thì mất đếm.
+- Câu hỏi không có câu trả lời (AI Service lỗi) **không được lưu**, nên không xuất hiện trong lịch sử và không gửi lại trong `history`.
+
+#### Dữ liệu gửi ra ngoài (V2.15)
+
+- #62 gửi tới AI Service rồi tới dịch vụ mô hình ngôn ngữ bên ngoài (Gemini): câu hỏi, 6 tin gần nhất của lịch sử, thông tin sản phẩm đang xem (tên, danh mục, mô tả, giá bán, giá vốn, `referenceId`, điểm AI) và số liệu kinh doanh 30 ngày (#34–#36).
+- AI Service **che email và số điện thoại** trong câu hỏi và lịch sử trước khi gửi (thay bằng `[email]`, `[số điện thoại]`); mô tả sản phẩm và số liệu không được che. CSDL vẫn lưu nguyên văn câu hỏi.
+- Không gửi email, `userId` hay dữ liệu tài khoản trong `product`, `dashboard`.
+- Gói miễn phí của nhà cung cấp mô hình có thể dùng dữ liệu gửi lên để cải thiện dịch vụ; khi thử nghiệm và demo nên dùng số liệu mẫu. Giao diện nhắc người dùng không nhập thông tin cá nhân vào khung chat.
+
 #### Nhật ký dùng AI
 
-- Mỗi lần Backend gọi một Internal API ghi một dòng `ai_usage_logs`: người dùng, chức năng (`PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`, (V2.13) `COMPLIANCE_SUGGEST` cho #61), thành công hay lỗi, mã lỗi, thời gian xử lý.
+- Mỗi lần Backend gọi một Internal API ghi một dòng `ai_usage_logs`: người dùng, chức năng (`PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`, (V2.13) `COMPLIANCE_SUGGEST` cho #61, (V2.15) `CHATBOT` cho #62), thành công hay lỗi, mã lỗi, thời gian xử lý.
 - Ghi cả khi AI Service lỗi (502/503). Bản ghi không sửa, không xóa.
 - `error_code` (V2.4, cập nhật dòng 8): `null` khi thành công. Mã trả cho người dùng và mã ghi log là hai cột riêng; mã ghi log chi tiết hơn để tìm nguyên nhân, người dùng chỉ thấy 502 hoặc 503:
 
@@ -625,15 +666,15 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 |---|---|---|
 | Thành công | 200/201 | `null` |
 | AI Service trả 401: thiếu hoặc sai `X-Internal-Api-Key` | 502 `AI_SERVICE_ERROR` | `AI_UNAUTHORIZED` |
-| AI Service trả 503: nhà cung cấp mô hình (Gemini) không phản hồi (V2.4 dòng 13) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
+| AI Service trả 503: nhà cung cấp mô hình (Gemini) không phản hồi (V2.4 dòng 13); (V2.15) C.5 chatbot không nạp được (`CHAT_UNAVAILABLE`) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
 | AI Service trả 422 với `error` = `PRODUCT_PROHIBITED` (C.1 và C.2, V2.5 dòng 10, 12; C.3, C.4 không có) | 422 `PRODUCT_PROHIBITED`, `message` lấy nguyên từ AI Service | `PRODUCT_PROHIBITED` |
-| AI Service trả lỗi HTTP khác (4xx/5xx trừ 401, 503; gồm 422 quy tắc không hợp lệ ở C.3, C.4 và 422 có `error` khác) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
-| AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11; C.4 `suggestion` sai theo bảng ở #61) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
+| AI Service trả lỗi HTTP khác (4xx/5xx trừ 401, 503; gồm 422 quy tắc không hợp lệ ở C.3, C.4, (V2.15) 422 `INVALID_INPUT` ở C.5 và 422 có `error` khác) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
+| AI Service trả 200 nhưng dữ liệu sai hợp đồng: body rỗng, JSON không đọc được, hoặc không qua bước kiểm tra của Backend (C.1 điểm ngoài 0–100; C.3 cấu trúc cảnh báo sai; C.2 nội dung sai quy tắc A.11; C.4 `suggestion` sai theo bảng ở #61; (V2.15) C.5 response sai theo A.13, kể cả `answer` dài hơn 5000 ký tự) | 502 `AI_SERVICE_ERROR` | `AI_INVALID_RESPONSE` |
 | Không kết nối được hoặc quá thời gian chờ (mục B) | 503 `AI_SERVICE_UNAVAILABLE` | `AI_SERVICE_UNAVAILABLE` |
 | Lỗi không lường trước khi Backend xử lý phản hồi (lỗi lập trình phía Backend) | 502 `AI_SERVICE_ERROR` | `AI_SERVICE_ERROR` |
 
-- AI Service chỉ trả 503 khi nhà cung cấp mô hình không phản hồi; lỗi khác của AI Service không dùng 503.
-- Áp dụng cho cả 4 Internal API (V2.13 thêm C.4). `AI_INVALID_RESPONSE` cho biết lỗi nằm ở dữ liệu AI Service trả về, phân biệt với AI Service báo lỗi HTTP.
+- AI Service chỉ trả 503 khi nhà cung cấp mô hình không phản hồi, và (V2.15) riêng C.5 khi chatbot không nạp được lúc khởi động (`CHAT_UNAVAILABLE`); lỗi khác của AI Service không dùng 503.
+- Áp dụng cho cả 5 Internal API (V2.13 thêm C.4, V2.15 thêm C.5). `AI_INVALID_RESPONSE` cho biết lỗi nằm ở dữ liệu AI Service trả về, phân biệt với AI Service báo lỗi HTTP.
 
 ---
 
@@ -1112,7 +1153,8 @@ Không có request body. **Response 200**: cùng cấu trúc một phần tử c
     { "feature": "PRODUCT_RESEARCH", "total": 120, "success": 115, "failed": 5, "successRate": 95.83, "avgDurationMs": 1840 },
     { "feature": "CONTENT_GENERATION", "total": 80, "success": 78, "failed": 2, "successRate": 97.50, "avgDurationMs": 12650 },
     { "feature": "COMPLIANCE_CHECK", "total": 0, "success": 0, "failed": 0, "successRate": null, "avgDurationMs": null },
-    { "feature": "COMPLIANCE_SUGGEST", "total": 0, "success": 0, "failed": 0, "successRate": null, "avgDurationMs": null }
+    { "feature": "COMPLIANCE_SUGGEST", "total": 0, "success": 0, "failed": 0, "successRate": null, "avgDurationMs": null },
+    { "feature": "CHATBOT", "total": 42, "success": 40, "failed": 2, "successRate": 95.24, "avgDurationMs": 2310 }
   ]
 }
 ```
@@ -1127,7 +1169,7 @@ Không truyền `from`, `to` thì thống kê toàn bộ thời gian. `users.tot
 | Phạm vi lọc | `from`/`to` lọc `aiUsage` và `users.newInPeriod` (theo ngày tạo tài khoản). `users.total`, `active`, `locked` luôn là số hiện tại vì trạng thái khóa không lưu lịch sử |
 | Mốc thời gian | `to` tính trọn ngày: lọc `created_at < (to + 1 ngày) 00:00`, `created_at >= from 00:00`. Ngày tính theo giờ Asia/Ho_Chi_Minh (thời điểm lưu theo giờ địa phương của Backend) |
 | `users.total` | Gồm cả tài khoản Admin, khớp với danh sách #37 |
-| `aiUsage` | Luôn đủ 4 chức năng theo thứ tự cố định `PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`, `COMPLIANCE_SUGGEST` (V2.13); chức năng chưa có lượt gọi trả `0`. `successRate` = `success / total × 100`, làm tròn `HALF_UP` 2 chữ số; `avgDurationMs` = trung bình `duration_ms`, làm tròn về số nguyên. Chức năng 0 lượt gọi → cả hai trả `null` (không trả `0`, vì `0` bị hiểu là "thành công 0%"), cùng cách với biên lợi nhuận khi doanh thu bằng 0 |
+| `aiUsage` | Luôn đủ 5 chức năng theo thứ tự cố định `PRODUCT_RESEARCH`, `CONTENT_GENERATION`, `COMPLIANCE_CHECK`, `COMPLIANCE_SUGGEST` (V2.13), `CHATBOT` (V2.15); chức năng chưa có lượt gọi trả `0`. `successRate` = `success / total × 100`, làm tròn `HALF_UP` 2 chữ số; `avgDurationMs` = trung bình `duration_ms`, làm tròn về số nguyên. Chức năng 0 lượt gọi → cả hai trả `null` (không trả `0`, vì `0` bị hiểu là "thành công 0%"), cùng cách với biên lợi nhuận khi doanh thu bằng 0 |
 | Lỗi | `from` sau `to` → 400 `VALIDATION_ERROR`; ngày sai định dạng → 400 |
 
 ---
@@ -1400,6 +1442,176 @@ Sau khi chọn, sản phẩm đi luồng bình thường; gọi #17 sẽ gửi k
 
 ---
 
+### A.13 Request/Response JSON — Chatbot (V2.15)
+
+Trợ lý hỏi đáp cho người bán: cách dùng ứng dụng, điểm AI, lãi lỗ và hòa vốn, kiến thức dropshipping, hàng cấm, sản phẩm trong Kho, sản phẩm đang xem và số liệu kinh doanh của chính người hỏi. Câu trả lời do AI Service tạo (C.5); Backend lưu lịch sử.
+
+#### ChatMessage (phần tử của #62, #63)
+
+```json
+{
+  "id": 102,
+  "role": "ASSISTANT",
+  "content": "Với giá bán 300.000 đ và giá vốn 150.000 đ, mỗi đơn bạn lãi 150.000 đ (biên lợi nhuận 50,0%). Con số này chưa tính phí vận chuyển, quảng cáo và phí sàn.",
+  "productId": 15,
+  "inScope": true,
+  "sources": ["Tài chính: lãi, lỗ, hòa vốn: Lãi một đơn hàng"],
+  "suggestedProducts": [],
+  "createdAt": "2026-12-16T09:30:04"
+}
+```
+
+| TRƯỜNG | KIỂU | QUY TẮC |
+|---|---|---|
+| `id` | number | Tăng dần theo thứ tự lưu; trong một lượt hỏi, tin `USER` luôn có `id` nhỏ hơn tin `ASSISTANT` |
+| `role` | string | `USER` (câu hỏi) hoặc `ASSISTANT` (câu trả lời) |
+| `content` | string | `USER`: câu hỏi đã bỏ khoảng trắng hai đầu, nguyên văn (không che email, số điện thoại). `ASSISTANT`: `answer` của C.5, tối đa 5000 ký tự |
+| `productId` | number \| null | Sản phẩm gửi kèm câu hỏi (cùng giá trị ở cả hai tin của một lượt); `null` nếu không gắn hoặc sản phẩm đã bị xóa (#7) |
+| `inScope` | boolean \| null | `ASSISTANT`: `false` nghĩa là câu hỏi ngoài phạm vi và `content` là lời từ chối, giao diện vẫn hiển thị như câu trả lời thường. `USER`: luôn `null` |
+| `sources` | string[] | `ASSISTANT`: tiêu đề các đoạn tài liệu đã dùng (có thể rỗng). `USER`: luôn `[]` |
+| `suggestedProducts` | object[] | `ASSISTANT`: sản phẩm Kho được nhắc tới (có thể rỗng). `USER`: luôn `[]` |
+| `createdAt` | string | `USER`: lúc Backend nhận câu hỏi; `ASSISTANT`: lúc nhận câu trả lời từ AI Service |
+
+**Phần tử `suggestedProducts[]`**
+
+```json
+{ "referenceId": "1729371042873456640", "catalogId": 12, "name": "Nhẫn bạc đính đá zircon", "overallScore": 60.33 }
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `referenceId` | `pid` CJ dạng chuỗi, lấy từ C.5 |
+| `catalogId` | `id` của `catalog_products` có cùng `reference_id`, Backend tra **lúc lưu** tin trả lời; không có trong Kho → `null` (giao diện không gắn liên kết). Có giá trị thì giao diện liên kết sang trang chi tiết Kho (#50) |
+| `name` | Tên AI Service trả (tên tiếng Việt nếu có) |
+| `overallScore` | Điểm AI tính sẵn của sản phẩm Kho (0–100) |
+
+#### #62 `POST /api/chat/messages`
+
+```json
+{ "message": "Sản phẩm này mỗi đơn tôi lời bao nhiêu?", "productId": 15 }
+```
+
+| TRƯỜNG | QUY TẮC |
+|---|---|
+| `message` | Bắt buộc, chuỗi. Bỏ khoảng trắng hai đầu rồi kiểm: 1..1000 ký tự. Rỗng hoặc dài hơn → 400 `VALIDATION_ERROR` |
+| `productId` | Tùy chọn, số nguyên dương hoặc `null`. Sai kiểu → 400. Không tồn tại hoặc không thuộc người gọi → 404 `NOT_FOUND` (như A.3 "Sở hữu dữ liệu") |
+
+**Response 200**
+
+```json
+{
+  "userMessage": {
+    "id": 101, "role": "USER", "content": "Sản phẩm này mỗi đơn tôi lời bao nhiêu?", "productId": 15,
+    "inScope": null, "sources": [], "suggestedProducts": [], "createdAt": "2026-12-16T09:30:00"
+  },
+  "assistantMessage": {
+    "id": 102, "role": "ASSISTANT",
+    "content": "Với giá bán 300.000 đ và giá vốn 150.000 đ, mỗi đơn bạn lãi 150.000 đ (biên lợi nhuận 50,0%). Con số này chưa tính phí vận chuyển, quảng cáo và phí sàn.",
+    "productId": 15, "inScope": true, "sources": ["Tài chính: lãi, lỗ, hòa vốn: Lãi một đơn hàng"],
+    "suggestedProducts": [], "createdAt": "2026-12-16T09:30:04"
+  }
+}
+```
+
+**Thứ tự xử lý**
+
+1. Kiểm tra dữ liệu (`message`, kiểu của `productId`) → 400.
+2. Giới hạn tần suất (A.3 "Chatbot") → 429. Từ bước này lượt gọi được đếm.
+3. Kiểm tra `productId` (nếu có) → 404.
+4. Lấy **6 tin gần nhất** của người gọi, tức các tin có trước câu hỏi hiện tại (câu hỏi hiện tại chưa được lưu), sắp theo thời gian **tăng dần**, đổi `role` sang chữ thường (`USER` → `user`, `ASSISTANT` → `assistant`), `content` giữ nguyên văn. Lấy theo người dùng, không lọc theo sản phẩm.
+5. Dựng `product` và `dashboard` (bên dưới) rồi gọi C.5, chờ tối đa 60 giây (mục B).
+6. Kiểm tra response C.5 (bên dưới). Đạt thì lưu tin `USER` và tin `ASSISTANT` trong **một transaction** → 200. Lỗi ở bước 5 hoặc 6 thì **không lưu tin nào**.
+
+**Dữ liệu gửi sang C.5**
+
+- `product`: chỉ gửi khi có `productId`, ngược lại gửi `null`. Gồm đúng các trường hệ thống có: `productId`, `name`, `category`, `description`, `price`, `cost` (`null` khi chưa áp giá vốn, #16), `referenceId`, `overallScore` (điểm tổng của lần phân tích mới nhất #17, `null` nếu chưa phân tích; khi đó AI Service tự chấm để trả lời, không lưu). **Không gửi** `shippingFee`, `adCostPerOrder`, `otherCostPerOrder`, `platformFeePercent` vì hệ thống không có các trường này (What-if đã hoãn); AI Service coi chúng bằng 0.
+- `dashboard`: luôn gửi, tính cho 30 ngày gần nhất theo mặc định của A.8 (`to` = hôm nay, `from` = `to` − 29 ngày):
+
+```json
+{
+  "from": "2026-11-17",
+  "to": "2026-12-16",
+  "overview": { "productCount": 5, "totalCost": 1230000.00, "totalRevenue": 3400000.00, "profit": 2170000.00, "profitMargin": 63.82 },
+  "products": [
+    { "productId": 15, "name": "Túi đeo chéo", "totalCost": 230000.00, "totalRevenue": 900000.00, "profit": 670000.00, "profitMargin": 74.44 }
+  ],
+  "alerts": [
+    { "productId": 18, "productName": "Nhẫn đầu lâu", "type": "LOSS", "message": "Sản phẩm đang lỗ: chi phí lớn hơn doanh thu", "totalCost": 500000.00, "totalRevenue": 300000.00, "profit": -200000.00, "profitMargin": -66.67 }
+  ]
+}
+```
+
+| KHÓA | NGUỒN |
+|---|---|
+| `from`, `to`, `overview` | #34 (`overview` gồm `productCount`, `totalCost`, `totalRevenue`, `profit`, `profitMargin`) |
+| `products` | `items` của #35 với `sort=profit`, lấy **tối đa 20** phần tử đầu (lợi nhuận cao nhất) |
+| `alerts` | `items` của #36 |
+
+- **Giới hạn độ dài:** JSON gọn (không khoảng trắng) của `dashboard` tối đa **5000 ký tự**. Vượt thì bỏ dần phần tử **cuối** của `products`; hết `products` mà vẫn vượt thì bỏ dần phần tử cuối của `alerts`. `from`, `to`, `overview` luôn giữ. Lý do: AI Service giới hạn 6000 ký tự nhưng đo bằng `json.dumps` của Python (có khoảng trắng sau `:` và `,`), vượt thì trả 422 chứ không tự cắt.
+- Không gửi email, `userId` hay dữ liệu tài khoản.
+
+**Kiểm tra response C.5** (sai bất kỳ điều nào → 502 `AI_SERVICE_ERROR`, ghi log `AI_INVALID_RESPONSE`; Backend không tự sửa hay cắt)
+
+| KHÓA | ĐIỀU KIỆN |
+|---|---|
+| `answer` | Chuỗi, không rỗng sau khi bỏ khoảng trắng, tối đa **5000 ký tự** |
+| `inScope` | Boolean |
+| `sources` | Mảng (có thể rỗng), mỗi phần tử là chuỗi không rỗng |
+| `suggestedProducts` | Mảng (có thể rỗng); mỗi phần tử có `referenceId` (chuỗi không rỗng), `name` (chuỗi không rỗng), `overallScore` (số 0–100) |
+
+#### #63 `GET /api/chat/messages?limit=50`
+
+Trả mảng ChatMessage: **N tin mới nhất** của người gọi (N = `limit`), sắp theo `id` **tăng dần** (cũ trước) để giao diện hiển thị ngay. Chưa có tin nào → `[]`.
+
+| THAM SỐ | QUY TẮC |
+|---|---|
+| `limit` | Tùy chọn, số nguyên 1..100, mặc định 50. Ngoài khoảng hoặc không phải số nguyên → 400 `VALIDATION_ERROR` |
+
+#### #64 `DELETE /api/chat/messages`
+
+Xóa hẳn toàn bộ tin của người gọi; luôn 204, kể cả khi không có tin nào. Không ảnh hưởng `ai_usage_logs` và giới hạn tần suất.
+
+#### Bảng `chat_messages`
+
+| CỘT | KIỂU | GHI CHÚ |
+|---|---|---|
+| `id` | BIGINT PK | Tự tăng |
+| `user_id` | BIGINT NOT NULL | FK `users(id)` |
+| `role` | VARCHAR(20) NOT NULL | `USER`, `ASSISTANT` |
+| `content` | TEXT NOT NULL | |
+| `product_id` | BIGINT NULL | FK `products(id)`; xóa sản phẩm (#7) thì đặt `NULL` (A.3 "Xóa dữ liệu") |
+| `in_scope` | BOOLEAN NULL | `NULL` với tin `USER` |
+| `sources` | JSON NULL | Mảng chuỗi; tin `USER` có thể để `NULL`, response vẫn trả `[]` |
+| `suggested_products` | JSON NULL | Mảng `{ referenceId, catalogId, name, overallScore }`; tin `USER` có thể để `NULL`, response vẫn trả `[]` |
+| `created_at` | DATETIME NOT NULL | |
+
+Chỉ mục `(user_id, id)` cho #62 (6 tin gần nhất), #63 và #64.
+
+#### Lỗi
+
+| HTTP | `error` | API | KHI NÀO |
+|--:|---|---|---|
+| 400 | `VALIDATION_ERROR` | #62, #63 | #62: `message` thiếu, rỗng sau khi bỏ khoảng trắng hoặc dài hơn 1000 ký tự; `productId` sai kiểu. #63: `limit` ngoài 1..100 hoặc không phải số nguyên |
+| 401 | `UNAUTHORIZED` | #62–#64 | Thiếu, sai hoặc hết hạn token |
+| 403 | `FORBIDDEN` | #62–#64 | Admin gọi |
+| 404 | `NOT_FOUND` | #62 | `productId` không tồn tại hoặc thuộc tài khoản khác |
+| 429 | `TOO_MANY_ATTEMPTS` | #62 | Quá 5 câu hỏi trong 60 giây; `message` nêu số giây phải chờ |
+| 502 | `AI_SERVICE_ERROR` | #62 | AI Service trả 401 (log `AI_UNAUTHORIZED`), 422 `INVALID_INPUT` hoặc lỗi HTTP khác (log `AI_SERVICE_ERROR`; 422 nghĩa là dữ liệu Backend gửi sai); response sai cấu trúc hoặc `answer` dài hơn 5000 ký tự (log `AI_INVALID_RESPONSE`) |
+| 503 | `AI_SERVICE_UNAVAILABLE` | #62 | AI Service tắt, không kết nối được, quá 60 giây, hoặc trả 503 (`LLM_UNAVAILABLE`, `CHAT_UNAVAILABLE`) |
+
+- #62 ghi `ai_usage_logs` với `feature = CHATBOT` cả khi thành công và khi lỗi 502/503, như #19 (A.3). Lỗi 400, 403, 404, 429 xảy ra trước khi gọi AI Service nên không ghi.
+- Không có 422 `PRODUCT_PROHIBITED`: sản phẩm thuộc nhóm cấm chỉ được AI Service nêu trong câu trả lời.
+
+**Ghi chú Frontend**
+
+- Nút nổi góc phải ở **mọi trang người bán** (không có ở trang Admin, đăng nhập, đăng ký); ở trang chi tiết sản phẩm gửi kèm `productId` của sản phẩm đang xem.
+- Mở khung chat thì gọi #63 (`limit` mặc định). Gửi #62 với thời gian chờ lớn hơn 60 giây, hiện "Đang trả lời" và khóa nút gửi khi chờ (E).
+- Lỗi thì câu hỏi không được lưu: giữ nguyên chữ trong ô nhập để người dùng gửi lại. 429 hiện `message` của Backend; 503 báo "Thử lại sau khoảng 1 phút".
+- `suggestedProducts` có `catalogId` thì gắn liên kết sang trang Kho; `catalogId = null` thì chỉ hiện tên.
+- Hỏi xác nhận trước khi gọi #64.
+
+---
+
 ## B. API Specification – Backend ↔ AI Service (Internal)
 
 | STT | MODULE | METHOD | ENDPOINT | REQUEST | RESPONSE | MỤC ĐÍCH |
@@ -1408,6 +1620,7 @@ Sau khi chọn, sản phẩm đi luồng bình thường; gọi #17 sẽ gửi k
 | 2 | AI Content | POST | `/content/generate` | Product info (kèm category), contentType | title, description, keywords[], hashtags[], missingInfo[] (tùy chọn) | Sinh nội dung bằng LLM |
 | 3 | Compliance | POST | `/compliance/check` | Nội dung + rules[] | status, warningDetails[] | Phát hiện và cảnh báo nguy cơ vi phạm |
 | 4 | Compliance | POST | `/compliance/suggest` (V2.13) | Giống `/compliance/check` | Giống `/compliance/check`, mỗi cảnh báo thêm `suggestion` | Gợi ý câu sửa bằng LLM, kiểm lại bằng bộ luật (C.4) |
+| 5 | Chatbot | POST | `/chat` (V2.15) | message, history[], product, dashboard | answer, inScope, sources[], suggestedProducts[] | Trả lời câu hỏi của người bán bằng LLM, dựa trên tài liệu, Kho và số liệu Backend gửi (C.5) |
 
 Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend trả 502 `AI_SERVICE_ERROR`; không kết nối được hoặc quá thời gian chờ → 503 `AI_SERVICE_UNAVAILABLE` (mục A.2). Mã ghi vào `ai_usage_logs` theo mục A.3 (Nhật ký dùng AI).
 
@@ -1418,8 +1631,8 @@ Lỗi chung: AI Service trả 4xx/5xx hoặc JSON sai hợp đồng → Backend 
 | Địa chỉ | Backend cấu hình `ai-service.base-url` (mặc định `http://localhost:8000`, cổng mặc định của uvicorn) |
 | Header xác thực | `X-Internal-Api-Key: <khóa dùng chung>`; khóa lấy từ biến môi trường ở cả Backend và AI Service, không đưa vào git |
 | Thiếu hoặc sai khóa | AI Service trả 401; Backend trả 502 `AI_SERVICE_ERROR`, ghi `error_code = AI_UNAUTHORIZED` |
-| Thời gian chờ | `/content/generate`: 60 giây; `/research/score`: 15 giây; `/compliance/check`: 10 giây; (V2.13) `/compliance/suggest`: 60 giây. Cấu hình riêng từng endpoint ở Backend; quá thời gian → 503 |
-| Khởi động AI Service | Nạp model embedding một lần khi khởi động, để request `/research/score` đầu tiên không vượt thời gian chờ |
+| Thời gian chờ | `/content/generate`: 60 giây; `/research/score`: 15 giây; `/compliance/check`: 10 giây; (V2.13) `/compliance/suggest`: 60 giây; (V2.15) `/chat`: 60 giây. Cấu hình riêng từng endpoint ở Backend; quá thời gian → 503 |
+| Khởi động AI Service | Nạp model embedding một lần khi khởi động, để request `/research/score` đầu tiên không vượt thời gian chờ. (V2.15) Chatbot nạp lỗi thì chỉ `/chat` trả 503 `CHAT_UNAVAILABLE`, các endpoint khác vẫn chạy |
 
 ---
 
@@ -1755,6 +1968,74 @@ Cảnh báo không sửa được vẫn có khóa `suggestion` với giá trị 
 
 **Hạn chế:** kiểm lại chỉ dựa trên bộ luật gửi kèm, nên câu sửa qua được bộ luật vẫn có thể còn ý nhẹ hơn (đo thật: "giúp chữa khỏi mất ngủ" được sửa thành "hỗ trợ giấc ngủ"); đây chỉ là gợi ý, không phải kết luận pháp lý. Gemini có thể bỏ bớt thông tin khi sửa tiêu đề ("Nhẫn bạc tốt nhất giảm giá" thành "Nhẫn bạc"). Câu sửa xóa một câu có thể để lại khoảng trắng thừa. AI Service không kiểm dấu phẩy trong câu sửa của `keywords`/`hashtags`, trong khi #21 từ chối phần tử có dấu phẩy (A.11).
 
+### C.5 Chatbot — `POST /chat` (V2.15)
+
+AI Service tìm đoạn tài liệu liên quan (`data/chat/*.md`) và sản phẩm Kho liên quan, tự tính số liệu (lãi một đơn, giá hòa vốn, điểm AI), rồi gọi Gemini **một lần** để diễn giải. AI Service **không lưu hội thoại**: Backend gửi lại các tin gần nhất trong `history`. Backend gọi từ #62 (A.13).
+
+**Request**
+
+```json
+{
+  "message": "Sản phẩm này mỗi đơn tôi lời bao nhiêu?",
+  "history": [
+    { "role": "user", "content": "Nhẫn bạc có dễ bán không?" },
+    { "role": "assistant", "content": "Nhẫn bạc là ngành có nhiều người bán ..." }
+  ],
+  "product": {
+    "productId": 15, "name": "Nhẫn bạc đính đá", "category": "Nhẫn", "description": "Nhẫn bạc 925 đính đá zircon",
+    "price": 300000.00, "cost": 150000.00, "referenceId": null, "overallScore": 31.10
+  },
+  "dashboard": { "from": "2026-11-17", "to": "2026-12-16", "overview": { "productCount": 5, "totalCost": 1230000.00, "totalRevenue": 3400000.00, "profit": 2170000.00, "profitMargin": 63.82 }, "products": [], "alerts": [] }
+}
+```
+
+| TRƯỜNG | QUY TẮC (theo code `c49a45b`) |
+|---|---|
+| `message` | Bắt buộc, chuỗi không rỗng sau khi bỏ khoảng trắng, tối đa **1000 ký tự** (đếm trước khi bỏ khoảng trắng). Sai → 422 |
+| `history` | Tùy chọn, mảng `{ "role": "user" \| "assistant", "content": chuỗi }`, **`role` viết thường**, sai → 422. Backend gửi 6 tin gần nhất trước câu hỏi hiện tại, cũ trước. AI Service chỉ giữ **6 phần tử cuối** (6 tin, không phải 6 cặp) và cắt mỗi `content` còn tối đa 1000 ký tự, không báo lỗi |
+| `product` | Tùy chọn, đối tượng hoặc `null` (kiểu khác → 422). Mọi trường con tùy chọn. Backend gửi `productId`, `name`, `category`, `description`, `price`, `cost`, `referenceId`, `overallScore` (A.13). Thiếu `price` hoặc `cost` thì câu trả lời nói chưa tính được lãi; thiếu `overallScore` thì AI Service tự chấm như C.1 (không lưu). `shippingFee`, `adCostPerOrder`, `otherCostPerOrder`, `platformFeePercent` không gửi thì coi là 0 |
+| `dashboard` | Tùy chọn, đối tượng hoặc `null` (kiểu khác → 422), dạng tự do. Độ dài đo bằng `json.dumps(..., ensure_ascii=False)` của Python, tối đa **6000 ký tự**; vượt → 422, không tự cắt (Backend tự giới hạn 5000 ký tự JSON gọn, A.13) |
+
+**Response 200**
+
+```json
+{
+  "answer": "Với giá bán 300.000 đ và giá vốn 150.000 đ, mỗi đơn bạn lãi 150.000 đ (biên lợi nhuận 50,0%). Con số này chưa tính phí vận chuyển, quảng cáo và phí sàn.",
+  "inScope": true,
+  "sources": ["Tài chính: lãi, lỗ, hòa vốn: Lãi một đơn hàng"],
+  "suggestedProducts": [{ "referenceId": "1729371042873456640", "name": "Nhẫn bạc đính đá zircon", "overallScore": 60.33 }]
+}
+```
+
+| KHÓA | Ý NGHĨA |
+|---|---|
+| `answer` | Câu trả lời tiếng Việt; khi `inScope = false` là lời từ chối |
+| `inScope` | `false` nếu câu hỏi ngoài việc bán hàng hay cách dùng ứng dụng, hoặc nhờ bán hàng cấm, hàng giả, lách kiểm duyệt |
+| `sources` | Tiêu đề các đoạn tài liệu đã dùng. AI Service chỉ trả đoạn thực sự đã gửi cho Gemini, không tin mã do model tự đặt |
+| `suggestedProducts` | Sản phẩm Kho được nhắc tới, chỉ gồm sản phẩm đã có trong dữ liệu gửi Gemini: `referenceId` (`pid` CJ, chuỗi), `name` (tên tiếng Việt nếu có), `overallScore` (điểm Kho tính sẵn) |
+
+Backend kiểm tra response theo A.13; sai → 502, log `AI_INVALID_RESPONSE`.
+
+**Lỗi** (khuôn lỗi của AI Service: `{ "error", "message", "ruleCode" }`, `ruleCode` luôn `null`):
+
+| HTTP | `error` | KHI NÀO |
+|--:|---|---|
+| 401 | `UNAUTHORIZED` | Thiếu hoặc sai `X-Internal-Api-Key` |
+| 422 | `INVALID_INPUT` | Request sai theo bảng trên; cả body không đọc được hoặc không phải JSON (AI Service không trả 400) |
+| 503 | `LLM_UNAVAILABLE` | Gemini lỗi (hết hạn mức, quá tải, quá thời gian, thiếu khóa) hoặc trả JSON sai cấu trúc yêu cầu |
+| 503 | `CHAT_UNAVAILABLE` | Chatbot không nạp được lúc khởi động (thiếu tài liệu, dữ liệu hỏng); các endpoint khác vẫn chạy |
+
+- Không có 422 `PRODUCT_PROHIBITED`: sản phẩm thuộc nhóm cấm chỉ được nêu trong dữ liệu gửi Gemini để câu trả lời nói rõ.
+- Backend ánh xạ theo A.3 (Nhật ký dùng AI): 401, 422 → 502 `AI_SERVICE_ERROR`; 503 → 503 `AI_SERVICE_UNAVAILABLE`.
+
+**Thời gian:** mọi lần gọi Gemini của một câu hỏi nằm trong ngân sách **40 giây** phía AI Service (`CHAT_BUDGET_SECONDS`), gồm cả chuyển model dự phòng; mỗi lần gọi tối đa 20 giây, còn dưới 8 giây thì không bắt đầu lần gọi mới. Tìm tài liệu và tự chấm điểm sản phẩm chạy trước, ngoài ngân sách này. **Backend chờ 60 giây** (mục B). Số đo ngày 11/12/2026 (44 câu): trung vị 1,6 giây, lâu nhất 8,9 giây.
+
+**Dữ liệu cá nhân:** trước khi gửi Gemini, AI Service thay email bằng `[email]` và số điện thoại Việt Nam bằng `[số điện thoại]` trong `message` và `history` (`CHAT_REDACT_PATTERNS`). `product`, `dashboard` không được che, nên Backend không gửi dữ liệu tài khoản (A.3 "Dữ liệu gửi ra ngoài").
+
+**Hạn mức:** dùng chung hạn mức Gemini (gói miễn phí 15 yêu cầu/phút) với `/content/generate` và `/compliance/suggest`; vì vậy #62 giới hạn 5 câu/phút mỗi người dùng (A.3 "Chatbot").
+
+**Hạn chế:** không có phí vận chuyển, quảng cáo, phí sàn nên "lãi một đơn" = giá bán − giá vốn; câu trả lời phải nói rõ **chưa tính chi phí khác** (AI Service đang sửa phía mình, cùng với cách tính lãi theo giá người dùng nêu trong câu hỏi). Danh mục CJ có chỗ gắn nhầm nên gợi ý theo ngành có thể lạc; điểm Kho chưa tính lợi nhuận. Phần hướng dẫn cách dùng viết theo giao diện ngày 11/12/2026.
+
 ---
 
 ## D. Mapping API — Use Case
@@ -1776,6 +2057,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 | Admin | #37–#43 | UC31–UC34 |
 | Admin – Nhà cung cấp (V2.6) | #53–#58 | UC37 "Quản lý nhà cung cấp" (đề xuất, cần bổ sung vào báo cáo) |
 | Catalog (V2.5) | #49–#50 / #51 | UC35 Duyệt kho sản phẩm / UC36 Chọn sản phẩm để bán |
+| Chatbot (V2.15) | #62–#64 | UC39 "Hỏi đáp với trợ lý AI" (đề xuất, tác nhân User; cần bổ sung vào báo cáo) |
 
 ---
 
@@ -1787,9 +2069,10 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Auth = User/Admin: gửi `Authorization: Bearer <accessToken>`; User chỉ thao tác trên dữ liệu của chính mình; Admin chỉ dùng `/api/admin/**` (V2.14: không còn ngoại lệ #59, #60).
 - Path Parameter (`{id}`, `{productId}`) → `@PathVariable`; Request Body → `@RequestBody`.
 - Tạo mới thành công trả 201; xóa thành công trả 204; lỗi theo mục A.2.
-- Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu.
-- Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; (V2.13) Gợi ý sửa (#61) cũng đặt lớn hơn 60 giây và hiển thị tiến trình; các API khác dùng mặc định.
-- Tổng (V2.14): 57 Public API (44 người dùng/công khai + 13 Admin) + 4 Internal API = 61 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
+- Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu; (V2.15) lịch sử chatbot do Backend lưu.
+- Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; (V2.13) Gợi ý sửa (#61) cũng đặt lớn hơn 60 giây và hiển thị tiến trình; (V2.15) câu hỏi chatbot (#62) đặt lớn hơn 60 giây và hiển thị "Đang trả lời"; các API khác dùng mặc định.
+- (V2.15) Chatbot: nút nổi góc phải ở mọi trang người bán; ở trang chi tiết sản phẩm gửi kèm `productId` (A.13).
+- Tổng (V2.15): 60 Public API (47 người dùng/công khai + 13 Admin) + 5 Internal API = 65 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
 
 ---
 
