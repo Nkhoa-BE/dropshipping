@@ -426,7 +426,8 @@ SMOKE_CASES_PATH = BASE_DIR / "data" / "demo" / "smoke_cases.json"
 SMOKE_BASE_URL_ENV = "AI_SERVICE_URL"                 # địa chỉ máy chủ cần kiểm tra; bỏ trống thì dùng mặc định
 SMOKE_BASE_URL_DEFAULT = "http://127.0.0.1:8000"
 # Thời gian tối đa Backend chờ mỗi endpoint (Contract A.3); vượt là KHÔNG ĐẠT
-SMOKE_TIMEOUT_SECONDS = {API_RESEARCH_PATH: 15, API_CONTENT_PATH: 60, API_COMPLIANCE_PATH: 10, API_COMPLIANCE_SUGGEST_PATH: 60}
+SMOKE_TIMEOUT_SECONDS = {API_RESEARCH_PATH: 15, API_CONTENT_PATH: 60, API_COMPLIANCE_PATH: 10, API_COMPLIANCE_SUGGEST_PATH: 60,
+                         API_CHAT_PATH: 60}
 SMOKE_OPENAPI_PATH = "/openapi.json"                  # dùng để biết máy chủ đã mở chưa
 SMOKE_MAX_SIMILAR_PRODUCTS = 10                       # Backend từ chối similarProducts quá 10 phần tử (Contract C.1)
 

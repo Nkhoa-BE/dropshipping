@@ -102,5 +102,15 @@
       "request": {"productId": 15, "name": "Nhẫn bạc đính đá", "category": "Nhẫn",
                   "description": "Nhẫn bạc thời trang", "contentType": "generate"}
     }
+  ],
+  "chat": [
+    {
+      "label": "Chatbot: hỏi lãi một đơn, dữ liệu sản phẩm như Backend gửi (Contract C.5, gọi Gemini)",
+      "request": {"message": "Sản phẩm này mỗi đơn tôi lời bao nhiêu?",
+                  "product": {"productId": 15, "name": "Nhẫn bạc đính đá", "category": "Nhẫn",
+                              "description": "Nhẫn bạc 925 đính đá zircon", "price": 300000.00, "cost": 150000.00,
+                              "referenceId": null, "overallScore": 31.10}},
+      "expectInAnswer": "150.000"
+    }
   ]
 }

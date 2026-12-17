@@ -3,7 +3,7 @@ và in ĐẠT hoặc KHÔNG ĐẠT cho từng bước. Mã thoát 0 nếu tất 
 
 Cách dùng (mở máy chủ trước: python -m uvicorn src.api:app --port 8000):
     python demo_smoke_test.py                  kiểm tra máy chủ ở địa chỉ mặc định, gồm cả bước gọi Gemini
-    python demo_smoke_test.py --skip-content   bỏ các bước gọi Gemini (Content, câu sửa Compliance)
+    python demo_smoke_test.py --skip-content   bỏ các bước gọi Gemini (Content, câu sửa Compliance, chatbot)
     python demo_smoke_test.py --url http://host:8000 --cases đường_dẫn.json
 
 Khóa API đọc từ .env (AI_SERVICE_API_KEY) và không bao giờ được in ra."""
@@ -27,6 +27,8 @@ SIMILAR_KEYS = {"referenceId", "name", "similarityScore"}
 CONTENT_KEYS = ("title", "description", "keywords", "hashtags")
 WARNING_KEYS = {"field", "itemIndex", "message", "ruleCode", "source", "matched", "start", "end"}
 SUGGESTION_KEYS = {"text", "start", "end"}       # /compliance/suggest (docs/proposal_compliance_suggestion.md)
+CHAT_KEYS = {"answer", "inScope", "sources", "suggestedProducts"}     # Contract C.5
+CHAT_PRODUCT_KEYS = {"referenceId", "name", "overallScore"}
 
 
 def describe(resp):
@@ -203,6 +205,27 @@ class Smoke:
         self.generated = {k: body[k] for k in CONTENT_KEYS}
         return None
 
+    def check_chat(self, case):
+        """/chat (Contract C.5): đủ 4 khóa đúng kiểu, câu trong phạm vi, câu trả lời có con số AI Service đã tính."""
+        resp = self.post(config.API_CHAT_PATH, case["request"])
+        if resp.status_code != 200:
+            return describe(resp)
+        body = resp.json()
+        if set(body) != CHAT_KEYS:
+            return f"khóa trả về {sorted(body)} khác Contract {sorted(CHAT_KEYS)}"
+        if not isinstance(body["answer"], str) or not body["answer"].strip():
+            return "answer rỗng hoặc không phải chuỗi"
+        if body["inScope"] is not True:
+            return f"inScope = {body['inScope']!r}, câu hỏi này phải trong phạm vi"
+        if not isinstance(body["sources"], list) or not all(isinstance(s, str) for s in body["sources"]):
+            return f"sources phải là danh sách chuỗi: {body['sources']!r}"
+        if not isinstance(body["suggestedProducts"], list) \
+                or not all(set(p) == CHAT_PRODUCT_KEYS for p in body["suggestedProducts"]):
+            return f"suggestedProducts sai định dạng: {body['suggestedProducts']!r}"
+        if case["expectInAnswer"] not in body["answer"]:
+            return f"answer không có số {case['expectInAnswer']}: {body['answer'][:200]}"
+        return None
+
     def check_generated_is_not_error(self):
         if self.generated is None:
             return "không có nội dung vừa sinh để kiểm tra (bước Content ở trên không đạt)"
@@ -245,13 +268,15 @@ def main():
     for case in cases["suggestSafe"]:    # không gọi Gemini nên chạy cả khi --skip-content
         smoke.step(case["label"], lambda c=case: smoke.check_suggest_safe(c))
     if args.skip_content:
-        print("(bỏ qua các bước gọi Gemini: Content và câu sửa Compliance, theo --skip-content)")
+        print("(bỏ qua các bước gọi Gemini: Content, câu sửa Compliance và chatbot, theo --skip-content)")
     else:
         for case in cases["content"]:
             smoke.step(f"Content: {case['label']}", lambda c=case: smoke.check_content(c))
         smoke.step("Nội dung AI vừa sinh đi qua Compliance không bị ERROR", smoke.check_generated_is_not_error)
         for case in cases["suggest"]:
             smoke.step(case["label"], lambda c=case: smoke.check_suggest(c))
+        for case in cases["chat"]:
+            smoke.step(case["label"], lambda c=case: smoke.check_chat(c))
 
     failed = smoke.results.count(False)
     print(f"\nTổng: {smoke.results.count(True)}/{len(smoke.results)} bước đạt" + ("  -> TẤT CẢ ĐẠT" if not failed else f"  -> {failed} bước KHÔNG ĐẠT"))
