@@ -173,7 +173,8 @@ LLM_MODEL_ENV = "GEMINI_MODEL"                      # tên biến trong .env đ�
 LLM_MODEL_DEFAULT = "gemini-3.5-flash-lite"
 LLM_MODEL = os.getenv(LLM_MODEL_ENV) or LLM_MODEL_DEFAULT
 # Model dự phòng: model chính lỗi (hết hạn mức 429, quá tải 503, quá thời gian 504, không có model) thì chuyển sang model này
-# ngay trong cùng yêu cầu. Trùng với model chính thì coi như không có dự phòng.
+# ngay trong cùng yêu cầu. Có thể ghi nhiều model, ngăn bằng dấu phẩy, thử lần lượt theo thứ tự ghi. Trùng model chính thì bỏ qua.
+LLM_FALLBACK_SEPARATOR = ","
 LLM_FALLBACK_MODEL_ENV = "GEMINI_FALLBACK_MODEL"
 LLM_FALLBACK_MODEL_DEFAULT = "gemini-3.5-flash-lite"
 LLM_FALLBACK_MODEL = os.getenv(LLM_FALLBACK_MODEL_ENV) or LLM_FALLBACK_MODEL_DEFAULT
@@ -394,6 +395,17 @@ CHAT_EVAL_NUMBER_DIGITS = 3                           # số từ ngần này ch
 
 # --- API (FastAPI) ---
 API_CHAT_PATH = "/chat"
+# Mức giá người dùng nêu trong câu hỏi ("250k", "1tr2", "giảm 50k"): chat_prices.py nhận ra, code tính sẵn lãi lỗ cho Gemini
+CHAT_PRICE_UNITS = {"k": 1_000, "nghìn": 1_000, "ngàn": 1_000, "tr": 1_000_000, "triệu": 1_000_000,
+                    "đ": 1, "đồng": 1, "vnd": 1, "vnđ": 1}
+CHAT_PRICE_MIN_PLAIN_DIGITS = 5          # số không đơn vị, không dấu phân nhóm: từ 5 chữ số mới coi là tiền (bỏ "bạc 925", "30 ngày")
+CHAT_PRICE_MIN_AMOUNT = 1_000
+CHAT_PRICE_CONTEXT_CHARS = 20            # số ký tự đứng trước con số dùng để đoán nó là giá bán hay khoản khác
+CHAT_PRICE_NOT_SELLING_WORDS = ("vốn", "nhập", "ship", "vận chuyển", "quảng cáo", "ads", "phí", "lãi", "lời", "lỗ")
+CHAT_PRICE_SELLING_WORD = "bán"          # đứng sau các từ trên thì con số vẫn là giá bán ("lãi nếu bán 280k")
+CHAT_PRICE_DOWN_PATTERN = r"(?:giảm|bớt|hạ)(?: giá)?(?: bán)?(?: thêm| đi)?\s*$"    # "giảm 50k" là mức giảm, không phải giá mới
+CHAT_PRICE_UP_PATTERN = r"tăng(?: giá)?(?: bán)?(?: thêm)?\s*$"
+CHAT_MAX_ASKED_PRICES = 3
 API_CHAT_UNAVAILABLE_STATUS = 503                    # chatbot không nạp được lúc khởi động; các endpoint khác vẫn chạy
 API_CHAT_UNAVAILABLE_ERROR = "CHAT_UNAVAILABLE"
 API_TITLE = "AI Dropship Assistant - AI Service"

@@ -31,7 +31,7 @@ File `.env` (không được đưa lên git):
 | `AI_SERVICE_API_KEY` | có | Khóa dùng chung với Backend, gửi trong header `X-Internal-Api-Key`. Thiếu thì máy chủ **không khởi động**. Tạo: `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `GEMINI_API_KEY` | cho Content | Thiếu thì `/content/generate` trả 503, các endpoint khác vẫn chạy |
 | `GEMINI_MODEL` | không | Đổi model Gemini mà không sửa code; để trống = model mặc định trong `src/config.py`. Mỗi khóa truy cập được các model khác nhau |
-| `GEMINI_FALLBACK_MODEL` | không | Model dự phòng, mặc định `gemini-3.5-flash-lite`. Model chính (`GEMINI_MODEL`) lỗi (hết hạn mức 429, quá tải 503, quá thời gian 504, không có model) thì `/content/generate` chuyển ngay sang model này trong cùng yêu cầu; model vừa lỗi được cho nghỉ 60 giây (`LLM_FAILOVER_COOLDOWN_SECONDS`). Trùng model chính thì coi như không có dự phòng |
+| `GEMINI_FALLBACK_MODEL` | không | Model dự phòng, mặc định `gemini-3.5-flash-lite`; ghi được nhiều model ngăn bằng dấu phẩy, thử lần lượt (cấu hình demo: `gemini-3.1-flash-lite,gemini-4-hydrogen`). Model chính (`GEMINI_MODEL`) lỗi (429, 503, 504, không có model) thì chuyển ngay sang model kế tiếp trong cùng yêu cầu; model vừa lỗi được nghỉ `LLM_FAILOVER_COOLDOWN_SECONDS` giây. Áp dụng cho Content, Gợi ý sửa và chatbot. |
 | `CJ_ACCESS_TOKEN` | không | Chỉ để thu thập lại dữ liệu CJ, không cần để chạy dịch vụ |
 
 `embeddings.npz` nằm trong `.gitignore` nên phải tạo lại trên mỗi máy, và **tạo lại mỗi khi sửa file dữ liệu tham chiếu**.

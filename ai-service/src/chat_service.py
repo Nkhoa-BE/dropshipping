@@ -98,7 +98,8 @@ class ChatAssistant:
         similar = self.retriever.search_products(query)
         categories = self.retriever.categories_in(parsed["message"])
         top = [p for p in self.retriever.top_products(categories) if p not in similar]
-        facts = build_facts(self.scorer, parsed["product"], parsed["dashboard"], similar, top, categories)
+        facts = build_facts(self.scorer, parsed["product"], parsed["dashboard"], similar, top, categories,
+                            parsed["message"])
         return build_prompt(parsed, sections, facts), sections, similar + top
 
     def answer(self, request, ask=None):

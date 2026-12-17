@@ -130,3 +130,11 @@ Khoa chốt ngày 06/12: bỏ Cố vấn tài chính 4 nhóm (trùng Trang chủ
 - **Vấn đề gặp phải:** bản đầu chọn 4 đoạn tài liệu theo độ giống, trượt 6/19 câu hỏi đời thường và làm trả lời sai. Tài liệu chỉ khoảng 10.000 ký tự nên đổi sang gửi cả.
 - **Đo:** 44 câu, trả lời 44/44, từ chối đúng 6/6, đúng đoạn tài liệu 28/28. 32 câu đầu đã dùng để sửa nên không độc lập; 12 câu sau: 9/9 và 2/2.
 - Hạn chế: danh mục CJ có chỗ gắn nhầm; tài liệu cách dùng phải sửa khi giao diện đổi.
+
+## 15. Tính lãi theo giá trong câu hỏi, model dự phòng thứ ba (17/12/2026)
+- **Lỗi:** hỏi "giảm còn 250k thì sao" (dữ liệu có đủ phí), chatbot trả lời chưa đủ để tính. Nay `chat_prices.py` nhận giá trong câu hỏi, code tính sẵn, Gemini chỉ diễn giải; câu trả lời nêu chi phí chưa tính.
+- **Gemini lỗi:** trong ngày, `gemini-3.5-flash-lite` và `gemini-4-hydrogen` liên tục 503/504. Gọi thử các model khóa hiện tại truy cập được: `gemini-3.1-flash-lite` trả lời ổn định, thêm làm dự phòng thứ nhất. Đo riêng Content bằng model này: 20/20 đạt, 19 đạt lần đầu, trung vị 2,7 giây.
+- **Sửa kèm:** thông báo hết thời gian không còn ghi nhầm số giây của Content; `evaluate_compliance_suggest.py` đọc đúng danh sách model.
+- **Cách dùng ứng dụng:** viết lại theo giao diện mới của Khoa (5 bước, trợ lý AI, bỏ xóa tài khoản).
+- **Kiểm chứng:** bộ kiểm tra nhanh 20/20; chat 44 câu: 42 trả được (2 câu mọi model đều lỗi), từ chối đúng 6/6, đúng đoạn 28/28.
+- **Hạn chế:** Gemini gói miễn phí vẫn có lúc lỗi cả ba model; "giảm 10%" chưa được tính sẵn.

@@ -40,7 +40,7 @@ def summary(runs):
 def main():
     cases = json.loads(config.COMPLIANCE_SUGGEST_EVAL_CASES_PATH.read_text(encoding="utf-8"))
     rules = seed_rules()
-    models = list(dict.fromkeys(m for m in (config.LLM_MODEL, config.LLM_FALLBACK_MODEL) if m))
+    models = g.configured_models()
     saved = (config.LLM_MODEL, config.LLM_FALLBACK_MODEL)
     report = {"measuredAt": datetime.now().astimezone().isoformat(timespec="seconds"),
               "budgetSeconds": config.COMPLIANCE_FIX_BUDGET_SECONDS, "repeats": config.COMPLIANCE_SUGGEST_EVAL_REPEATS,

@@ -79,18 +79,24 @@ class ModelCallFailed(Exception):
     """Một model Gemini lỗi (hết hạn mức, quá tải, quá thời gian, không có model...): đáng thử model còn lại."""
 
 
+def configured_models():
+    """Model chính rồi các model dự phòng theo thứ tự ghi trong cấu hình, bỏ mục rỗng và trùng."""
+    fallbacks = (m.strip() for m in (config.LLM_FALLBACK_MODEL or "").split(config.LLM_FALLBACK_SEPARATOR))
+    return list(dict.fromkeys(m for m in (config.LLM_MODEL, *fallbacks) if m))
+
+
 def model_order():
-    """Thứ tự thử: model chính rồi model dự phòng (bỏ trùng). Model vừa lỗi và còn đang nghỉ xếp cuối, vẫn được thử
-    nếu model kia cũng lỗi."""
-    models = list(dict.fromkeys(m for m in (config.LLM_MODEL, config.LLM_FALLBACK_MODEL) if m))
+    """Thứ tự thử: model chính rồi các model dự phòng (bỏ trùng). Model vừa lỗi và còn đang nghỉ xếp cuối, vẫn được thử
+    nếu các model khác cũng lỗi."""
+    models = configured_models()
     now = time.monotonic()
     ready = [m for m in models if _cooldown_until.get(m, 0) <= now]
     return ready + [m for m in models if m not in ready]
 
 
 def call_gemini(client, contents: str, deadline: float, system_instruction=None, schema=None, temperature=None):
-    """Gọi Gemini bằng model chính; model đó lỗi thì chuyển sang model dự phòng ngay trong cùng yêu cầu. Cả hai cùng lỗi
-    mới ném LLMUnavailableError, kèm lỗi của từng model.
+    """Gọi Gemini bằng model chính; model đó lỗi thì chuyển sang model dự phòng kế tiếp ngay trong cùng yêu cầu. Mọi model
+    cùng lỗi (hoặc hết ngân sách thời gian) mới ném LLMUnavailableError, kèm lỗi của từng model đã gọi.
     system_instruction, schema, temperature bỏ trống thì dùng của Content; việc khác (như dịch tên) truyền của riêng mình."""
     failures = []
     order = model_order()
@@ -98,6 +104,8 @@ def call_gemini(client, contents: str, deadline: float, system_instruction=None,
         try:
             return call_model(client, model, contents, deadline, last_model=(i == len(order) - 1),
                               system_instruction=system_instruction, schema=schema, temperature=temperature)
+        except LLMUnavailableError as e:       # hết ngân sách: giữ cả lỗi của các model đã gọi trước đó
+            raise LLMUnavailableError("; ".join([*failures, str(e)])) from e
         except ModelCallFailed as e:
             failures.append(f"{model}: {e}")
             _cooldown_until[model] = time.monotonic() + config.LLM_FAILOVER_COOLDOWN_SECONDS
@@ -114,7 +122,7 @@ def call_model(client, model: str, contents: str, deadline: float, last_model: b
     for call in range(1, config.LLM_MAX_CALLS_PER_ATTEMPT + 1):
         remaining = deadline - time.monotonic()
         if remaining < config.LLM_MIN_CALL_SECONDS:
-            raise LLMUnavailableError(f"hết ngân sách thời gian {config.CONTENT_TOTAL_BUDGET_SECONDS} giây")
+            raise LLMUnavailableError("hết ngân sách thời gian của yêu cầu")
         timeout_ms = int(min(config.LLM_TIMEOUT_SECONDS, remaining) * 1000)
         try:
             return client.models.generate_content(

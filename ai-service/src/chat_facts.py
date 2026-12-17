@@ -2,6 +2,7 @@
 import json
 
 from src import config
+from src.chat_prices import asked_prices
 from src.chat_retriever import product_name
 from src.product_guard import ProductProhibitedError
 from src.research_scorer import ResearchInputError
@@ -29,8 +30,17 @@ def _number(product, key):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 else None
 
 
-def economics_lines(product):
-    """Tiền một đơn của sản phẩm người dùng, cần có giá bán và giá vốn."""
+COST_LABELS = (("phí vận chuyển", "shippingFee"), ("quảng cáo", "adCostPerOrder"), ("chi phí khác", "otherCostPerOrder"),
+               ("phí sàn", "platformFeePercent"))
+
+
+def _result(e):
+    return (f"tổng chi phí một đơn {money(e['totalCostPerOrder'])}; lãi một đơn {money(e['profitPerOrder'])}; "
+            f"biên lợi nhuận {e['profitMargin'] * 100:.1f}%" + (" (ĐANG LỖ)" if e["isLoss"] else ""))
+
+
+def economics_lines(product, message=""):
+    """Tiền một đơn của sản phẩm người dùng, cần có giá bán và giá vốn. Giá khác được nêu trong câu hỏi cũng được tính sẵn."""
     price, cost = _number(product, "price"), _number(product, "cost")
     if not price or cost is None:
         missing = "giá bán" if not price else "giá vốn"
@@ -38,13 +48,16 @@ def economics_lines(product):
     costs = {"cost": cost, **{k: _number(product, k) or 0 for k in config.WHATIF_COST_FIELDS},
              "platformFeePercent": min(_number(product, "platformFeePercent") or 0, config.WHATIF_FEE_PERCENT_MAX - 1)}
     e = order_economics(price, costs)
-    counted = [name for name, key in (("phí vận chuyển", "shippingFee"), ("quảng cáo", "adCostPerOrder"),
-                                      ("chi phí khác", "otherCostPerOrder"), ("phí sàn", "platformFeePercent")) if costs[key]]
-    lines = [f"- Giá bán {money(price)}, giá vốn {money(cost)}; đã tính thêm: {', '.join(counted) or 'chưa có chi phí nào khác'}",
-             f"- Tổng chi phí một đơn {money(e['totalCostPerOrder'])}; lãi một đơn {money(e['profitPerOrder'])}; "
-             f"biên lợi nhuận {e['profitMargin'] * 100:.1f}%" + (" (ĐANG LỖ)" if e["isLoss"] else ""),
+    counted = [f"{name} {costs[key]}%" if key == "platformFeePercent" else f"{name} {money(costs[key])}"
+               for name, key in COST_LABELS if costs[key]]
+    missing = [name for name, key in COST_LABELS if not costs[key]]
+    lines = [f"- Giá bán {money(price)}, giá vốn {money(cost)}; đã tính thêm: {', '.join(counted) or 'chưa có chi phí nào khác'}"
+             + (f"; CHƯA tính: {', '.join(missing)}" if missing else ""),
+             f"- Ở giá bán hiện tại: {_result(e)}",
              f"- Giá bán hòa vốn {money(break_even_price(costs))}; quảng cáo tối đa mỗi đơn {money(e['maxAdCostPerOrder'])}"
              + (f"; ROAS hòa vốn {e['breakEvenRoas']}" if e["breakEvenRoas"] else "")]
+    lines += [f"- GIẢ SỬ giá bán là {money(asked)}, giữ nguyên các chi phí: {_result(order_economics(asked, costs))}"
+              for asked in asked_prices(message, price)]
     return lines
 
 
@@ -66,11 +79,12 @@ def score_lines(scorer, product):
     return lines + [f"- {sentence}" for sentence in result.get(config.EXPLAIN_SENTENCES_FIELD, [])]
 
 
-def build_facts(scorer, product, dashboard, similar, top, categories):
+def build_facts(scorer, product, dashboard, similar, top, categories, message=""):
     blocks = []
     if product:
         lines = [f"- Tên: {product.get('name') or 'chưa có'}", f"- Danh mục: {product.get('category') or 'chưa có'}"]
-        blocks.append("SẢN PHẨM NGƯỜI DÙNG ĐANG XEM\n" + "\n".join(lines + score_lines(scorer, product) + economics_lines(product)))
+        blocks.append("SẢN PHẨM NGƯỜI DÙNG ĐANG XEM\n" + "\n".join(lines + score_lines(scorer, product)
+                                                             + economics_lines(product, message)))
     if dashboard:
         blocks.append("SỐ LIỆU KINH DOANH CỦA NGƯỜI DÙNG (đơn vị đồng; profitMargin là phần trăm)\n"
                       + json.dumps(dashboard, ensure_ascii=False))
