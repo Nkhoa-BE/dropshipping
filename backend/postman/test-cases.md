@@ -3,7 +3,7 @@
 - Phạm vi: 60 Public API theo API Contract V2.15 (V2.9 thêm #59, #60 thông tin cá nhân, nhóm "Thông tin cá nhân"; V2.13 thêm #61; V2.15 thêm #62–#64 chatbot, nhóm "Chatbot") cùng các API đã bỏ #8, #10, #11, #48; 5 Internal API được kiểm gián tiếp qua #17, #19, #25, #61, #62.
 - Lượt chạy trước khi có V2.9 không có kết quả cho nhóm "Thông tin cá nhân", trước V2.15 không có kết quả cho nhóm "Chatbot" (hiện là "chưa chạy").
 - Công cụ: Postman collection `dropship-assistant.postman_collection.json`, chạy bằng Postman CLI hoặc newman.
-- Lượt 1: kết quả lấy từ main.json (23:49:51 14/12/2026); ai-off.json (23:55:17 14/12/2026); wiremock.json (00:07:58 15/12/2026).
+- Lượt 1: kết quả lấy từ main.json (15:41:46 17/12/2026); ai-off.json (21:45:00 16/12/2026); wiremock.json (21:47:31 16/12/2026).
 - "Không đạt" kèm mô tả assertion sai; test case không có trong file kết quả của lượt đó để trống (chưa chạy).
 
 ## Tổng hợp
@@ -22,10 +22,10 @@
 | Báo cáo | 17 | 17 | 0 | 0 |
 | Quản trị | 89 | 89 | 0 | 0 |
 | Thông tin cá nhân | 17 | 17 | 0 | 0 |
-| Chatbot | 26 | 0 | 0 | 26 |
-| **Tổng** | **400** | **374** | **0** | **26** |
+| Chatbot | 26 | 26 | 0 | 0 |
+| **Tổng** | **400** | **400** | **0** | **0** |
 
-- Lượt 1: đã chạy 374/400, đạt 374, không đạt 0 (tỷ lệ đạt 100.00%).
+- Lượt 1: đã chạy 400/400, đạt 400, không đạt 0 (tỷ lệ đạt 100.00%).
 
 ## Lỗi phát hiện và đã sửa
 
@@ -58,7 +58,7 @@
 | TC-AUTH-17 | Xác thực | #46 POST /api/auth/reset-password | Mật khẩu mới yếu → 400 | newPassword = 123 | 400 VALIDATION_ERROR, fieldErrors.newPassword | HTTP 400 VALIDATION_ERROR | Đạt |
 | TC-AUTH-18 | Xác thực | #47 POST /api/auth/google | ID token Google giả | idToken = id-token-gia | Chức năng tắt: 404 NOT_FOUND; bật: 401 UNAUTHORIZED | HTTP 404 NOT_FOUND | Đạt |
 | TC-AUTH-19 | Xác thực | #47 POST /api/auth/google | Thiếu idToken → 400 | body {} | 400 VALIDATION_ERROR | HTTP 400 VALIDATION_ERROR | Đạt |
-| TC-AUTH-20 | Xác thực | #48 DELETE /api/account (đã bỏ) | Người bán gọi API đã bỏ → 404, không xóa dữ liệu | Token A, mật khẩu đúng | 404 NOT_FOUND "Không tìm thấy đường dẫn"; tài khoản A vẫn dùng được | HTTP 200 | Đạt |
+| TC-AUTH-20 | Xác thực | #48 DELETE /api/account (đã bỏ) | Người bán gọi API đã bỏ → 404, không xóa dữ liệu | Token A, mật khẩu đúng | 404 NOT_FOUND "Không tìm thấy đường dẫn"; tài khoản A vẫn dùng được | HTTP 404 NOT_FOUND | Đạt |
 | TC-AUTH-21 | Xác thực | #48 DELETE /api/account (đã bỏ) | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-AUTH-22 | Xác thực | #48 DELETE /api/account (đã bỏ) | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
 
@@ -80,7 +80,7 @@
 | TC-CAT-09 | Kho sản phẩm | #50 GET /api/catalog/{id} | id không phải số → 400 | id = abc | 400 VALIDATION_ERROR | HTTP 400 VALIDATION_ERROR | Đạt |
 | TC-CAT-10 | Kho sản phẩm | #50 GET /api/catalog/{id} | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-CAT-11 | Kho sản phẩm | #50 GET /api/catalog/{id} | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
-| TC-CAT-12 | Kho sản phẩm | #51 POST /api/catalog/{id}/adopt | Chọn sản phẩm kho không gửi giá → 201, giá = giá gợi ý, tự gắn nguồn CJ | Không body | 201; referenceId khác null, cost null, price = suggestedPrice; có 1 nguồn CJ Dropshipping với sourcePrice = sourceCost | HTTP 200 | Đạt |
+| TC-CAT-12 | Kho sản phẩm | #51 POST /api/catalog/{id}/adopt | Chọn sản phẩm kho không gửi giá → 201, giá = giá gợi ý, tự gắn nguồn CJ | Không body | 201; referenceId khác null, cost null, price = suggestedPrice; có 1 nguồn CJ Dropshipping với sourcePrice = sourceCost | HTTP 201 | Đạt |
 | TC-CAT-13 | Kho sản phẩm | #51 POST /api/catalog/{id}/adopt | Chọn lại sản phẩm đã chọn → 409 | id đã chọn ở ca trước | 409 CONFLICT "Sản phẩm này đã có trong danh sách của bạn" | HTTP 409 CONFLICT | Đạt |
 | TC-CAT-14 | Kho sản phẩm | #51 POST /api/catalog/{id}/adopt | Chọn với giá tự đặt → 201, price theo người dùng | price = 450000 | 201; price = 450000 | HTTP 201 | Đạt |
 | TC-CAT-15 | Kho sản phẩm | #51 POST /api/catalog/{id}/adopt | Giá âm → 400 | price = -1 | 400 VALIDATION_ERROR, fieldErrors.price | HTTP 400 VALIDATION_ERROR | Đạt |
@@ -115,12 +115,12 @@
 | TC-PRD-18 | Sản phẩm | #6 PUT /api/products/{id} | Sửa sản phẩm → 200, thay toàn bộ trường | name, price mới, không gửi description, gửi kèm referenceId | 200; giá trị mới; description = null; referenceId vẫn null | HTTP 200 | Đạt |
 | TC-PRD-19 | Sản phẩm | #6 PUT /api/products/{id} | Tên dài 256 ký tự → 400 | name 256 ký tự | 400 VALIDATION_ERROR, fieldErrors.name | HTTP 400 VALIDATION_ERROR | Đạt |
 | TC-PRD-20 | Sản phẩm | #6 PUT /api/products/{id} | Sản phẩm không tồn tại → 404 | id = 999999999 | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
-| TC-PRD-21 | Sản phẩm | #6 PUT /api/products/{id} | IDOR: người bán B truy cập sản phẩm của A → 404 | Token B, id sản phẩm của A | 404 NOT_FOUND (không lộ dữ liệu của A) | HTTP 200 | Đạt |
+| TC-PRD-21 | Sản phẩm | #6 PUT /api/products/{id} | IDOR: người bán B truy cập sản phẩm của A → 404 | Token B, id sản phẩm của A | 404 NOT_FOUND (không lộ dữ liệu của A) | HTTP 404 NOT_FOUND | Đạt |
 | TC-PRD-22 | Sản phẩm | #6 PUT /api/products/{id} | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-PRD-23 | Sản phẩm | #6 PUT /api/products/{id} | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
-| TC-PRD-24 | Sản phẩm | #7 DELETE /api/products/{id} | IDOR: người bán B truy cập sản phẩm của A → 404 | Token B, id sản phẩm của A | 404 NOT_FOUND (không lộ dữ liệu của A) | HTTP 200 | Đạt |
-| TC-PRD-25 | Sản phẩm | #7 DELETE /api/products/{id} | Xóa sản phẩm chưa có dữ liệu liên quan → 204 | id sản phẩm tạo ở #3 | 204; GET lại → 404 | HTTP 404 NOT_FOUND | Đạt |
-| TC-PRD-26 | Sản phẩm | #7 DELETE /api/products/{id} | Xóa sản phẩm đã có chi phí → 409 | Sản phẩm có 1 khoản chi phí (tạo ở pre-request) | 409 CONFLICT, message chỉ nêu "chi phí" | HTTP 204 | Đạt |
+| TC-PRD-24 | Sản phẩm | #7 DELETE /api/products/{id} | IDOR: người bán B truy cập sản phẩm của A → 404 | Token B, id sản phẩm của A | 404 NOT_FOUND (không lộ dữ liệu của A) | HTTP 404 NOT_FOUND | Đạt |
+| TC-PRD-25 | Sản phẩm | #7 DELETE /api/products/{id} | Xóa sản phẩm chưa có dữ liệu liên quan → 204 | id sản phẩm tạo ở #3 | 204; GET lại → 404 | HTTP 204 | Đạt |
+| TC-PRD-26 | Sản phẩm | #7 DELETE /api/products/{id} | Xóa sản phẩm đã có chi phí → 409 | Sản phẩm có 1 khoản chi phí (tạo ở pre-request) | 409 CONFLICT, message chỉ nêu "chi phí" | HTTP 409 CONFLICT | Đạt |
 | TC-PRD-27 | Sản phẩm | #7 DELETE /api/products/{id} | Sản phẩm không tồn tại → 404 | id = 999999999 | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-PRD-28 | Sản phẩm | #7 DELETE /api/products/{id} | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-PRD-29 | Sản phẩm | #7 DELETE /api/products/{id} | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
@@ -177,7 +177,7 @@
 | TC-SRC-27 | Nguồn hàng | #16 POST /api/product-suppliers/{id}/apply-cost | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-SRC-28 | Nguồn hàng | #16 POST /api/product-suppliers/{id}/apply-cost | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
 | TC-SRC-29 | Nguồn hàng | #15 DELETE /api/product-suppliers/{id} | IDOR: người bán B truy cập liên kết nguồn của A → 404 | Token B, id liên kết nguồn của A | 404 NOT_FOUND (không lộ dữ liệu của A) | HTTP 404 NOT_FOUND | Đạt |
-| TC-SRC-30 | Nguồn hàng | #15 DELETE /api/product-suppliers/{id} | Gỡ nguồn → 204, giá vốn đã chụp giữ nguyên | liên kết tới NCC đã ngừng | 204; P1 còn 1 nguồn; cost vẫn = 165000 | HTTP 200 | Đạt |
+| TC-SRC-30 | Nguồn hàng | #15 DELETE /api/product-suppliers/{id} | Gỡ nguồn → 204, giá vốn đã chụp giữ nguyên | liên kết tới NCC đã ngừng | 204; P1 còn 1 nguồn; cost vẫn = 165000 | HTTP 204 | Đạt |
 | TC-SRC-31 | Nguồn hàng | #15 DELETE /api/product-suppliers/{id} | Gỡ lại liên kết đã gỡ → 404 | id vừa gỡ | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-SRC-32 | Nguồn hàng | #15 DELETE /api/product-suppliers/{id} | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-SRC-33 | Nguồn hàng | #15 DELETE /api/product-suppliers/{id} | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
@@ -189,9 +189,9 @@
 | TC-RES-01 | Phân tích AI | #17 POST /api/products/{id}/analyze | Phân tích P1 → 200, ghi ai_usage_logs thành công | id P1 (có 1 nguồn, cost 165000) | 200; điểm trong 0–100; similarProducts là mảng ≤ 10; rank ≥ 1; analyzedAt; #43 PRODUCT_RESEARCH +1 thành công | HTTP 200 | Đạt |
 | TC-RES-02 | Phân tích AI | #17 POST /api/products/{id}/analyze | Phân tích lại → vẫn 200 (UPSERT) | id P1 lần 2 | 200 (không phải 201) | HTTP 200 | Đạt |
 | TC-RES-16 | Phân tích AI | #17 POST /api/products/{id}/analyze | Phân tích: luôn có scoreBreakdown, explanations; AI bật giải thích thì đúng dạng (V2.11) | id P1; AI Service thật, RESEARCH_INCLUDE_EXPLANATION bật hoặc tắt | 200; có 2 khóa scoreBreakdown, explanations. AI tắt giải thích: cả hai null. AI bật: 3 phần tử profit, demand, competition, points trong 0..maxPoints, tổng ≈ overallScore, 4–6 câu; #43 PRODUCT_RESEARCH +1 thành công | HTTP 200 | Đạt |
-| TC-RES-03 | Phân tích AI | #17 POST /api/products/{id}/analyze | Sản phẩm thuộc nhóm cấm → 422, xóa kết quả cũ, ghi log | Sản phẩm đã phân tích được, sau đó đổi tên thành "Thuốc lá điện tử …" | 422 PRODUCT_PROHIBITED, message từ AI Service; #43 PRODUCT_RESEARCH +1 thất bại | HTTP 200 | Đạt |
+| TC-RES-03 | Phân tích AI | #17 POST /api/products/{id}/analyze | Sản phẩm thuộc nhóm cấm → 422, xóa kết quả cũ, ghi log | Sản phẩm đã phân tích được, sau đó đổi tên thành "Thuốc lá điện tử …" | 422 PRODUCT_PROHIBITED, message từ AI Service; #43 PRODUCT_RESEARCH +1 thất bại | HTTP 422 PRODUCT_PROHIBITED | Đạt |
 | TC-RES-04 | Phân tích AI | #18 GET /api/products/{id}/analysis | Sau 422 PRODUCT_PROHIBITED, kết quả phân tích đã bị xóa → 404 | id sản phẩm bị chặn ở ca trước | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
-| TC-RES-05 | Phân tích AI | #17 POST /api/products/{id}/analyze | IDOR: B phân tích sản phẩm của A → 404, không gọi AI | Token B, id P1 | 404 NOT_FOUND; #43 PRODUCT_RESEARCH không tăng | HTTP 200 | Đạt |
+| TC-RES-05 | Phân tích AI | #17 POST /api/products/{id}/analyze | IDOR: B phân tích sản phẩm của A → 404, không gọi AI | Token B, id P1 | 404 NOT_FOUND; #43 PRODUCT_RESEARCH không tăng | HTTP 404 NOT_FOUND | Đạt |
 | TC-RES-06 | Phân tích AI | #17 POST /api/products/{id}/analyze | Sản phẩm không tồn tại → 404 | id = 999999999 | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-RES-07 | Phân tích AI | #17 POST /api/products/{id}/analyze | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-RES-08 | Phân tích AI | #17 POST /api/products/{id}/analyze | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
@@ -202,21 +202,21 @@
 | TC-RES-12 | Phân tích AI | #18 GET /api/products/{id}/analysis | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-RES-13 | Phân tích AI | #18 GET /api/products/{id}/analysis | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
 | TC-RES-14 | Phân tích AI | #5 GET /api/products/{id} | Sau phân tích, chi tiết sản phẩm có overallScore, rank, analyzedCount | id P1 đã phân tích | 200; overallScore = điểm phân tích; rank ≥ 1; analyzedCount ≥ rank | HTTP 200 | Đạt |
-| TC-RES-15 | Phân tích AI | #17 POST /api/products/{id}/analyze | AI Service tắt → 503, ghi log thất bại, giữ kết quả cũ | Đã dừng AI Service; sản phẩm đã có kết quả phân tích | 503 AI_SERVICE_UNAVAILABLE; #43 PRODUCT_RESEARCH +1 thất bại; #18 vẫn trả kết quả cũ | HTTP 200 | Đạt |
+| TC-RES-15 | Phân tích AI | #17 POST /api/products/{id}/analyze | AI Service tắt → 503, ghi log thất bại, giữ kết quả cũ | Đã dừng AI Service; sản phẩm đã có kết quả phân tích | 503 AI_SERVICE_UNAVAILABLE; #43 PRODUCT_RESEARCH +1 thất bại; #18 vẫn trả kết quả cũ | HTTP 503 AI_SERVICE_UNAVAILABLE | Đạt |
 | TC-RES-18 | Phân tích AI | #17 POST /api/products/{id}/analyze | WireMock: AI trả đủ scoreBreakdown, explanations, nameVi → 200, lưu và trả đúng (V2.11) | Sản phẩm tên có [EXPLAIN] (mapping research-14-explain.json) | 200; scoreBreakdown 4,86 / 13,27 / 16,52, overallScore 34,65; 5 câu giải thích; similarProducts[0].nameVi có, [1] không có; #43 PRODUCT_RESEARCH +1 thành công | HTTP 200 | Đạt |
 | TC-RES-19 | Phân tích AI | #18 GET /api/products/{id}/analysis | WireMock: đọc lại đúng phần giải thích đã lưu (V2.11) | Sản phẩm [EXPLAIN] sau TC-RES-18 | 200; scoreBreakdown, explanations, similarProducts[].nameVi giống response #17 | HTTP 200 | Đạt |
 | TC-RES-20 | Phân tích AI | #17 POST /api/products/{id}/analyze | WireMock: AI không trả phần giải thích → 200, scoreBreakdown và explanations null (V2.11) | Sản phẩm không đánh dấu (mapping research-1-ok.json) | 200; scoreBreakdown = null, explanations = null; #18 cũng null | HTTP 200 | Đạt |
 | TC-RES-21 | Phân tích AI | #17 POST /api/products/{id}/analyze | WireMock: phân tích lại sản phẩm đã có giải thích, lần này AI không trả → ghi đè NULL (V2.11) | Sản phẩm [EXPLAIN] đổi tên bỏ dấu [EXPLAIN] (#6), phân tích lại | 200; scoreBreakdown = null, explanations = null; #18 null (không giữ giá trị cũ) | HTTP 200 | Đạt |
-| TC-RES-22 | Phân tích AI | #17 POST /api/products/{id}/analyze | WireMock: chỉ có scoreBreakdown, thiếu explanations → 502, không lưu, ghi log thất bại (V2.11) | Sản phẩm tên có [HALF] (mapping research-15-explain-half.json) | 502 AI_SERVICE_ERROR; #18 → 404 (không lưu); #43 PRODUCT_RESEARCH +1 thất bại | HTTP 200 | Đạt |
-| TC-RES-23 | Phân tích AI | #17 POST /api/products/{id}/analyze | WireMock: tổng points lệch overallScore quá 0,05 → 502, không lưu (V2.11) | Sản phẩm tên có [SUMOFF] (mapping research-16-explain-sum.json: tổng 34,75, overallScore 34,65) | 502 AI_SERVICE_ERROR; #18 → 404; #43 PRODUCT_RESEARCH +1 thất bại | HTTP 200 | Đạt |
+| TC-RES-22 | Phân tích AI | #17 POST /api/products/{id}/analyze | WireMock: chỉ có scoreBreakdown, thiếu explanations → 502, không lưu, ghi log thất bại (V2.11) | Sản phẩm tên có [HALF] (mapping research-15-explain-half.json) | 502 AI_SERVICE_ERROR; #18 → 404 (không lưu); #43 PRODUCT_RESEARCH +1 thất bại | HTTP 502 AI_SERVICE_ERROR | Đạt |
+| TC-RES-23 | Phân tích AI | #17 POST /api/products/{id}/analyze | WireMock: tổng points lệch overallScore quá 0,05 → 502, không lưu (V2.11) | Sản phẩm tên có [SUMOFF] (mapping research-16-explain-sum.json: tổng 34,75, overallScore 34,65) | 502 AI_SERVICE_ERROR; #18 → 404; #43 PRODUCT_RESEARCH +1 thất bại | HTTP 502 AI_SERVICE_ERROR | Đạt |
 
 ## Nội dung AI
 
 | Mã TC | Nhóm chức năng | API | Mô tả | Dữ liệu vào | Kết quả mong đợi | Kết quả thực tế | Đạt/Không đạt |
 |---|---|---|---|---|---|---|---|
-| TC-CON-01 | Nội dung AI | #19 POST /api/products/{id}/contents | Sinh nội dung → 201 DRAFT, ghi ai_usage_logs thành công | contentType = generate | 201; status DRAFT; title, description; keywords, hashtags, missingInfo là mảng; #43 CONTENT_GENERATION +1 thành công | HTTP 200 | Đạt |
-| TC-CON-02 | Nội dung AI | #19 POST /api/products/{id}/contents | contentType không hỗ trợ → 400, không gọi AI | contentType = rewrite | 400 VALIDATION_ERROR; #43 CONTENT_GENERATION không tăng | HTTP 200 | Đạt |
-| TC-CON-03 | Nội dung AI | #19 POST /api/products/{id}/contents | Sản phẩm thuộc nhóm cấm → 422, không lưu nội dung, ghi log | Sản phẩm "Thuốc lá điện tử …" | 422 PRODUCT_PROHIBITED; không có Content mới; #43 CONTENT_GENERATION +1 thất bại | HTTP 200 | Đạt |
+| TC-CON-01 | Nội dung AI | #19 POST /api/products/{id}/contents | Sinh nội dung → 201 DRAFT, ghi ai_usage_logs thành công | contentType = generate | 201; status DRAFT; title, description; keywords, hashtags, missingInfo là mảng; #43 CONTENT_GENERATION +1 thành công | HTTP 201 | Đạt |
+| TC-CON-02 | Nội dung AI | #19 POST /api/products/{id}/contents | contentType không hỗ trợ → 400, không gọi AI | contentType = rewrite | 400 VALIDATION_ERROR; #43 CONTENT_GENERATION không tăng | HTTP 400 VALIDATION_ERROR | Đạt |
+| TC-CON-03 | Nội dung AI | #19 POST /api/products/{id}/contents | Sản phẩm thuộc nhóm cấm → 422, không lưu nội dung, ghi log | Sản phẩm "Thuốc lá điện tử …" | 422 PRODUCT_PROHIBITED; không có Content mới; #43 CONTENT_GENERATION +1 thất bại | HTTP 422 PRODUCT_PROHIBITED | Đạt |
 | TC-CON-04 | Nội dung AI | #19 POST /api/products/{id}/contents | IDOR: người bán B truy cập sản phẩm của A → 404 | Token B, id sản phẩm của A | 404 NOT_FOUND (không lộ dữ liệu của A) | HTTP 404 NOT_FOUND | Đạt |
 | TC-CON-05 | Nội dung AI | #19 POST /api/products/{id}/contents | Sản phẩm không tồn tại → 404 | id = 999999999 | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-CON-06 | Nội dung AI | #19 POST /api/products/{id}/contents | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
@@ -254,14 +254,14 @@
 | TC-CON-38 | Nội dung AI | #24 POST /api/contents/{id}/restore | Nội dung không tồn tại → 404 | id = 999999999 | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-CON-39 | Nội dung AI | #24 POST /api/contents/{id}/restore | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-CON-40 | Nội dung AI | #24 POST /api/contents/{id}/restore | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
-| TC-CON-41 | Nội dung AI | #19 POST /api/products/{id}/contents | AI Service tắt → 503, không lưu nội dung, ghi log thất bại | Đã dừng AI Service | 503 AI_SERVICE_UNAVAILABLE; số nội dung không đổi; #43 CONTENT_GENERATION +1 thất bại | HTTP 200 | Đạt |
+| TC-CON-41 | Nội dung AI | #19 POST /api/products/{id}/contents | AI Service tắt → 503, không lưu nội dung, ghi log thất bại | Đã dừng AI Service | 503 AI_SERVICE_UNAVAILABLE; số nội dung không đổi; #43 CONTENT_GENERATION +1 thất bại | HTTP 503 AI_SERVICE_UNAVAILABLE | Đạt |
 
 ## Tuân thủ
 
 | Mã TC | Nhóm chức năng | API | Mô tả | Dữ liệu vào | Kết quả mong đợi | Kết quả thực tế | Đạt/Không đạt |
 |---|---|---|---|---|---|---|---|
-| TC-CMP-01 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | Kiểm tra nội dung có hotline, số điện thoại → 201 ERROR | description: "Liên hệ hotline 0912345678 để được tư vấn." | 201; status ERROR; warningDetails có cảnh báo RULE CONTACT-INFO-*, severity ERROR; #43 COMPLIANCE_CHECK +1 thành công | HTTP 200 | Đạt |
-| TC-CMP-02 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | IDOR: B kiểm tra nội dung của A → 404, không gọi AI | Token B, id nội dung của A | 404 NOT_FOUND; #43 COMPLIANCE_CHECK không tăng | HTTP 200 | Đạt |
+| TC-CMP-01 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | Kiểm tra nội dung có hotline, số điện thoại → 201 ERROR | description: "Liên hệ hotline 0912345678 để được tư vấn." | 201; status ERROR; warningDetails có cảnh báo RULE CONTACT-INFO-*, severity ERROR; #43 COMPLIANCE_CHECK +1 thành công | HTTP 201 | Đạt |
+| TC-CMP-02 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | IDOR: B kiểm tra nội dung của A → 404, không gọi AI | Token B, id nội dung của A | 404 NOT_FOUND; #43 COMPLIANCE_CHECK không tăng | HTTP 404 NOT_FOUND | Đạt |
 | TC-CMP-03 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | Nội dung không tồn tại → 404 | id = 999999999 | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-CMP-04 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-CMP-05 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
@@ -271,14 +271,14 @@
 | TC-CMP-09 | Tuân thủ | #26 GET /api/contents/{id}/compliance-checks | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-CMP-10 | Tuân thủ | #26 GET /api/contents/{id}/compliance-checks | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
 | TC-CMP-12 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | Gợi ý sửa nội dung có hotline (AI thật) → 200, hoặc 503 khi Gemini không phục vụ được; không lưu kết quả | Token A, nội dung contentA (mô tả có hotline, số điện thoại); không có body; gọi AI Service thật | 200: contentId khớp; cảnh báo CONTACT-INFO-* mức ERROR; mọi cảnh báo có suggestion (null hoặc {text, start, end}) và severity; #43 COMPLIANCE_SUGGEST +1 thành công. Hoặc 503 AI_SERVICE_UNAVAILABLE (Gemini hết hạn mức), #43 COMPLIANCE_SUGGEST +1 thất bại. Cả hai: #26 không thêm bản ghi, trạng thái nội dung không đổi | HTTP 200 | Đạt |
-| TC-CMP-13 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | IDOR: người bán B xin gợi ý sửa nội dung của A → 404, không gọi AI | Token B, id nội dung của A | 404 NOT_FOUND (không lộ dữ liệu của A); #43 COMPLIANCE_SUGGEST không đổi | HTTP 200 | Đạt |
+| TC-CMP-13 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | IDOR: người bán B xin gợi ý sửa nội dung của A → 404, không gọi AI | Token B, id nội dung của A | 404 NOT_FOUND (không lộ dữ liệu của A); #43 COMPLIANCE_SUGGEST không đổi | HTTP 404 NOT_FOUND | Đạt |
 | TC-CMP-14 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-CMP-15 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | Sai vai trò: token Admin gọi Gợi ý sửa → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
-| TC-CMP-11 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | AI Service tắt → 503, không lưu kết quả, ghi log thất bại | Đã dừng AI Service | 503 AI_SERVICE_UNAVAILABLE; lịch sử #26 không đổi; #43 COMPLIANCE_CHECK +1 thất bại | HTTP 200 | Đạt |
+| TC-CMP-11 | Tuân thủ | #25 POST /api/contents/{id}/compliance-check | AI Service tắt → 503, không lưu kết quả, ghi log thất bại | Đã dừng AI Service | 503 AI_SERVICE_UNAVAILABLE; lịch sử #26 không đổi; #43 COMPLIANCE_CHECK +1 thất bại | HTTP 503 AI_SERVICE_UNAVAILABLE | Đạt |
 | TC-CMP-16 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | WireMock: AI trả câu sửa cho mọi cảnh báo → 200, gắn severity, không lưu (V2.13) | Nội dung ví dụ C.4, tiêu đề có [SUGGEST] (mapping compliance-10-suggest-ok.json) | 200; status ERROR; 5 cảnh báo đều có suggestion và severity; câu sửa tiêu đề {Nhẫn bạc thời trang, 0, 17}; #26 rỗng; #43 COMPLIANCE_SUGGEST +1 thành công | HTTP 200 | Đạt |
 | TC-CMP-17 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | WireMock: một số cảnh báo không có câu sửa (suggestion null) → 200 (V2.13) | Nội dung ví dụ C.4, tiêu đề có [SUGGEST-NULL] (mapping compliance-11-suggest-null.json) | 200; suggestion null vẫn có trong JSON (không bị bỏ khóa); #43 COMPLIANCE_SUGGEST +1 thành công | HTTP 200 | Đạt |
-| TC-CMP-18 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | WireMock: suggestion.end vượt độ dài trường → 502, không trả câu sửa, ghi log thất bại (V2.13) | Nội dung ví dụ C.4, tiêu đề có [SUGGEST-BAD] (mapping compliance-12-suggest-bad.json) | 502 AI_SERVICE_ERROR (log ghi AI_INVALID_RESPONSE); #26 rỗng; #43 COMPLIANCE_SUGGEST +1 thất bại | HTTP 200 | Đạt |
-| TC-CMP-19 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | WireMock: AI trả 503 LLM_UNAVAILABLE → 503, ghi log thất bại (V2.13) | Nội dung ví dụ C.4, tiêu đề có [SUGGEST-503] (mapping compliance-13-suggest-ai503.json) | 503 AI_SERVICE_UNAVAILABLE; #26 rỗng; #43 COMPLIANCE_SUGGEST +1 thất bại | HTTP 200 | Đạt |
+| TC-CMP-18 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | WireMock: suggestion.end vượt độ dài trường → 502, không trả câu sửa, ghi log thất bại (V2.13) | Nội dung ví dụ C.4, tiêu đề có [SUGGEST-BAD] (mapping compliance-12-suggest-bad.json) | 502 AI_SERVICE_ERROR (log ghi AI_INVALID_RESPONSE); #26 rỗng; #43 COMPLIANCE_SUGGEST +1 thất bại | HTTP 502 AI_SERVICE_ERROR | Đạt |
+| TC-CMP-19 | Tuân thủ | #61 POST /api/contents/{contentId}/compliance-suggestions | WireMock: AI trả 503 LLM_UNAVAILABLE → 503, ghi log thất bại (V2.13) | Nội dung ví dụ C.4, tiêu đề có [SUGGEST-503] (mapping compliance-13-suggest-ai503.json) | 503 AI_SERVICE_UNAVAILABLE; #26 rỗng; #43 COMPLIANCE_SUGGEST +1 thất bại | HTTP 503 AI_SERVICE_UNAVAILABLE | Đạt |
 
 ## Tài chính
 
@@ -300,7 +300,7 @@
 | TC-FIN-14 | Tài chính | #28 GET /api/products/{id}/costs | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-FIN-15 | Tài chính | #28 GET /api/products/{id}/costs | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
 | TC-FIN-16 | Tài chính | #29 DELETE /api/costs/{id} | IDOR: người bán B truy cập khoản chi phí của A → 404 | Token B, id khoản chi phí của A | 404 NOT_FOUND (không lộ dữ liệu của A) | HTTP 404 NOT_FOUND | Đạt |
-| TC-FIN-17 | Tài chính | #29 DELETE /api/costs/{id} | Xóa khoản chi phí → 204 | id khoản thứ 2 | 204; danh sách còn 1 khoản | HTTP 200 | Đạt |
+| TC-FIN-17 | Tài chính | #29 DELETE /api/costs/{id} | Xóa khoản chi phí → 204 | id khoản thứ 2 | 204; danh sách còn 1 khoản | HTTP 204 | Đạt |
 | TC-FIN-18 | Tài chính | #29 DELETE /api/costs/{id} | Xóa lại khoản đã xóa → 404 | id vừa xóa | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-FIN-19 | Tài chính | #29 DELETE /api/costs/{id} | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-FIN-20 | Tài chính | #29 DELETE /api/costs/{id} | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
@@ -320,7 +320,7 @@
 | TC-FIN-34 | Tài chính | #31 GET /api/products/{id}/revenues | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-FIN-35 | Tài chính | #31 GET /api/products/{id}/revenues | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
 | TC-FIN-36 | Tài chính | #32 DELETE /api/revenues/{id} | IDOR: người bán B truy cập khoản doanh thu của A → 404 | Token B, id khoản doanh thu của A | 404 NOT_FOUND (không lộ dữ liệu của A) | HTTP 404 NOT_FOUND | Đạt |
-| TC-FIN-37 | Tài chính | #32 DELETE /api/revenues/{id} | Xóa khoản doanh thu → 204 | id khoản thứ 2 | 204; danh sách còn 1 khoản | HTTP 200 | Đạt |
+| TC-FIN-37 | Tài chính | #32 DELETE /api/revenues/{id} | Xóa khoản doanh thu → 204 | id khoản thứ 2 | 204; danh sách còn 1 khoản | HTTP 204 | Đạt |
 | TC-FIN-38 | Tài chính | #32 DELETE /api/revenues/{id} | Xóa lại khoản đã xóa → 404 | id vừa xóa | 404 NOT_FOUND | HTTP 404 NOT_FOUND | Đạt |
 | TC-FIN-39 | Tài chính | #32 DELETE /api/revenues/{id} | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-FIN-40 | Tài chính | #32 DELETE /api/revenues/{id} | Sai vai trò: token Admin gọi API kinh doanh → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
@@ -453,7 +453,7 @@
 |---|---|---|---|---|---|---|---|
 | TC-PRF-01 | Thông tin cá nhân | #59 GET /api/account/profile | Người bán xem thông tin cá nhân → 200 | Token người bán A | 200; đủ 6 key email, fullName, phone, shopName, role, createdAt; email của A; role USER | HTTP 200 | Đạt |
 | TC-PRF-02 | Thông tin cá nhân | #59 GET /api/account/profile | Sai vai trò: token Admin xem thông tin cá nhân → 403 (V2.14) | Token Admin | 403 FORBIDDEN (#59, #60 chỉ dành cho người bán) | HTTP 403 FORBIDDEN | Đạt |
-| TC-PRF-03 | Thông tin cá nhân | #59 GET /api/account/profile | Tài khoản bị khóa → 403 ACCOUNT_LOCKED | Token C, Admin khóa C ở pre-request (mở khóa lại sau khi kiểm tra) | 403 ACCOUNT_LOCKED | HTTP 200 | Đạt |
+| TC-PRF-03 | Thông tin cá nhân | #59 GET /api/account/profile | Tài khoản bị khóa → 403 ACCOUNT_LOCKED | Token C, Admin khóa C ở pre-request (mở khóa lại sau khi kiểm tra) | 403 ACCOUNT_LOCKED | HTTP 403 ACCOUNT_LOCKED | Đạt |
 | TC-PRF-04 | Thông tin cá nhân | #59 GET /api/account/profile | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-PRF-05 | Thông tin cá nhân | #60 PUT /api/account/profile | Body {} → cả 3 trường về null | body {} | 200; fullName, phone, shopName = null (PUT thay thế toàn bộ) | HTTP 200 | Đạt |
 | TC-PRF-06 | Thông tin cá nhân | #60 PUT /api/account/profile | Cập nhật thông tin cá nhân → 200, bỏ khoảng trắng hai đầu, lưu thật | fullName, shopName có khoảng trắng hai đầu; phone +84912345678 | 200; giá trị đã bỏ khoảng trắng; GET #59 trả đúng giá trị vừa lưu | HTTP 200 | Đạt |
@@ -462,40 +462,40 @@
 | TC-PRF-09 | Thông tin cá nhân | #60 PUT /api/account/profile | Số điện thoại có chữ, dấu gạch → 400 | phone = "09-123abc" | 400 VALIDATION_ERROR, fieldErrors.phone | HTTP 400 VALIDATION_ERROR | Đạt |
 | TC-PRF-10 | Thông tin cá nhân | #60 PUT /api/account/profile | Số điện thoại quá 20 ký tự → 400 | phone = "+" + 20 chữ số (21 ký tự) | 400 VALIDATION_ERROR, fieldErrors.phone | HTTP 400 VALIDATION_ERROR | Đạt |
 | TC-PRF-11 | Thông tin cá nhân | #60 PUT /api/account/profile | Họ tên 101 ký tự → 400 | fullName 101 ký tự | 400 VALIDATION_ERROR, fieldErrors.fullName | HTTP 400 VALIDATION_ERROR | Đạt |
-| TC-PRF-12 | Thông tin cá nhân | #60 PUT /api/account/profile | Tên cửa hàng 101 ký tự → 400 | shopName 101 ký tự | 400 VALIDATION_ERROR, fieldErrors.shopName | HTTP 200 | Đạt |
+| TC-PRF-12 | Thông tin cá nhân | #60 PUT /api/account/profile | Tên cửa hàng 101 ký tự → 400 | shopName 101 ký tự | 400 VALIDATION_ERROR, fieldErrors.shopName | HTTP 400 VALIDATION_ERROR | Đạt |
 | TC-PRF-13 | Thông tin cá nhân | #60 PUT /api/account/profile | Sai vai trò: token Admin cập nhật thông tin cá nhân → 403 (V2.14) | Token Admin; body hợp lệ | 403 FORBIDDEN (#59, #60 chỉ dành cho người bán) | HTTP 403 FORBIDDEN | Đạt |
 | TC-PRF-14 | Thông tin cá nhân | #60 PUT /api/account/profile | JSON sai cú pháp → 400 | body JSON hỏng | 400 VALIDATION_ERROR "Dữ liệu gửi lên không đúng định dạng JSON" | HTTP 400 VALIDATION_ERROR | Đạt |
 | TC-PRF-15 | Thông tin cá nhân | #60 PUT /api/account/profile | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
 | TC-PRF-16 | Thông tin cá nhân | #60 PUT /api/account/profile | DELETE /api/account/profile → 405 | Token A, phương thức DELETE | 405 METHOD_NOT_ALLOWED | HTTP 405 METHOD_NOT_ALLOWED | Đạt |
-| TC-PRF-17 | Thông tin cá nhân | #48 DELETE /api/account (đã bỏ) | Sau khi thêm /api/account/profile, DELETE /api/account vẫn 404 | Token A | 404 NOT_FOUND; thông tin cá nhân của A vẫn còn | HTTP 200 | Đạt |
+| TC-PRF-17 | Thông tin cá nhân | #48 DELETE /api/account (đã bỏ) | Sau khi thêm /api/account/profile, DELETE /api/account vẫn 404 | Token A | 404 NOT_FOUND; thông tin cá nhân của A vẫn còn | HTTP 404 NOT_FOUND | Đạt |
 
 ## Chatbot
 
 | Mã TC | Nhóm chức năng | API | Mô tả | Dữ liệu vào | Kết quả mong đợi | Kết quả thực tế | Đạt/Không đạt |
 |---|---|---|---|---|---|---|---|
-| TC-CHAT-01 | Chatbot | #62 POST /api/chat/messages | Hỏi chung, không gắn sản phẩm (AI thật) → 200, lưu 2 tin | Token A; message có khoảng trắng hai đầu, không có productId; gọi AI Service thật và Gemini | 200; userMessage USER (câu hỏi đã bỏ khoảng trắng, inScope null, mảng rỗng), assistantMessage ASSISTANT (answer chuỗi khác rỗng, inScope boolean, sources và suggestedProducts là mảng); productId null; #63 limit=2 trả đúng 2 tin này, cũ trước; #43 CHATBOT +1 thành công. Không kiểm nội dung câu trả lời |  |  |
-| TC-CHAT-02 | Chatbot | #62 POST /api/chat/messages | Hỏi kèm sản phẩm P1 (AI thật) → 200, productId gắn ở cả 2 tin | Token A; productId = P1; chờ 5 giây trước khi gửi (giảm tải Gemini) | 200; đúng cấu trúc như TC-CHAT-01; userMessage.productId = assistantMessage.productId = P1; #43 CHATBOT +1 thành công |  |  |
-| TC-CHAT-03 | Chatbot | #62 POST /api/chat/messages | Câu hỏi ngoài phạm vi (AI thật) → 200, inScope false | Token A; câu hỏi về thời tiết; chờ 5 giây trước khi gửi | 200; assistantMessage.inScope = false (chỉ kiểm trường này) |  |  |
-| TC-CHAT-04 | Chatbot | #62 POST /api/chat/messages | Câu hỏi chỉ có khoảng trắng → 400, không gọi AI | Token A; message = "   " | 400 VALIDATION_ERROR, message "Dữ liệu không hợp lệ"; fieldErrors có message = "Vui lòng nhập câu hỏi"; #43 CHATBOT không đổi |  |  |
-| TC-CHAT-05 | Chatbot | #62 POST /api/chat/messages | Câu hỏi 1001 ký tự → 400 | Token A; message dài 1001 ký tự | 400 VALIDATION_ERROR, message "Dữ liệu không hợp lệ"; fieldErrors có message = "Câu hỏi tối đa 1000 ký tự" |  |  |
-| TC-CHAT-06 | Chatbot | #62 POST /api/chat/messages | productId = 0 → 400 | Token A; productId = 0 | 400 VALIDATION_ERROR; fieldErrors có productId |  |  |
-| TC-CHAT-07 | Chatbot | #62 POST /api/chat/messages | IDOR: người bán B hỏi kèm sản phẩm của A → 404, không gọi AI | Token B; productId = P1 của A | 404 NOT_FOUND; #43 CHATBOT không đổi |  |  |
-| TC-CHAT-08 | Chatbot | #62 POST /api/chat/messages | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED |  |  |
-| TC-CHAT-09 | Chatbot | #62 POST /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN (chatbot chỉ dành cho người bán) |  |  |
-| TC-CHAT-10 | Chatbot | #63 GET /api/chat/messages | Xem lịch sử (limit mặc định) → 200, cũ trước mới sau | Token A; không có limit (mặc định 50) | 200; mảng ≤ 50 tin, id tăng dần, có ít nhất 6 tin của TC-CHAT-01 đến 03; role USER/ASSISTANT; tin USER có inScope null, sources và suggestedProducts rỗng; tin ASSISTANT có inScope boolean |  |  |
-| TC-CHAT-11 | Chatbot | #63 GET /api/chat/messages | limit=2 → đúng 2 tin mới nhất | Token A; limit=2 | 200; 2 tin: câu hỏi của TC-CHAT-03 ("Hôm nay thời tiết ở Hà Nội thế nào?") rồi câu trả lời |  |  |
-| TC-CHAT-12 | Chatbot | #63 GET /api/chat/messages | limit=0 → 400 | Token A; limit=0 | 400 VALIDATION_ERROR; message nêu tham số limit |  |  |
-| TC-CHAT-13 | Chatbot | #63 GET /api/chat/messages | limit=abc → 400 | Token A; limit=abc | 400 VALIDATION_ERROR |  |  |
-| TC-CHAT-14 | Chatbot | #63 GET /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN |  |  |
-| TC-CHAT-15 | Chatbot | #64 DELETE /api/chat/messages | Xóa toàn bộ lịch sử → 204, #63 rỗng | Token A | 204; #63 trả mảng rỗng |  |  |
-| TC-CHAT-16 | Chatbot | #64 DELETE /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN |  |  |
-| TC-CHAT-26 | Chatbot | #62 POST /api/chat/messages | AI Service tắt → 503, không lưu tin, ghi log thất bại | Đã dừng AI Service; token A; câu hỏi không gắn sản phẩm | 503 AI_SERVICE_UNAVAILABLE; tin mới nhất ở #63 không đổi; #43 CHATBOT +1 thất bại |  |  |
-| TC-CHAT-17 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 401 → 502, không lưu tin, ghi log thất bại (V2.15) | Token A; câu hỏi có [CHAT-401] (mapping chat-2-unauth.json) | 502 AI_SERVICE_ERROR (log AI_UNAUTHORIZED); #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
-| TC-CHAT-18 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 422 INVALID_INPUT → 502, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-422] (mapping chat-3-invalid-input.json) | 502 AI_SERVICE_ERROR (lỗi phía hệ thống, không trả 422 cho người dùng); #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
-| TC-CHAT-19 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 500 → 502, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-500] (mapping chat-4-ai500.json) | 502 AI_SERVICE_ERROR; #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
-| TC-CHAT-20 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 503 CHAT_UNAVAILABLE → 503, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-503] (mapping chat-5-ai503.json) | 503 AI_SERVICE_UNAVAILABLE; #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
-| TC-CHAT-21 | Chatbot | #62 POST /api/chat/messages | WireMock: answer rỗng → 502, không lưu tin (V2.15) | Token B; câu hỏi có [CHAT-BAD-EMPTY] (mapping chat-6-bad-empty.json) | 502 AI_SERVICE_ERROR (log AI_INVALID_RESPONSE); #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
-| TC-CHAT-22 | Chatbot | #62 POST /api/chat/messages | WireMock: overallScore ngoài 0..100 → 502, không lưu tin (V2.15) | Token B; câu hỏi có [CHAT-BAD-SP] (mapping chat-7-bad-score.json) | 502 AI_SERVICE_ERROR (log AI_INVALID_RESPONSE); #63 không thêm tin; #43 CHATBOT +1 thất bại |  |  |
-| TC-CHAT-23 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả lời hợp lệ → 200, lưu 2 tin, tra catalogId theo Kho (V2.15) | Token A; productId = sản phẩm chatbot của A; câu hỏi không đánh dấu (mapping chat-1-ok.json) | 200; đúng cấu trúc; inScope true; sources đúng 1 đoạn; suggestedProducts[0] có trong Kho → catalogId là số, suggestedProducts[1] không có trong Kho → catalogId null; #43 CHATBOT +1 thành công |  |  |
-| TC-CHAT-24 | Chatbot | #7 DELETE /api/products/{id} | WireMock: xóa sản phẩm có tin chat → 204, tin còn lại với productId null (#7, V2.15) | Token A; sản phẩm chatbot vừa được hỏi ở TC-CHAT-23 (không có chi phí, doanh thu, nội dung) | 204 (tin chat không chặn việc xóa); #63 vẫn 2 tin, cả 2 có productId null; GET #5 sản phẩm → 404 |  |  |
-| TC-CHAT-25 | Chatbot | #62 POST /api/chat/messages | WireMock: câu thứ 6 trong 60 giây → 429, không gọi AI (V2.15) | Token A; A đã gửi 5 câu từ TC-CHAT-17 (4 lỗi AI vẫn được đếm, 1 thành công) | 429 TOO_MANY_ATTEMPTS; message nêu tối đa 5 câu hỏi mỗi phút; #63 không thêm tin; #43 CHATBOT không đổi |  |  |
+| TC-CHAT-01 | Chatbot | #62 POST /api/chat/messages | Hỏi chung, không gắn sản phẩm (AI thật) → 200, lưu 2 tin | Token A; message có khoảng trắng hai đầu, không có productId; gọi AI Service thật và Gemini | 200; userMessage USER (câu hỏi đã bỏ khoảng trắng, inScope null, mảng rỗng), assistantMessage ASSISTANT (answer chuỗi khác rỗng, inScope boolean, sources và suggestedProducts là mảng); productId null; #63 limit=2 trả đúng 2 tin này, cũ trước; #43 CHATBOT +1 thành công. Không kiểm nội dung câu trả lời | HTTP 200 | Đạt |
+| TC-CHAT-02 | Chatbot | #62 POST /api/chat/messages | Hỏi kèm sản phẩm P1 (AI thật) → 200, productId gắn ở cả 2 tin | Token A; productId = P1; chờ 5 giây trước khi gửi (giảm tải Gemini) | 200; đúng cấu trúc như TC-CHAT-01; userMessage.productId = assistantMessage.productId = P1; #43 CHATBOT +1 thành công | HTTP 200 | Đạt |
+| TC-CHAT-03 | Chatbot | #62 POST /api/chat/messages | Câu hỏi ngoài phạm vi (AI thật) → 200, inScope false | Token A; câu hỏi về thời tiết; chờ 5 giây trước khi gửi | 200; assistantMessage.inScope = false (chỉ kiểm trường này) | HTTP 200 | Đạt |
+| TC-CHAT-04 | Chatbot | #62 POST /api/chat/messages | Câu hỏi chỉ có khoảng trắng → 400, không gọi AI | Token A; message = "   " | 400 VALIDATION_ERROR, message "Dữ liệu không hợp lệ"; fieldErrors có message = "Vui lòng nhập câu hỏi"; #43 CHATBOT không đổi | HTTP 400 VALIDATION_ERROR | Đạt |
+| TC-CHAT-05 | Chatbot | #62 POST /api/chat/messages | Câu hỏi 1001 ký tự → 400 | Token A; message dài 1001 ký tự | 400 VALIDATION_ERROR, message "Dữ liệu không hợp lệ"; fieldErrors có message = "Câu hỏi tối đa 1000 ký tự" | HTTP 400 VALIDATION_ERROR | Đạt |
+| TC-CHAT-06 | Chatbot | #62 POST /api/chat/messages | productId = 0 → 400 | Token A; productId = 0 | 400 VALIDATION_ERROR; fieldErrors có productId | HTTP 400 VALIDATION_ERROR | Đạt |
+| TC-CHAT-07 | Chatbot | #62 POST /api/chat/messages | IDOR: người bán B hỏi kèm sản phẩm của A → 404, không gọi AI | Token B; productId = P1 của A | 404 NOT_FOUND; #43 CHATBOT không đổi | HTTP 404 NOT_FOUND | Đạt |
+| TC-CHAT-08 | Chatbot | #62 POST /api/chat/messages | Thiếu token → 401 | Không gửi header Authorization | 401 UNAUTHORIZED | HTTP 401 UNAUTHORIZED | Đạt |
+| TC-CHAT-09 | Chatbot | #62 POST /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN (chatbot chỉ dành cho người bán) | HTTP 403 FORBIDDEN | Đạt |
+| TC-CHAT-10 | Chatbot | #63 GET /api/chat/messages | Xem lịch sử (limit mặc định) → 200, cũ trước mới sau | Token A; không có limit (mặc định 50) | 200; mảng ≤ 50 tin, id tăng dần, có ít nhất 6 tin của TC-CHAT-01 đến 03; role USER/ASSISTANT; tin USER có inScope null, sources và suggestedProducts rỗng; tin ASSISTANT có inScope boolean | HTTP 200 | Đạt |
+| TC-CHAT-11 | Chatbot | #63 GET /api/chat/messages | limit=2 → đúng 2 tin mới nhất | Token A; limit=2 | 200; 2 tin: câu hỏi của TC-CHAT-03 ("Hôm nay thời tiết ở Hà Nội thế nào?") rồi câu trả lời | HTTP 200 | Đạt |
+| TC-CHAT-12 | Chatbot | #63 GET /api/chat/messages | limit=0 → 400 | Token A; limit=0 | 400 VALIDATION_ERROR; message nêu tham số limit | HTTP 400 VALIDATION_ERROR | Đạt |
+| TC-CHAT-13 | Chatbot | #63 GET /api/chat/messages | limit=abc → 400 | Token A; limit=abc | 400 VALIDATION_ERROR | HTTP 400 VALIDATION_ERROR | Đạt |
+| TC-CHAT-14 | Chatbot | #63 GET /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
+| TC-CHAT-15 | Chatbot | #64 DELETE /api/chat/messages | Xóa toàn bộ lịch sử → 204, #63 rỗng | Token A | 204; #63 trả mảng rỗng | HTTP 204 | Đạt |
+| TC-CHAT-16 | Chatbot | #64 DELETE /api/chat/messages | Sai vai trò: token Admin → 403 | Token Admin | 403 FORBIDDEN | HTTP 403 FORBIDDEN | Đạt |
+| TC-CHAT-26 | Chatbot | #62 POST /api/chat/messages | AI Service tắt → 503, không lưu tin, ghi log thất bại | Đã dừng AI Service; token A; câu hỏi không gắn sản phẩm | 503 AI_SERVICE_UNAVAILABLE; tin mới nhất ở #63 không đổi; #43 CHATBOT +1 thất bại | HTTP 503 AI_SERVICE_UNAVAILABLE | Đạt |
+| TC-CHAT-17 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 401 → 502, không lưu tin, ghi log thất bại (V2.15) | Token A; câu hỏi có [CHAT-401] (mapping chat-2-unauth.json) | 502 AI_SERVICE_ERROR (log AI_UNAUTHORIZED); #63 không thêm tin; #43 CHATBOT +1 thất bại | HTTP 502 AI_SERVICE_ERROR | Đạt |
+| TC-CHAT-18 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 422 INVALID_INPUT → 502, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-422] (mapping chat-3-invalid-input.json) | 502 AI_SERVICE_ERROR (lỗi phía hệ thống, không trả 422 cho người dùng); #63 không thêm tin; #43 CHATBOT +1 thất bại | HTTP 502 AI_SERVICE_ERROR | Đạt |
+| TC-CHAT-19 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 500 → 502, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-500] (mapping chat-4-ai500.json) | 502 AI_SERVICE_ERROR; #63 không thêm tin; #43 CHATBOT +1 thất bại | HTTP 502 AI_SERVICE_ERROR | Đạt |
+| TC-CHAT-20 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả 503 CHAT_UNAVAILABLE → 503, không lưu tin (V2.15) | Token A; câu hỏi có [CHAT-503] (mapping chat-5-ai503.json) | 503 AI_SERVICE_UNAVAILABLE; #63 không thêm tin; #43 CHATBOT +1 thất bại | HTTP 503 AI_SERVICE_UNAVAILABLE | Đạt |
+| TC-CHAT-21 | Chatbot | #62 POST /api/chat/messages | WireMock: answer rỗng → 502, không lưu tin (V2.15) | Token B; câu hỏi có [CHAT-BAD-EMPTY] (mapping chat-6-bad-empty.json) | 502 AI_SERVICE_ERROR (log AI_INVALID_RESPONSE); #63 không thêm tin; #43 CHATBOT +1 thất bại | HTTP 502 AI_SERVICE_ERROR | Đạt |
+| TC-CHAT-22 | Chatbot | #62 POST /api/chat/messages | WireMock: overallScore ngoài 0..100 → 502, không lưu tin (V2.15) | Token B; câu hỏi có [CHAT-BAD-SP] (mapping chat-7-bad-score.json) | 502 AI_SERVICE_ERROR (log AI_INVALID_RESPONSE); #63 không thêm tin; #43 CHATBOT +1 thất bại | HTTP 502 AI_SERVICE_ERROR | Đạt |
+| TC-CHAT-23 | Chatbot | #62 POST /api/chat/messages | WireMock: AI trả lời hợp lệ → 200, lưu 2 tin, tra catalogId theo Kho (V2.15) | Token A; productId = sản phẩm chatbot của A; câu hỏi không đánh dấu (mapping chat-1-ok.json) | 200; đúng cấu trúc; inScope true; sources đúng 1 đoạn; suggestedProducts[0] có trong Kho → catalogId là số, suggestedProducts[1] không có trong Kho → catalogId null; #43 CHATBOT +1 thành công | HTTP 200 | Đạt |
+| TC-CHAT-24 | Chatbot | #7 DELETE /api/products/{id} | WireMock: xóa sản phẩm có tin chat → 204, tin còn lại với productId null (#7, V2.15) | Token A; sản phẩm chatbot vừa được hỏi ở TC-CHAT-23 (không có chi phí, doanh thu, nội dung) | 204 (tin chat không chặn việc xóa); #63 vẫn 2 tin, cả 2 có productId null; GET #5 sản phẩm → 404 | HTTP 204 | Đạt |
+| TC-CHAT-25 | Chatbot | #62 POST /api/chat/messages | WireMock: câu thứ 6 trong 60 giây → 429, không gọi AI (V2.15) | Token A; A đã gửi 5 câu từ TC-CHAT-17 (4 lỗi AI vẫn được đếm, 1 thành công) | 429 TOO_MANY_ATTEMPTS; message nêu tối đa 5 câu hỏi mỗi phút; #63 không thêm tin; #43 CHATBOT không đổi | HTTP 429 TOO_MANY_ATTEMPTS | Đạt |
