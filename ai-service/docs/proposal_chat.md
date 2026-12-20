@@ -77,7 +77,7 @@ Cùng bộ 44 câu, ngày Gemini không ổn định. Bản đo 11/12 giữ ở 
 | Dựa đúng đoạn tài liệu | 28/28 | 28/28 |
 | Thời gian trung vị / lâu nhất | 1,6 / 8,9 giây | 1,7 / 23,7 giây |
 
-Câu `D01` bị bộ đo đánh dấu "số lạ" vì viết 56,60 thay cho 56,6; số đúng với dữ liệu. Bộ 44 câu không có câu hỏi theo giá mới; phần đó kiểm bằng ca thử với Gemini giả và 3 câu hỏi thật.
+Có số không nằm trong dữ liệu gửi đi: 0 câu, sau khi chuẩn hóa cách viết số. Lúc đo, câu `D01` bị đánh dấu vì viết điểm 56,6 thành 56.60; ngày 20/12 bộ đo được sửa để coi hai cách viết là một (bỏ dấu ngăn hàng nghìn và số 0 thừa ở phần thập phân) và chấm lại trên câu trả lời đã lưu, không gọi lại Gemini (`python evaluate_chat.py --rescore`). Bộ 44 câu không có câu hỏi theo giá mới; phần đó kiểm bằng ca thử với Gemini giả và 3 câu hỏi thật.
 
 ## Hạn chế
 - Phần cách dùng viết theo giao diện nhánh `khoa-frontend` ngày 11/12; giao diện đổi thì phải sửa `data/chat/su_dung_app.md`.

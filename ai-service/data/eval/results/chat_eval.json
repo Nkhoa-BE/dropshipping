@@ -21,9 +21,7 @@
       "sourceCases": 28,
       "sourceHits": 28,
       "sourceMissed": [],
-      "answersWithUnknownNumbers": [
-        "D01"
-      ],
+      "answersWithUnknownNumbers": [],
       "secondsMedian": 1.7,
       "secondsMax": 23.7
     },
@@ -353,9 +351,7 @@
         "Đèn cảnh báo LED cho UAV DJI đèn nhấp nháy"
       ],
       "sourceHit": null,
-      "unknownNumbers": [
-        "5660"
-      ],
+      "unknownNumbers": [],
       "seconds": 1.9
     },
     {
@@ -709,5 +705,12 @@
       "unknownNumbers": [],
       "seconds": 4.8
     }
-  ]
+  ],
+  "rescored": {
+    "at": "2026-12-20T08:20:58+07:00",
+    "change": "Chuẩn hóa cách viết số trước khi so (56.60 = 56.6); không gọi lại Gemini",
+    "answersWithUnknownNumbersBefore": [
+      "D01"
+    ]
+  }
 }
