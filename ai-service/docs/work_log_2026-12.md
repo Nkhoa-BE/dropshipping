@@ -138,3 +138,9 @@ Khoa chốt ngày 06/12: bỏ Cố vấn tài chính 4 nhóm (trùng Trang chủ
 - **Cách dùng ứng dụng:** viết lại theo giao diện mới của Khoa (5 bước, trợ lý AI, bỏ xóa tài khoản).
 - **Kiểm chứng:** bộ kiểm tra nhanh 20/20; chat 44 câu: 42 trả được (2 câu mọi model đều lỗi), từ chối đúng 6/6, đúng đoạn 28/28.
 - **Hạn chế:** Gemini gói miễn phí vẫn có lúc lỗi cả ba model; "giảm 10%" chưa được tính sẵn.
+
+## 16. Chuẩn hóa số trong bộ đo chat, thêm gemini-4-helium (20/12/2026)
+- **Bộ đo chat:** `56.60` và `56.6` từng bị coi là hai số khác nhau nên D01 bị đánh dấu nhầm. Sửa `numbers()`, thêm `--rescore` chấm lại trên câu trả lời đã lưu (không gọi Gemini). Trước khi sửa, dựng lại dữ liệu và chấm bằng hàm cũ ra đúng kết quả đã lưu ở cả 42 câu. Sau khi sửa: câu có số lạ từ 1 còn 0, số liệu khác giữ nguyên.
+- **Thêm `gemini-4-helium`** vào cuối chuỗi dự phòng (3 model dự phòng). Gọi thử riêng model này: chậm (khoảng 5-20 giây), có lần 504; chạy bộ kiểm tra nhanh chỉ với model này: lượt 1 đạt 20/20, lượt 2 đạt 19/20 (chat bị 429, gọi lại sau 45 giây thì được).
+- **Kiểm chứng:** bộ kiểm tra nhanh với cấu hình demo 20/20; 36 file `try_*.py` đều thoát mã 0.
+- **Không làm:** Claude làm dự phòng (sát ngày nộp).
