@@ -144,3 +144,4 @@ Khoa chốt ngày 06/12: bỏ Cố vấn tài chính 4 nhóm (trùng Trang chủ
 - **Thêm `gemini-4-helium`** vào cuối chuỗi dự phòng (3 model dự phòng). Gọi thử riêng model này: chậm (khoảng 5-20 giây), có lần 504; chạy bộ kiểm tra nhanh chỉ với model này: lượt 1 đạt 20/20, lượt 2 đạt 19/20 (chat bị 429, gọi lại sau 45 giây thì được).
 - **Kiểm chứng:** bộ kiểm tra nhanh với cấu hình demo 20/20; 36 file `try_*.py` đều thoát mã 0.
 - **Không làm:** Claude làm dự phòng (sát ngày nộp).
+- **Đổi thứ tự (cùng ngày):** gọi mỗi model 5 lần: `3.5-flash-lite` và `3.1-flash-lite` 5/5, `4-helium` 4/5, `4-hydrogen` 0/5 (503/504). Chuyển `4-hydrogen` xuống cuối: 3.1-flash-lite, 4-helium, 4-hydrogen.
