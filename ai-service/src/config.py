@@ -176,7 +176,7 @@ LLM_MODEL = os.getenv(LLM_MODEL_ENV) or LLM_MODEL_DEFAULT
 # ngay trong cùng yêu cầu. Có thể ghi nhiều model, ngăn bằng dấu phẩy, thử lần lượt theo thứ tự ghi. Trùng model chính thì bỏ qua.
 LLM_FALLBACK_SEPARATOR = ","
 LLM_FALLBACK_MODEL_ENV = "GEMINI_FALLBACK_MODEL"
-LLM_FALLBACK_MODEL_DEFAULT = "gemini-3.5-flash-lite"
+LLM_FALLBACK_MODEL_DEFAULT = "gemini-3.1-flash-lite,gemini-4-helium,gemini-4-hydrogen"
 LLM_FALLBACK_MODEL = os.getenv(LLM_FALLBACK_MODEL_ENV) or LLM_FALLBACK_MODEL_DEFAULT
 LLM_FAILOVER_COOLDOWN_SECONDS = 60                  # model vừa lỗi được cho nghỉ từng này giây: các yêu cầu sau thử model còn lại trước
 LLM_TIMEOUT_SECONDS = 20                            # mỗi lần gọi Gemini; tổng các lần gọi của một request bị giới hạn bởi CONTENT_TOTAL_BUDGET_SECONDS

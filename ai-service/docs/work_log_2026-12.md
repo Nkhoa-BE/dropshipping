@@ -145,3 +145,4 @@ Khoa chốt ngày 06/12: bỏ Cố vấn tài chính 4 nhóm (trùng Trang chủ
 - **Kiểm chứng:** bộ kiểm tra nhanh với cấu hình demo 20/20; 36 file `try_*.py` đều thoát mã 0.
 - **Không làm:** Claude làm dự phòng (sát ngày nộp).
 - **Đổi thứ tự (cùng ngày):** gọi mỗi model 5 lần: `3.5-flash-lite` và `3.1-flash-lite` 5/5, `4-helium` 4/5, `4-hydrogen` 0/5 (503/504). Chuyển `4-hydrogen` xuống cuối: 3.1-flash-lite, 4-helium, 4-hydrogen.
+- **Mặc định dự phòng (cùng ngày):** `LLM_FALLBACK_MODEL_DEFAULT` trước đây trùng model chính nên máy thiếu dòng `GEMINI_FALLBACK_MODEL` không có dự phòng; nay mặc định là chuỗi 3 model của cấu hình demo.
