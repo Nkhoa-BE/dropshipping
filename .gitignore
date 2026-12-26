@@ -31,3 +31,7 @@ try_*.py
 # Kết quả sinh nội dung (cache, tạo lại được)
 ai-service/data/processed/content_generated.json
 ai-service/data/processed/content_failures.json
+
+# Skill của trợ lý AI (cài cục bộ)
+frontend/.agents/
+frontend/skills-lock.json

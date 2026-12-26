@@ -1,0 +1,173 @@
+/* Bảng màu và kích thước dùng chung — PA1 "Cam đất tinh chỉnh" (giữ nhận diện cam + sidebar tối).
+   Mọi màu chữ đã đo tương phản ≥ 4.5:1 trên nền tương ứng (sáng và tối). */
+:root {
+  --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --bg: #F6F7F9;
+  --surface: #FFFFFF;
+  --text: #0F172A;
+  --text-2: #475569;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --field-border: #7C8BA1;   /* viền ô nhập: ≥ 3:1 trên nền trắng (WCAG 1.4.11) */
+  --text-3: #64748B;         /* chữ phụ nhạt nhất, vẫn ≥ 4.5:1 */
+  --soft: #F8FAFC;
+
+  /* Người bán: cam đất */
+  --seller-side: #0F172A;
+  --seller-accent: #C2410C;
+  --seller-accent-hover: #9A3412;
+  --seller-focus: #EA580C;
+  --seller-soft: #FFF4EC;
+  --seller-text: #C2410C;
+  --seller-text-hover: #9A3412;
+
+  /* Admin: xanh dương */
+  --admin-side: #0B1220;
+  --admin-accent: #1D4ED8;
+  --admin-accent-hover: #1E40AF;
+  --admin-soft: #EFF6FF;
+  --admin-text: #1D4ED8;
+  --admin-text-hover: #1E40AF;
+
+  --green-bg: #DCFCE7; --green-fg: #166534;
+  --amber-bg: #FEF3C7; --amber-fg: #92400E;
+  --red-bg: #FEE2E2;   --red-fg: #991B1B;
+  --gray-bg: #E5E7EB;  --gray-fg: #374151;
+  --blue-bg: #DBEAFE;  --blue-fg: #1E40AF;
+  --purple-bg: #EDE9FE; --purple-fg: #5B21B6;
+
+  --profit: #047857;
+  --loss: #B91C1C;
+  --warn: #B45309;
+  /* Biểu đồ: doanh thu xanh dương, chi phí xám xanh (không dùng cam để khỏi lẫn với nút) */
+  --rev: #2563EB;
+  --cost: #64748B;
+
+  --field-bg: #FFFFFF;
+  --placeholder: #9CA3AF;
+  --invalid: #DC2626;
+  --row-line: #EEF2F6;
+  --row-hover: #F8FAFC;
+  --danger-hover: #991B1B;
+  --ok-bar: #059669;
+  --cost-bar: #9CA3AF;
+  --hl-red: #FECACA;
+  --hl-amber: #FDE68A;
+  --tint-red: #FEF2F2;   --tint-red-line: #FECACA;   --tint-red-fg: #991B1B;
+  --tint-amber: #FFFBEB; --tint-amber-line: #FDE68A; --tint-amber-fg: #78350F;
+  --tint-blue: #EFF6FF;  --tint-blue-line: #BFDBFE;  --tint-blue-fg: #1E3A8A;
+  --tint-green: #F0FDF4; --tint-green-line: #BBF7D0;
+  --shadow-hover: 0 8px 20px rgba(15, 23, 42, .10), 0 2px 4px rgba(15, 23, 42, .05);
+  --skeleton: #E9EDF3;
+  --skeleton-hi: #F4F6FA;
+  --dur: 180ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: light;
+
+  --radius: 14px;
+
+  /* Thang cỡ chữ: các cỡ còn nằm ngoài thang (17, 22, 26, 30, 32, 36, 56, 64 px) giữ nguyên số cho tới khi thiết kế duyệt */
+  --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-base: 14px; --fs-md: 15px; --fs-lg: 16px;
+  --fs-xl: 18px; --fs-2xl: 20px; --fs-3xl: 24px; --fs-4xl: 28px; --fs-5xl: 34px;
+  --radius-xs: 6px; --radius-md: 12px; --radius-lg: 16px; --radius-pill: 999px;
+  --lift: -2px;
+
+  /* Bề mặt tối cố định (sidebar, hero, cột đăng nhập, thông báo): không đổi theo chế độ sáng/tối */
+  --side-fg: #E5E7EB; --side-fg-2: #D1D5DB; --side-muted: #9CA3AF; --side-sub: #93C5FD;
+  --on-dark-muted: #CBD5E1; --on-dark-accent: #FB923C;
+  --hero-from: #0F172A; --hero-to: #172554; --hero-glow: rgb(234 88 12 / .28);
+  --toast-bg: #0F172A;
+  --status-ok: #16A34A; --status-err: #DC2626; --status-warn: #D97706;
+  --overlay: rgba(15, 23, 42, .5);
+  --radius-sm: 10px;
+  --control-h: 40px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 3px rgba(15, 23, 42, .06);
+  --shadow-lg: 0 20px 40px rgba(17, 24, 39, .18);
+
+  /* Nền phong cảnh trang đăng nhập (AuthScene): lấy từ PA1 navy → cam, KHÔNG đổi theo sáng/tối */
+  --scene-sky-top: #0F172A; --scene-sky-mid: #172554; --scene-sky-low: #9A3412; --scene-horizon: #FB923C;
+  --scene-sun-core: #FFEDD5; --scene-sun-mid: #FDBA74; --scene-sun-edge: #EA580C;
+  --scene-ridge-far: #7C2D12; --scene-ridge-mid: #1E293B; --scene-ridge-near: #0F172A;
+  --scene-water-top: #1E293B; --scene-water-deep: #0B1020;
+  --on-scene: #F8FAFC; /* chữ trên nền phong cảnh (chân trang): nằm trên vùng nước tối */
+  /* Khung kính mờ: độ đục chọn để chữ trong khung vẫn ≥ 4.5:1 cả khi phía sau là vùng tối nhất/sáng nhất của nền */
+  --auth-glass: rgba(255, 255, 255, .90);
+  --auth-glass-line: rgba(255, 255, 255, .65);
+  --auth-cta: linear-gradient(135deg, var(--seller-accent) 0%, var(--seller-accent-hover) 100%);
+  --auth-cta-hover: linear-gradient(135deg, var(--seller-accent-hover) 0%, #7C2D12 100%);
+}
+
+/* Biến --accent đổi theo khu vực: mọi nút/tab/link dùng chung một biến */
+.theme-seller, .auth { --accent-text: var(--seller-text); --accent-text-hover: var(--seller-text-hover); --accent: var(--seller-accent); --accent-hover: var(--seller-accent-hover); --accent-soft: var(--seller-soft); --focus: var(--seller-focus); --side: var(--seller-side); }
+.theme-admin { --accent-text: var(--admin-text); --accent-text-hover: var(--admin-text-hover); --accent: var(--admin-accent); --accent-hover: var(--admin-accent-hover); --accent-soft: var(--admin-soft); --focus: var(--admin-accent); --side: var(--admin-side); }
+:root { --accent-text: var(--seller-text); --accent-text-hover: var(--seller-text-hover); --accent: var(--seller-accent); --accent-hover: var(--seller-accent-hover); --accent-soft: var(--seller-soft); --focus: var(--seller-focus); }
+
+/* ---------- Chế độ tối ----------
+   Gắn data-theme="dark" lên <html> (utils/theme.js). Chỉ đổi giá trị token; component không cần sửa.
+   Sidebar vốn đã tối nên giữ nguyên; màu nhấn (cam/xanh) giữ nguyên để nhận diện khu vực. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B1020;
+  --surface: #121829;
+  --text: #E5E7EB;
+  --text-2: #A3ADBD;
+  --border: #263044;
+  --border-strong: #334155;
+  --field-border: #5B6B82;
+  --text-3: #8B96A8;
+  --invalid: #F87171;
+  --soft: #172036;
+  --field-bg: #0E1424;
+  --placeholder: #7C8798;
+  --row-line: #1E2740;
+  --row-hover: #151D31;
+  --seller-side: #0B1020;
+  --warn: #FBBF24;
+  --rev: #60A5FA;
+  --cost: #64748B;
+  --skeleton: #1C2539;
+  --skeleton-hi: #253049;
+  --seller-soft: #2A1A12;
+  --admin-soft: #15203A;
+  /* chữ màu nhấn trên nền tối cần sáng hơn để đủ tương phản */
+  --seller-text: #FB923C;
+  --seller-text-hover: #FDBA74;
+  --admin-text: #60A5FA;
+  --admin-text-hover: #93C5FD;
+
+  --green-bg: #12351F; --green-fg: #86EFAC;
+  --amber-bg: #3A2A0B; --amber-fg: #FCD34D;
+  --red-bg: #3B1515;   --red-fg: #FCA5A5;
+  --gray-bg: #2B313B;  --gray-fg: #D1D5DB;
+  --blue-bg: #172A4D;  --blue-fg: #93C5FD;
+  --purple-bg: #2A1E4A; --purple-fg: #C4B5FD;
+
+  --profit: #34D399;
+  --loss: #F87171;
+  --danger-hover: #DC2626;
+  --ok-bar: #10B981;
+  --cost-bar: #6B7280;
+  --hl-red: #5B1D1D;
+  --hl-amber: #4A3A0E;
+  --tint-red: #2A1414;   --tint-red-line: #5B2323;   --tint-red-fg: #FCA5A5;
+  --tint-amber: #2A2110; --tint-amber-line: #5A4513; --tint-amber-fg: #FCD34D;
+  --tint-blue: #111C30;  --tint-blue-line: #1E3A6B;  --tint-blue-fg: #93C5FD;
+  --tint-green: #0F2418; --tint-green-line: #1E4D30;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 1px 3px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 20px 40px rgba(0, 0, 0, .55);
+  --shadow-hover: 0 4px 14px rgba(0, 0, 0, .45);
+  --toast-bg: #2A313C;
+  --auth-glass: rgba(18, 24, 41, .86);
+  --auth-glass-line: rgba(148, 163, 184, .28);
+}
+:root[data-theme="dark"] .btn-danger { background: #B91C1C; }
+:root[data-theme="dark"] .cat-thumb { filter: brightness(.82) saturate(.9); }
+:root[data-theme="dark"] .side { border-right: 1px solid var(--border); }
+
+/* Người dùng bật "giảm chuyển động" trong hệ điều hành: tắt mọi chuyển cảnh, hiệu ứng nhấp nháy. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,0 +1,114 @@
+/* Luồng từng bước ở trang chi tiết sản phẩm: thanh bước, khung bước (đầu – nội dung – chân), Bước 4 chia 3 việc nhỏ.
+   Màu lấy từ token; trạng thái không chỉ dựa vào màu (✓ / ổ khóa / số + chữ ẩn cho trình đọc màn hình). */
+
+/* ---------- Thanh bước ---------- */
+.flow-stepper { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fs-item { position: relative; display: flex; justify-content: center; min-width: 0; }
+/* đường nối giữa hai chấm: từ mép phải chấm này tới mép trái chấm sau */
+.fs-item:not(.fs-last)::after { content: ''; position: absolute; top: 23px; left: calc(50% + 24px); right: calc(-50% + 24px); height: 2px; border-radius: 2px; background: var(--border-strong); }
+.fs-done:not(.fs-last)::after { background: var(--profit); }
+.fs-link { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); color: var(--text-2); text-align: center; text-decoration: none;
+  transition: background-color var(--dur) var(--ease); }
+a.fs-link:hover { background: var(--soft); color: var(--text); text-decoration: none; }
+a.fs-link:hover .fs-label { text-decoration: underline; }
+.fs-dot { width: 34px; height: 34px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-sm); font-weight: 700;
+  border: 2px solid var(--border-strong); background: var(--surface); color: var(--text-2); position: relative; z-index: 1; }
+.fs-text { display: flex; flex-direction: column; min-width: 0; }
+.fs-no { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .02em; color: var(--text-3); text-transform: uppercase; }
+.fs-label { font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+
+.fs-done .fs-dot { background: var(--profit); border-color: var(--profit); color: #fff; }
+.fs-done .fs-label { color: var(--text); }
+:root[data-theme="dark"] .fs-done .fs-dot { color: #0B1020; }
+.fs-current .fs-dot { border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 4px var(--accent-soft); }
+.fs-current.fs-done .fs-dot { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
+.fs-current .fs-label { color: var(--accent-text); font-weight: 700; }
+.fs-current .fs-no { color: var(--accent-text); }
+.fs-disabled { cursor: not-allowed; }
+.fs-locked .fs-dot { border-style: dashed; color: var(--text-3); background: var(--soft); }
+.fs-locked .fs-label { color: var(--text-3); font-weight: 500; }
+
+/* Tooltip lý do khóa: hiện khi rê chuột hoặc focus (kể cả chạm trên điện thoại) */
+.fs-tip { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 20; width: max-content; max-width: min(240px, 80vw);
+  padding: 8px 10px; border-radius: var(--radius-xs); background: var(--toast-bg); color: #fff; font-size: var(--fs-xs); line-height: 1.45; text-align: left;
+  box-shadow: var(--shadow-lg); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur) var(--ease), visibility var(--dur); }
+.fs-first .fs-tip { left: 0; transform: none; }
+.fs-last .fs-tip { left: auto; right: 0; transform: none; }
+.fs-disabled:hover + .fs-tip, .fs-disabled:focus + .fs-tip { opacity: 1; visibility: visible; }
+
+/* ---------- Khung bước ---------- */
+.flow-notice { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: 10px; }
+.flow-notice > span { flex: 1; min-width: 0; }
+.flow-notice > svg { flex: none; margin-top: 2px; }
+.flow-notice .icon-btn { margin-left: auto; flex: none; color: inherit; }
+.flow-step { display: flex; flex-direction: column; gap: 16px; }
+.flow-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: start; padding: 18px 20px;
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); }
+.flow-title h2 { font-size: var(--fs-2xl); font-weight: 700; scroll-margin-top: 96px; }
+.flow-title h2:focus { outline: none; } /* nhận focus bằng chương trình khi đổi bước, không phải điểm dừng Tab */
+.flow-title p { margin: 4px 0 0; max-width: 70ch; }
+.flow-checks { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 240px; }
+.flow-checks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.flow-checks li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); }
+.flow-checks li.is-ok { color: var(--text); }
+.flow-checks li.is-bad { color: var(--loss); font-weight: 600; }
+.flow-check-ico { width: 18px; height: 18px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--border-strong); }
+.is-ok .flow-check-ico { background: var(--profit); border-color: var(--profit); color: #fff; }
+.is-bad .flow-check-ico { background: var(--loss); border-color: var(--loss); color: #fff; }
+:root[data-theme="dark"] .is-ok .flow-check-ico, :root[data-theme="dark"] .is-bad .flow-check-ico { color: #0B1020; }
+.flow-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 700; background: var(--gray-bg); color: var(--gray-fg); }
+.flow-status.is-done { background: var(--green-bg); color: var(--green-fg); }
+
+.flow-body { animation: flow-in 220ms var(--ease) both; min-width: 0; }
+@keyframes flow-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Chân bước: dính đáy màn hình để nút Tiếp tục luôn trong tầm mắt ở trang dài */
+.flow-foot { position: sticky; bottom: 12px; z-index: 12; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-hover); }
+.flow-next { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-left: auto; }
+.flow-why { margin: 0; max-width: 56ch; font-size: var(--fs-sm); color: var(--text-2); text-align: right; }
+.btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.btn-primary[aria-disabled="true"]:hover { background: var(--accent); }
+.flip { transform: scaleX(-1); }
+
+/* ---------- Bước 2: khung sản phẩm cấm ---------- */
+.rs-blocked-actions { margin-top: 10px; }
+
+/* ---------- Bước 4: ① chọn → ② kiểm tra → ③ đánh dấu ---------- */
+.cc-steps { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.cc-steps li { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.cc-no { width: 28px; height: 28px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: var(--fs-sm); background: var(--accent-soft); color: var(--accent-text); }
+.cc-field { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; flex: 1; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.cc-field select { width: 100%; }
+.cc-ready { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; scroll-margin-top: 96px; }
+.cc-ready:focus { outline: none; }
+.cc-ready.is-ready { background: var(--tint-green); border-color: var(--tint-green-line); }
+.cc-ready-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 320px; }
+.cc-ready-text h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cc-ready-text p { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cc-hint { color: var(--warn); font-weight: 600; font-size: var(--fs-sm); }
+
+@media (max-width: 900px) {
+  .flow-head { grid-template-columns: minmax(0, 1fr); }
+  .cc-steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .flow-foot { position: static; }
+  .flow-why { text-align: left; }
+  .flow-next { width: 100%; justify-content: space-between; }
+  .flow-checks { min-width: 0; }
+}
+@media (max-width: 600px) {
+  .fs-no { display: none; }
+  .fs-link { padding: 4px 2px; gap: 4px; }
+  .fs-dot { width: 30px; height: 30px; font-size: var(--fs-xs); }
+  .fs-item:not(.fs-last)::after { top: 19px; left: calc(50% + 18px); right: calc(-50% + 18px); }
+  .fs-label { font-size: var(--fs-2xs); font-weight: 600; }
+  .flow-title h2 { font-size: var(--fs-xl); }
+}
+/* U06: điện thoại chỉ hiện số/dấu của bước; tên bước vẫn đọc được (ẩn bằng clip), tên bước hiện tại ở đầu khối bước */
+@media (max-width: 560px) {
+  .fs-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fs-link { min-width: 44px; min-height: 44px; justify-content: center; }
+  .fs-item:not(.fs-last)::after { top: 21px; }
+}
