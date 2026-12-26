@@ -1,0 +1,27 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/research/score",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.name",
+          "contains": "[HALF]"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"productId\": {{jsonPath request.body '$.productId'}}, \"competitivenessScore\":36.72,\"similarProducts\":[{\"referenceId\":\"2609160737371634000\",\"name\":\"Personalized Birthstone Ring\",\"nameVi\":\"Nhẫn Valentine thiết kế riêng khắc chữ đính đá tháng 12\",\"similarityScore\":0.87},{\"referenceId\":\"1588227539125350400\",\"name\":\"Silver Zircon Ring\",\"similarityScore\":0.81}],\"overallScore\":34.65,\"scoreBreakdown\":[{\"component\":\"profit\",\"label\":\"lợi nhuận\",\"score\":0.486,\"weight\":0.1,\"points\":4.86,\"maxPoints\":10,\"level\":\"Trung bình\"},{\"component\":\"demand\",\"label\":\"nhu cầu thị trường\",\"score\":0.295,\"weight\":0.45,\"points\":13.27,\"maxPoints\":45,\"level\":\"Thấp\"},{\"component\":\"competition\",\"label\":\"mức cạnh tranh\",\"score\":0.367,\"weight\":0.45,\"points\":16.52,\"maxPoints\":45,\"level\":\"Trung bình\"}]}"
+  }
+}

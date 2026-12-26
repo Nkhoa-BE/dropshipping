@@ -1,0 +1,6 @@
+{
+  "priority": 1,
+  "request": { "method": "POST", "url": "/compliance/check",
+    "bodyPatterns": [ { "matchesJsonPath": { "expression": "$.title", "contains": "[UNAUTH]" } } ] },
+  "response": { "status": 401, "headers": { "Content-Type": "application/json" }, "body": "{\"detail\": \"Invalid API key\"}" }
+}

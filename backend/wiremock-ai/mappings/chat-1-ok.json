@@ -1,0 +1,19 @@
+{
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "url": "/chat",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"answer\": \"Mỗi đơn bạn lãi khoảng 150.000 đ (giá bán trừ giá vốn). Con số này chưa tính phí vận chuyển, quảng cáo và phí sàn.\", \"inScope\": true, \"sources\": [\"Tài chính: lãi, lỗ, hòa vốn: Lãi một đơn hàng\"], \"suggestedProducts\": [{\"referenceId\": \"2609160737371634000\", \"name\": \"Nhẫn Valentine thiết kế riêng khắc chữ đính đá tháng 12\", \"overallScore\": 24.47}, {\"referenceId\": \"999000000000000001\", \"name\": \"Sản phẩm không có trong Kho\", \"overallScore\": 60.33}]}"
+  }
+}

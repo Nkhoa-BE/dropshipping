@@ -1,0 +1,356 @@
+[
+  {
+    "ruleCode": "CONTACT-INFO-KEYWORD",
+    "name": "CONTACT-INFO (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "hotline",
+      "zalo",
+      "facebook",
+      "inbox",
+      "www.",
+      ".com",
+      "quét mã qr",
+      "link ở bio"
+    ],
+    "severity": "ERROR",
+    "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.",
+    "fields": [
+      "description"
+    ],
+    "exceptions": [],
+    "legalReference": "Shopee: Quy định về đăng bán sản phẩm, mục C.4.d; Shopee: Quy định về đăng bán sản phẩm, mục B.3.g"
+  },
+  {
+    "ruleCode": "CONTACT-INFO-REGEX",
+    "name": "CONTACT-INFO (regex, error)",
+    "ruleType": "REGEX",
+    "keywords": [
+      "https?://",
+      "(?<!\\d)(?:\\+84|0)[\\s.\\-]?\\d(?:[\\s.\\-]?\\d){8}(?!\\d)"
+    ],
+    "severity": "ERROR",
+    "message": "Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.",
+    "fields": [
+      "description"
+    ],
+    "exceptions": [],
+    "legalReference": "Shopee: Quy định về đăng bán sản phẩm, mục C.4.d; Shopee: Quy định về đăng bán sản phẩm, mục B.3.g"
+  },
+  {
+    "ruleCode": "AD-SUPERLATIVE-KEYWORD",
+    "name": "AD-SUPERLATIVE (keyword, warning)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "tốt nhất",
+      "duy nhất",
+      "số 1",
+      "số một",
+      "hàng đầu",
+      "rẻ nhất",
+      "đẹp nhất",
+      "no.1"
+    ],
+    "severity": "WARNING",
+    "message": "Từ ngữ mang tính tuyệt đối (tốt nhất, số 1, hàng đầu...) cần có căn cứ chứng minh. Nếu không có, nên bỏ hoặc thay bằng mô tả cụ thể.",
+    "fields": [
+      "title",
+      "description"
+    ],
+    "exceptions": [
+      "size số 1",
+      "thống nhất",
+      "đồng nhất"
+    ],
+    "legalReference": "Luật Quảng cáo số 16/2012/QH13, Điều 8 khoản 11"
+  },
+  {
+    "ruleCode": "TITLE-PROMO-WORD-KEYWORD-ERROR",
+    "name": "TITLE-PROMO-WORD (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "sản phẩm hot",
+      "bán chạy",
+      "giảm giá",
+      "miễn phí vận chuyển"
+    ],
+    "severity": "ERROR",
+    "message": "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.",
+    "fields": [
+      "title"
+    ],
+    "exceptions": [],
+    "legalReference": "Shopee: Quy định về đăng bán sản phẩm, mục C.2.g"
+  },
+  {
+    "ruleCode": "TITLE-PROMO-WORD-KEYWORD-WARNING",
+    "name": "TITLE-PROMO-WORD (keyword, warning)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "freeship",
+      "free ship",
+      "best seller"
+    ],
+    "severity": "WARNING",
+    "message": "Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.",
+    "fields": [
+      "title"
+    ],
+    "exceptions": [],
+    "legalReference": "Shopee: Quy định về đăng bán sản phẩm, mục C.2.g"
+  },
+  {
+    "ruleCode": "HEALTH-CLAIM-KEYWORD",
+    "name": "HEALTH-CLAIM (keyword, warning)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "chữa khỏi",
+      "điều trị dứt điểm",
+      "thay thế thuốc",
+      "cứu chữa",
+      "phòng ngừa bệnh"
+    ],
+    "severity": "WARNING",
+    "message": "Nội dung có dấu hiệu quảng cáo công dụng chữa bệnh hoặc thay thế thuốc. Hãy bỏ cụm này và chỉ mô tả đặc điểm có thật của sản phẩm.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [
+      "không có tác dụng thay thế thuốc"
+    ],
+    "legalReference": "Luật Quảng cáo số 16/2012/QH13, Điều 8 khoản 9; Shopee: Chính sách cấm/hạn chế, mục 4.12.i; Shopee: Quy định về đăng bán sản phẩm, mục C.3.2"
+  },
+  {
+    "ruleCode": "COUNTERFEIT-KEYWORD-ERROR",
+    "name": "COUNTERFEIT (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "nhái",
+      "fake",
+      "hàng giả"
+    ],
+    "severity": "ERROR",
+    "message": "Không được dùng từ khóa fake hay nhái, và không được rao bán hàng nhái, hàng giả, hàng mô phỏng thương hiệu. Hãy bỏ cụm này và chỉ đăng sản phẩm không mạo danh thương hiệu.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [],
+    "legalReference": "Luật Thương mại điện tử số 122/2025/QH15, Điều 6 khoản 2; Shopee: Chính sách cấm/hạn chế, mục 4.1; Shopee: Quy định về đăng bán sản phẩm, mục C.2.f; Shopee: Quy định về đăng bán sản phẩm, mục C.4.g"
+  },
+  {
+    "ruleCode": "COUNTERFEIT-KEYWORD-WARNING",
+    "name": "COUNTERFEIT (keyword, warning)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "replica",
+      "like auth"
+    ],
+    "severity": "WARNING",
+    "message": "Không được dùng từ khóa fake hay nhái, và không được rao bán hàng nhái, hàng giả, hàng mô phỏng thương hiệu. Hãy bỏ cụm này và chỉ đăng sản phẩm không mạo danh thương hiệu.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [],
+    "legalReference": "Luật Thương mại điện tử số 122/2025/QH15, Điều 6 khoản 2; Shopee: Chính sách cấm/hạn chế, mục 4.1; Shopee: Quy định về đăng bán sản phẩm, mục C.2.f; Shopee: Quy định về đăng bán sản phẩm, mục C.4.g"
+  },
+  {
+    "ruleCode": "BANNED-SPIRITUAL-KEYWORD",
+    "name": "BANNED-SPIRITUAL (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "trì chú",
+      "làm phép",
+      "bùa ngải",
+      "bùa tình yêu",
+      "bùa hồ yêu",
+      "mẹ ngoắc",
+      "kumanthong",
+      "nhang xin số"
+    ],
+    "severity": "ERROR",
+    "message": "Sản phẩm hoặc dịch vụ mang tính tâm linh, mê tín dị đoan bị cấm đăng bán. Hãy bỏ cụm này khỏi nội dung.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [
+      "làm phép tính"
+    ],
+    "legalReference": "Shopee: Chính sách cấm/hạn chế, mục 4.26"
+  },
+  {
+    "ruleCode": "BANNED-ANIMAL-KEYWORD-ERROR",
+    "name": "BANNED-ANIMAL (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "ngà voi",
+      "sừng tê giác",
+      "cao hổ"
+    ],
+    "severity": "ERROR",
+    "message": "Sản phẩm làm từ động vật hoặc động vật hoang dã quý hiếm (ngà voi, sừng tê giác, cao hổ...) bị cấm đăng bán. Hãy bỏ cụm này; nếu chỉ là tên màu thì mô tả bằng màu kem hoặc trắng ngà.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [
+      "màu ngà voi",
+      "trắng ngà voi"
+    ],
+    "legalReference": "Luật Đầu tư số 143/2025/QH15, Điều 6 khoản 1; Shopee: Chính sách cấm/hạn chế, mục 4.14.a; Shopee: Quy định về đăng bán sản phẩm, mục B.2.i"
+  },
+  {
+    "ruleCode": "BANNED-ANIMAL-KEYWORD-WARNING",
+    "name": "BANNED-ANIMAL (keyword, warning)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "da động vật",
+      "lông động vật"
+    ],
+    "severity": "WARNING",
+    "message": "Sản phẩm làm từ động vật hoặc động vật hoang dã quý hiếm (ngà voi, sừng tê giác, cao hổ...) bị cấm đăng bán. Hãy bỏ cụm này; nếu chỉ là tên màu thì mô tả bằng màu kem hoặc trắng ngà.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [
+      "màu ngà voi",
+      "trắng ngà voi"
+    ],
+    "legalReference": "Luật Đầu tư số 143/2025/QH15, Điều 6 khoản 1; Shopee: Chính sách cấm/hạn chế, mục 4.14.a; Shopee: Quy định về đăng bán sản phẩm, mục B.2.i"
+  },
+  {
+    "ruleCode": "BANNED-WEAPON-KEYWORD",
+    "name": "BANNED-WEAPON (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "dao găm",
+      "dao bấm",
+      "dao bướm",
+      "dùi cui",
+      "tay đấm gấu",
+      "nhẫn tự vệ",
+      "bình xịt hơi cay",
+      "lựu đạn",
+      "băng đạn",
+      "nòng súng",
+      "bộ giảm thanh"
+    ],
+    "severity": "ERROR",
+    "message": "Súng, vũ khí và sản phẩm có hình dạng giống vũ khí bị cấm đăng bán. Hãy bỏ cụm này khỏi nội dung.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [],
+    "legalReference": "Luật Đầu tư số 143/2025/QH15, Điều 6 khoản 1; Shopee: Chính sách cấm/hạn chế, mục 4.5"
+  },
+  {
+    "ruleCode": "BANNED-DRUG-KEYWORD",
+    "name": "BANNED-DRUG (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "ma túy",
+      "ma tuý",
+      "bóng cười",
+      "thuốc lắc",
+      "cần sa",
+      "bồ đà"
+    ],
+    "severity": "ERROR",
+    "message": "Ma túy, chất kích thích, chất gây nghiện và dụng cụ liên quan bị cấm đăng bán. Hãy bỏ cụm này khỏi nội dung.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [],
+    "legalReference": "Luật Đầu tư số 143/2025/QH15, Điều 6 khoản 1; Shopee: Chính sách cấm/hạn chế, mục 4.6"
+  },
+  {
+    "ruleCode": "BANNED-TOBACCO-KEYWORD",
+    "name": "BANNED-TOBACCO (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "thuốc lá",
+      "thuốc lào",
+      "xì gà",
+      "shisha",
+      "nicotine"
+    ],
+    "severity": "ERROR",
+    "message": "Thuốc lá, thuốc lá điện tử, xì gà, shisha cùng nguyên liệu và phụ kiện liên quan bị cấm đăng bán. Hãy bỏ cụm này khỏi nội dung.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [
+      "gạt tàn thuốc lá",
+      "hộp đựng thuốc lá",
+      "bao đựng thuốc lá",
+      "túi đựng thuốc lá",
+      "hộp đựng xì gà",
+      "dụng cụ cắt xì gà",
+      "dao cắt xì gà"
+    ],
+    "legalReference": "Luật Đầu tư số 143/2025/QH15, Điều 6 khoản 1; Shopee: Chính sách cấm/hạn chế, mục 4.7"
+  },
+  {
+    "ruleCode": "BANNED-FIREWORK-KEYWORD-ERROR",
+    "name": "BANNED-FIREWORK (keyword, error)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "pháo nổ",
+      "pháo đập",
+      "pháo khói"
+    ],
+    "severity": "ERROR",
+    "message": "Pháo các loại bị cấm đăng bán. Nếu chỉ là họa tiết trang trí thì hãy mô tả cách khác để tránh bị hiểu nhầm.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [],
+    "legalReference": "Luật Đầu tư số 143/2025/QH15, Điều 6 khoản 1; Shopee: Chính sách cấm/hạn chế, mục 4.10"
+  },
+  {
+    "ruleCode": "BANNED-FIREWORK-KEYWORD-WARNING",
+    "name": "BANNED-FIREWORK (keyword, warning)",
+    "ruleType": "KEYWORD",
+    "keywords": [
+      "pháo hoa"
+    ],
+    "severity": "WARNING",
+    "message": "Pháo các loại bị cấm đăng bán. Nếu chỉ là họa tiết trang trí thì hãy mô tả cách khác để tránh bị hiểu nhầm.",
+    "fields": [
+      "title",
+      "description",
+      "keywords",
+      "hashtags"
+    ],
+    "exceptions": [],
+    "legalReference": "Luật Đầu tư số 143/2025/QH15, Điều 6 khoản 1; Shopee: Chính sách cấm/hạn chế, mục 4.10"
+  }
+]

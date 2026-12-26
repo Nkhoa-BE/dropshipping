@@ -1,0 +1,27 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/chat",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.message",
+          "contains": "[CHAT-500]"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 500,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"error\": \"INTERNAL_ERROR\", \"message\": \"lỗi không xác định\"}"
+  }
+}

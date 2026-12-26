@@ -1,0 +1,13 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST", "url": "/compliance/check",
+    "headers": { "X-Internal-Api-Key": { "equalTo": "dev-key-123" } },
+    "bodyPatterns": [ { "matchesJsonPath": { "expression": "$.title", "contains": "[AI500]" } } ]
+  },
+  "response": {
+    "status": 500,
+    "headers": { "Content-Type": "application/json" },
+    "body": "{\"detail\": \"Internal error\"}"
+  }
+}

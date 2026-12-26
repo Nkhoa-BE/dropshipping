@@ -1,0 +1,27 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/compliance/suggest",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.title",
+          "contains": "[SUGGEST-BAD]"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"contentId\": {{jsonPath request.body '$.contentId'}}, \"status\": \"ERROR\", \"warningDetails\": [{\"field\": \"title\", \"itemIndex\": null, \"message\": \"Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.\", \"ruleCode\": \"TITLE-PROMO-WORD-KEYWORD-ERROR\", \"source\": \"RULE\", \"matched\": \"giảm giá\", \"start\": 9, \"end\": 17, \"suggestion\": {\"text\": \"Nhẫn bạc thời trang\", \"start\": 0, \"end\": 999}}]}"
+  }
+}

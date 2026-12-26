@@ -1,0 +1,17 @@
+[
+  {
+    "tc": "TC-ADM-04",
+    "cause": "#37 nhận ?status bằng enum UserStatus; bộ chuyển enum của Spring chấp nhận mọi hằng, kể cả DELETED, nên trả 200 [] thay vì 400 (Contract A.9 chỉ cho ACTIVE, LOCKED).",
+    "fix": "AdminUserController#findAll nhận String và đọc bằng QueryParams.optionalUserStatusFilter: chỉ ACTIVE/LOCKED (chữ hoa), giá trị khác → 400 VALIDATION_ERROR; rỗng/không truyền → không lọc. Test: AdminQueryParamWebTest."
+  },
+  {
+    "tc": "TC-ADM-28",
+    "cause": "#40 nhận ?active bằng Boolean; bộ chuyển Boolean của Spring chấp nhận yes/no/on/off/1/0 (không phân biệt hoa thường), nên ?active=yes trả 200 thay vì 400 (Contract A.9 chỉ cho true, false).",
+    "fix": "AdminComplianceRuleController#findAll nhận String và đọc bằng QueryParams.optionalBoolean: chỉ true/false (chữ thường), giá trị khác → 400 VALIDATION_ERROR; rỗng/không truyền → không lọc. Test: AdminQueryParamWebTest."
+  },
+  {
+    "tc": "TC-ADM-55",
+    "cause": "#53 cùng nguyên nhân với #40: ?active kiểu Boolean nên ?active=yes trả 200 thay vì 400 (Contract A.5 chỉ cho true, false).",
+    "fix": "AdminSupplierController#findAll nhận String và đọc bằng QueryParams.optionalBoolean; ?active= (rỗng, Frontend dùng cho \"Tất cả\") vẫn là không lọc. Test: AdminQueryParamWebTest."
+  }
+]

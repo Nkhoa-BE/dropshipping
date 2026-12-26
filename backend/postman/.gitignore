@@ -1,0 +1,5 @@
+# Environment đã điền mật khẩu thật: không commit
+local.postman_environment.json
+*.local.postman_environment.json
+# Kết quả chạy (postman/newman), sinh lại được
+reports/

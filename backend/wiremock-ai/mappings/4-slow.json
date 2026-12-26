@@ -1,0 +1,13 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST", "url": "/compliance/check",
+    "headers": { "X-Internal-Api-Key": { "equalTo": "dev-key-123" } },
+    "bodyPatterns": [ { "matchesJsonPath": { "expression": "$.title", "contains": "[SLOW]" } } ]
+  },
+  "response": {
+    "status": 200, "fixedDelayMilliseconds": 12000,
+    "headers": { "Content-Type": "application/json" },
+    "body": "{\"contentId\": {{jsonPath request.body '$.contentId'}}, \"status\": \"SAFE\", \"warningDetails\": []}"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/compliance/suggest",
+    "headers": {
+      "X-Internal-Api-Key": {
+        "equalTo": "dev-key-123"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.title",
+          "contains": "[SUGGEST-NULL]"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"contentId\": {{jsonPath request.body '$.contentId'}}, \"status\": \"ERROR\", \"warningDetails\": [{\"field\": \"title\", \"itemIndex\": null, \"message\": \"Tiêu đề không được chứa từ khuyến mãi hoặc quảng cáo (giảm giá, bán chạy, miễn phí vận chuyển...). Hãy bỏ các từ này khỏi tiêu đề.\", \"ruleCode\": \"TITLE-PROMO-WORD-KEYWORD-ERROR\", \"source\": \"RULE\", \"matched\": \"giảm giá\", \"start\": 9, \"end\": 17, \"suggestion\": null}, {\"field\": \"description\", \"itemIndex\": null, \"message\": \"Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.\", \"ruleCode\": \"CONTACT-INFO-KEYWORD\", \"source\": \"RULE\", \"matched\": \"hotline\", \"start\": 28, \"end\": 35, \"suggestion\": {\"text\": \"Nhắn tin qua Shopee Chat để được hỗ trợ đặt hàng!\", \"start\": 24, \"end\": 61}}, {\"field\": \"description\", \"itemIndex\": null, \"message\": \"Nội dung không được chứa số điện thoại, tài khoản mạng xã hội hay đường link dẫn khách ra ngoài sàn.\", \"ruleCode\": \"CONTACT-INFO-REGEX\", \"source\": \"RULE\", \"matched\": \"0912 345 678\", \"start\": 36, \"end\": 48, \"suggestion\": null}]}"
+  }
+}
