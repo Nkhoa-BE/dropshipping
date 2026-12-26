@@ -1,13 +1,14 @@
-requests
-beautifulsoup4
-python-dotenv
-numpy
-sentence-transformers
-google-genai
-pyyaml
-regex
-fastapi
-uvicorn
-httpx
-scipy
-scikit-learn
+# Ghim đúng phiên bản đã chạy thử, để cài trên máy chủ không lấy nhầm bản mới
+requests==2.34.2
+beautifulsoup4==4.15.0
+python-dotenv==1.2.4
+numpy==2.5.4
+sentence-transformers==6.2.0
+google-genai==2.34.0
+pyyaml==6.0.3
+regex==2026.9.29
+fastapi==0.162.0
+uvicorn==0.54.0
+httpx==0.28.1
+scipy==1.18.1
+scikit-learn==1.9.1

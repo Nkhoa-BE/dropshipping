@@ -9,6 +9,10 @@ backend/target/
 .env
 *.env
 
+# Bản sao CSDL (chứa dữ liệu thật)
+backup*.sql
+*.dump
+
 # Logs
 *.log
 
