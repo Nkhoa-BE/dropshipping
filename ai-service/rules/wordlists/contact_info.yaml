@@ -1,0 +1,11 @@
+terms:
+  - { text: "hotline", level: error, origin: source }
+  - { text: "zalo", level: error, origin: extended }
+  - { text: "facebook", level: error, origin: extended }
+  - { text: "inbox", level: error, origin: extended }
+  - { text: 'https?://', kind: regex, level: error, origin: extended }
+  - { text: "www.", level: error, origin: extended }
+  - { text: ".com", level: error, origin: extended }
+  - { text: "quét mã qr", level: error, origin: extended }
+  - { text: "link ở bio", level: error, origin: extended }
+  - { text: '(?<!\d)(?:\+84|0)[\s.\-]?\d(?:[\s.\-]?\d){8}(?!\d)', kind: regex, level: error, origin: extended }

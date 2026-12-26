@@ -1,0 +1,10 @@
+{
+  "_note": "Danh mục CJ lấy THÊM cho dữ liệu train model A (python fetch_training_products.py --append). 5 danh mục trang sức: dữ liệu train gốc (50 danh mục ngoài trang sức) không có trang sức nên model A đoán kém trên Kho (toàn trang sức). Mã danh mục lấy từ chính 49 sản phẩm trang sức của Kho. 49 sản phẩm Kho bị loại khỏi dữ liệu train (nằm trong bộ tham chiếu) để model không học đúng sản phẩm nó sẽ chấm.",
+  "categories": [
+    {"group": "Trang sức", "path": "Jewelry & Watches > Fashion Jewelry > Necklace & Pendants", "categoryId": "95D9F317-1DB3-4E42-A031-02223215B9C5"},
+    {"group": "Trang sức", "path": "Jewelry & Watches > Fashion Jewelry > Earrings", "categoryId": "D28405AE-66C6-42E6-BFF0-D6FDCB5C083C"},
+    {"group": "Trang sức", "path": "Jewelry & Watches > Fashion Jewelry > Bracelets & Bangles", "categoryId": "0615F8DB-C10F-4BEF-892B-1C5B04268938"},
+    {"group": "Trang sức", "path": "Jewelry & Watches > Fashion Jewelry > Rings", "categoryId": "56B4F8B6-8600-4A18-913E-53F2F693EC2C"},
+    {"group": "Trang sức", "path": "Jewelry & Watches > Fashion Jewelry > Fashion Jewelry Sets", "categoryId": "89D165E3-EF5F-461D-9DC9-D1041CECEF09"}
+  ]
+}

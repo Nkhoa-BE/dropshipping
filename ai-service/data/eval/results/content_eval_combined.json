@@ -1,0 +1,116 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "measuredAt": "2026-12-11T03:07:56+07:00",
+      "products": 20,
+      "ok": 20,
+      "passedFirstAttempt": 18,
+      "regenerations": 2,
+      "secondsMedian": 4.5,
+      "recordsFailedModelCalls": true
+    },
+    {
+      "run": 2,
+      "measuredAt": "2026-12-11T03:12:38+07:00",
+      "products": 20,
+      "ok": 20,
+      "passedFirstAttempt": 17,
+      "regenerations": 4,
+      "secondsMedian": 7.2,
+      "recordsFailedModelCalls": true
+    },
+    {
+      "run": 3,
+      "measuredAt": "2026-12-11T03:17:26+07:00",
+      "products": 20,
+      "ok": 19,
+      "passedFirstAttempt": 17,
+      "regenerations": 3,
+      "secondsMedian": 7.7,
+      "recordsFailedModelCalls": true
+    }
+  ],
+  "combined": {
+    "products": 60,
+    "ok": 59,
+    "okRate": 0.983,
+    "passedFirstAttempt": 52,
+    "passedFirstAttemptRate": 0.867,
+    "attemptsDistributionOk": {
+      "1": 52,
+      "2": 5,
+      "3": 2
+    },
+    "regenerationsTotal": 9,
+    "regenerationsPerProductMean": 0.15,
+    "okWithFinalWarnings": 28,
+    "outcomes": {
+      "ok": 59,
+      "llm_unavailable": 1
+    },
+    "secondsAll": {
+      "mean": 6.9,
+      "median": 6.5,
+      "min": 1.1,
+      "max": 37.1
+    },
+    "secondsOk": {
+      "mean": 6.4,
+      "median": 6.4,
+      "min": 1.1,
+      "max": 23.2
+    },
+    "secondsOkFirstAttempt": {
+      "mean": 5.6,
+      "median": 5.9,
+      "min": 1.1,
+      "max": 13.7
+    },
+    "modelsAnswered": {
+      "gemini-3.5-flash-lite": 66,
+      "gemini-4-hydrogen": 2
+    },
+    "modelCallsFailed": {
+      "gemini-3.5-flash-lite": 2,
+      "gemini-4-hydrogen": 2
+    },
+    "productsWithFailover": 3,
+    "errorGroups": [
+      {
+        "group": "Từ ngữ không có trong dữ liệu",
+        "occurrences": 6,
+        "products": 4
+      },
+      {
+        "group": "Cụm từ bị cấm",
+        "occurrences": 3,
+        "products": 3
+      }
+    ],
+    "complianceRuleCodes": {},
+    "finalWarningGroups": {
+      "Mô tả quá ngắn": 28,
+      "Từ ngữ không có trong dữ liệu": 1
+    },
+    "missingInfoProducts": 59
+  },
+  "finalWarnings": {
+    "resultsWithWarnings": 28,
+    "messagesByGroup": {
+      "Mô tả quá ngắn": 28,
+      "Từ ngữ không có trong dữ liệu": 1
+    },
+    "shortDescription": {
+      "count": 28,
+      "configuredMinChars": 250,
+      "chars": {
+        "mean": 144.3,
+        "median": 136.5,
+        "min": 76,
+        "max": 244
+      }
+    },
+    "meaning": "Nội dung đã qua mọi kiểm tra bắt buộc và được trả cho Backend (HTTP 200) nhưng còn một điểm chưa đạt mức mong muốn. Mô tả ngắn hơn mức tối thiểu nhóm tự đặt trong cấu hình (không phải giới hạn của Contract): chỉ cảnh báo, không sinh lại, vì dữ liệu sản phẩm ít mà ép viết dài thì model phải bịa thông tin (prompt yêu cầu viết ngắn hơn chứ không thêm). Lỗi mềm (tính từ không có trong dữ liệu, luật Compliance mức WARNING) làm sinh lại, chỉ được chấp nhận kèm cảnh báo khi đó là lần thử cuối, để người dùng vẫn nhận được nội dung thay vì lỗi 502. Cảnh báo không được gửi sang Backend."
+  }
+}

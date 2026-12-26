@@ -1,0 +1,624 @@
+{
+  "fetchedAt": "2026-11-27T03:48:05+07:00",
+  "endpoint": "/product/listV2",
+  "candidatesPerCategory": 20,
+  "keptPerCategory": 2,
+  "apiCalls": 159,
+  "categories": [
+    {
+      "group": "Đồ gia dụng nhà bếp",
+      "path": "Home Improvement > Home Appliances > Kitchen Appliances",
+      "categoryId": "A028998B-C8CF-4533-BBE4-E04FA244CDC6",
+      "candidates": 20,
+      "kept": [
+        "1798258849435226112",
+        "1436563576449011712"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ gia dụng nhà bếp",
+      "path": "Home, Garden & Furniture > Kitchen, Dining & Bar > Cooking Tools",
+      "categoryId": "E448A723-43DC-4BD8-A9AD-2FB9699338B4",
+      "candidates": 20,
+      "kept": [
+        "2506210249211612300",
+        "2505160226301612400"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ gia dụng nhà bếp",
+      "path": "Home, Garden & Furniture > Kitchen, Dining & Bar > Kitchen Knives & Accessories",
+      "categoryId": "23ADD7CB-065A-4A02-B8E8-43D3F041B90B",
+      "candidates": 20,
+      "kept": [
+        "2406280342441608300",
+        "2406150919131616300"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ gia dụng nhà bếp",
+      "path": "Home, Garden & Furniture > Kitchen, Dining & Bar > Bakeware",
+      "categoryId": "7C8E809A-460A-4F50-8A2F-B62AD010BFF8",
+      "candidates": 14,
+      "kept": [
+        "2501170554401626600",
+        "ECAC663E-87ED-4D84-B320-A8E7FD76AE41"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ gia dụng nhà bếp",
+      "path": "Home, Garden & Furniture > Kitchen, Dining & Bar > Drinkware",
+      "categoryId": "CF330457-0E5B-4FAF-9BAE-7D2C247BD8DE",
+      "candidates": 20,
+      "kept": [
+        "1798262157927395328",
+        "2506231111331615700"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ gia đình",
+      "path": "Home, Garden & Furniture > Home Textiles > Curtains",
+      "categoryId": "1A9A9965-A914-46D7-B8E2-49AD256F2B6B",
+      "candidates": 20,
+      "kept": [
+        "1392372605478113280",
+        "1379991706086281216"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ gia đình",
+      "path": "Home, Garden & Furniture > Home Textiles > Floor Mats",
+      "categoryId": "2601070550351602500",
+      "candidates": 0,
+      "kept": [],
+      "skipped": []
+    },
+    {
+      "group": "Đồ gia đình",
+      "path": "Home, Garden & Furniture > Home Textiles > Bedding Sets",
+      "categoryId": "496E6FFC-4BC4-4CA6-8225-5BC0D56E8E11",
+      "candidates": 20,
+      "kept": [
+        "2510130514341654600",
+        "2508131342011625700"
+      ],
+      "skipped": [
+        {
+          "pid": "2076153166228254722",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2076145651136106498",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2076206459524644866",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Đồ gia đình",
+      "path": "Home, Garden & Furniture > Home Textiles > Pillows",
+      "categoryId": "6939DA08-F7F8-48FB-A7E8-169AEAC92404",
+      "candidates": 20,
+      "kept": [
+        "CBAAC34D-ABD5-4C3D-8245-B34ADDE3D2D6",
+        "1365950473881915392"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ gia đình",
+      "path": "Home, Garden & Furniture > Home Storage > Bathroom Storage",
+      "categoryId": "B62EE40F-7650-4715-A7A5-BA227540593C",
+      "candidates": 20,
+      "kept": [
+        "2406251005031603500",
+        "B479B553-7030-4CC2-8BEE-0858F3761253"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Mỹ phẩm và chăm sóc da",
+      "path": "Health, Beauty & Hair > Skin Care > Sun Care",
+      "categoryId": "B6A8B971-793B-4F9E-AA56-3A5D12F63827",
+      "candidates": 2,
+      "kept": [
+        "1831873118169092096",
+        "1833076048234696704"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Mỹ phẩm và chăm sóc da",
+      "path": "Health, Beauty & Hair > Skin Care > Facial Care",
+      "categoryId": "EDE3FAD9-0E6C-4F7C-9016-A2299469AA7C",
+      "candidates": 20,
+      "kept": [
+        "1779807134159474688",
+        "1740939394103652352"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Mỹ phẩm và chăm sóc da",
+      "path": "Health, Beauty & Hair > Skin Care > Face Masks",
+      "categoryId": "88AF62DE-5586-40E4-A287-864523D9AE50",
+      "candidates": 20,
+      "kept": [
+        "776303E9-7491-49C8-B596-1D0B3DE6F857",
+        "42B80898-72FA-49A9-89ED-51BC2A74B6B8"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Mỹ phẩm và chăm sóc da",
+      "path": "Health, Beauty & Hair > Makeup > Lipstick",
+      "categoryId": "B68DF53F-4DD5-4659-A530-66D414CF2147",
+      "candidates": 20,
+      "kept": [
+        "2406180355431616000",
+        "2406180845041619000"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Mỹ phẩm và chăm sóc da",
+      "path": "Health, Beauty & Hair > Makeup > Makeup Brushes",
+      "categoryId": "A30E8F55-DC2C-4842-9372-91B96DEFDCC2",
+      "candidates": 20,
+      "kept": [
+        "1455360570021777408",
+        "2502240955221620600"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thời trang nam",
+      "path": "Men's Clothing > T-Shirts > Solid",
+      "categoryId": "655B8008-6BB9-4AA1-8025-6206ACFF018A",
+      "candidates": 20,
+      "kept": [
+        "1794571732360110080",
+        "1729722512000421888"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thời trang nam",
+      "path": "Men's Clothing > Bottoms > Man Jeans",
+      "categoryId": "911754C0-443D-4ECF-9083-DF04C907BD81",
+      "candidates": 20,
+      "kept": [
+        "2509300229331658900",
+        "2509161008031619800"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thời trang nam",
+      "path": "Men's Clothing > Outerwear & Jackets > Men's Shirts",
+      "categoryId": "2409230540121629100",
+      "candidates": 20,
+      "kept": [
+        "2510160343241620000",
+        "2510040631291634400"
+      ],
+      "skipped": [
+        {
+          "pid": "1839601074463199232",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Thời trang nam",
+      "path": "Men's Clothing > Outerwear & Jackets > Men's Jackets",
+      "categoryId": "2409230540351618000",
+      "candidates": 20,
+      "kept": [
+        "2508180259081608500",
+        "2508180238311612100"
+      ],
+      "skipped": [
+        {
+          "pid": "1961274351158345729",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1961360466183766018",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Thời trang nam",
+      "path": "Men's Clothing > Bottoms > Man Shorts",
+      "categoryId": "7D830BF3-03DB-4EBB-8A50-ED5F1231E17A",
+      "candidates": 20,
+      "kept": [
+        "1487095334093066240",
+        "1788188154244116480"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thời trang nữ",
+      "path": "Women's Clothing > Tops & Sets > Lady Dresses",
+      "categoryId": "D2432903-0D4E-4787-886F-D3D9DA7890D9",
+      "candidates": 20,
+      "kept": [
+        "1798608565092093952",
+        "1626875403207979008"
+      ],
+      "skipped": [
+        {
+          "pid": "2000810665772347394",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Thời trang nữ",
+      "path": "Women's Clothing > Bottoms > Women's Skirts",
+      "categoryId": "2608160534451626700",
+      "candidates": 3,
+      "kept": [],
+      "skipped": [
+        {
+          "pid": "2090702363063402498",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2090707927375536129",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2090696127254609921",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Thời trang nữ",
+      "path": "Women's Clothing > Tops & Sets > Blouses & Shirts",
+      "categoryId": "5A3E7341-18B5-4C61-BFCD-8965B3479A9A",
+      "candidates": 20,
+      "kept": [
+        "1797140090267906048",
+        "1718178383621791744"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thời trang nữ",
+      "path": "Women's Clothing > Bottoms > Wide Leg Pants",
+      "categoryId": "A7DE167B-ECFF-481E-A52A-2E7937BFAA95",
+      "candidates": 20,
+      "kept": [
+        "1517023058698186752",
+        "1770015204575817728"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thời trang nữ",
+      "path": "Women's Clothing > Women's Jackets > Women's Casual Jackets",
+      "categoryId": "2608160527241639100",
+      "candidates": 0,
+      "kept": [],
+      "skipped": []
+    },
+    {
+      "group": "Đồ chơi trẻ em",
+      "path": "Toys, Kids & Babies > Toys & Hobbies > Blocks",
+      "categoryId": "835F7743-8432-4D0F-90F0-E76C89F7C5B7",
+      "candidates": 16,
+      "kept": [
+        "1556870075792240640",
+        "2412310655381626500"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ chơi trẻ em",
+      "path": "Toys, Kids & Babies > Toys & Hobbies > RC Helicopters",
+      "categoryId": "AEABDF3C-35E9-4BDA-8F5B-DA602BC5B9C8",
+      "candidates": 20,
+      "kept": [
+        "1355061647676411904",
+        "1546669908644343808"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ chơi trẻ em",
+      "path": "Toys, Kids & Babies > Toys & Hobbies > Stuffed & Plush Animals",
+      "categoryId": "DD918287-C279-466A-B9C6-56079DE4B37A",
+      "candidates": 20,
+      "kept": [
+        "1721363882742124544",
+        "1797834838548942848"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ chơi trẻ em",
+      "path": "Toys, Kids & Babies > Toys & Hobbies > Action & Toy Figures",
+      "categoryId": "F18491A9-2F33-4D85-A154-78EE4CD2AD33",
+      "candidates": 20,
+      "kept": [
+        "2507040903351604900",
+        "1790686984801890304"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Đồ chơi trẻ em",
+      "path": "Toys, Kids & Babies > Toys & Hobbies > Electronic Pets",
+      "categoryId": "6614840A-DB50-4FBB-80FD-705F4FD59BFA",
+      "candidates": 20,
+      "kept": [
+        "9D1D688C-C657-4407-B72B-904833A4852A",
+        "1421057420163158016"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thể thao và dã ngoại",
+      "path": "Sports & Outdoors > Other Sports Equipment > Fitness & Bodybuilding",
+      "categoryId": "C20B25A2-348C-48C8-A2C8-FE33749A40DE",
+      "candidates": 20,
+      "kept": [
+        "1694567562283470848",
+        "2501161236011611100"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thể thao và dã ngoại",
+      "path": "Sports & Outdoors > Other Sports Equipment > Camping & Hiking",
+      "categoryId": "EA851596-F20F-4AA5-8869-4BB5CA1968DC",
+      "candidates": 20,
+      "kept": [
+        "2512010551161601700",
+        "1897583419165888513"
+      ],
+      "skipped": [
+        {
+          "pid": "2079076901637455874",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Thể thao và dã ngoại",
+      "path": "Sports & Outdoors > Swimming > Swimming Goggles",
+      "categoryId": "2605290527531628800",
+      "candidates": 0,
+      "kept": [],
+      "skipped": []
+    },
+    {
+      "group": "Thể thao và dã ngoại",
+      "path": "Sports & Outdoors > Sportswear > Sports Bags",
+      "categoryId": "937A06CE-ECCC-4C7D-A270-B216DE612AC0",
+      "candidates": 20,
+      "kept": [
+        "1691026586901946368",
+        "492A6F59-ADF5-4015-853E-EDBF52D05B53"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thể thao và dã ngoại",
+      "path": "Sports & Outdoors > Sneakers > Running Shoes",
+      "categoryId": "24A29AC9-8B9B-4552-AF5E-431E6CF47C67",
+      "candidates": 20,
+      "kept": [
+        "2408100742101611000",
+        "1394930678163968000"
+      ],
+      "skipped": [
+        {
+          "pid": "1814472675470233600",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Điện tử nhỏ",
+      "path": "Consumer Electronics > Portable Audio & Video > Earphones & Headphones",
+      "categoryId": "DAECCC3B-13D8-4978-86A8-61D3DF186134",
+      "candidates": 20,
+      "kept": [
+        "2412270342121604400",
+        "2501030651231616900"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Điện tử nhỏ",
+      "path": "Consumer Electronics > Portable Audio & Video > Speakers",
+      "categoryId": "C1AB7563-AED4-44D8-9F01-05BD91C65307",
+      "candidates": 20,
+      "kept": [
+        "2501310749041600900",
+        "2407260644111605500"
+      ],
+      "skipped": [
+        {
+          "pid": "2082003277109383169",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2081977125782085634",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "2082312390974943234",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Điện tử nhỏ",
+      "path": "Phones & Accessories > Mobile Phone Accessories > Power Bank",
+      "categoryId": "491E5474-524C-4666-BDD7-4E35E38900EA",
+      "candidates": 20,
+      "kept": [
+        "2506100232181618700",
+        "2502230840011624200"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Điện tử nhỏ",
+      "path": "Home Improvement > Indoor Lighting > Night Lights",
+      "categoryId": "538CB48E-B7A0-46F7-B5A2-BB8183247B23",
+      "candidates": 20,
+      "kept": [
+        "1722157015251820544",
+        "2408020732431607200"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Điện tử nhỏ",
+      "path": "Home Improvement > Home Appliances > Air Conditioning Appliances",
+      "categoryId": "36686698-230D-46F9-A076-8CC61AE36CE3",
+      "candidates": 20,
+      "kept": [
+        "1384451986958716928",
+        "1404311268516564992"
+      ],
+      "skipped": [
+        {
+          "pid": "1783422892337156096",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        },
+        {
+          "pid": "1782314475140829184",
+          "reason": "productType = SUPPLIER_PRODUCT"
+        }
+      ]
+    },
+    {
+      "group": "Văn phòng phẩm",
+      "path": "Computer & Office > Office Electronics > Office & School Supplies",
+      "categoryId": "2252588B-72E3-4397-8C92-7D9967161084",
+      "candidates": 20,
+      "kept": [
+        "0DA482BC-E7B8-41C9-A008-A0E69628EDED",
+        "1441936691546951680"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Văn phòng phẩm",
+      "path": "Computer & Office > Office Electronics > 3D Pens",
+      "categoryId": "D8BBE038-9ECD-4698-8CB1-DE63E27F33C7",
+      "candidates": 2,
+      "kept": [
+        "1719617572523479040",
+        "1641425892222177280"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Văn phòng phẩm",
+      "path": "Computer & Office > Storage Devices > USB Flash Drives",
+      "categoryId": "591E8920-019B-42FA-AE0B-420052E6C4F0",
+      "candidates": 6,
+      "kept": [
+        "1387612793292853248",
+        "1414473753936662528"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Văn phòng phẩm",
+      "path": "Computer & Office > Tablet & Laptop Accessories > Laptop Bags & Cases",
+      "categoryId": "74B144C9-321D-4E78-986C-757BA551DD8C",
+      "candidates": 20,
+      "kept": [
+        "1401042356643434496",
+        "1377488969922646016"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Văn phòng phẩm",
+      "path": "Home, Garden & Furniture > Home Storage > Home Office Storage",
+      "categoryId": "87CF251F-8D11-4DE0-A154-9694D9858EB3",
+      "candidates": 20,
+      "kept": [
+        "1534016768333852672",
+        "1634081049368080384"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thú cưng",
+      "path": "Pet Supplies > Pet Drinking & Feeding > Pet Bowls",
+      "categoryId": "2410110341061612000",
+      "candidates": 20,
+      "kept": [
+        "2502151222011620800",
+        "1527210716162437120"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thú cưng",
+      "path": "Pet Supplies > Pet Bedding > Pet Beds",
+      "categoryId": "2410110358051626100",
+      "candidates": 20,
+      "kept": [
+        "1618806261083025408",
+        "2506160550041604700"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thú cưng",
+      "path": "Pet Supplies > Pet Toys > Pet Chew Toys",
+      "categoryId": "2410110339451623300",
+      "candidates": 20,
+      "kept": [
+        "2407140501351627200",
+        "2407110211521609400"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thú cưng",
+      "path": "Pet Supplies > Pet Collars, Harnesses & Accessories > Pet Leashes",
+      "categoryId": "2410110352471611400",
+      "candidates": 20,
+      "kept": [
+        "2504300607331616700",
+        "2505280927211626100"
+      ],
+      "skipped": []
+    },
+    {
+      "group": "Thú cưng",
+      "path": "Pet Supplies > Pet Groomings > Pet Hair Removers & Combs",
+      "categoryId": "2410110354491625800",
+      "candidates": 20,
+      "kept": [
+        "2412180926231626700",
+        "1783438407037890560"
+      ],
+      "skipped": []
+    }
+  ]
+}

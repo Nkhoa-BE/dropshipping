@@ -1,0 +1,237 @@
+{
+  "measuredAt": "2026-12-02T17:26:02+07:00",
+  "products": 956,
+  "folds": 5,
+  "seed": 2026,
+  "neighbors": 5,
+  "labelMean": 1.441,
+  "labelStd": 1.007,
+  "ridgeAlphasChosen": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "mlp": {
+    "hidden": [
+      64
+    ],
+    "l2": 0.01
+  },
+  "results": {
+    "mean": {
+      "mae": 0.762,
+      "spearman": null
+    },
+    "knn": {
+      "mae": 0.68,
+      "spearman": 0.42
+    },
+    "knn_reference": {
+      "mae": 0.738,
+      "spearman": 0.2
+    },
+    "ridge": {
+      "mae": 0.69,
+      "spearman": 0.374
+    },
+    "mlp": {
+      "mae": 0.691,
+      "spearman": 0.363
+    }
+  },
+  "comparisons": {
+    "ridge_vs_knn": {
+      "mae": {
+        "difference": 0.01,
+        "low": -0.018,
+        "high": 0.039,
+        "excludesZero": false
+      },
+      "spearman": {
+        "difference": -0.046,
+        "low": -0.104,
+        "high": 0.01,
+        "excludesZero": false
+      }
+    },
+    "mlp_vs_knn": {
+      "mae": {
+        "difference": 0.011,
+        "low": -0.018,
+        "high": 0.039,
+        "excludesZero": false
+      },
+      "spearman": {
+        "difference": -0.057,
+        "low": -0.112,
+        "high": -0.002,
+        "excludesZero": true
+      }
+    },
+    "ridge_vs_knn_reference": {
+      "mae": {
+        "difference": -0.048,
+        "low": -0.077,
+        "high": -0.019,
+        "excludesZero": true
+      },
+      "spearman": {
+        "difference": 0.173,
+        "low": 0.097,
+        "high": 0.247,
+        "excludesZero": true
+      }
+    },
+    "knn_vs_knn_reference": {
+      "mae": {
+        "difference": -0.058,
+        "low": -0.092,
+        "high": -0.024,
+        "excludesZero": true
+      },
+      "spearman": {
+        "difference": 0.22,
+        "low": 0.146,
+        "high": 0.29,
+        "excludesZero": true
+      }
+    },
+    "ridge_vs_mean": {
+      "mae": {
+        "difference": -0.072,
+        "low": -0.1,
+        "high": -0.044,
+        "excludesZero": true
+      }
+    },
+    "knn_vs_mean": {
+      "mae": {
+        "difference": -0.082,
+        "low": -0.115,
+        "high": -0.049,
+        "excludesZero": true
+      }
+    }
+  },
+  "groups": {
+    "jewelry": {
+      "count": 125,
+      "results": {
+        "mean": {
+          "mae": 0.743,
+          "spearman": null
+        },
+        "knn": {
+          "mae": 0.726,
+          "spearman": 0.312
+        },
+        "knn_reference": {
+          "mae": 0.778,
+          "spearman": 0.072
+        },
+        "ridge": {
+          "mae": 0.77,
+          "spearman": 0.111
+        },
+        "mlp": {
+          "mae": 0.798,
+          "spearman": 0.027
+        }
+      },
+      "comparisons": {
+        "ridge_vs_knn": {
+          "mae": {
+            "difference": 0.044,
+            "low": -0.046,
+            "high": 0.13,
+            "excludesZero": false
+          },
+          "spearman": {
+            "difference": -0.2,
+            "low": -0.397,
+            "high": -0.015,
+            "excludesZero": true
+          }
+        },
+        "ridge_vs_knn_reference": {
+          "mae": {
+            "difference": -0.008,
+            "low": -0.082,
+            "high": 0.068,
+            "excludesZero": false
+          },
+          "spearman": {
+            "difference": 0.04,
+            "low": -0.218,
+            "high": 0.283,
+            "excludesZero": false
+          }
+        }
+      }
+    },
+    "other": {
+      "count": 831,
+      "results": {
+        "mean": {
+          "mae": 0.765,
+          "spearman": null
+        },
+        "knn": {
+          "mae": 0.673,
+          "spearman": 0.439
+        },
+        "knn_reference": {
+          "mae": 0.732,
+          "spearman": 0.218
+        },
+        "ridge": {
+          "mae": 0.678,
+          "spearman": 0.415
+        },
+        "mlp": {
+          "mae": 0.674,
+          "spearman": 0.408
+        }
+      },
+      "comparisons": {
+        "ridge_vs_knn": {
+          "mae": {
+            "difference": 0.005,
+            "low": -0.024,
+            "high": 0.035,
+            "excludesZero": false
+          },
+          "spearman": {
+            "difference": -0.024,
+            "low": -0.085,
+            "high": 0.032,
+            "excludesZero": false
+          }
+        },
+        "ridge_vs_knn_reference": {
+          "mae": {
+            "difference": -0.054,
+            "low": -0.087,
+            "high": -0.022,
+            "excludesZero": true
+          },
+          "spearman": {
+            "difference": 0.197,
+            "low": 0.12,
+            "high": 0.272,
+            "excludesZero": true
+          }
+        }
+      }
+    }
+  },
+  "labels": {
+    "mean": "đoán trung bình",
+    "knn": "kNN trong phần học",
+    "knn_reference": "kNN trên 140 sản phẩm tham chiếu (đang chạy)",
+    "ridge": "Ridge",
+    "mlp": "MLP nhỏ"
+  }
+}

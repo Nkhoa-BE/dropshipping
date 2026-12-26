@@ -1,0 +1,11 @@
+# Từ khuyến mãi trong TIÊU ĐỀ. Từ có nguyên văn trong quy định Shopee (SP-DB C.2.g) xếp error;
+# từ do nhóm mở rộng chỉ xếp warning (nguyên tắc: chỉ nguyên văn mới được error).
+# Không đưa 'hot' đứng riêng vì báo nhầm 'hot pink'.
+terms:
+  - { text: "sản phẩm hot", level: error, origin: source }
+  - { text: "bán chạy", level: error, origin: source }
+  - { text: "giảm giá", level: error, origin: source }
+  - { text: "miễn phí vận chuyển", level: error, origin: source }
+  - { text: "freeship", level: warning, origin: extended }
+  - { text: "free ship", level: warning, origin: extended }
+  - { text: "best seller", level: warning, origin: extended }

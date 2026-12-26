@@ -1,0 +1,13 @@
+{
+  "_note": "Mã CJ KHÔNG đưa vào file seed Kho (export_catalog.py), kèm lý do. Các mã này vẫn nằm trong bộ tham chiếu 140 sản phẩm của Research (vẫn dùng để chấm điểm), chỉ không hiện trong Kho. Xóa một dòng để đưa sản phẩm đó vào Kho (khi Backend sửa được lý do). Quyết định 03/12/2026, chờ Khoa xác nhận.",
+  "excluded": {
+    "ECAC663E-87ED-4D84-B320-A8E7FD76AE41": {"date": "2026-12-03", "reason": "pid dạng UUID 36 ký tự, không vừa cột reference_id VARCHAR(30) và quy tắc 19 chữ số của seeder"},
+    "CBAAC34D-ABD5-4C3D-8245-B34ADDE3D2D6": {"date": "2026-12-03", "reason": "pid dạng UUID 36 ký tự, không vừa cột reference_id VARCHAR(30) và quy tắc 19 chữ số của seeder"},
+    "B479B553-7030-4CC2-8BEE-0858F3761253": {"date": "2026-12-03", "reason": "pid dạng UUID 36 ký tự, không vừa cột reference_id VARCHAR(30) và quy tắc 19 chữ số của seeder"},
+    "776303E9-7491-49C8-B596-1D0B3DE6F857": {"date": "2026-12-03", "reason": "pid dạng UUID 36 ký tự; CJ xếp vào danh mục Face Mask dù là cổ áo câu cá"},
+    "42B80898-72FA-49A9-89ED-51BC2A74B6B8": {"date": "2026-12-03", "reason": "pid dạng UUID 36 ký tự; CJ xếp vào danh mục Face Mask dù là mũ trùm chiến thuật"},
+    "9D1D688C-C657-4407-B72B-904833A4852A": {"date": "2026-12-03", "reason": "pid dạng UUID 36 ký tự; CJ xếp vào danh mục Electronic Pets dù là xe đua đồ chơi"},
+    "492A6F59-ADF5-4015-853E-EDBF52D05B53": {"date": "2026-12-03", "reason": "pid dạng UUID 36 ký tự; mô tả gốc chỉ là '1', không có gì để dịch"},
+    "0DA482BC-E7B8-41C9-A008-A0E69628EDED": {"date": "2026-12-03", "reason": "pid dạng UUID 36 ký tự; mô tả gốc chỉ là 'Note Book' (trùng tên), không có gì để dịch"}
+  }
+}

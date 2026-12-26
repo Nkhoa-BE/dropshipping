@@ -1,0 +1,8 @@
+{
+  "_note": "Số liệu mẫu để chat thử khi chưa có Backend (chat_cli.py --context, evaluate_chat.py). Không phải dữ liệu thật.",
+  "product": {"name": "Nhẫn bạc đính đá", "category": "Nhẫn", "price": 300000, "cost": 150000, "shippingFee": 30000,
+              "platformFeePercent": 10, "adCostPerOrder": 40000},
+  "dashboard": {"from": "2026-11-12", "to": "2026-12-11", "productCount": 3, "totalCost": 1230000, "totalRevenue": 3400000,
+                "profit": 2170000, "profitMargin": 63.82,
+                "alerts": [{"productName": "Nhẫn đầu lâu", "type": "LOSS", "profit": -200000}]}
+}

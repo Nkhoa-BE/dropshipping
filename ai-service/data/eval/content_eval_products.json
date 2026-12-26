@@ -1,0 +1,35 @@
+{
+  "note": "Bộ mẫu đo Content cho báo cáo Chương 4. 'catalog': mỗi danh mục của Kho (data/seed/catalog_products.json) lấy sản phẩm ĐẦU TIÊN trong file (chọn theo thứ tự, không chọn tay), gửi nameVi làm name, category, descriptionVi làm description, giống người dùng lấy sản phẩm từ Kho. 'manual': sản phẩm người dùng tự gõ (tên ngắn, có cái thiếu danh mục hoặc mô tả).",
+  "catalog": [
+    {"id": "K01", "referenceId": "2609160737371634000"},
+    {"id": "K02", "referenceId": "2609181106271636900"},
+    {"id": "K03", "referenceId": "2609180922371624901"},
+    {"id": "K04", "referenceId": "2609191033341604700"},
+    {"id": "K05", "referenceId": "2609170805331610800"},
+    {"id": "K06", "referenceId": "1798258849435226112"},
+    {"id": "K07", "referenceId": "1392372605478113280"},
+    {"id": "K08", "referenceId": "1831873118169092096"},
+    {"id": "K09", "referenceId": "1794571732360110080"},
+    {"id": "K10", "referenceId": "1798608565092093952"},
+    {"id": "K11", "referenceId": "1556870075792240640"},
+    {"id": "K12", "referenceId": "1694567562283470848"},
+    {"id": "K13", "referenceId": "2412270342121604400"},
+    {"id": "K14", "referenceId": "1441936691546951680"},
+    {"id": "K15", "referenceId": "2502151222011620800"}
+  ],
+  "manual": [
+    {"id": "N01", "label": "chỉ có tên và danh mục, không mô tả",
+     "request": {"name": "Ốp lưng iPhone 15 trong suốt", "category": "Phụ kiện điện thoại"}},
+    {"id": "N02", "label": "mô tả ngắn có thông số",
+     "request": {"name": "Bình giữ nhiệt inox 500ml", "category": "Đồ gia dụng nhà bếp",
+                 "description": "Giữ nóng 6 tiếng, giữ lạnh 12 tiếng, nắp chống tràn"}},
+    {"id": "N03", "label": "có ghi unisex (được dùng từ giới tính)",
+     "request": {"name": "Áo khoác gió unisex chống nước", "category": "Thời trang",
+                 "description": "Vải dù 2 lớp, có mũ, size M đến XL"}},
+    {"id": "N04", "label": "dễ bị viết lời công dụng sức khỏe",
+     "request": {"name": "Tinh dầu sả chanh 10ml", "category": "Mỹ phẩm và chăm sóc da",
+                 "description": "Tinh dầu thiên nhiên dùng cho máy khuếch tán, có mùi sả chanh"}},
+    {"id": "N05", "label": "chỉ có tên, không danh mục, không mô tả",
+     "request": {"name": "Giá đỡ laptop nhôm"}}
+  ]
+}

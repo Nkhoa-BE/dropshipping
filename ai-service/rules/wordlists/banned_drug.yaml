@@ -1,0 +1,9 @@
+# Chất cấm, chất kích thích, ma túy (Shopee 4.6). Nguyên văn viết cả "ma tuý" lẫn "ma túy" (khác vị trí dấu
+# nên chuẩn hóa Unicode không gộp được), vì vậy liệt kê cả hai. Không lấy 'steroid' vì báo nhầm lời "không chứa steroid".
+terms:
+  - { text: "ma túy", level: error, origin: source }
+  - { text: "ma tuý", level: error, origin: source }
+  - { text: "bóng cười", level: error, origin: source }
+  - { text: "thuốc lắc", level: error, origin: source }
+  - { text: "cần sa", level: error, origin: source }
+  - { text: "bồ đà", level: error, origin: source }

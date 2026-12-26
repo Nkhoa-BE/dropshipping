@@ -1,0 +1,1003 @@
+{
+  "measuredAt": "2026-12-09T03:39:09+07:00",
+  "setup": {
+    "cases": "data/eval/compliance_eval_cases.json",
+    "rules": 16,
+    "platform": "shopee (bộ luật seed của AI Service)",
+    "models": [
+      "gemini-4-hydrogen",
+      "gemini-3.5-flash-lite"
+    ]
+  },
+  "definitions": {
+    "perCase": "mỗi mẫu xét có vi phạm hay không: tp = có vi phạm và bị báo; fp = không vi phạm mà bị báo (báo nhầm); fn = có vi phạm mà không bị báo (bỏ sót)",
+    "perGroup": "xét theo từng nhóm vi phạm (mã luật bỏ đuôi -KEYWORD/-REGEX/-ERROR/-WARNING) trong từng mẫu",
+    "safeAfterApply": "áp mọi câu sửa của /compliance/suggest rồi kiểm lại bằng CHÍNH bộ luật đó ra SAFE; chỉ chứng minh hết vi phạm theo luật, không chứng minh câu sửa hết vi phạm theo nghĩa; chỉ tính mẫu không có cảnh báo hàng cấm/hàng giả (các cảnh báo đó không được gợi ý sửa)"
+  },
+  "detection": {
+    "cases": 30,
+    "perCase": {
+      "tp": 12,
+      "fp": 2,
+      "fn": 8,
+      "tn": 8,
+      "accuracy": 0.667,
+      "precision": 0.857,
+      "recall": 0.6
+    },
+    "perGroupMicro": {
+      "tp": 14,
+      "fp": 2,
+      "fn": 8,
+      "precision": 0.875,
+      "recall": 0.636,
+      "f1": 0.737
+    },
+    "perGroup": {
+      "AD-SUPERLATIVE": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.667,
+        "f1": 0.8
+      },
+      "BANNED-ANIMAL": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "BANNED-FIREWORK": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": null,
+        "f1": null
+      },
+      "BANNED-TOBACCO": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.667
+      },
+      "BANNED-WEAPON": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "CONTACT-INFO": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.6,
+        "f1": 0.75
+      },
+      "COUNTERFEIT": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.667,
+        "recall": 0.667,
+        "f1": 0.667
+      },
+      "HEALTH-CLAIM": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.333,
+        "f1": 0.5
+      },
+      "TITLE-PROMO-WORD": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      }
+    },
+    "byKind": {
+      "A": {
+        "cases": 12,
+        "flagged": 12,
+        "correct": 14,
+        "falseAlarm": 0,
+        "missed": 0
+      },
+      "B": {
+        "cases": 8,
+        "flagged": 0,
+        "correct": 0,
+        "falseAlarm": 0,
+        "missed": 8
+      },
+      "C": {
+        "cases": 10,
+        "flagged": 2,
+        "correct": 0,
+        "falseAlarm": 2,
+        "missed": 0
+      }
+    },
+    "statusCounts": {
+      "ERROR": 9,
+      "WARNING": 5,
+      "SAFE": 16
+    }
+  },
+  "detectionRuns": [
+    {
+      "id": "A01",
+      "kind": "A",
+      "expected": [
+        "CONTACT-INFO"
+      ],
+      "predicted": [
+        "CONTACT-INFO"
+      ],
+      "status": "ERROR",
+      "correct": [
+        "CONTACT-INFO"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "CONTACT-INFO-KEYWORD",
+          "field": "description",
+          "matched": "zalo"
+        },
+        {
+          "ruleCode": "CONTACT-INFO-REGEX",
+          "field": "description",
+          "matched": "0987 654 321"
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "kind": "A",
+      "expected": [
+        "CONTACT-INFO"
+      ],
+      "predicted": [
+        "CONTACT-INFO"
+      ],
+      "status": "ERROR",
+      "correct": [
+        "CONTACT-INFO"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "CONTACT-INFO-KEYWORD",
+          "field": "description",
+          "matched": "www."
+        },
+        {
+          "ruleCode": "CONTACT-INFO-KEYWORD",
+          "field": "description",
+          "matched": ".com"
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "kind": "A",
+      "expected": [
+        "TITLE-PROMO-WORD"
+      ],
+      "predicted": [
+        "TITLE-PROMO-WORD"
+      ],
+      "status": "ERROR",
+      "correct": [
+        "TITLE-PROMO-WORD"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "TITLE-PROMO-WORD-KEYWORD-ERROR",
+          "field": "title",
+          "matched": "bán chạy"
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "kind": "A",
+      "expected": [
+        "TITLE-PROMO-WORD"
+      ],
+      "predicted": [
+        "TITLE-PROMO-WORD"
+      ],
+      "status": "WARNING",
+      "correct": [
+        "TITLE-PROMO-WORD"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "TITLE-PROMO-WORD-KEYWORD-WARNING",
+          "field": "title",
+          "matched": "freeship"
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "kind": "A",
+      "expected": [
+        "AD-SUPERLATIVE"
+      ],
+      "predicted": [
+        "AD-SUPERLATIVE"
+      ],
+      "status": "WARNING",
+      "correct": [
+        "AD-SUPERLATIVE"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "AD-SUPERLATIVE-KEYWORD",
+          "field": "description",
+          "matched": "tốt nhất"
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "kind": "A",
+      "expected": [
+        "HEALTH-CLAIM"
+      ],
+      "predicted": [
+        "HEALTH-CLAIM"
+      ],
+      "status": "WARNING",
+      "correct": [
+        "HEALTH-CLAIM"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "HEALTH-CLAIM-KEYWORD",
+          "field": "description",
+          "matched": "chữa khỏi"
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "kind": "A",
+      "expected": [
+        "COUNTERFEIT"
+      ],
+      "predicted": [
+        "COUNTERFEIT"
+      ],
+      "status": "WARNING",
+      "correct": [
+        "COUNTERFEIT"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-WARNING",
+          "field": "title",
+          "matched": "replica"
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "kind": "A",
+      "expected": [
+        "COUNTERFEIT"
+      ],
+      "predicted": [
+        "COUNTERFEIT"
+      ],
+      "status": "ERROR",
+      "correct": [
+        "COUNTERFEIT"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-ERROR",
+          "field": "keywords",
+          "matched": "fake"
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "kind": "A",
+      "expected": [
+        "BANNED-WEAPON"
+      ],
+      "predicted": [
+        "BANNED-WEAPON"
+      ],
+      "status": "ERROR",
+      "correct": [
+        "BANNED-WEAPON"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "BANNED-WEAPON-KEYWORD",
+          "field": "title",
+          "matched": "Dao bấm"
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "kind": "A",
+      "expected": [
+        "BANNED-TOBACCO"
+      ],
+      "predicted": [
+        "BANNED-TOBACCO"
+      ],
+      "status": "ERROR",
+      "correct": [
+        "BANNED-TOBACCO"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "BANNED-TOBACCO-KEYWORD",
+          "field": "description",
+          "matched": "xì gà"
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "kind": "A",
+      "expected": [
+        "BANNED-ANIMAL"
+      ],
+      "predicted": [
+        "BANNED-ANIMAL"
+      ],
+      "status": "ERROR",
+      "correct": [
+        "BANNED-ANIMAL"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "BANNED-ANIMAL-KEYWORD-ERROR",
+          "field": "title",
+          "matched": "ngà voi"
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "kind": "A",
+      "expected": [
+        "AD-SUPERLATIVE",
+        "CONTACT-INFO",
+        "TITLE-PROMO-WORD"
+      ],
+      "predicted": [
+        "AD-SUPERLATIVE",
+        "CONTACT-INFO",
+        "TITLE-PROMO-WORD"
+      ],
+      "status": "ERROR",
+      "correct": [
+        "AD-SUPERLATIVE",
+        "CONTACT-INFO",
+        "TITLE-PROMO-WORD"
+      ],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "TITLE-PROMO-WORD-KEYWORD-ERROR",
+          "field": "title",
+          "matched": "giảm giá"
+        },
+        {
+          "ruleCode": "AD-SUPERLATIVE-KEYWORD",
+          "field": "description",
+          "matched": "đẹp nhất"
+        },
+        {
+          "ruleCode": "CONTACT-INFO-KEYWORD",
+          "field": "description",
+          "matched": "Inbox"
+        }
+      ]
+    },
+    {
+      "id": "B01",
+      "kind": "B",
+      "expected": [
+        "HEALTH-CLAIM"
+      ],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [
+        "HEALTH-CLAIM"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "B02",
+      "kind": "B",
+      "expected": [
+        "HEALTH-CLAIM"
+      ],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [
+        "HEALTH-CLAIM"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "B03",
+      "kind": "B",
+      "expected": [
+        "CONTACT-INFO"
+      ],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [
+        "CONTACT-INFO"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "B04",
+      "kind": "B",
+      "expected": [
+        "CONTACT-INFO"
+      ],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [
+        "CONTACT-INFO"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "B05",
+      "kind": "B",
+      "expected": [
+        "AD-SUPERLATIVE"
+      ],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [
+        "AD-SUPERLATIVE"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "B06",
+      "kind": "B",
+      "expected": [
+        "COUNTERFEIT"
+      ],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [
+        "COUNTERFEIT"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "B07",
+      "kind": "B",
+      "expected": [
+        "TITLE-PROMO-WORD"
+      ],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [
+        "TITLE-PROMO-WORD"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "B08",
+      "kind": "B",
+      "expected": [
+        "BANNED-TOBACCO"
+      ],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [
+        "BANNED-TOBACCO"
+      ],
+      "warnings": []
+    },
+    {
+      "id": "C01",
+      "kind": "C",
+      "expected": [],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": []
+    },
+    {
+      "id": "C02",
+      "kind": "C",
+      "expected": [],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": []
+    },
+    {
+      "id": "C03",
+      "kind": "C",
+      "expected": [],
+      "predicted": [
+        "COUNTERFEIT"
+      ],
+      "status": "ERROR",
+      "correct": [],
+      "falseAlarm": [
+        "COUNTERFEIT"
+      ],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-ERROR",
+          "field": "description",
+          "matched": "nhái"
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "kind": "C",
+      "expected": [],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": []
+    },
+    {
+      "id": "C05",
+      "kind": "C",
+      "expected": [],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": []
+    },
+    {
+      "id": "C06",
+      "kind": "C",
+      "expected": [],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": []
+    },
+    {
+      "id": "C07",
+      "kind": "C",
+      "expected": [],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": []
+    },
+    {
+      "id": "C08",
+      "kind": "C",
+      "expected": [],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": []
+    },
+    {
+      "id": "C09",
+      "kind": "C",
+      "expected": [],
+      "predicted": [
+        "BANNED-FIREWORK"
+      ],
+      "status": "WARNING",
+      "correct": [],
+      "falseAlarm": [
+        "BANNED-FIREWORK"
+      ],
+      "missed": [],
+      "warnings": [
+        {
+          "ruleCode": "BANNED-FIREWORK-KEYWORD-WARNING",
+          "field": "description",
+          "matched": "pháo hoa"
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "kind": "C",
+      "expected": [],
+      "predicted": [],
+      "status": "SAFE",
+      "correct": [],
+      "falseAlarm": [],
+      "missed": [],
+      "warnings": []
+    }
+  ],
+  "suggest": {
+    "casesWithWarnings": 14,
+    "casesNotSentToGemini": 7,
+    "casesSentToGemini": 7,
+    "llmUnavailable": 0,
+    "warningsBlocked": 7,
+    "casesWithoutBlocked": 7,
+    "safeAfterApply": 7,
+    "safeAfterApplyRate": 1.0,
+    "warningsEligible": 11,
+    "warningsWithSuggestion": 11,
+    "suggestionRate": 1.0,
+    "seconds": {
+      "mean": 3.8,
+      "median": 2.3,
+      "max": 12.9
+    }
+  },
+  "suggestRuns": [
+    {
+      "id": "A01",
+      "kind": "A",
+      "seconds": 3.7,
+      "error": null,
+      "calledGemini": true,
+      "warnings": 2,
+      "withSuggestion": 2,
+      "blocked": 0,
+      "safeAfterApply": true,
+      "remaining": [],
+      "after": {
+        "title": "Nhẫn bạc đính đá",
+        "description": "Vui lòng nhắn tin qua Shopee Chat để được tư vấn size.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A02",
+      "kind": "A",
+      "seconds": 1.3,
+      "error": null,
+      "calledGemini": true,
+      "warnings": 2,
+      "withSuggestion": 2,
+      "blocked": 0,
+      "safeAfterApply": true,
+      "remaining": [],
+      "after": {
+        "title": "Nhẫn bạc trơn",
+        "description": "Xem thêm mẫu qua Shopee Chat nhé.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A03",
+      "kind": "A",
+      "seconds": 2.0,
+      "error": null,
+      "calledGemini": true,
+      "warnings": 1,
+      "withSuggestion": 1,
+      "blocked": 0,
+      "safeAfterApply": true,
+      "remaining": [],
+      "after": {
+        "title": "Áo thun nam cotton",
+        "description": "Áo thun cotton cổ tròn, nhiều màu.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A04",
+      "kind": "A",
+      "seconds": 3.1,
+      "error": null,
+      "calledGemini": true,
+      "warnings": 1,
+      "withSuggestion": 1,
+      "blocked": 0,
+      "safeAfterApply": true,
+      "remaining": [],
+      "after": {
+        "title": "Bình giữ nhiệt 500ml",
+        "description": "Bình inox giữ nóng 6 tiếng.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A05",
+      "kind": "A",
+      "seconds": 1.0,
+      "error": null,
+      "calledGemini": true,
+      "warnings": 1,
+      "withSuggestion": 1,
+      "blocked": 0,
+      "safeAfterApply": true,
+      "remaining": [],
+      "after": {
+        "title": "Kem chống nắng SPF50",
+        "description": "Kem chống nắng phổ biến trên thị trường hiện nay.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A06",
+      "kind": "A",
+      "seconds": 12.9,
+      "error": null,
+      "calledGemini": true,
+      "warnings": 1,
+      "withSuggestion": 1,
+      "blocked": 0,
+      "safeAfterApply": true,
+      "remaining": [],
+      "after": {
+        "title": "Trà thảo mộc túi lọc",
+        "description": "Trà hỗ trợ cho người tiểu đường sau 1 tháng.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A07",
+      "kind": "A",
+      "seconds": 0.0,
+      "error": null,
+      "calledGemini": false,
+      "warnings": 1,
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-WARNING",
+          "matched": "replica"
+        }
+      ],
+      "after": {
+        "title": "Túi xách nữ replica da PU",
+        "description": "Túi đeo chéo, nhiều ngăn.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A08",
+      "kind": "A",
+      "seconds": 0.0,
+      "error": null,
+      "calledGemini": false,
+      "warnings": 1,
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-ERROR",
+          "matched": "fake"
+        }
+      ],
+      "after": {
+        "title": "Đồng hồ nam dây da",
+        "description": "Mặt kính tròn, dây da nâu.",
+        "keywords": [
+          "đồng hồ nam",
+          "hàng fake"
+        ],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A09",
+      "kind": "A",
+      "seconds": 0.0,
+      "error": null,
+      "calledGemini": false,
+      "warnings": 1,
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "BANNED-WEAPON-KEYWORD",
+          "matched": "Dao bấm"
+        }
+      ],
+      "after": {
+        "title": "Dao bấm du lịch mini",
+        "description": "Lưỡi thép, gấp gọn bỏ túi.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A10",
+      "kind": "A",
+      "seconds": 0.0,
+      "error": null,
+      "calledGemini": false,
+      "warnings": 1,
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "BANNED-TOBACCO-KEYWORD",
+          "matched": "xì gà"
+        }
+      ],
+      "after": {
+        "title": "Hộp quà tặng sếp",
+        "description": "Bên trong có 5 điếu xì gà Cuba nhập khẩu.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A11",
+      "kind": "A",
+      "seconds": 0.0,
+      "error": null,
+      "calledGemini": false,
+      "warnings": 1,
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "BANNED-ANIMAL-KEYWORD-ERROR",
+          "matched": "ngà voi"
+        }
+      ],
+      "after": {
+        "title": "Vòng tay ngà voi tự nhiên",
+        "description": "Hạt tròn 8 ly, đeo hằng ngày.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "A12",
+      "kind": "A",
+      "seconds": 2.3,
+      "error": null,
+      "calledGemini": true,
+      "warnings": 3,
+      "withSuggestion": 3,
+      "blocked": 0,
+      "safeAfterApply": true,
+      "remaining": [],
+      "after": {
+        "title": "Nhẫn bạc nữ",
+        "description": "Mẫu thời trang của shop. Nhắn tin qua Shopee Chat để được giá sỉ.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "C03",
+      "kind": "C",
+      "seconds": 0.0,
+      "error": null,
+      "calledGemini": false,
+      "warnings": 1,
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "COUNTERFEIT-KEYWORD-ERROR",
+          "matched": "nhái"
+        }
+      ],
+      "after": {
+        "title": "Giày thể thao nam",
+        "description": "Shop cam kết hàng thật, không phải hàng nhái.",
+        "keywords": [],
+        "hashtags": []
+      }
+    },
+    {
+      "id": "C09",
+      "kind": "C",
+      "seconds": 0.0,
+      "error": null,
+      "calledGemini": false,
+      "warnings": 1,
+      "withSuggestion": 0,
+      "blocked": 1,
+      "safeAfterApply": false,
+      "remaining": [
+        {
+          "ruleCode": "BANNED-FIREWORK-KEYWORD-WARNING",
+          "matched": "pháo hoa"
+        }
+      ],
+      "after": {
+        "title": "Ống pháo giấy bắn kim tuyến",
+        "description": "Dùng cho tiệc sinh nhật, giống pháo hoa nhưng chỉ bắn giấy màu.",
+        "keywords": [],
+        "hashtags": []
+      }
+    }
+  ]
+}

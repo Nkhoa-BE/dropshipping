@@ -1,0 +1,35 @@
+[
+  {
+    "id": "nhieu-vi-pham",
+    "note": "4 mục cần sửa: tiêu đề (2 luật), câu hotline + số điện thoại, câu có link, từ khóa 'hàng fake'. Số điện thoại và link là giả.",
+    "request": {
+      "contentId": 1,
+      "title": "Nhẫn bạc tốt nhất giảm giá",
+      "description": "Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Xem thêm tại https://shop.vn/nhan ngay.\nHàng có sẵn.",
+      "keywords": ["nhẫn bạc", "hàng fake"],
+      "hashtags": ["#nhanbac"]
+    }
+  },
+  {
+    "id": "chi-tieu-de",
+    "note": "1 mục: tiêu đề có từ khuyến mãi.",
+    "request": {
+      "contentId": 2,
+      "title": "Bình giữ nhiệt 500ml freeship bán chạy",
+      "description": "Bình giữ nhiệt inox 304, dung tích 500ml, giữ nóng và lạnh. Nắp vặn kín, dễ mang theo khi đi làm.",
+      "keywords": ["bình giữ nhiệt", "bình inox"],
+      "hashtags": ["#binhgiunhiet"]
+    }
+  },
+  {
+    "id": "mo-ta-dai",
+    "note": "2 mục trong mô tả dài: công dụng chữa bệnh và từ tuyệt đối, câu khác không lỗi.",
+    "request": {
+      "contentId": 3,
+      "title": "Vòng tay đá thạch anh tự nhiên",
+      "description": "Vòng tay đá thạch anh hồng, hạt 8mm, dây co giãn phù hợp cổ tay 15 đến 17cm. Sản phẩm giúp chữa khỏi mất ngủ và giảm căng thẳng. Đá được mài thủ công, màu sắc mỗi hạt có thể khác nhau đôi chút. Đây là món quà tốt nhất cho người thân dịp lễ tết. Đóng gói kèm túi nhung và hộp giấy.",
+      "keywords": ["vòng tay thạch anh", "vòng đá phong thủy"],
+      "hashtags": ["#vongtay", "#thachanh"]
+    }
+  }
+]

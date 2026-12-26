@@ -1,0 +1,12 @@
+# Công dụng chữa bệnh (Luật Quảng cáo 16/2012 Điều 8 khoản 9; Shopee 4.12.i).
+# Tất cả chỉ xếp warning vì khớp chữ chưa chắc là lời quảng cáo công dụng.
+terms:
+  - { text: "chữa khỏi", level: warning, origin: extended }          # ví dụ trong bảng căn cứ của Khoa
+  - { text: "điều trị dứt điểm", level: warning, origin: extended }  # ví dụ trong bảng căn cứ của Khoa
+  - { text: "thay thế thuốc", level: warning, origin: extended }     # ví dụ trong bảng căn cứ của Khoa
+  - { text: "cứu chữa", level: warning, origin: source }             # nguyên văn Shopee 4.12.i
+  - { text: "phòng ngừa bệnh", level: warning, origin: source }      # nguyên văn Shopee 4.12.i
+
+# Ngoại lệ: đoạn khớp nằm trọn trong các cụm này thì bỏ qua.
+exceptions:
+  - "không có tác dụng thay thế thuốc"   # câu bắt buộc với thực phẩm chức năng, Shopee C.3.2

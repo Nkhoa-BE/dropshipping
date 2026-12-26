@@ -1,0 +1,1834 @@
+{
+  "measuredAt": "2026-12-10T00:00:54+07:00",
+  "setup": {
+    "referenceProducts": 140,
+    "glossaryEntries": 57,
+    "neighborsPerQuery": 5,
+    "cases": "data/eval/research_eval_cases.json",
+    "author": "Câu hỏi do AI (Claude) soạn, không phải truy vấn thật của người dùng."
+  },
+  "sets": {
+    "jewelry": {
+      "title": "Trang sức: đúng LOẠI",
+      "note": "6 câu này đã được dùng để quyết định làm bảng tra Việt-Anh (03/11/2026), nên không phải kiểm tra độc lập.",
+      "cases": 6,
+      "withoutGlossary": {
+        "correct": 11,
+        "positions": 30,
+        "rate": 0.367,
+        "byExpected": {
+          "Bracelets & Bangles": {
+            "correct": 5,
+            "positions": 10
+          },
+          "Earrings": {
+            "correct": 1,
+            "positions": 5
+          },
+          "Necklace & Pendants": {
+            "correct": 4,
+            "positions": 5
+          },
+          "Rings": {
+            "correct": 1,
+            "positions": 10
+          }
+        },
+        "perCase": [
+          {
+            "id": "J01",
+            "expected": "Rings",
+            "correct": 0,
+            "neighbors": [
+              {
+                "name": "Moissanite Tennis Necklace And Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": false
+              },
+              {
+                "name": "Punk-style Minimalist Stainless Steel Necklace",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "New European And American-style Retro Metal Necklace",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "New Stainless Steel Necklace For Women",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "Creative Couple Hug Stainless Steel Necklace For Women",
+                "label": "Necklace & Pendants",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "J02",
+            "expected": "Rings",
+            "correct": 1,
+            "neighbors": [
+              {
+                "name": "Men's Stainless Steel Pterodactyl Claw Open Ring",
+                "label": "Rings",
+                "correct": true
+              },
+              {
+                "name": "Punk-style Minimalist Stainless Steel Necklace",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "New Stainless Steel Necklace For Women",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "New European And American-style Retro Metal Necklace",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "Necklace Accessory Stainless Steel Cross Pendant",
+                "label": "Necklace & Pendants",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "J03",
+            "expected": "Earrings",
+            "correct": 1,
+            "neighbors": [
+              {
+                "name": "Women's Retro Fashion Crystal Agate Sweater Chain",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "Women's Amethyst Round Bead Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": false
+              },
+              {
+                "name": "Natural Yellow Tower Crystal Beaded Bracelet For Women",
+                "label": "Bracelets & Bangles",
+                "correct": false
+              },
+              {
+                "name": "Moissanite Tennis Necklace And Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": false
+              },
+              {
+                "name": "Snowflake Zircon Womens Sparkling Diamond Flower Niche Elegant Versatile Earrings",
+                "label": "Earrings",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "J04",
+            "expected": "Necklace & Pendants",
+            "correct": 4,
+            "neighbors": [
+              {
+                "name": "Punk-style Minimalist Stainless Steel Necklace",
+                "label": "Necklace & Pendants",
+                "correct": true
+              },
+              {
+                "name": "New Stainless Steel Necklace For Women",
+                "label": "Necklace & Pendants",
+                "correct": true
+              },
+              {
+                "name": "Men's Stainless Steel Pterodactyl Claw Open Ring",
+                "label": "Rings",
+                "correct": false
+              },
+              {
+                "name": "Fashionable Stainless Steel Sword Necklace",
+                "label": "Necklace & Pendants",
+                "correct": true
+              },
+              {
+                "name": "Necklace Accessory Stainless Steel Cross Pendant",
+                "label": "Necklace & Pendants",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "J05",
+            "expected": "Bracelets & Bangles",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Women's Fashionable Flower Double-Knot Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Creative Couple Hug Stainless Steel Necklace For Women",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "Women's Amethyst Round Bead Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Note Book",
+                "label": "Office & School Supplies",
+                "correct": false
+              },
+              {
+                "name": "Round Zircon Women's Wedding Earrings",
+                "label": "Earrings",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "J06",
+            "expected": "Bracelets & Bangles",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Colorful String Red String Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Women's Fashionable Flower Double-Knot Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Real Cowhide Dog Hand Holding Rope",
+                "label": "Pet Leashes",
+                "correct": false
+              },
+              {
+                "name": "Women's Amethyst Round Bead Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Bell Fishing Sea Rod Throwing Rod, High Sensitivity, Anti-swing And Anti-drop Feeling",
+                "label": "Air Conditioning Appliances",
+                "correct": false
+              }
+            ]
+          }
+        ]
+      },
+      "withGlossary": {
+        "correct": 21,
+        "positions": 30,
+        "rate": 0.7,
+        "byExpected": {
+          "Bracelets & Bangles": {
+            "correct": 9,
+            "positions": 10
+          },
+          "Earrings": {
+            "correct": 2,
+            "positions": 5
+          },
+          "Necklace & Pendants": {
+            "correct": 5,
+            "positions": 5
+          },
+          "Rings": {
+            "correct": 5,
+            "positions": 10
+          }
+        },
+        "perCase": [
+          {
+            "id": "J01",
+            "expected": "Rings",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Moissanite Tennis Necklace And Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": false
+              },
+              {
+                "name": "Stainless Steel Gold-plated High-end Bar-shaped Hoop Earrings",
+                "label": "Earrings",
+                "correct": false
+              },
+              {
+                "name": "Fashionable Stainless Steel Sword Necklace",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "Copper-plated Creative Pattern Magnetic Ring",
+                "label": "Rings",
+                "correct": true
+              },
+              {
+                "name": "Men's Stainless Steel Pterodactyl Claw Open Ring",
+                "label": "Rings",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "J02",
+            "expected": "Rings",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Men's Stainless Steel Pterodactyl Claw Open Ring",
+                "label": "Rings",
+                "correct": true
+              },
+              {
+                "name": "Punk-style Minimalist Stainless Steel Necklace",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "Copper-plated Creative Pattern Magnetic Ring",
+                "label": "Rings",
+                "correct": true
+              },
+              {
+                "name": "Skull Ring For Men, Rock, Gothic, Punk Style",
+                "label": "Rings",
+                "correct": true
+              },
+              {
+                "name": "Moissanite Tennis Necklace And Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "J03",
+            "expected": "Earrings",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "French Style Stepped Square Cut Zircon Stud Earrings - Gold Silver Two Tone Metal Clip Back Earrings for Women",
+                "label": "Earrings",
+                "correct": true
+              },
+              {
+                "name": "Retro Stylish And Versatile Womens Necklace",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "Creative New-style Fashionable Personalized Earrings",
+                "label": "Earrings",
+                "correct": true
+              },
+              {
+                "name": "Women's Amethyst Round Bead Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": false
+              },
+              {
+                "name": "Natural Yellow Tower Crystal Beaded Bracelet For Women",
+                "label": "Bracelets & Bangles",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "J04",
+            "expected": "Necklace & Pendants",
+            "correct": 5,
+            "neighbors": [
+              {
+                "name": "Punk-style Minimalist Stainless Steel Necklace",
+                "label": "Necklace & Pendants",
+                "correct": true
+              },
+              {
+                "name": "New Stainless Steel Necklace For Women",
+                "label": "Necklace & Pendants",
+                "correct": true
+              },
+              {
+                "name": "Fashionable Stainless Steel Sword Necklace",
+                "label": "Necklace & Pendants",
+                "correct": true
+              },
+              {
+                "name": "New Stainless Steel Pendant Casual Necklace",
+                "label": "Necklace & Pendants",
+                "correct": true
+              },
+              {
+                "name": "Necklace Accessory Stainless Steel Cross Pendant",
+                "label": "Necklace & Pendants",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "J05",
+            "expected": "Bracelets & Bangles",
+            "correct": 4,
+            "neighbors": [
+              {
+                "name": "Women's Amethyst Round Bead Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Women's Fashionable Flower Double-Knot Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Natural Yellow Tower Crystal Beaded Bracelet For Women",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Creative Couple Hug Stainless Steel Necklace For Women",
+                "label": "Necklace & Pendants",
+                "correct": false
+              },
+              {
+                "name": "All-match Christmas Beaded Bracelet For Women",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "J06",
+            "expected": "Bracelets & Bangles",
+            "correct": 5,
+            "neighbors": [
+              {
+                "name": "Colorful String Red String Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Women's Fashionable Flower Double-Knot Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Women's Amethyst Round Bead Bracelet",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "Natural Yellow Tower Crystal Beaded Bracelet For Women",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              },
+              {
+                "name": "All-match Christmas Beaded Bracelet For Women",
+                "label": "Bracelets & Bangles",
+                "correct": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "industries": {
+      "title": "Ngành khác: đúng NGÀNH",
+      "note": "Viết trước khi đo (28/11/2026), không chỉnh theo kết quả; cùng người soạn bảng tra nên có thể lạc quan hơn thực tế.",
+      "cases": 20,
+      "withoutGlossary": {
+        "correct": 49,
+        "positions": 100,
+        "rate": 0.49,
+        "byExpected": {
+          "Mỹ phẩm và chăm sóc da": {
+            "correct": 6,
+            "positions": 10
+          },
+          "Thú cưng": {
+            "correct": 9,
+            "positions": 10
+          },
+          "Thể thao và dã ngoại": {
+            "correct": 5,
+            "positions": 10
+          },
+          "Thời trang nam": {
+            "correct": 3,
+            "positions": 10
+          },
+          "Thời trang nữ": {
+            "correct": 2,
+            "positions": 10
+          },
+          "Văn phòng phẩm": {
+            "correct": 6,
+            "positions": 10
+          },
+          "Điện tử nhỏ": {
+            "correct": 5,
+            "positions": 10
+          },
+          "Đồ chơi trẻ em": {
+            "correct": 6,
+            "positions": 10
+          },
+          "Đồ gia dụng nhà bếp": {
+            "correct": 3,
+            "positions": 10
+          },
+          "Đồ gia đình": {
+            "correct": 4,
+            "positions": 10
+          }
+        },
+        "perCase": [
+          {
+            "id": "I01",
+            "expected": "Đồ gia dụng nhà bếp",
+            "correct": 0,
+            "neighbors": [
+              {
+                "name": "20000 MA Large Capacity Compact And Convenient Mobile Power Supply",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              },
+              {
+                "name": "Child controlled racing",
+                "label": "Đồ chơi trẻ em",
+                "correct": false
+              },
+              {
+                "name": "Diy Technology Small Production Stem Experimental Teaching Aids Space Model Artificial Satellite Educational Toys Solar Power Toy Kit Science",
+                "label": "Đồ chơi trẻ em",
+                "correct": false
+              },
+              {
+                "name": "Ambience Light Restaurant Bar LED Charging Touch Small Night Lamp",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              },
+              {
+                "name": "Floating Eyebrow Tattoo Tools Handmade Pen",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I02",
+            "expected": "Đồ gia dụng nhà bếp",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Red Sandalwood Forged Yellow Ginseng Damascus Steel Straight Sheath Knife Outdoor",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              },
+              {
+                "name": "Pleated Dish Ceramic Cooking Plate Japanese Western Food",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              },
+              {
+                "name": "Women's Retro Fashion Crystal Agate Sweater Chain",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Creative Couple Hug Stainless Steel Necklace For Women",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Cat Rice Ball Sushi Mold Tool",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I03",
+            "expected": "Đồ gia đình",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Dense Luxury Pure Cotton Bed Cover Three-piece Bedding Set Cover Blanket",
+                "label": "Đồ gia đình",
+                "correct": true
+              },
+              {
+                "name": "Tencel Single Monofilament Soft Single Bed Double Rounded Quilt Sheet",
+                "label": "Đồ gia đình",
+                "correct": true
+              },
+              {
+                "name": "Bedroom Decoration With Iron Fabric Cover And Bedside Lamp",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              },
+              {
+                "name": "Spring And Summer Loose Artistic Vintage Cotton And Linen Embroidered Shirt",
+                "label": "Thời trang nữ",
+                "correct": false
+              },
+              {
+                "name": "Artistic Loose Solid Color Cotton And Linen V-neck Half-length Sleeve Dress Women's Mid-length",
+                "label": "Thời trang nữ",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I04",
+            "expected": "Đồ gia đình",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Solid Color Linen Sofa Pillow Cushion Living Room Pillow Cover",
+                "label": "Đồ gia đình",
+                "correct": true
+              },
+              {
+                "name": "Rainbow Bar Pillow Hanging Chair Polyester Cotton Belt 2pcs Pillow",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "Waterproof And Tear Resistant Removable And Washable Dog Bed",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Tegaote Middle School Backpack Nylon Waterproof Large Capacity Simple And Lightweight Computer Bag",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "Simple Full Blackout Solid Color Fine Linen Blackout Waterproof Sunscreen Heat Insulation Curtain",
+                "label": "Đồ gia đình",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I05",
+            "expected": "Mỹ phẩm và chăm sóc da",
+            "correct": 4,
+            "neighbors": [
+              {
+                "name": "Ice Cream Lip Lacquer Matte Fog Velvet Lasting",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Sweet Orange VC Essence Hydrating And Brightening Tender White Toner And Lotion",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Mirror Lip Lacquer Water Light",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Sea Cute Peach Salt Fizzer Children's Essential Oil Bubble Bath Salt",
+                "label": "Đồ gia đình",
+                "correct": false
+              },
+              {
+                "name": "Tanning Skin Care Cream Summer Beach Self-tanning Bronze Moisturizing And Firming Skin Sun Cream",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I06",
+            "expected": "Mỹ phẩm và chăm sóc da",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Personal Mug Ceramic Tea Set Tea Cup",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": false
+              },
+              {
+                "name": "Cultural Creative China-chic Handle Pot Tea Set Cups Camp",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": false
+              },
+              {
+                "name": "Mirror Lip Lacquer Water Light",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Collagen Eye Mask Spray Suit",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Sea Cute Peach Salt Fizzer Children's Essential Oil Bubble Bath Salt",
+                "label": "Đồ gia đình",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I07",
+            "expected": "Thời trang nam",
+            "correct": 0,
+            "neighbors": [
+              {
+                "name": "Real Cowhide Dog Hand Holding Rope",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Outing Dog Leash Pet Strap",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Room Hand-eye Coordination Decoration Wind Chimes Crib Felt Forest Animal Cloud Moon Bed Bell",
+                "label": "Đồ chơi trẻ em",
+                "correct": false
+              },
+              {
+                "name": "Pet Bath Brush Cat Dog Massage Comb",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Creative Couple Hug Stainless Steel Necklace For Women",
+                "label": "Trang sức",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I08",
+            "expected": "Thời trang nam",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "American Stand Collar Jacket Men's Spring And Autumn",
+                "label": "Thời trang nam",
+                "correct": true
+              },
+              {
+                "name": "Floating Eyebrow Tattoo Tools Handmade Pen",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": false
+              },
+              {
+                "name": "Spring And Autumn Men's Solid Color Long Sleeve Linen Shirt Cotton Linen Fabric",
+                "label": "Thời trang nam",
+                "correct": true
+              },
+              {
+                "name": "Men's Stainless Steel Pterodactyl Claw Open Ring",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Anti-Wrinkle Seersucker Men's Black Texture Long Sleeve Casual Shirt",
+                "label": "Thời trang nam",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I09",
+            "expected": "Thời trang nữ",
+            "correct": 1,
+            "neighbors": [
+              {
+                "name": "Women's Fashionable Flower Double-Knot Bracelet",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Artistic Loose Solid Color Cotton And Linen V-neck Half-length Sleeve Dress Women's Mid-length",
+                "label": "Thời trang nữ",
+                "correct": true
+              },
+              {
+                "name": "Fashionable And Comfortable Casual Women's Sports Shoes",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "All-match Christmas Beaded Bracelet For Women",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Women's Amethyst Round Bead Bracelet",
+                "label": "Trang sức",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I10",
+            "expected": "Thời trang nữ",
+            "correct": 1,
+            "neighbors": [
+              {
+                "name": "Fashionable And Comfortable Casual Women's Sports Shoes",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "Women's Fashionable Flower Double-Knot Bracelet",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Women's Amethyst Round Bead Bracelet",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Floral-shaped Zircon-inlaid U-shaped Earrings For Women",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Artistic Loose Solid Color Cotton And Linen V-neck Half-length Sleeve Dress Women's Mid-length",
+                "label": "Thời trang nữ",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I11",
+            "expected": "Đồ chơi trẻ em",
+            "correct": 4,
+            "neighbors": [
+              {
+                "name": "Child controlled racing",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              },
+              {
+                "name": "Diy Technology Small Production Stem Experimental Teaching Aids Space Model Artificial Satellite Educational Toys Solar Power Toy Kit Science",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              },
+              {
+                "name": "20000 MA Large Capacity Compact And Convenient Mobile Power Supply",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              },
+              {
+                "name": "Solar Ant Baby Electronic Pet Toy",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              },
+              {
+                "name": "Large Engineering Vehicle Dinosaur Children's Toy Car Set",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I12",
+            "expected": "Đồ chơi trẻ em",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Insect Series Plush Toy Pillow Bug Japanese Rhinoceros Beetle Giraffe Shovel Large Doll",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              },
+              {
+                "name": "Outing Dog Leash Pet Strap",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Dog Slow Food Bite-resistant Leakage Food Feeder Dinosaur Egg Bite Dog Toy",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Pet Hand Woven Water Grass Carrot Toy",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Large Engineering Vehicle Dinosaur Children's Toy Car Set",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I13",
+            "expected": "Thể thao và dã ngoại",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Jump Rope With Counter, Adjustable Skipping Rope With Calorie Counter, Smart Skipping Rope For Fitness Exercise And Weight Lose",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              },
+              {
+                "name": "Silicon Massage Cone Triangular Relax Apparatus Ball Psoas Muscle Release Thoracic Spine Back Neck Scapula Foot Yoga Apparatus",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              },
+              {
+                "name": "Marathon Track And Field Ultra-short Fitness Training Sweatpants",
+                "label": "Thời trang nam",
+                "correct": false
+              },
+              {
+                "name": "RC Fixed Wing Helicopter 3 Axis Gyro Stabilizer",
+                "label": "Đồ chơi trẻ em",
+                "correct": false
+              },
+              {
+                "name": "Fashionable And Comfortable Casual Women's Sports Shoes",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I14",
+            "expected": "Thể thao và dã ngoại",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Fashionable And Comfortable Casual Women's Sports Shoes",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              },
+              {
+                "name": "Marathon Track And Field Ultra-short Fitness Training Sweatpants",
+                "label": "Thời trang nam",
+                "correct": false
+              },
+              {
+                "name": "New Style Korean Fashion Casual Shoes Sports Wind high-top Camouflage Hiking Boots",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              },
+              {
+                "name": "Women's Summer Fashion Ripped Ninth Jeans",
+                "label": "Thời trang nữ",
+                "correct": false
+              },
+              {
+                "name": "Bowknot Embroidered Straight Wide-leg Pants Loose Slimming",
+                "label": "Thời trang nữ",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I15",
+            "expected": "Điện tử nhỏ",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "1200W High-capacity LiFePO4 Outdoor Portable Power",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "20000 MA Large Capacity Compact And Convenient Mobile Power Supply",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "Fully Automatic Mixing Cup Fried Juice Cup Milkshake Cup",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": false
+              },
+              {
+                "name": "Ambience Light Restaurant Bar LED Charging Touch Small Night Lamp",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "Solar Charging Unit With Cable Portable Waterproof",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I16",
+            "expected": "Điện tử nhỏ",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Bluetooth Audio Outdoor Waterproof Card Portable Sports Audio",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "Wireless Small High-quality Cartoon Bluetooth-compatible Speaker",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "Outdoor Lightweight Waterproof Riding Backpack",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "Waterproof Laptop Bag 13 14 15.6 Inch Computer Case",
+                "label": "Văn phòng phẩm",
+                "correct": false
+              },
+              {
+                "name": "fashion new anti-theft backpack casual backpack business men multi-function USB backpack",
+                "label": "Văn phòng phẩm",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I17",
+            "expected": "Văn phòng phẩm",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Red Sandalwood Forged Yellow Ginseng Damascus Steel Straight Sheath Knife Outdoor",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": false
+              },
+              {
+                "name": "Note Book",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Floating Eyebrow Tattoo Tools Handmade Pen",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": false
+              },
+              {
+                "name": "Real Cowhide Dog Hand Holding Rope",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Pendant Gel Pen Student Creativity Popular Black And White",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I18",
+            "expected": "Văn phòng phẩm",
+            "correct": 4,
+            "neighbors": [
+              {
+                "name": "Pendant Gel Pen Student Creativity Popular Black And White",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Note Book",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Handmade Black Ebony Wood Pendant Necklace",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Grid Book Hand Painted Square Grid Book Simple Ins Style",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Students Spring Pen Beginners Cannot Write",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I19",
+            "expected": "Thú cưng",
+            "correct": 5,
+            "neighbors": [
+              {
+                "name": "Outing Dog Leash Pet Strap",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Real Cowhide Dog Hand Holding Rope",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Pet Bath Brush Cat Dog Massage Comb",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Pets Comb Brush Massage Cleaning Remove Hair Comb Pet Products",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Dog Slow Food Bite-resistant Leakage Food Feeder Dinosaur Egg Bite Dog Toy",
+                "label": "Thú cưng",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I20",
+            "expected": "Thú cưng",
+            "correct": 4,
+            "neighbors": [
+              {
+                "name": "Pet Bath Brush Cat Dog Massage Comb",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Pets Comb Brush Massage Cleaning Remove Hair Comb Pet Products",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Outing Dog Leash Pet Strap",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Floating Eyebrow Tattoo Tools Handmade Pen",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": false
+              },
+              {
+                "name": "Real Cowhide Dog Hand Holding Rope",
+                "label": "Thú cưng",
+                "correct": true
+              }
+            ]
+          }
+        ]
+      },
+      "withGlossary": {
+        "correct": 62,
+        "positions": 100,
+        "rate": 0.62,
+        "byExpected": {
+          "Mỹ phẩm và chăm sóc da": {
+            "correct": 6,
+            "positions": 10
+          },
+          "Thú cưng": {
+            "correct": 9,
+            "positions": 10
+          },
+          "Thể thao và dã ngoại": {
+            "correct": 4,
+            "positions": 10
+          },
+          "Thời trang nam": {
+            "correct": 7,
+            "positions": 10
+          },
+          "Thời trang nữ": {
+            "correct": 5,
+            "positions": 10
+          },
+          "Văn phòng phẩm": {
+            "correct": 9,
+            "positions": 10
+          },
+          "Điện tử nhỏ": {
+            "correct": 6,
+            "positions": 10
+          },
+          "Đồ chơi trẻ em": {
+            "correct": 4,
+            "positions": 10
+          },
+          "Đồ gia dụng nhà bếp": {
+            "correct": 6,
+            "positions": 10
+          },
+          "Đồ gia đình": {
+            "correct": 6,
+            "positions": 10
+          }
+        },
+        "perCase": [
+          {
+            "id": "I01",
+            "expected": "Đồ gia dụng nhà bếp",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Household Simple Cold Kettle With Faucet",
+                "label": "Văn phòng phẩm",
+                "correct": false
+              },
+              {
+                "name": "Fully Automatic Mixing Cup Fried Juice Cup Milkshake Cup",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              },
+              {
+                "name": "20000 MA Large Capacity Compact And Convenient Mobile Power Supply",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              },
+              {
+                "name": "Non-Stick Silicone Pyramid Cooking Mat Baking Mat With Grid Versatile Oven BBQ Cooking Mat Heat-Resistant Mat Kitchen Tools Kitchen Gadgets",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              },
+              {
+                "name": "Nut Machine Peanut Siberian Hazelnut Pine Nuts Snack Baking Machine",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I02",
+            "expected": "Đồ gia dụng nhà bếp",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Red Sandalwood Forged Yellow Ginseng Damascus Steel Straight Sheath Knife Outdoor",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              },
+              {
+                "name": "Pleated Dish Ceramic Cooking Plate Japanese Western Food",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              },
+              {
+                "name": "Creative Couple Hug Stainless Steel Necklace For Women",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Women's Retro Fashion Crystal Agate Sweater Chain",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Cat Rice Ball Sushi Mold Tool",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I03",
+            "expected": "Đồ gia đình",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Tencel Single Monofilament Soft Single Bed Double Rounded Quilt Sheet",
+                "label": "Đồ gia đình",
+                "correct": true
+              },
+              {
+                "name": "Dense Luxury Pure Cotton Bed Cover Three-piece Bedding Set Cover Blanket",
+                "label": "Đồ gia đình",
+                "correct": true
+              },
+              {
+                "name": "Bedroom Decoration With Iron Fabric Cover And Bedside Lamp",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              },
+              {
+                "name": "Solid Color Linen Sofa Pillow Cushion Living Room Pillow Cover",
+                "label": "Đồ gia đình",
+                "correct": true
+              },
+              {
+                "name": "Rainbow Bar Pillow Hanging Chair Polyester Cotton Belt 2pcs Pillow",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I04",
+            "expected": "Đồ gia đình",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Solid Color Linen Sofa Pillow Cushion Living Room Pillow Cover",
+                "label": "Đồ gia đình",
+                "correct": true
+              },
+              {
+                "name": "Rainbow Bar Pillow Hanging Chair Polyester Cotton Belt 2pcs Pillow",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "Comfortable U-Shape Travel Pillow",
+                "label": "Đồ gia đình",
+                "correct": true
+              },
+              {
+                "name": "Waterproof And Tear Resistant Removable And Washable Dog Bed",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Dense Luxury Pure Cotton Bed Cover Three-piece Bedding Set Cover Blanket",
+                "label": "Đồ gia đình",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I05",
+            "expected": "Mỹ phẩm và chăm sóc da",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Ice Cream Lip Lacquer Matte Fog Velvet Lasting",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Sweet Orange VC Essence Hydrating And Brightening Tender White Toner And Lotion",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Mirror Lip Lacquer Water Light",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Sea Cute Peach Salt Fizzer Children's Essential Oil Bubble Bath Salt",
+                "label": "Đồ gia đình",
+                "correct": false
+              },
+              {
+                "name": "Snowflake Zircon Womens Sparkling Diamond Flower Niche Elegant Versatile Earrings",
+                "label": "Trang sức",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I06",
+            "expected": "Mỹ phẩm và chăm sóc da",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Mirror Lip Lacquer Water Light",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Collagen Eye Mask Spray Suit",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Personal Mug Ceramic Tea Set Tea Cup",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": false
+              },
+              {
+                "name": "Sweet Orange VC Essence Hydrating And Brightening Tender White Toner And Lotion",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": true
+              },
+              {
+                "name": "Sea Cute Peach Salt Fizzer Children's Essential Oil Bubble Bath Salt",
+                "label": "Đồ gia đình",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I07",
+            "expected": "Thời trang nam",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Korean Style Retro Half Elastic Waist Loose Straight Jeans Men's American Style",
+                "label": "Thời trang nam",
+                "correct": true
+              },
+              {
+                "name": "Women's Summer Fashion Ripped Ninth Jeans",
+                "label": "Thời trang nữ",
+                "correct": false
+              },
+              {
+                "name": "Washed Distressed A- Line Loose Straight Jeans",
+                "label": "Thời trang nam",
+                "correct": true
+              },
+              {
+                "name": "Real Cowhide Dog Hand Holding Rope",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Outing Dog Leash Pet Strap",
+                "label": "Thú cưng",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I08",
+            "expected": "Thời trang nam",
+            "correct": 5,
+            "neighbors": [
+              {
+                "name": "Pure Linen Shirt Men's Short Sleeve Summer",
+                "label": "Thời trang nam",
+                "correct": true
+              },
+              {
+                "name": "Spring And Autumn Men's Solid Color Long Sleeve Linen Shirt Cotton Linen Fabric",
+                "label": "Thời trang nam",
+                "correct": true
+              },
+              {
+                "name": "Anti-Wrinkle Seersucker Men's Black Texture Long Sleeve Casual Shirt",
+                "label": "Thời trang nam",
+                "correct": true
+              },
+              {
+                "name": "American Stand Collar Jacket Men's Spring And Autumn",
+                "label": "Thời trang nam",
+                "correct": true
+              },
+              {
+                "name": "Men's Sweater Plus Size Half-turtleneck",
+                "label": "Thời trang nam",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I09",
+            "expected": "Thời trang nữ",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Artistic Loose Solid Color Cotton And Linen V-neck Half-length Sleeve Dress Women's Mid-length",
+                "label": "Thời trang nữ",
+                "correct": true
+              },
+              {
+                "name": "Women's Fashionable Flower Double-Knot Bracelet",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "Women's Summer Fashion Ripped Ninth Jeans",
+                "label": "Thời trang nữ",
+                "correct": true
+              },
+              {
+                "name": "Fashion Casual Beach Vacation Style Sexy Loose Backless Dress",
+                "label": "Thời trang nữ",
+                "correct": true
+              },
+              {
+                "name": "Fashionable And Comfortable Casual Women's Sports Shoes",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I10",
+            "expected": "Thời trang nữ",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Fashionable And Comfortable Casual Women's Sports Shoes",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "Women's Summer Fashion Ripped Ninth Jeans",
+                "label": "Thời trang nữ",
+                "correct": true
+              },
+              {
+                "name": "Korean Style Retro Half Elastic Waist Loose Straight Jeans Men's American Style",
+                "label": "Thời trang nam",
+                "correct": false
+              },
+              {
+                "name": "Bowknot Embroidered Straight Wide-leg Pants Loose Slimming",
+                "label": "Thời trang nữ",
+                "correct": true
+              },
+              {
+                "name": "Washed Distressed A- Line Loose Straight Jeans",
+                "label": "Thời trang nam",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I11",
+            "expected": "Đồ chơi trẻ em",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Child controlled racing",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              },
+              {
+                "name": "Wireless Small High-quality Cartoon Bluetooth-compatible Speaker",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              },
+              {
+                "name": "Diy Technology Small Production Stem Experimental Teaching Aids Space Model Artificial Satellite Educational Toys Solar Power Toy Kit Science",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              },
+              {
+                "name": "Smart Heart Rate And Blood Oxygen Ring",
+                "label": "Trang sức",
+                "correct": false
+              },
+              {
+                "name": "20000 MA Large Capacity Compact And Convenient Mobile Power Supply",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I12",
+            "expected": "Đồ chơi trẻ em",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Insect Series Plush Toy Pillow Bug Japanese Rhinoceros Beetle Giraffe Shovel Large Doll",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              },
+              {
+                "name": "Dog Slow Food Bite-resistant Leakage Food Feeder Dinosaur Egg Bite Dog Toy",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Outing Dog Leash Pet Strap",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Pet Hand Woven Water Grass Carrot Toy",
+                "label": "Thú cưng",
+                "correct": false
+              },
+              {
+                "name": "Large Engineering Vehicle Dinosaur Children's Toy Car Set",
+                "label": "Đồ chơi trẻ em",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I13",
+            "expected": "Thể thao và dã ngoại",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Jump Rope With Counter, Adjustable Skipping Rope With Calorie Counter, Smart Skipping Rope For Fitness Exercise And Weight Lose",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              },
+              {
+                "name": "Marathon Track And Field Ultra-short Fitness Training Sweatpants",
+                "label": "Thời trang nam",
+                "correct": false
+              },
+              {
+                "name": "RC Fixed Wing Helicopter 3 Axis Gyro Stabilizer",
+                "label": "Đồ chơi trẻ em",
+                "correct": false
+              },
+              {
+                "name": "Silicon Massage Cone Triangular Relax Apparatus Ball Psoas Muscle Release Thoracic Spine Back Neck Scapula Foot Yoga Apparatus",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              },
+              {
+                "name": "Bell Fishing Sea Rod Throwing Rod, High Sensitivity, Anti-swing And Anti-drop Feeling",
+                "label": "Điện tử nhỏ",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I14",
+            "expected": "Thể thao và dã ngoại",
+            "correct": 2,
+            "neighbors": [
+              {
+                "name": "Fashionable And Comfortable Casual Women's Sports Shoes",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              },
+              {
+                "name": "New Style Korean Fashion Casual Shoes Sports Wind high-top Camouflage Hiking Boots",
+                "label": "Thể thao và dã ngoại",
+                "correct": true
+              },
+              {
+                "name": "Marathon Track And Field Ultra-short Fitness Training Sweatpants",
+                "label": "Thời trang nam",
+                "correct": false
+              },
+              {
+                "name": "Women's Summer Fashion Ripped Ninth Jeans",
+                "label": "Thời trang nữ",
+                "correct": false
+              },
+              {
+                "name": "Bowknot Embroidered Straight Wide-leg Pants Loose Slimming",
+                "label": "Thời trang nữ",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I15",
+            "expected": "Điện tử nhỏ",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "1200W High-capacity LiFePO4 Outdoor Portable Power",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              },
+              {
+                "name": "20000 MA Large Capacity Compact And Convenient Mobile Power Supply",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "Ambience Light Restaurant Bar LED Charging Touch Small Night Lamp",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "Fully Automatic Mixing Cup Fried Juice Cup Milkshake Cup",
+                "label": "Đồ gia dụng nhà bếp",
+                "correct": false
+              },
+              {
+                "name": "Solar Charging Unit With Cable Portable Waterproof",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I16",
+            "expected": "Điện tử nhỏ",
+            "correct": 3,
+            "neighbors": [
+              {
+                "name": "Bluetooth Audio Outdoor Waterproof Card Portable Sports Audio",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "Wireless Small High-quality Cartoon Bluetooth-compatible Speaker",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "CH-F337 Hearing Aid For The Elderly Ear Back Sound Amplifier",
+                "label": "Điện tử nhỏ",
+                "correct": true
+              },
+              {
+                "name": "Waterproof Laptop Bag 13 14 15.6 Inch Computer Case",
+                "label": "Văn phòng phẩm",
+                "correct": false
+              },
+              {
+                "name": "Tegaote Middle School Backpack Nylon Waterproof Large Capacity Simple And Lightweight Computer Bag",
+                "label": "Thể thao và dã ngoại",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I17",
+            "expected": "Văn phòng phẩm",
+            "correct": 5,
+            "neighbors": [
+              {
+                "name": "Note Book",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Pendant Gel Pen Student Creativity Popular Black And White",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Students Spring Pen Beginners Cannot Write",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Waterproof Laptop Bag 13 14 15.6 Inch Computer Case",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Grid Book Hand Painted Square Grid Book Simple Ins Style",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I18",
+            "expected": "Văn phòng phẩm",
+            "correct": 4,
+            "neighbors": [
+              {
+                "name": "Pendant Gel Pen Student Creativity Popular Black And White",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Note Book",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Students Spring Pen Beginners Cannot Write",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Grid Book Hand Painted Square Grid Book Simple Ins Style",
+                "label": "Văn phòng phẩm",
+                "correct": true
+              },
+              {
+                "name": "Floating Eyebrow Tattoo Tools Handmade Pen",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": false
+              }
+            ]
+          },
+          {
+            "id": "I19",
+            "expected": "Thú cưng",
+            "correct": 5,
+            "neighbors": [
+              {
+                "name": "Outing Dog Leash Pet Strap",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Real Cowhide Dog Hand Holding Rope",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Pet Bath Brush Cat Dog Massage Comb",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Pets Comb Brush Massage Cleaning Remove Hair Comb Pet Products",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Dog Slow Food Bite-resistant Leakage Food Feeder Dinosaur Egg Bite Dog Toy",
+                "label": "Thú cưng",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "I20",
+            "expected": "Thú cưng",
+            "correct": 4,
+            "neighbors": [
+              {
+                "name": "Pet Bath Brush Cat Dog Massage Comb",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Pets Comb Brush Massage Cleaning Remove Hair Comb Pet Products",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Outing Dog Leash Pet Strap",
+                "label": "Thú cưng",
+                "correct": true
+              },
+              {
+                "name": "Floating Eyebrow Tattoo Tools Handmade Pen",
+                "label": "Mỹ phẩm và chăm sóc da",
+                "correct": false
+              },
+              {
+                "name": "Real Cowhide Dog Hand Holding Rope",
+                "label": "Thú cưng",
+                "correct": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

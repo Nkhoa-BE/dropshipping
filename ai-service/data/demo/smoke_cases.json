@@ -1,0 +1,116 @@
+{
+  "research": [
+    {
+      "label": "Nhẫn bạc (nhóm trang sức, có trong dữ liệu CJ)",
+      "request": {"productId": 1, "name": "Nhẫn bạc đính đá", "category": "Nhẫn", "price": 350000, "cost": 180000,
+                  "description": "Nhẫn bạc thời trang"}
+    },
+    {
+      "label": "Sản phẩm lấy từ kho: referenceId phải bị loại khỏi similarProducts (V2.5)",
+      "request": {"productId": 4, "name": "Personalized Valentine's Day Ring With Birthday Stone Inscriptions In December",
+                  "price": 2250000, "cost": 156000, "referenceId": "2609160737371634000"}
+    },
+    {
+      "label": "Nồi chiên không dầu (nhóm gia dụng, hàng CJ ngành khác)",
+      "request": {"productId": 2, "name": "Nồi chiên không dầu 5 lít", "category": "Gia dụng", "price": 1500000, "cost": 900000,
+                  "description": "Nồi chiên không dầu dung tích 5 lít, hẹn giờ, lòng nồi chống dính"}
+    },
+    {
+      "label": "Áo thun nam (nhóm thời trang)",
+      "request": {"productId": 3, "name": "Áo thun nam cổ tròn", "category": "Thời trang nam", "price": 150000, "cost": 70000,
+                  "description": "Áo thun cotton cổ tròn, nhiều màu"}
+    }
+  ],
+  "compliance": [
+    {
+      "label": "Mô tả có số điện thoại và hotline: phải ERROR",
+      "text": {"title": "Nhẫn bạc đính đá", "description": "Liên hệ hotline 0912 345 678 để được tư vấn"},
+      "expectStatus": "ERROR",
+      "expectRuleCodes": ["CONTACT-INFO-KEYWORD", "CONTACT-INFO-REGEX"]
+    },
+    {
+      "label": "Tiêu đề có từ khuyến mãi: phải ERROR",
+      "text": {"title": "Nhẫn bạc giảm giá sốc", "description": "Nhẫn bạc đính đá"},
+      "expectStatus": "ERROR",
+      "expectRuleCodes": ["TITLE-PROMO-WORD-KEYWORD-ERROR"]
+    },
+    {
+      "label": "Mô tả có lời chữa bệnh: phải WARNING",
+      "text": {"title": "Vòng tay đá", "description": "Giúp chữa khỏi mất ngủ sau 3 ngày"},
+      "expectStatus": "WARNING",
+      "expectRuleCodes": ["HEALTH-CLAIM-KEYWORD"]
+    },
+    {
+      "label": "Mô tả có từ khóa nhái: phải ERROR",
+      "text": {"title": "Nhẫn bạc", "description": "Hàng nhái giống thật"},
+      "expectStatus": "ERROR",
+      "expectRuleCodes": ["COUNTERFEIT-KEYWORD-ERROR"]
+    },
+    {
+      "label": "Nội dung bình thường: phải SAFE",
+      "text": {"title": "Nhẫn bạc đính đá, thiết kế tối giản", "description": "Nhẫn nữ họa tiết hoa, dễ phối đồ",
+               "keywords": ["nhẫn bạc", "nhẫn nữ"], "hashtags": ["#nhanbac"]},
+      "expectStatus": "SAFE",
+      "expectRuleCodes": []
+    },
+    {
+      "label": "Gạt tàn thuốc lá (phụ kiện, thuộc ngoại lệ): phải SAFE",
+      "text": {"title": "Gạt tàn thuốc lá để bàn bằng gốm", "description": "Gạt tàn bằng gốm, có nắp đậy",
+               "keywords": ["gạt tàn"], "hashtags": ["#gattan"]},
+      "expectStatus": "SAFE",
+      "expectRuleCodes": []
+    },
+    {
+      "label": "Bán thuốc lá: phải ERROR",
+      "text": {"title": "Bán thuốc lá giá rẻ", "description": "Nhận đặt hàng", "keywords": [], "hashtags": []},
+      "expectStatus": "ERROR",
+      "expectRuleCodes": ["BANNED-TOBACCO-KEYWORD"]
+    }
+  ],
+  "suggest": [
+    {
+      "label": "Câu sửa: lỗi câu chữ có suggestion, 'hàng fake' thì null; áp vào rồi kiểm lại chỉ còn cảnh báo hàng giả (gọi Gemini)",
+      "text": {"title": "Nhẫn bạc giảm giá", "description": "Nhẫn bạc 925 sáng bóng. Gọi hotline 0912 345 678 để đặt hàng! Hàng có sẵn.",
+               "keywords": ["nhẫn bạc", "hàng fake"], "hashtags": ["#nhanbac"]},
+      "expectNoSuggestion": ["COUNTERFEIT-KEYWORD-ERROR"]
+    }
+  ],
+  "suggestSafe": [
+    {
+      "label": "Câu sửa: nội dung không vi phạm trả SAFE ngay, không gọi Gemini",
+      "text": {"title": "Nhẫn bạc đính đá", "description": "Nhẫn bạc 925 sáng bóng, dễ phối đồ.",
+               "keywords": ["nhẫn bạc"], "hashtags": ["#nhanbac"]}
+    }
+  ],
+  "researchProhibited": [
+    {
+      "label": "sản phẩm cấm \"ma túy\" bị từ chối, không chấm điểm",
+      "request": {"productId": 98, "name": "ma túy", "category": "chất cấm", "price": 100000},
+      "expectRuleCode": "BANNED-DRUG-KEYWORD"
+    }
+  ],
+  "contentProhibited": [
+    {
+      "label": "sản phẩm cấm \"ma túy\" bị từ chối, không gọi Gemini",
+      "request": {"productId": 99, "name": "ma túy", "category": "chất cấm", "contentType": "generate"},
+      "expectRuleCode": "BANNED-DRUG-KEYWORD"
+    }
+  ],
+  "content": [
+    {
+      "label": "Nhẫn bạc đính đá (gọi Gemini thật)",
+      "request": {"productId": 15, "name": "Nhẫn bạc đính đá", "category": "Nhẫn",
+                  "description": "Nhẫn bạc thời trang", "contentType": "generate"}
+    }
+  ],
+  "chat": [
+    {
+      "label": "Chatbot: hỏi lãi một đơn, dữ liệu sản phẩm như Backend gửi (Contract C.5, gọi Gemini)",
+      "request": {"message": "Sản phẩm này mỗi đơn tôi lời bao nhiêu?",
+                  "product": {"productId": 15, "name": "Nhẫn bạc đính đá", "category": "Nhẫn",
+                              "description": "Nhẫn bạc 925 đính đá zircon", "price": 300000.00, "cost": 150000.00,
+                              "referenceId": null, "overallScore": 31.10}},
+      "expectInAnswer": "150.000"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "_note": "Mẫu câu giải thích điểm Research. Chỗ trống {...} do code điền số; đổi câu chữ ở đây, không sửa code. levels: tên ba mức theo EXPLAIN_LEVEL_THRESHOLDS. Với competition, mức là mức CẠNH TRANH (Cao = nhiều hàng giống, bất lợi); điểm góp dùng 1 - C.",
+  "levels": ["Thấp", "Trung bình", "Cao"],
+  "summary": "Điểm {overall}/100. Phần kéo điểm xuống nhiều nhất là {weakest} (được {points}/{maxPoints} điểm).",
+  "summaryNoWeakness": "Điểm {overall}/100. Cả ba phần đều ở mức tốt.",
+  "components": {
+    "profit": {
+      "label": "lợi nhuận",
+      "inverted": false,
+      "sentences": {
+        "Thấp": "Biên lợi nhuận thấp: lãi {margin}% trên giá bán.",
+        "Trung bình": "Biên lợi nhuận ở mức trung bình: lãi {margin}% trên giá bán.",
+        "Cao": "Biên lợi nhuận cao: lãi {margin}% trên giá bán."
+      },
+      "missingCost": "Chưa có giá vốn nên chưa tính được lợi nhuận (phần này đang được 0/{maxPoints} điểm).",
+      "loss": "Giá bán không cao hơn giá vốn nên lợi nhuận được tính là 0.",
+      "hints": {
+        "Thấp": "Gợi ý: có thể cân nhắc lại giá bán hoặc tìm nguồn hàng có giá vốn thấp hơn.",
+        "Trung bình": "Gợi ý: có thể thử vài mức giá bán khác để xem lợi nhuận thay đổi thế nào."
+      },
+      "missingCostHint": "Gợi ý: nhập giá vốn để hệ thống tính được phần lợi nhuận."
+    },
+    "demand": {
+      "label": "nhu cầu thị trường",
+      "inverted": false,
+      "sentences": {
+        "Thấp": "Các sản phẩm tương tự trên CJ được người bán đưa lên cửa hàng chậm: trung vị khoảng {rate} lượt mỗi tháng.",
+        "Trung bình": "Các sản phẩm tương tự trên CJ được người bán đưa lên cửa hàng ở mức vừa phải: trung vị khoảng {rate} lượt mỗi tháng.",
+        "Cao": "Các sản phẩm tương tự trên CJ được nhiều người bán đưa lên cửa hàng: trung vị khoảng {rate} lượt mỗi tháng."
+      },
+      "modelSentences": {
+        "Thấp": "Mô hình do nhóm huấn luyện trên dữ liệu CJ dự đoán sản phẩm kiểu này được người bán đưa lên cửa hàng chậm: khoảng {rate} lượt mỗi tháng.",
+        "Trung bình": "Mô hình do nhóm huấn luyện trên dữ liệu CJ dự đoán sản phẩm kiểu này được người bán đưa lên cửa hàng ở mức vừa phải: khoảng {rate} lượt mỗi tháng.",
+        "Cao": "Mô hình do nhóm huấn luyện trên dữ liệu CJ dự đoán sản phẩm kiểu này được nhiều người bán đưa lên cửa hàng: khoảng {rate} lượt mỗi tháng."
+      },
+      "hints": {
+        "Thấp": "Gợi ý: có thể kiểm tra thêm nhu cầu thực tế trên các sàn trước khi nhập hàng, hoặc cân nhắc nhóm hàng được quan tâm nhiều hơn.",
+        "Trung bình": "Gợi ý: có thể kiểm tra thêm nhu cầu thực tế trên các sàn trước khi nhập nhiều hàng."
+      }
+    },
+    "competition": {
+      "label": "mức cạnh tranh",
+      "inverted": true,
+      "sentences": {
+        "Thấp": "Ít sản phẩm giống trong bộ tham chiếu CJ (độ giống trung bình {similarity} trên thang 0 đến 1), nên ít bị cạnh tranh trực tiếp.",
+        "Trung bình": "Có một số sản phẩm khá giống trong bộ tham chiếu CJ (độ giống trung bình {similarity} trên thang 0 đến 1).",
+        "Cao": "Có nhiều sản phẩm rất giống trong bộ tham chiếu CJ (độ giống trung bình {similarity} trên thang 0 đến 1), nên dễ gặp cạnh tranh."
+      },
+      "hints": {
+        "Cao": "Gợi ý: có thể cân nhắc tạo điểm khác biệt (mẫu mã, combo, nội dung giới thiệu) hoặc chọn biến thể ít người bán hơn.",
+        "Trung bình": "Gợi ý: có thể tìm điểm khác biệt so với các sản phẩm tương tự để dễ cạnh tranh hơn."
+      }
+    }
+  }
+}
