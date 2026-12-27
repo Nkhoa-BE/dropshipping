@@ -1,8 +1,21 @@
-# API Contract V2.15 - AI Dropship Assistant
+# API Contract V2.16 - AI Dropship Assistant
 
 Hợp đồng API chính thức giữa Frontend (React), Backend (Spring Boot) và AI Service (Python/FastAPI). Mọi thay đổi endpoint hoặc cấu trúc dữ liệu phải cập nhật tài liệu này trước khi triển khai.
 
-**Tổng (V2.15): 60 Public API (47 người dùng/công khai + 13 Admin) + 5 Internal API = 65 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân); V2.10, V2.11, V2.12 không đổi endpoint; V2.13 thêm #61 (Gợi ý sửa, User) và Internal `/compliance/suggest` (C.4); V2.14 không đổi số endpoint (#59, #60 chỉ còn User); V2.15 thêm #62–#64 (Chatbot, User) và Internal `/chat` (C.5). Số thứ tự đã bỏ không dùng lại.
+**Tổng (V2.16): 61 Public API (48 người dùng/công khai + 13 Admin) + 5 Internal API = 66 endpoint.** V2.4 thêm #44–#48 (Account), V2.5 thêm #49–#51 (Kho sản phẩm), V2.6 bỏ #8, #10, #11 và thêm #52 (User), #53–#58 (Admin nhà cung cấp); V2.7 không đổi số endpoint; V2.8 bỏ #48; V2.9 thêm #59, #60 (thông tin cá nhân); V2.10, V2.11, V2.12 không đổi endpoint; V2.13 thêm #61 (Gợi ý sửa, User) và Internal `/compliance/suggest` (C.4); V2.14 không đổi số endpoint (#59, #60 chỉ còn User); V2.15 thêm #62–#64 (Chatbot, User) và Internal `/chat` (C.5); V2.16 thêm #65 (ảnh sản phẩm, công khai). Số thứ tự đã bỏ không dùng lại.
+
+---
+
+## Thay đổi V2.15 → V2.16 (27/12/2026)
+
+V2.16 cho người bán **tự thêm ảnh** cho sản phẩm tự nhập, để danh sách và trang chi tiết hiện ảnh thật như sản phẩm chọn từ Kho CJ.
+
+| # | MODULE | THAY ĐỔI | LÝ DO |
+|--:|---|---|---|
+| 1 | Product | #3, #6 nhận thêm `image` (tùy chọn, data URL). Không gửi hoặc `null` = giữ nguyên, `""` = gỡ ảnh (A.4) | Client cũ không gửi `image` vẫn chạy và không làm mất ảnh |
+| 2 | Product | #3–#6, #16, #51 trả thêm `imageUrl`: đường dẫn #65, `null` khi chưa có ảnh tự thêm | Ảnh Kho CJ không đổi: vẫn lấy từ #49, #50 theo `referenceId` |
+| 3 | Product | Thêm **#65 `GET /api/product-images/{imageId}`**, công khai, trả file ảnh | Thẻ `<img>` không gửi được token; `imageId` là UUID ngẫu nhiên nên không đoán được |
+| 4 | CSDL | Cột mới `products.image_id`; bảng mới `product_images` (A.4). Hibernate tự thêm khi khởi động | Tách bảng để #4 không đọc dữ liệu ảnh; lưu trong CSDL nên không mất khi máy chủ deploy khởi động lại |
 
 ---
 
@@ -300,10 +313,10 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 |--:|---|---|---|---|---|---|
 | 1 | Account | POST | `/api/auth/register` | email, password | 201, thông tin người dùng | Không |
 | 2 | Account | POST | `/api/auth/login` | email, password | accessToken, tokenType, expiresIn, user (kèm role) | Không |
-| 3 | Product | POST | `/api/products` | name, price, description, category (V2.2) | 201, Product | User |
+| 3 | Product | POST | `/api/products` | name, price, description, category (V2.2), image (V2.16, tùy chọn) | 201, Product | User |
 | 4 | Product | GET | `/api/products` | — | Danh sách Product | User |
 | 5 | Product | GET | `/api/products/{id}` | — | Chi tiết Product | User |
-| 6 | Product | PUT | `/api/products/{id}` | name, price, description, category (V2.2) | Product | User |
+| 6 | Product | PUT | `/api/products/{id}` | name, price, description, category (V2.2), image (V2.16, tùy chọn) | Product | User |
 | 7 | Product | DELETE | `/api/products/{id}` | — | 204; 409 nếu đã có Cost/Revenue/Content | User |
 | 8 | Supplier | ~~POST~~ | ~~`/api/suppliers`~~ | **Bỏ ở V2.6** (dòng 5): gọi → 405 `METHOD_NOT_ALLOWED`; Admin tạo bằng #55 | — | — |
 | 9 | Supplier | GET | `/api/suppliers` | — | Danh sách SupplierSummary **đang dùng** kèm `productCount` của người gọi (V2.6; V2.7 rút gọn trường, A.5) | User |
@@ -362,6 +375,7 @@ Tổng số Public API: 35 − 2 (PUT Finance) + 3 (apply-cost, archive, restore
 | 62 | Chatbot | POST | `/api/chat/messages` | message, productId (tùy chọn) | 200, `userMessage`, `assistantMessage` (ChatMessage, A.13); 429 quá 5 câu/phút (V2.15) | User |
 | 63 | Chatbot | GET | `/api/chat/messages` | — (query: `limit`, tùy chọn) | Danh sách ChatMessage, cũ trước (V2.15) | User |
 | 64 | Chatbot | DELETE | `/api/chat/messages` | — | 204, xóa toàn bộ lịch sử của người gọi (V2.15) | User |
+| 65 | Product | GET | `/api/product-images/{imageId}` | — | 200, file ảnh JPG/PNG/WebP; 404 (V2.16) | Không |
 
 ---
 
@@ -575,7 +589,7 @@ Mọi API có AUTH = Có chỉ thao tác trên dữ liệu của tài khoản đ
 | HÀNH ĐỘNG | KẾT QUẢ |
 |---|---|
 | Xóa Product có Cost, Revenue hoặc Content | 409, không xóa |
-| Xóa Product không có các dữ liệu trên | 204; ProductSupplier và ProductAnalysis bị xóa theo |
+| Xóa Product không có các dữ liệu trên | 204; ProductSupplier, ProductAnalysis và (V2.16) ảnh tự thêm bị xóa theo |
 | Supplier (V2.6) | Không có API xóa. Admin ngừng sử dụng (#57): không gắn mới được (#12 → 400), liên kết cũ giữ nguyên và vẫn sửa giá/gỡ/áp giá vốn được, `Product.cost` đã chụp giữ nguyên |
 | Content | Không có API xóa; người dùng lưu trữ bằng archive |
 | (V2.15) Xóa Product có tin chatbot gắn kèm | Chatbot **không chặn** việc xóa; các tin gắn sản phẩm đó giữ lại, `product_id` đặt `NULL` trong cùng transaction xóa |
@@ -698,9 +712,10 @@ Chuyển trạng thái không có trong bảng (ví dụ Ready khi đang READY h
 | `price` | Bắt buộc, > 0, tối đa 13 chữ số phần nguyên và 2 chữ số lẻ |
 | `description` | Không bắt buộc, tối đa 5000 ký tự; chuỗi rỗng lưu `null` |
 | `category` | Không bắt buộc, tối đa 100 ký tự; chuỗi rỗng lưu `null` (V2.2) |
+| `image` | (V2.16) Không bắt buộc. Không gửi hoặc `null`: giữ ảnh đang có. `""`: gỡ ảnh. Ảnh mới: `data:image/(jpeg\|png\|webp);base64,…`, tối đa **1 MB** dữ liệu. Loại ảnh xác định theo nội dung file, không theo loại khai báo; sai loại, hỏng hoặc quá lớn → 400 `VALIDATION_ERROR`, sản phẩm không đổi |
 | `cost` | Không nhận từ client; gửi kèm sẽ bị bỏ qua. Chỉ gán qua apply-cost (#16) |
 
-PUT thay thế toàn bộ `name`, `price`, `description`, `category`. `referenceId` (V2.5) không có trong request; gửi kèm bị bỏ qua, nên #6 không đổi được nguồn gốc sản phẩm.
+PUT thay thế toàn bộ `name`, `price`, `description`, `category` (riêng `image` không gửi thì giữ nguyên). `referenceId` (V2.5) không có trong request; gửi kèm bị bỏ qua, nên #6 không đổi được nguồn gốc sản phẩm.
 
 **Response (#3, #5, #6)**
 ```json
@@ -712,6 +727,7 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`. `reference
   "description": "Túi đeo chéo thời trang",
   "category": "Túi xách",
   "referenceId": null,
+  "imageUrl": "/api/product-images/1b0c6f0e-6a53-4f0e-9a53-0d6b2f7c9a11",
   "createdAt": "2026-10-10T09:00:00",
   "updatedAt": "2026-10-10T09:00:00"
 }
@@ -719,6 +735,7 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`. `reference
 
 - `cost` là `null` cho đến khi gọi apply-cost.
 - `referenceId` (V2.5): `pid` CJ của sản phẩm kho nếu sản phẩm được tạo bằng #51; `null` nếu người dùng tự nhập (#3). Có ở #3–#6, #16 và từng phần tử #4.
+- `imageUrl` (V2.16): đường dẫn **tương đối** của #65, Frontend ghép với địa chỉ Backend; `null` khi người bán chưa tự thêm ảnh. Có ở #3–#6, #16, #51. Giao diện ưu tiên `imageUrl`, rồi ảnh Kho theo `referenceId`, cuối cùng là hình minh họa theo danh mục.
 - #4 trả mảng các đối tượng trên, sắp xếp `createdAt` giảm dần, cùng thời điểm thì `id` giảm dần; chưa phân trang.
 - **#4 và #5 (V2.4, dòng 14 và 16)** trả thêm 6 trường tóm tắt cho giao diện danh sách và đầu trang chi tiết; #3, #6 và #16 giữ nguyên cấu trúc trên:
 
@@ -735,6 +752,14 @@ PUT thay thế toàn bộ `name`, `price`, `description`, `category`. `reference
 
 Không có API xóa nội dung (V2.4, dòng 16): bản không dùng thì Lưu trữ (#23), khôi phục được (#24); lịch sử kiểm tra tuân thủ (#26) của từng phiên bản vì vậy luôn còn.
 - #7 bị chặn: 409, thông báo chỉ nêu loại dữ liệu thực sự tồn tại, ví dụ `"Sản phẩm đã có chi phí và nội dung, không thể xóa"`.
+
+#### #65 `GET /api/product-images/{imageId}` (V2.16)
+
+- Không cần đăng nhập. 200 trả nội dung ảnh với đúng `Content-Type`; không tồn tại → 404 `NOT_FOUND`.
+- Thay ảnh thì `imageId` đổi, nên response cho lưu đệm 1 năm (`Cache-Control: max-age=31536000, public, immutable`).
+- Bảng `product_images`: `id VARCHAR(36)` (UUID, khóa chính), `product_id BIGINT NOT NULL UNIQUE` (khóa ngoại `ON DELETE CASCADE`), `content_type VARCHAR(20)`, `data MEDIUMBLOB`. Mỗi sản phẩm một ảnh. `products.image_id VARCHAR(36) NULL` giữ id ảnh hiện tại.
+- Frontend thu nhỏ ảnh còn cạnh dài tối đa 800 px (JPEG) trước khi gửi; file gốc tối đa 15 MB. Sản phẩm chọn từ Kho không hiện ô chọn ảnh vì đã có ảnh CJ.
+- Ảnh không gửi sang AI Service.
 
 ---
 
@@ -2074,7 +2099,7 @@ Giữ nguyên ID Use Case từ UC01–UC29; Use Case mới đánh số từ UC30
 - Luồng giao tiếp: Frontend → Backend → AI Service → External LLM API (khi cần). AI Service không lưu dữ liệu; (V2.15) lịch sử chatbot do Backend lưu.
 - Thời gian chờ ở Frontend (V2.4): request sinh nội dung (#19) đặt thời gian chờ lớn hơn 60 giây và hiển thị trạng thái "Đang tạo nội dung"; (V2.13) Gợi ý sửa (#61) cũng đặt lớn hơn 60 giây và hiển thị tiến trình; (V2.15) câu hỏi chatbot (#62) đặt lớn hơn 60 giây và hiển thị "Đang trả lời"; các API khác dùng mặc định.
 - (V2.15) Chatbot: nút nổi góc phải ở mọi trang người bán; ở trang chi tiết sản phẩm gửi kèm `productId` (A.13).
-- Tổng (V2.15): 60 Public API (47 người dùng/công khai + 13 Admin) + 5 Internal API = 65 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
+- Tổng (V2.16): 61 Public API (48 người dùng/công khai + 13 Admin) + 5 Internal API = 66 endpoint; số thứ tự #8, #10, #11, #48 đã bỏ, không dùng lại.
 
 ---
 
