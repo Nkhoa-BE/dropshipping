@@ -63,6 +63,10 @@ public class Product {
     @Column(name = "reference_id", length = 30, updatable = false)
     private String referenceId;
 
+    /** V2.16: id ảnh người bán tự thêm (product_images); null = chưa có. Lưu ở đây để #4 không phải đọc bảng ảnh. */
+    @Column(name = "image_id", length = 36)
+    private String imageId;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

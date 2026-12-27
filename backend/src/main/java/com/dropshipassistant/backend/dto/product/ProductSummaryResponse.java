@@ -20,6 +20,7 @@ public record ProductSummaryResponse(
         String description,
         String category,
         String referenceId,
+        String imageUrl,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         BigDecimal overallScore,
@@ -40,7 +41,7 @@ public record ProductSummaryResponse(
                                               long sourceCount, ContentStatus latestContentStatus,
                                               Long readyContentId) {
         return new ProductSummaryResponse(product.getId(), product.getName(), product.getPrice(), product.getCost(),
-                product.getDescription(), product.getCategory(), product.getReferenceId(),
+                product.getDescription(), product.getCategory(), product.getReferenceId(), ProductResponse.imageUrl(product),
                 product.getCreatedAt(), product.getUpdatedAt(),
                 overallScore, rank, analyzedCount, sourceCount, latestContentStatus, readyContentId);
     }

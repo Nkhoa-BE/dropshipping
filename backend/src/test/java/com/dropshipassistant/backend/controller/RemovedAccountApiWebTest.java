@@ -20,6 +20,7 @@ import com.dropshipassistant.backend.service.DashboardService;
 import com.dropshipassistant.backend.service.FinanceService;
 import com.dropshipassistant.backend.service.GoogleAuthService;
 import com.dropshipassistant.backend.service.PasswordResetService;
+import com.dropshipassistant.backend.service.ProductImageService;
 import com.dropshipassistant.backend.service.ProductService;
 import com.dropshipassistant.backend.service.ProductSummaryService;
 import com.dropshipassistant.backend.service.ProductSupplierService;
@@ -83,6 +84,7 @@ class RemovedAccountApiWebTest {
     @MockitoBean private ProfileService profileService;
     // V2.15: ChatController (#62–#64)
     @MockitoBean private ChatService chatService;
+    @MockitoBean private ProductImageService productImageService;
 
     @Test
     void user_deleteAccount_removed_404_userDataUntouched() throws Exception {

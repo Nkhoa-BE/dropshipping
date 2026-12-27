@@ -50,7 +50,7 @@ class ProductServiceTest {
         contentRepository = mock(ContentRepository.class);
         chatMessageRepository = mock(ChatMessageRepository.class);
         service = new ProductService(productRepository, mock(UserRepository.class), costRepository, revenueRepository,
-                contentRepository, chatMessageRepository);
+                contentRepository, chatMessageRepository, mock(ProductImageService.class));
         product = Product.builder().id(PRODUCT_ID).name("Nhẫn").build();
         when(productRepository.findByIdAndUserId(PRODUCT_ID, USER_ID)).thenReturn(Optional.of(product));
     }

@@ -16,9 +16,15 @@ public record ProductResponse(
         String description,
         String category,
         String referenceId,
+        String imageUrl,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
+    /** V2.16: đường dẫn #65 của ảnh người bán tự thêm; null = chưa có. Ảnh Kho CJ vẫn lấy từ #49, #50. */
+    static String imageUrl(Product product) {
+        return product.getImageId() == null ? null : "/api/product-images/" + product.getImageId();
+    }
+
     public static ProductResponse from(Product product) {
         return new ProductResponse(
                 product.getId(),
@@ -28,6 +34,7 @@ public record ProductResponse(
                 product.getDescription(),
                 product.getCategory(),
                 product.getReferenceId(),
+                imageUrl(product),
                 product.getCreatedAt(),
                 product.getUpdatedAt()
         );

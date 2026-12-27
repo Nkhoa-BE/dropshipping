@@ -23,6 +23,10 @@ public record ProductRequest(
         String description,
 
         @Size(max = 100, message = "Danh mục tối đa 100 ký tự")
-        String category
+        String category,
+
+        // V2.16: ảnh dạng data URL. Không gửi/null = giữ nguyên, "" = gỡ ảnh. 1 MB dữ liệu ≈ 1,4 triệu ký tự Base64
+        @Size(max = 1_400_000, message = "Ảnh tối đa 1 MB")
+        String image
 ) {
 }

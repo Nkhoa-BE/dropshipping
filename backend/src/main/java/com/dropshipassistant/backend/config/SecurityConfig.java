@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -50,6 +51,8 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/error").permitAll()
+                        // V2.16 #65: thẻ img không gửi được token; đường dẫn là UUID ngẫu nhiên
+                        .requestMatchers(HttpMethod.GET, "/api/product-images/*").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Gồm cả #59, #60 /api/account/profile (V2.14: Admin không dùng thông tin cá nhân → 403)
                         // và chatbot #62–#64 /api/chat/** (V2.15: chỉ người bán, Admin → 403).
