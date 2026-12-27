@@ -27,6 +27,7 @@ public class ProductService {
     private final RevenueRepository revenueRepository;
     private final ContentRepository contentRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final ProductImageService productImageService;
 
     @Transactional
     public ProductResponse create(Long userId, ProductRequest request) {
@@ -37,7 +38,9 @@ public class ProductService {
                 .description(normalizeOptional(request.description()))
                 .category(normalizeOptional(request.category()))
                 .build();
-        return ProductResponse.from(productRepository.save(product));
+        product = productRepository.save(product);
+        productImageService.apply(product, request.image());
+        return ProductResponse.from(product);
     }
 
     @Transactional
@@ -47,6 +50,7 @@ public class ProductService {
         product.setPrice(request.price());
         product.setDescription(normalizeOptional(request.description()));
         product.setCategory(normalizeOptional(request.category()));
+        productImageService.apply(product, request.image());
         return ProductResponse.from(productRepository.saveAndFlush(product));
     }
 
