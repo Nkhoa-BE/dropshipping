@@ -3,16 +3,19 @@ import Field from './Field';
 import Button from './Button';
 import MoneyInput from './MoneyInput';
 import DescriptionEditor from './DescriptionEditor';
-import { errorMessage } from '../api/client';
+import ImagePicker from './ImagePicker';
+import { BASE_URL, errorMessage } from '../api/client';
+import { productImageUrl } from '../utils/productImage';
 import { useModalGuard } from './Modal';
 
-const EMPTY = { name: '', price: '', category: '', description: '' };
-const toForm = (i) => (i ? { name: i.name || '', price: i.price ?? '', category: i.category || '', description: i.description || '' } : EMPTY);
+const EMPTY = { name: '', price: '', category: '', description: '', image: null };
+const toForm = (i) => (i ? { name: i.name || '', price: i.price ?? '', category: i.category || '', description: i.description || '', image: null } : EMPTY);
 const snapshot = (f) => JSON.stringify({ ...f, price: String(f.price) });
 
 /**
  * Form thêm/sửa sản phẩm (#3/#6). KHÔNG có ô giá vốn: giá vốn chỉ đổi qua "Áp dụng làm giá vốn" (#16).
- * Trả { name, price, description, category } đúng ProductRequest.
+ * Trả { name, price, description, category, image? } đúng ProductRequest. image (V2.16): null = giữ ảnh đang có (không gửi),
+ * '' = gỡ ảnh, data URL = ảnh mới. Sản phẩm chọn từ Kho đã có ảnh CJ nên không hiện ô ảnh.
  */
 export default function ProductForm({ initial, onSubmit, onCancel, submitLabel = 'Lưu' }) {
   const [form, setForm] = useState(() => toForm(initial));
@@ -47,6 +50,7 @@ export default function ProductForm({ initial, onSubmit, onCancel, submitLabel =
         price: Number(form.price),
         description: form.description.trim() || null,
         category: form.category.trim() || null,
+        ...(form.image === null ? {} : { image: form.image }),
       });
     } catch (err) {
       if (err.status === 400 && err.fieldErrors.length) setErrors(err.fieldMap());
@@ -62,6 +66,13 @@ export default function ProductForm({ initial, onSubmit, onCancel, submitLabel =
       <Field id="p-name" label="Tên sản phẩm" required error={errors.name} counter={`${form.name.length}/255`}>
         <input id="p-name" maxLength={255} value={form.name} onChange={set('name')} />
       </Field>
+      {!initial?.referenceId && (
+        <Field id="p-image" label="Ảnh sản phẩm" error={errors.image}>
+          <ImagePicker id="p-image" src={form.image ?? productImageUrl(initial, null, BASE_URL)}
+            onChange={(v) => setForm((f) => ({ ...f, image: v }))}
+            onError={(m) => setErrors((er) => ({ ...er, image: m }))} />
+        </Field>
+      )}
       <div className="form-row">
         <Field id="p-price" label="Giá bán" required error={errors.price}>
           <MoneyInput id="p-price" value={form.price} onChange={(v) => { setForm({ ...form, price: v }); setErrors({ ...errors, price: '' }); }} />

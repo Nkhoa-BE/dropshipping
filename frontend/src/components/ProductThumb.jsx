@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import CategoryThumb from './CategoryThumb';
+import { BASE_URL } from '../api/client';
+import { productImageUrl } from '../utils/productImage';
 
 /**
- * Ảnh nhỏ của sản phẩm người dùng: sản phẩm chọn từ kho (có referenceId và có ảnh CJ) hiện ảnh thật;
- * sản phẩm tự nhập hoặc ảnh lỗi thì hiện ô màu theo danh mục như trước.
+ * Ảnh nhỏ của sản phẩm người dùng: ảnh người bán tự thêm (V2.16) hoặc ảnh CJ của sản phẩm chọn từ kho;
+ * chưa có ảnh hoặc ảnh lỗi thì hiện ô màu theo danh mục.
  * images: map referenceId → imageUrl từ useCatalogImages().
  */
 export default function ProductThumb({ product, images, size = 44 }) {
-  const [failed, setFailed] = useState(false);
-  const url = product?.referenceId ? images?.[product.referenceId] : null;
-  if (url && !failed) {
-    return <img className="thumb-img" src={url} alt="" width={size} height={size} loading="lazy" style={{ width: size, height: size }} onError={() => setFailed(true)} />;
+  const [failed, setFailed] = useState(null); // url bị lỗi: đổi ảnh khác thì thử lại
+  const url = productImageUrl(product, images, BASE_URL);
+  if (url && url !== failed) {
+    return <img className="thumb-img" src={url} alt="" width={size} height={size} loading="lazy" style={{ width: size, height: size }} onError={() => setFailed(url)} />;
   }
   return <CategoryThumb category={product?.category} name={product?.name} size={size} />;
 }
