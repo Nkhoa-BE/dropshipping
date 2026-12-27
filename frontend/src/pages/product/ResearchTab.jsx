@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { researchApi } from '../../api/research';
-import { isRetryable, runErrorText } from '../../api/client';
+import { BASE_URL, isRetryable, runErrorText } from '../../api/client';
+import { productImageUrl } from '../../utils/productImage';
 import { useAsync } from '../../hooks/useAsync';
 import { useCatalogIndex } from '../../hooks/useCatalogImages';
 import { useToast } from '../../components/Toast';
@@ -262,7 +263,7 @@ export default function ResearchTab({ product, productId, onChanged, onEdit }) {
   const nearest = [...similar].sort((a, b) => Number(b.similarityScore) - Number(a.similarityScore)).slice(0, 3);
   const total = product?.analyzedCount;
   const rank = data.rank;
-  const imageUrl = product?.referenceId ? index[product.referenceId]?.imageUrl : null;
+  const imageUrl = productImageUrl(product, { [product?.referenceId]: index[product?.referenceId]?.imageUrl }, BASE_URL);
 
   // Tóm tắt chỉ ghép từ số liệu thật: điểm, hạng, thời điểm phân tích
   const summary = [

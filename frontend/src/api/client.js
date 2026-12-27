@@ -2,7 +2,7 @@
 // Một chỗ duy nhất lo: gắn JWT, nhận token gia hạn (X-New-Token), timeout, chuẩn hóa lỗi,
 // và xử lý chung 401 / 403 ACCOUNT_LOCKED / 403 FORBIDDEN.
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 const TOKEN_KEY = 'da.token';
 const USER_KEY = 'da.user';
 export const DEFAULT_TIMEOUT_MS = 20000;
