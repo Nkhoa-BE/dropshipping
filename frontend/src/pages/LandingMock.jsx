@@ -25,7 +25,7 @@ export function ScoreBar({ small = false }) {
 }
 
 /** Ảnh sản phẩm thật; lỗi tải (mất mạng, ảnh bị gỡ) thì rơi về hình minh họa theo danh mục như CatalogCard. */
-function MockImage({ p }) {
+export function MockImage({ p }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <ProductVisual category={p.category} name={p.name} seed={p.rank} label={false} />;
   return (
