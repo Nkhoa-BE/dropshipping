@@ -6,13 +6,22 @@ import { CATALOG_CATEGORIES } from '../api/categories.js';
 export const CATALOG_SIZE = 132;
 /** 15 danh mục cố định của Kho (Contract F.8, V2.12) — lấy từ api/categories.js, không viết lại. */
 export const LANDING_CATEGORIES = CATALOG_CATEGORIES;
-/** Dòng số liệu dưới nút ở phần mở đầu (không nêu nguồn dữ liệu, theo góp ý GVHD). */
-export const HERO_FACTS = ['Kho sản phẩm có sẵn giá nguồn tham khảo', `${LANDING_CATEGORIES.length} danh mục`, '3 công cụ AI', 'Miễn phí'];
+/** Số sản phẩm từng danh mục trong file seed của Kho; test đối chiếu với seed và với CATALOG_SIZE. */
+export const CATEGORY_COUNTS = {
+  'Nhẫn': 7, 'Bông tai': 12, 'Dây chuyền & mặt dây': 14, 'Vòng tay': 10, 'Bộ trang sức': 6,
+  'Đồ gia dụng nhà bếp': 8, 'Đồ gia đình': 6, 'Mỹ phẩm và chăm sóc da': 8, 'Thời trang nam': 10, 'Thời trang nữ': 6,
+  'Điện tử nhỏ': 10, 'Thể thao và dã ngoại': 7, 'Đồ chơi trẻ em': 9, 'Thú cưng': 10, 'Văn phòng phẩm': 9,
+};
+/** Dòng thông tin dưới nút ở phần mở đầu (không nêu nguồn dữ liệu, theo góp ý GVHD). Không ghi "N công cụ AI":
+ *  kiểm tra tuân thủ và cố vấn tài chính chạy bằng quy tắc, không phải AI. */
+export const HERO_FACTS = [`${CATALOG_SIZE} sản phẩm tham khảo`, `${LANDING_CATEGORIES.length} danh mục`, 'Trợ lý AI hỏi đáp', 'Miễn phí'];
 
+/** Thanh trên, theo đúng thứ tự các mục trên trang. */
 export const NAV = [
-  { id: 'loi-ich', label: 'Lợi ích' },
-  { id: 'cach-hoat-dong', label: 'Cách hoạt động' },
   { id: 'dropshipping', label: 'Dropshipping' },
+  { id: 'loi-ich', label: 'Tính năng' },
+  { id: 'tro-ly-ai', label: 'Trợ lý AI' },
+  { id: 'cach-hoat-dong', label: 'Quy trình' },
   { id: 'hoi-dap', label: 'Hỏi đáp' },
 ];
 
@@ -61,53 +70,45 @@ export const contributionOf = (p) => round2(p.score * p.weight);
 export const SAMPLE_PROFIT = 2450000;
 
 /**
- * Lưới lợi ích (bento): góc nhìn người bán nhỏ, mỗi thẻ vài gạch đầu dòng ngắn. size: lg (4 cột) | sm (2 cột) | wide (6 cột).
- * anchor: id của thẻ để chân trang (cột Tính năng) neo tới.
+ * Lưới tính năng (bento 6 cột): span = số cột ở màn rộng. how: phần nào do AI làm, phần nào là quy tắc/công thức.
+ * anchor: id của thẻ để chân trang và mục Khó khăn neo tới. Hình minh họa từng thẻ ở LandingPage.jsx (theo key).
  */
 export const BENEFITS = [
-  { key: 'research', anchor: 'tinh-nang-phan-tich', size: 'lg', icon: 'chart', title: 'Phân tích sản phẩm bằng AI',
-    text: 'Biết nên ưu tiên bán sản phẩm nào, nhờ điểm tiềm năng 0–100 và thứ hạng trong các sản phẩm của bạn.',
-    bullets: ['Điểm giải thích bằng tiếng Việt', 'Xem điểm đến từ đâu: lợi nhuận, nhu cầu, cạnh tranh', 'So với các sản phẩm tương tự'] },
-  { key: 'content', anchor: 'tinh-nang-noi-dung', size: 'sm', icon: 'pen', title: 'Viết nội dung bán hàng',
-    text: 'Có sẵn tiêu đề, mô tả, từ khóa, hashtag tiếng Việt để đăng bán.',
-    bullets: ['Đọc lại và sửa bản nháp', 'Sao chép để đăng'] },
-  { key: 'compliance', anchor: 'tinh-nang-tuan-thu', size: 'sm', icon: 'shield', title: 'Kiểm tra tuân thủ trước khi đăng',
-    text: 'Giảm rủi ro nội dung vi phạm quy định quảng cáo và chính sách sàn.',
-    bullets: ['Chỉ đúng chỗ vi phạm', 'Ghi mức độ và lý do'] },
-  { key: 'advisor', anchor: 'tinh-nang-co-van', size: 'sm', icon: 'sparkle', title: 'Cố vấn tài chính',
-    text: 'Gợi ý việc nên làm với từng sản phẩm, dựa trên điểm AI và lãi lỗ.',
-    bullets: ['Cắt lỗ, đàm phán nguồn hàng', 'Tối ưu nội dung, đẩy mạnh'] },
-  { key: 'catalog', anchor: 'tinh-nang-kho', size: 'sm', icon: 'store', title: `Kho ${CATALOG_SIZE} sản phẩm chọn bán ngay`,
-    text: 'Bắt đầu nhanh từ Kho sản phẩm có sẵn giá nguồn tham khảo và nhà cung cấp.',
-    bullets: [`${LANDING_CATEGORIES.length} danh mục, tên tiếng Việt`, 'Bấm “Chọn bán” là có trong danh sách'] },
-  { key: 'finance', anchor: 'tinh-nang-tai-chinh', size: 'wide', icon: 'trendUp', title: 'Theo dõi lãi lỗ theo tuần',
-    text: 'Biết sản phẩm nào đang lãi, sản phẩm nào đang lỗ.',
-    bullets: ['Ghi chi phí, doanh thu', 'Lợi nhuận và biên lợi nhuận', 'Cảnh báo sản phẩm đang lỗ'] },
+  { key: 'research', anchor: 'tinh-nang-phan-tich', span: 4, icon: 'chart', title: 'Phân tích sản phẩm',
+    text: 'Đánh giá tiềm năng sản phẩm dựa trên lợi nhuận, nhu cầu và mức độ cạnh tranh. Kết quả gồm điểm trên thang 100, thứ hạng và phần giải thích.',
+    how: 'AI tìm sản phẩm tương tự, điểm tính theo công thức. Điểm chỉ để tham khảo.' },
+  { key: 'content', anchor: 'tinh-nang-noi-dung', span: 2, icon: 'pen', title: 'Tạo nội dung bằng AI',
+    text: 'Tạo bản nháp tiêu đề, mô tả, từ khóa và hashtag bằng tiếng Việt.',
+    how: 'Gemini tạo bản nháp, bạn chỉnh sửa trước khi dùng.' },
+  { key: 'compliance', anchor: 'tinh-nang-tuan-thu', span: 3, icon: 'shield', title: 'Kiểm tra tuân thủ',
+    text: 'Phát hiện nội dung có nguy cơ vi phạm, chỉ rõ vị trí và lý do để bạn xem lại trước khi đăng.',
+    how: 'Phát hiện bằng bộ quy tắc. Gemini gợi ý câu sửa, bạn quyết định áp dụng.' },
+  { key: 'advisor', anchor: 'tinh-nang-co-van', span: 3, icon: 'award', title: 'Cố vấn tài chính',
+    text: 'Đề xuất hành động cho từng sản phẩm dựa trên kết quả phân tích và tình hình lãi lỗ.',
+    how: 'Phân nhóm theo quy tắc cố định, kèm lý do cho từng đề xuất.' },
+  { key: 'catalog', anchor: 'tinh-nang-kho', span: 2, icon: 'store', title: 'Kho sản phẩm',
+    text: 'Tham khảo thông tin sản phẩm, giá nguồn và nhà cung cấp trước khi lựa chọn.',
+    how: 'Giá nguồn được lưu sẵn để tham khảo, có thể khác giá hiện tại.' },
+  { key: 'finance', anchor: 'tinh-nang-tai-chinh', span: 4, icon: 'trendUp', title: 'Theo dõi tài chính',
+    text: 'Tổng hợp doanh thu, chi phí và lợi nhuận theo từng sản phẩm, kèm cảnh báo khi sản phẩm đang lỗ hoặc biên lợi nhuận thấp.',
+    how: 'Tính từ các khoản doanh thu, chi phí bạn đã ghi.' },
 ];
 
-/** Bắt đầu trong 3 bước: mỗi bước "Bạn cần làm → Bạn nhận được" (dùng đúng nhãn nút trong ứng dụng). */
-export const START_STEPS = [
-  { title: 'Đăng ký tài khoản', input: 'Chỉ cần email và mật khẩu.', output: 'Tài khoản người bán, dùng được tất cả chức năng.' },
-  { title: 'Chọn sản phẩm từ Kho hoặc tự thêm sản phẩm',
-    input: 'Duyệt kho theo danh mục, xem giá nguồn tham khảo và giá gợi ý, bấm “Chọn bán”; sản phẩm của riêng bạn thì tự nhập tên và giá bán.',
-    output: 'Sản phẩm vào danh sách của bạn; sản phẩm từ Kho đã gắn sẵn nhà cung cấp, kèm điểm tham khảo.' },
-  { title: 'Đi qua 5 bước cho mỗi sản phẩm',
-    input: 'Nguồn hàng, phân tích AI, nội dung, tuân thủ, tài chính, theo thứ tự hoặc quay lại sửa bất cứ lúc nào.',
-    output: 'Điểm AI kèm giải thích, nội dung đăng bán, cảnh báo vi phạm và lãi lỗ của sản phẩm.' },
+/** 4 nhóm đề xuất của Cố vấn tài chính (utils/advisor.js GROUP_ORDER) và điều kiện chính của từng nhóm. */
+export const ADVICE = [
+  { tone: 'red', name: 'Cắt lỗ sớm', when: 'Đang lỗ, hoặc đã chi mà chưa có doanh thu và điểm thấp' },
+  { tone: 'amber', name: 'Đàm phán lại nguồn hàng', when: 'Biên lợi nhuận dưới 20%' },
+  { tone: 'blue', name: 'Tối ưu nội dung', when: 'Điểm cao nhưng chưa có doanh thu' },
+  { tone: 'green', name: 'Đẩy mạnh', when: 'Điểm cao, biên lợi nhuận từ 20%' },
 ];
 
-/** 5 bước cho mỗi sản phẩm (giữ nguyên nội dung bản trước). */
-export const FEATURES = [
-  { icon: 'truck', title: 'Nguồn hàng', input: 'Thêm nhà cung cấp và giá nguồn, bấm “Áp dụng làm giá vốn” cho giá bạn chọn.',
-    output: 'Giá vốn để tính lợi nhuận, so được giá giữa các nguồn.' },
-  { icon: 'chart', title: 'Phân tích AI', input: 'Nhập giá bán và chọn giá vốn từ nhà cung cấp, rồi bấm “Phân tích bằng AI”.',
-    output: 'Điểm tiềm năng 0–100, thứ hạng trong các sản phẩm của bạn và các sản phẩm tương tự để so sánh.' },
-  { icon: 'pen', title: 'Nội dung AI', input: 'Bấm “Tạo nội dung bằng AI”, đọc lại và sửa bản nháp.',
-    output: 'Tiêu đề, mô tả, từ khóa, hashtag tiếng Việt, sao chép để đăng bán.' },
-  { icon: 'shield', title: 'Kiểm tra tuân thủ', input: 'Bấm “Kiểm tra tuân thủ” cho bản nội dung, sửa theo cảnh báo.',
-    output: 'Cảnh báo đúng vị trí vi phạm, mức độ và căn cứ; bản đạt thì bấm “Đánh dấu sẵn sàng”.' },
-  { icon: 'wallet', title: 'Tài chính', input: 'Ghi các khoản chi phí và doanh thu của sản phẩm.',
-    output: 'Lợi nhuận, biên lợi nhuận, cảnh báo sản phẩm đang lỗ.' },
+/** Quy trình 5 bước của một sản phẩm (utils/productSteps.js FLOW). */
+export const PROCESS = [
+  { icon: 'truck', title: 'Nguồn hàng', text: 'Gắn nhà cung cấp và chọn giá vốn.' },
+  { icon: 'chart', title: 'Phân tích sản phẩm', text: 'Xem điểm tiềm năng và sản phẩm tương tự.' },
+  { icon: 'pen', title: 'Tạo nội dung', text: 'Tạo bản nháp bằng AI rồi chỉnh sửa.' },
+  { icon: 'shield', title: 'Kiểm tra tuân thủ', text: 'Xem cảnh báo và chọn bản sẵn sàng đăng.' },
+  { icon: 'wallet', title: 'Theo dõi tài chính', text: 'Ghi doanh thu, chi phí và xem lãi lỗ.' },
 ];
 
 export const MODEL_STEPS = [
@@ -116,26 +117,38 @@ export const MODEL_STEPS = [
   { art: 'supplier', text: 'Người bán đặt hàng với nhà cung cấp' },
   { art: 'ship', text: 'Nhà cung cấp giao hàng cho khách' },
 ];
-export const PROS = ['Không cần vốn nhập kho', 'Bắt đầu nhanh', 'Dễ thử nhiều sản phẩm'];
-export const CONS = [
-  'Khó biết sản phẩm nào tiềm năng',
-  'Tốn thời gian viết nội dung',
-  'Dễ vi phạm quy định quảng cáo, chính sách sàn',
-  'Khó theo dõi lãi lỗ',
+/** Khó khăn của người bán và tính năng hỗ trợ tương ứng (neo tới thẻ ở mục Tính năng). */
+export const CHALLENGES = [
+  { text: 'Khó đánh giá sản phẩm nào có tiềm năng', feature: 'research' },
+  { text: 'Mất nhiều thời gian viết nội dung', feature: 'content' },
+  { text: 'Nội dung dễ vướng quy định quảng cáo và chính sách sàn', feature: 'compliance' },
+  { text: 'Khó theo dõi lãi lỗ của từng sản phẩm', feature: 'finance' },
 ];
 
-/** Chân trang, cột "Tính năng": neo tới thẻ tương ứng trong mục Lợi ích. */
+/** Chủ đề Trợ lý AI trả lời được (ai-service/prompts/chat_system.txt), mỗi chủ đề một câu hỏi mẫu. */
+export const ASSISTANT_TOPICS = [
+  { icon: 'receipt', title: 'Chi phí và lãi của sản phẩm', ask: 'Sản phẩm này mỗi đơn lời bao nhiêu?' },
+  { icon: 'chart', title: 'Tình hình kinh doanh', ask: 'Shop tôi đang lời hay lỗ?' },
+  { icon: 'sparkle', title: 'Điểm phân tích', ask: 'Điểm AI được tính thế nào?' },
+  { icon: 'help', title: 'Cách sử dụng hệ thống', ask: 'Làm sao để chọn sản phẩm trong Kho?' },
+];
+/** Số liệu VÍ DỤ của hội thoại minh họa (ghi rõ trên giao diện); test kiểm các phép tính. */
+export const SAMPLE_CHAT = { price: 300000, cost: 180000, revenue: 4500000, expense: 3060000 };
+
+/** Chân trang, cột "Tính năng": neo tới thẻ tương ứng trong mục Tính năng. */
 export const FOOTER_FEATURES = [
   { href: '#tinh-nang-kho', label: 'Kho sản phẩm' },
-  { href: '#tinh-nang-phan-tich', label: 'Phân tích sản phẩm bằng AI' },
-  { href: '#tinh-nang-noi-dung', label: 'Viết nội dung bán hàng' },
+  { href: '#tinh-nang-phan-tich', label: 'Phân tích sản phẩm' },
+  { href: '#tinh-nang-noi-dung', label: 'Tạo nội dung bằng AI' },
   { href: '#tinh-nang-tuan-thu', label: 'Kiểm tra tuân thủ' },
   { href: '#tinh-nang-co-van', label: 'Cố vấn tài chính' },
+  { href: '#tinh-nang-tai-chinh', label: 'Theo dõi tài chính' },
 ];
 /** Chân trang, cột "Hỗ trợ": neo trong trang (href) hoặc trang khác (to). */
 export const FOOTER_SUPPORT = [
-  { href: '#cach-hoat-dong', label: 'Cách hoạt động' },
   { href: '#dropshipping', label: 'Dropshipping là gì?' },
+  { href: '#cach-hoat-dong', label: 'Quy trình quản lý sản phẩm' },
+  { href: '#tro-ly-ai', label: 'Trợ lý AI' },
   { href: '#hoi-dap', label: 'Câu hỏi thường gặp' },
   { to: '/login', label: 'Đăng nhập' },
 ];

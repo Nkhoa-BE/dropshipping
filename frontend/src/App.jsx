@@ -48,17 +48,12 @@ function GuestOnly({ children }) {
   return user ? <Navigate to={homeFor(user.role)} replace /> : children;
 }
 
-/** "/": chưa đăng nhập → trang giới thiệu; đã đăng nhập → trang chủ của vai trò. */
-function Home() {
-  const { user } = useAuth();
-  return user ? <Navigate to={homeFor(user.role)} replace /> : <LandingPage />;
-}
-
 export default function App() {
   return (
     <Suspense fallback={<div className="center-page"><LoadingState /></div>}>
     <Routes>
-      <Route path="/" element={<Home />} />
+      {/* Trang giới thiệu: ai cũng xem được; đã đăng nhập thì các nút đổi thành "Vào trang làm việc" */}
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
       {/* Trang pháp lý: ai cũng xem được, kể cả chưa đăng nhập */}
