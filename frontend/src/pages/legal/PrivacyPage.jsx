@@ -150,7 +150,7 @@ export default function PrivacyPage() {
             </tr>
             <tr>
               <td><strong>Trợ lý AI</strong></td>
-              <td>Câu hỏi, 6 tin nhắn gần nhất, thông tin sản phẩm đang gắn (gồm giá bán, giá vốn, điểm đánh giá) và số liệu kinh doanh 30 ngày (chi phí, doanh thu, lợi nhuận).</td>
+              <td>Câu hỏi, tối đa 6 tin nhắn gần nhất, thông tin sản phẩm đang gắn (gồm giá bán, giá vốn, điểm đánh giá) và số liệu kinh doanh 30 ngày (chi phí, doanh thu, lợi nhuận).</td>
               <td>Giải đáp cách dùng, điểm sản phẩm và phân tích lãi lỗ khi bạn gửi câu hỏi.</td>
             </tr>
           </tbody>
@@ -168,7 +168,7 @@ export default function PrivacyPage() {
           Các mục có cảnh báo hàng cấm hoặc hàng giả không được gửi tới Gemini.
         </li>
         <li>
-          <strong>Trợ lý AI:</strong> ngoài câu hỏi và 6 tin nhắn gần nhất, hệ thống gửi kèm tài liệu hướng dẫn chung, danh sách sản phẩm tham khảo từ Kho,
+          <strong>Trợ lý AI:</strong> ngoài câu hỏi và tối đa 6 tin nhắn gần nhất, hệ thống gửi kèm tài liệu hướng dẫn chung, danh sách sản phẩm tham khảo từ Kho,
           số liệu tính lãi/lỗ của sản phẩm đang gắn (nếu có) và bản tóm tắt kinh doanh 30 ngày gần nhất (tổng chi phí, doanh thu, lợi nhuận, biên lợi nhuận,
           tối đa 20 sản phẩm theo lợi nhuận và cảnh báo hiệu quả).
         </li>
@@ -219,9 +219,8 @@ export default function PrivacyPage() {
       <h2 id="phien-dang-nhap">8. Lưu trữ trên trình duyệt và phiên đăng nhập</h2>
       <ul>
         <li>
-          <strong>Phiên đăng nhập:</strong> bạn được giữ đăng nhập trong 30 phút kể từ lúc cấp mã phiên (JWT).
-          Nếu bạn tiếp tục thao tác sau 15 phút đầu, hệ thống tự động gia hạn để bạn không bị ngắt giữa chừng; nếu ngừng thao tác
-          quá 30 phút kể từ lần gia hạn gần nhất, bạn cần đăng nhập lại.
+          <strong>Phiên đăng nhập:</strong> Phiên đăng nhập có thời hạn 30 phút kể từ lần cấp hoặc gia hạn gần nhất.
+          Hệ thống có thể tự động gia hạn khi bạn tiếp tục sử dụng ứng dụng.
         </li>
         <li>
           <strong>Bộ nhớ trình duyệt:</strong> trình duyệt lưu tạm mã đăng nhập, thông tin cơ bản của tài khoản (mã, email, vai trò),
