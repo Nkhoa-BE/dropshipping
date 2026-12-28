@@ -32,7 +32,7 @@ const FAQ = [
   { q: 'Ai xem được dữ liệu của tôi?',
     a: (<>Người bán khác không xem được sản phẩm và số liệu của bạn. Quản trị viên thấy email, trạng thái, ngày tạo tài khoản và số liệu sử dụng chung; hệ thống không có màn hình để quản trị viên xem sản phẩm hay kết quả kinh doanh của từng người bán. Xem thêm <Link to="/privacy">Chính sách bảo mật</Link> và <Link to="/terms">Điều khoản sử dụng</Link>.</>) },
   { q: 'Dữ liệu nào được gửi tới Google Gemini?',
-    a: 'Khi tạo nội dung: thông tin sản phẩm như tên, danh mục và mô tả. Khi yêu cầu gợi ý sửa: phần nội dung cần sửa. Khi hỏi Trợ lý AI: câu hỏi, các tin nhắn gần nhất, thông tin sản phẩm đang xem và số liệu kinh doanh 30 ngày. Bạn không nên nhập thông tin cá nhân vào mô tả sản phẩm hoặc khung chat.' },
+    a: 'Khi tạo nội dung: tên, danh mục và mô tả sản phẩm. Khi bấm gợi ý sửa: các mục nội dung đang có cảnh báo (trừ nhóm hàng cấm/hàng giả). Khi hỏi Trợ lý AI: câu hỏi, 6 tin nhắn gần nhất (đã che mẫu email và số điện thoại), thông tin sản phẩm đang xem (gồm giá bán, giá vốn, điểm AI) và số liệu kinh doanh 30 ngày gần nhất. Không nên nhập thông tin cá nhân hoặc nhạy cảm vào mô tả sản phẩm, nội dung bán hàng hay khung chat.' },
 ];
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

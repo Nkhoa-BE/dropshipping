@@ -20,7 +20,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [form, setForm] = useState({ email: '', password: '', confirm: '' });
-  // Nghị định 13/2023: đồng ý rõ ràng trước khi thu thập dữ liệu; không tick sẵn
+  // Luật BVDLCN 91/2025/QH15 & Nghị định 356/2025/NĐ-CP: đồng ý rõ ràng trước khi thu thập dữ liệu; không tick sẵn
   const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -82,9 +82,12 @@ export default function RegisterPage() {
         </Field>
         <div className={`field ${errors.agreed ? 'field-invalid' : ''}`}>
           <label className="check consent">
-            <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setErrors({ ...errors, agreed: '' }); }} aria-describedby="consent-err" />
-            <span>Tôi đã đọc và đồng ý <a href="/terms" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>, bao gồm việc gửi tên, danh mục, mô tả sản phẩm tới Google Gemini khi dùng chức năng tạo nội dung.</span>
+            <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setErrors({ ...errors, agreed: '' }); }} aria-describedby="consent-note consent-err" />
+            <span>Tôi đã đọc và đồng ý với <a href="/terms" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.</span>
           </label>
+          <p id="consent-note" className="consent-note">
+            Khi sử dụng tính năng tạo nội dung, gợi ý chỉnh sửa hoặc Trợ lý AI, một số dữ liệu liên quan có thể được gửi đến Google Gemini. Xem chi tiết trong <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.
+          </p>
           {errors.agreed && <span id="consent-err" className="field-error" role="alert">{errors.agreed}</span>}
         </div>
         <Button type="submit" loading={busy} className="btn-block auth-submit">

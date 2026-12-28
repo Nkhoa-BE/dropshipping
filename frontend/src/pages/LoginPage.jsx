@@ -82,6 +82,7 @@ export default function LoginPage() {
             <div className="divider"><span>hoặc</span></div>
             <GoogleButton clientId={features.googleClientId} onCredential={google} />
             <p className="muted small text-center">Tiếp tục với Google nghĩa là bạn đồng ý <a href="/terms" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.</p>
+            <p className="muted small text-center">Khi sử dụng tính năng tạo nội dung, gợi ý chỉnh sửa hoặc Trợ lý AI, một số dữ liệu liên quan có thể được gửi đến Google Gemini. Xem chi tiết trong <a href="/privacy" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.</p>
           </>
         )}
         <p className="auth-switch">Chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>
