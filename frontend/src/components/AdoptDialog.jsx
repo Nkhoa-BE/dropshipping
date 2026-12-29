@@ -4,6 +4,7 @@ import Modal from './Modal';
 import Button from './Button';
 import Field from './Field';
 import MoneyInput from './MoneyInput';
+import { isNegativeMoney } from './moneyInputUtils';
 import { useToast } from './Toast';
 import { catalogApi } from '../api/catalog';
 import { errorMessage } from '../api/client';
@@ -42,6 +43,7 @@ export default function AdoptDialog({ item, onClose, onAlreadyAdopted }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (isNegativeMoney(price)) { setFieldError(''); return; }
     if (!(value > 0)) { setFieldError('Giá bán phải lớn hơn 0'); return; }
     setBusy(true);
     setFormError('');

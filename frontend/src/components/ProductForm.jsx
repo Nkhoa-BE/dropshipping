@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Field from './Field';
 import Button from './Button';
 import MoneyInput from './MoneyInput';
+import { isNegativeMoney } from './moneyInputUtils';
 import DescriptionEditor from './DescriptionEditor';
 import ImagePicker from './ImagePicker';
 import { BASE_URL, errorMessage } from '../api/client';
@@ -38,10 +39,11 @@ export default function ProductForm({ initial, onSubmit, onCancel, submitLabel =
     e.preventDefault();
     const local = {};
     if (!form.name.trim()) local.name = 'Tên sản phẩm không được để trống';
-    if (form.price === '' || !(Number(form.price) > 0)) local.price = 'Giá bán phải lớn hơn 0';
+    const negativePrice = isNegativeMoney(form.price);
+    if (!negativePrice && (form.price === '' || !(Number(form.price) > 0))) local.price = 'Giá bán phải lớn hơn 0';
     if (form.description.length > 5000) local.description = 'Mô tả tối đa 5000 ký tự';
     setErrors(local);
-    if (Object.keys(local).length) return;
+    if (Object.keys(local).length || negativePrice) return;
     setBusy(true);
     setFormError('');
     try {

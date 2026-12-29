@@ -9,6 +9,7 @@ import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import Field from '../../components/Field';
 import MoneyInput from '../../components/MoneyInput';
+import { isNegativeMoney } from '../../components/moneyInputUtils';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
@@ -41,9 +42,10 @@ function AddSourceForm({ productId, linkedIds, onAdded }) {
     e.preventDefault();
     const local = {};
     if (!form.supplierId) local.supplierId = 'Chọn nhà cung cấp';
-    if (!(Number(form.sourcePrice) > 0)) local.sourcePrice = 'Giá nguồn phải lớn hơn 0';
+    const negativePrice = isNegativeMoney(form.sourcePrice);
+    if (!negativePrice && !(Number(form.sourcePrice) > 0)) local.sourcePrice = 'Giá nguồn phải lớn hơn 0';
     setErrors(local);
-    if (Object.keys(local).length) return;
+    if (Object.keys(local).length || negativePrice) return;
     setBusy(true);
     setFormError('');
     try {
@@ -88,7 +90,7 @@ function AddSourceForm({ productId, linkedIds, onAdded }) {
           </select>
         </Field>
         <Field id="src-price" label="Giá nguồn" error={errors.sourcePrice}>
-          <MoneyInput id="src-price" value={form.sourcePrice} onChange={(v) => setForm({ ...form, sourcePrice: v })} />
+          <MoneyInput id="src-price" value={form.sourcePrice} onChange={(v) => { setForm({ ...form, sourcePrice: v }); setErrors((er) => (er.sourcePrice ? { ...er, sourcePrice: '' } : er)); }} />
         </Field>
         <div className="field field-btn"><Button type="submit" loading={busy}>Gắn nguồn</Button></div>
       </div>
@@ -114,6 +116,7 @@ function SourceCard({ s, product, lowest, onApply, onSave, onUnlink }) {
   const inactive = s.supplier?.active === false;
 
   const save = async () => {
+    if (isNegativeMoney(price)) { setError(''); return; }
     if (!(Number(price) > 0)) { setError('Giá nguồn phải lớn hơn 0'); return; }
     setBusy(true);
     try { await onSave(s, Number(price)); setEditing(false); setError(''); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }

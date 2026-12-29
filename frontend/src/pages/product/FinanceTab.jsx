@@ -6,6 +6,7 @@ import { useToast } from '../../components/Toast';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import MoneyInput from '../../components/MoneyInput';
+import { isNegativeMoney } from '../../components/moneyInputUtils';
 import DateInput from '../../components/DateInput';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import StatCard from '../../components/StatCard';
@@ -29,10 +30,11 @@ function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
     const local = {};
     if (!form.date) local.date = 'Nhập ngày theo dạng dd/mm/yyyy';
     else if (form.date > todayIso()) local.date = 'Không được ở tương lai';
-    if (!(Number(form.amount) > 0)) local.amount = 'Số tiền phải lớn hơn 0';
+    const negativeAmount = isNegativeMoney(form.amount);
+    if (!negativeAmount && !(Number(form.amount) > 0)) local.amount = 'Số tiền phải lớn hơn 0';
     if (!form.description.trim()) local.description = 'Nhập mô tả';
     setErrors(local);
-    if (Object.keys(local).length) return;
+    if (Object.keys(local).length || negativeAmount) return;
     setBusy(true);
     setFormError('');
     try {
@@ -60,7 +62,7 @@ function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
         </div>
         <div className="field field-amount">
           <label htmlFor={`${p}amount`}>Số tiền</label>
-          <MoneyInput id={`${p}amount`} value={form.amount} onChange={(v) => setForm({ ...form, amount: v })} />
+          <MoneyInput id={`${p}amount`} value={form.amount} onChange={(v) => { setForm({ ...form, amount: v }); setErrors((er) => (er.amount ? { ...er, amount: '' } : er)); }} />
           {errors.amount && <span className="field-error">{errors.amount}</span>}
         </div>
         <div className="field grow">
