@@ -19,6 +19,16 @@ export const SUPPLIER_SECTIONS = [
   { key: 'capacity', title: 'Năng lực cung ứng', icon: 'truck' },
 ];
 
+/**
+ * Tên hiện trong ô chọn nhà cung cấp: chỉ tên. Trùng tên (so như Backend: không phân biệt hoa thường, dấu) thì thêm mã
+ * để phân biệt. Thời gian giao, số lượng tối thiểu… vẫn hiện bên dưới ô chọn sau khi chọn.
+ */
+export function supplierOptionLabel(supplier, list = []) {
+  const key = fold(supplier.name);
+  const same = list.filter((s) => fold(s.name) === key).length;
+  return same > 1 ? `${supplier.name} (#${supplier.id})` : supplier.name;
+}
+
 /** Bỏ dấu, chữ thường: tìm "xuong a" ra "Xưởng A" (cũng là cách Backend so trùng tên). */
 export function fold(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim();

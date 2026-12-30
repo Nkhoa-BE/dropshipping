@@ -21,6 +21,12 @@ export function formatPercent(v) {
   return isEmpty(v) ? DASH : `${num2.format(Number(v))}%`;
 }
 
+const margin2 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+/** Biên lợi nhuận: tối đa 2 chữ số lẻ, bỏ số 0 thừa ("19,99%", "20%", "15,5%", "-4,55%"). Chỉ để hiển thị. */
+export function formatMargin(v) {
+  return isEmpty(v) ? DASH : `${margin2.format(Number(v))}%`;
+}
+
 const decimalFormats = {};
 /**
  * Số lẻ không phải tiền theo kiểu Việt Nam: dấu phẩy thập phân, cố định `digits` chữ số lẻ, nhóm nghìn bằng dấu chấm

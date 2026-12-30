@@ -16,16 +16,13 @@ import EmptyState from '../../components/EmptyState';
 import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
 import Icon from '../../components/Icon';
 import { formatInt, formatVnd } from '../../utils/format';
+import { supplierOptionLabel } from '../../utils/supplier';
 
 /**
  * Bước Nguồn hàng (#12–#16). V2.6: người bán chỉ CHỌN nhà cung cấp (#9 trả nhà cung cấp đang hoạt động, A–Z),
  * không thêm/sửa nhà cung cấp. supplier trong nguồn hàng là { id, name, active }: nguồn đã gắn với nhà cung cấp
  * đã ngừng hiện nhãn "Ngừng hợp tác" nhưng vẫn sửa giá, gỡ và áp giá vốn được.
  */
-const supplierHint = (s) => [
-  s.leadTimeDays == null ? null : `giao hàng ${formatInt(s.leadTimeDays)} ngày`,
-  s.moq == null ? null : `đặt tối thiểu ${formatInt(s.moq)}`,
-].filter(Boolean).join(' · ');
 const INACTIVE_MSG = 'Nhà cung cấp đã ngừng sử dụng nên không gắn được nguồn mới. Danh sách đã được tải lại, hãy chọn nhà cung cấp khác.';
 
 function AddSourceForm({ productId, linkedIds, onAdded }) {
@@ -83,10 +80,7 @@ function AddSourceForm({ productId, linkedIds, onAdded }) {
         <Field id="src-sup" label="Nhà cung cấp" error={errors.supplierId}>
           <select id="src-sup" value={form.supplierId} onChange={(e) => { setForm({ ...form, supplierId: e.target.value }); setErrors({ ...errors, supplierId: '' }); setFormError(''); }}>
             <option value="">Chọn nhà cung cấp</option>
-            {options.map((s) => {
-              const hint = supplierHint(s);
-              return <option key={s.id} value={s.id}>{s.name}{hint ? ` — ${hint}` : ''}</option>;
-            })}
+            {options.map((s) => <option key={s.id} value={s.id}>{supplierOptionLabel(s, options)}</option>)}
           </select>
         </Field>
         <Field id="src-price" label="Giá nguồn" error={errors.sourcePrice}>

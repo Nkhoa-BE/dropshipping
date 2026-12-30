@@ -3,6 +3,7 @@
 // ?category=__none = sản phẩm chưa có danh mục. Mọi tham số này CHỈ dùng lọc ở Frontend, không gửi lên API nào.
 import { CATEGORY_GROUPS, GROUP_KEYS, OTHER, categoriesIn, groupOf } from './categoryGroups.js';
 import { filterTest } from './productSteps.js';
+import { fold } from './supplier.js';
 
 export const NONE = '__none';
 export const NONE_LABEL = 'Chưa phân loại';
@@ -11,11 +12,10 @@ export const NONE_LABEL = 'Chưa phân loại';
 export const catKey = (p) => (p.category && String(p.category).trim() ? p.category : NONE);
 export const categoryLabel = (c) => (c === NONE ? NONE_LABEL : c);
 
-/** Tìm theo tên, danh mục, mô tả (không phân biệt hoa thường). */
+/** Tìm theo tên, danh mục, mô tả; không phân biệt hoa thường và dấu, như Kho sản phẩm và Nhà cung cấp. */
 export function matchQuery(p, q) {
-  if (!q) return true;
-  const s = q.toLowerCase();
-  return [p.name, p.category, p.description].some((v) => v && v.toLowerCase().includes(s));
+  const s = fold(q);
+  return !s || [p.name, p.category, p.description].some((v) => fold(v).includes(s));
 }
 
 /** Danh mục đang chọn thắng nhóm; nhóm sai/khóa cũ thì bỏ qua. */

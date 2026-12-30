@@ -28,6 +28,19 @@ test('lọc theo nhóm, danh mục, __none, trạng thái và q', () => {
   assert.equal(matchQuery({ name: 'x', description: 'quà tặng' }, 'quà'), true);
 });
 
+test('tìm không dấu, có dấu, chữ hoa, khoảng trắng hai đầu đều ra; đ/Đ như d; từ khóa trống thì không lọc', () => {
+  const items = ['Bình giữ nhiệt', 'Máy rang hạt dẻ', 'Hộp cơm inox', 'Điện thoại', 'Ốp lưng'].map((name, id) => ({ id, name }));
+  const ids = (q) => filterProducts(items, { q }).map((p) => p.id);
+  ['binh giu nhiet', 'Bình giữ nhiệt', 'BINH GIU NHIET', '  bình giữ nhiệt '].forEach((q) => assert.deepEqual(ids(q), [0], q));
+  assert.deepEqual(ids('may rang'), [1]);
+  assert.deepEqual(ids('hop com'), [2]);
+  ['dien thoai', 'ĐIỆN THOẠI', 'Dien'].forEach((q) => assert.deepEqual(ids(q), [3], q));
+  assert.deepEqual(ids('không có'), []);
+  assert.equal(ids('').length, 5);
+  assert.equal(ids('   ').length, 5);
+  assert.equal(items[0].name, 'Bình giữ nhiệt'); // không đổi dữ liệu gốc
+});
+
 test('ownedGroups: chỉ nhóm/danh mục có sản phẩm, Khác gồm tên lạ rồi Chưa phân loại', () => {
   const g = ownedGroups(countCategories(list));
   assert.deepEqual(g.map((x) => [x.key, x.count]), [['jewelry', 2], ['fashion', 1], ['other', 2]]);

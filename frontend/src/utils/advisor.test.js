@@ -47,6 +47,15 @@ test('3. Tối ưu nội dung: điểm cao, chưa có doanh thu (có hay chưa c
   assert.equal(g(row(0, 150000, 50)), 'content'); // điểm đúng trung vị tính là cao
 });
 
+test('câu diễn giải ghi đúng biên sát ngưỡng: 19,99% không thành 20%; bỏ số 0 thừa', () => {
+  const r = classify({ totalRevenue: 1000000, totalCost: 800100, profit: 199900, profitMargin: 19.99, overallScore: 80 }, M);
+  assert.equal(r.group, 'negotiate');
+  assert.equal(r.reason, `Biên lợi nhuận 19,99%, dưới ${LOW_MARGIN_THRESHOLD}%`);
+  const push = classify({ totalRevenue: 1000000, totalCost: 800000, profit: 200000, profitMargin: 20, overallScore: 80 }, M);
+  assert.equal(push.group, 'push');
+  assert.match(push.reason, /^Biên lợi nhuận 20%, /);
+});
+
 test('4. Đẩy mạnh: điểm cao, có doanh thu, biên ≥ 20%', () => {
   assert.equal(g(row(1000000, 400000, 80)), 'push');
 });

@@ -16,8 +16,9 @@ export const LOW_MARGIN_THRESHOLD = 20;
 export const MIN_ANALYZED = 2;
 export const GROUP_ORDER = ['cut', 'negotiate', 'content', 'push'];
 
-const pct1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
-const pctText = (v) => `${v < 0 ? '−' : ''}${pct1.format(Math.abs(v))}%`;
+// 2 chữ số lẻ như Backend: biên 19,99% không bị viết thành "20%, dưới 20%"
+const pct2 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+const pctText = (v) => `${v < 0 ? '−' : ''}${pct2.format(Math.abs(v))}%`;
 const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 

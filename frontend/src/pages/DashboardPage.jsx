@@ -18,7 +18,7 @@ import { useCatalogImages } from '../hooks/useCatalogImages';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { CatalogCard } from './CatalogPage';
-import { formatDate, formatDecimal, formatInt, formatPercent, formatVnd } from '../utils/format';
+import { formatDate, formatDecimal, formatInt, formatMargin, formatVnd } from '../utils/format';
 import { bucketLabel, changeOf, dayMonth, marginChangeOf, previousRange, shortVnd, splitRange } from '../utils/periods';
 import { isQuietPeriod, revenueByCategory, sparkSeries, todoList, topProfit } from '../utils/dashboardData';
 import { nextAction } from '../utils/productSteps';
@@ -55,7 +55,7 @@ function KpiRow({ cur, prev, series, split }) {
         spark={sp?.cost} sparkLabel={sp && sparkText('chi phí', sp.cost, formatVnd, unit)} />
       <KpiCard label={isLoss(cur.profit) ? 'Lợi nhuận (đang lỗ)' : 'Lợi nhuận'} value={formatVnd(cur.profit)} loss={isLoss(cur.profit)}
         change={changeOf(cur.profit, prev?.profit)} spark={sp?.profit} sparkLabel={sp && sparkText('lợi nhuận', sp.profit, formatVnd, unit)} />
-      <KpiCard label="Biên lợi nhuận" value={formatPercent(cur.profitMargin)} loss={isLoss(cur.profitMargin)}
+      <KpiCard label="Biên lợi nhuận" value={formatMargin(cur.profitMargin)} loss={isLoss(cur.profitMargin)}
         change={cur.profitMargin == null ? { noBase: true, text: 'Chưa có doanh thu trong kỳ' } : marginChangeOf(cur.profitMargin, prev?.profitMargin, !!prev)}
         spark={sp?.margin} sparkLabel={sp && sparkText('biên lợi nhuận', sp.margin, pct, unit)} />
     </section>
@@ -305,7 +305,7 @@ function Performance({ items, products, images }) {
                     <td className="num">{formatVnd(r.totalRevenue)}</td>
                     <td className="num">{formatVnd(r.totalCost)}</td>
                     <td className={`num strong ${profitTone(r.profit)}`}>{formatVnd(r.profit)}</td>
-                    <td className="num">{formatPercent(r.profitMargin)}</td>
+                    <td className="num">{formatMargin(r.profitMargin)}</td>
                   </tr>
                 ))}
               </tbody>

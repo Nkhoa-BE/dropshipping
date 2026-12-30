@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contactItems, countSupplierCategories, filterSuppliers, suppliersInGroup, sortKey, sortSuppliers, sourceStats, supplierStats } from './supplierList.js';
-import { initialsOf } from './supplier.js';
+import { initialsOf, supplierOptionLabel } from './supplier.js';
 
 const S = [
   { id: 1, name: 'Xưởng Bạc Hà Nội', productCategories: ['Nhẫn', 'Vòng tay'], productCount: 1, leadTimeDays: 2, moq: 20 },
@@ -66,4 +66,12 @@ test('menu Danh mục ở /suppliers: đếm nhà cung cấp theo danh mục, nh
     { 'Nhẫn': 3, 'Vòng tay': 1, 'Đồ gia dụng nhà bếp': 1, 'Đồ chơi trẻ em': 1 });
   assert.deepEqual(suppliersInGroup(S, 'jewelry').map((s) => s.id), [2, 1]);
   assert.deepEqual(countSupplierCategories(null), {});
+});
+
+test('supplierOptionLabel: chỉ hiện tên; chỉ những tên trùng mới thêm mã', () => {
+  const list = [
+    { id: 1, name: 'Gia dụng Minh Phát', leadTimeDays: 5, moq: 10 }, { id: 2, name: 'CJ Dropshipping' },
+    { id: 3, name: 'Xưởng A' }, { id: 4, name: 'xuong a' },
+  ];
+  assert.deepEqual(list.map((s) => supplierOptionLabel(s, list)), ['Gia dụng Minh Phát', 'CJ Dropshipping', 'Xưởng A (#3)', 'xuong a (#4)']);
 });

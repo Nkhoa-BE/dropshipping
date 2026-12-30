@@ -7,11 +7,13 @@ import DescriptionEditor from './DescriptionEditor';
 import ImagePicker from './ImagePicker';
 import { BASE_URL, errorMessage } from '../api/client';
 import { productImageUrl } from '../utils/productImage';
+import { CATALOG_CATEGORIES } from '../api/categories';
+import { MAX_CATEGORY, OTHER, categoryError, categoryValue, toCategoryChoice } from '../utils/productCategory';
 import { useModalGuard } from './Modal';
 
-const EMPTY = { name: '', price: '', category: '', description: '', image: null };
-const toForm = (i) => (i ? { name: i.name || '', price: i.price ?? '', category: i.category || '', description: i.description || '', image: null } : EMPTY);
-const snapshot = (f) => JSON.stringify({ ...f, price: String(f.price) });
+const EMPTY = { name: '', price: '', category: toCategoryChoice(''), description: '', image: null };
+const toForm = (i) => (i ? { name: i.name || '', price: i.price ?? '', category: toCategoryChoice(i.category), description: i.description || '', image: null } : EMPTY);
+const snapshot = (f) => JSON.stringify({ ...f, price: String(f.price), category: categoryValue(f.category) });
 
 /**
  * Form thêm/sửa sản phẩm (#3/#6). KHÔNG có ô giá vốn: giá vốn chỉ đổi qua "Áp dụng làm giá vốn" (#16).
@@ -33,6 +35,9 @@ export default function ProductForm({ initial, onSubmit, onCancel, submitLabel =
   const baseline = useMemo(() => snapshot(toForm(initial)), [initial]);
   const close = useModalGuard(snapshot(form) !== baseline) || onCancel;
 
+  const setCategory = (patch) => { setForm({ ...form, category: { ...form.category, ...patch } }); setErrors({ ...errors, category: '' }); };
+  const isOther = form.category.pick === OTHER;
+
   const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setErrors({ ...errors, [k]: '' }); };
 
   const submit = async (e) => {
@@ -41,6 +46,8 @@ export default function ProductForm({ initial, onSubmit, onCancel, submitLabel =
     if (!form.name.trim()) local.name = 'Tên sản phẩm không được để trống';
     const negativePrice = isNegativeMoney(form.price);
     if (!negativePrice && (form.price === '' || !(Number(form.price) > 0))) local.price = 'Giá bán phải lớn hơn 0';
+    const wrongCategory = categoryError(form.category, initial?.category);
+    if (wrongCategory) local.category = wrongCategory;
     if (form.description.length > 5000) local.description = 'Mô tả tối đa 5000 ký tự';
     setErrors(local);
     if (Object.keys(local).length || negativePrice) return;
@@ -51,7 +58,7 @@ export default function ProductForm({ initial, onSubmit, onCancel, submitLabel =
         name: form.name.trim(),
         price: Number(form.price),
         description: form.description.trim() || null,
-        category: form.category.trim() || null,
+        category: categoryValue(form.category),
         ...(form.image === null ? {} : { image: form.image }),
       });
     } catch (err) {
@@ -79,10 +86,20 @@ export default function ProductForm({ initial, onSubmit, onCancel, submitLabel =
         <Field id="p-price" label="Giá bán" required error={errors.price}>
           <MoneyInput id="p-price" value={form.price} onChange={(v) => { setForm({ ...form, price: v }); setErrors({ ...errors, price: '' }); }} />
         </Field>
-        <Field id="p-cat" label="Danh mục" error={errors.category}>
-          <input id="p-cat" maxLength={100} value={form.category} onChange={set('category')} placeholder="VD: Túi xách" />
+        <Field id="p-cat" label="Danh mục" error={isOther ? '' : errors.category}>
+          <select id="p-cat" value={form.category.pick} onChange={(e) => setCategory({ pick: e.target.value })}>
+            <option value="">Chọn danh mục</option>
+            {CATALOG_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            <option value={OTHER}>Khác</option>
+          </select>
         </Field>
       </div>
+      {isOther && (
+        <Field id="p-cat-other" label="Tên danh mục khác" required error={errors.category}>
+          <input id="p-cat-other" maxLength={MAX_CATEGORY} value={form.category.custom} placeholder="Nhập tên danh mục"
+            onChange={(e) => setCategory({ custom: e.target.value })} />
+        </Field>
+      )}
       <Field id="p-desc-0" label="Mô tả" error={errors.description}
         hint="Mô tả càng rõ (chất liệu, kích thước, công dụng) thì AI phân tích và tạo nội dung càng sát.">
         <DescriptionEditor id="p-desc" value={form.description}

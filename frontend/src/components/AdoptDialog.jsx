@@ -8,7 +8,7 @@ import { isNegativeMoney } from './moneyInputUtils';
 import { useToast } from './Toast';
 import { catalogApi } from '../api/catalog';
 import { errorMessage } from '../api/client';
-import { formatPercent, formatVnd } from '../utils/format';
+import { formatMargin, formatVnd } from '../utils/format';
 import { displayName, hasVi } from '../utils/displayText';
 
 /**
@@ -80,7 +80,7 @@ export default function AdoptDialog({ item, onClose, onAlreadyAdopted }) {
         <dl className="adopt-sum">
           <div><dt>Giá nguồn tham khảo</dt><dd>{formatVnd(item.sourceCost)}</dd></div>
           <div><dt>Chênh lệch / sản phẩm</dt><dd className={profit == null ? '' : profit > 0 ? 'text-green' : 'text-red'}>{profit == null ? '—' : formatVnd(profit)}</dd></div>
-          <div><dt>Biên tạm tính</dt><dd className={margin == null ? '' : margin > 0 ? 'text-green' : 'text-red'}>{formatPercent(margin)}</dd></div>
+          <div><dt>Biên tạm tính</dt><dd className={margin == null ? '' : margin > 0 ? 'text-green' : 'text-red'}>{formatMargin(margin)}</dd></div>
         </dl>
         {profit != null && profit <= 0 && <p className="text-red small" role="status">Giá bán đang thấp hơn hoặc bằng giá nguồn.</p>}
         <p className="muted small">{viName || viDesc

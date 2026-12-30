@@ -61,6 +61,22 @@
 @container (min-width: 560px) {
   .quick-add { grid-template-columns: 150px minmax(110px, 1fr) minmax(140px, 2fr) auto; grid-template-areas: "date amount desc btn"; }
 }
+/* Bảng chi phí / doanh thu: vừa thẻ, không cuộn ngang, luôn thấy Số tiền và nút Xóa; mô tả dài thì xuống dòng.
+   Thẻ hẹp hơn 560px: thu khoảng đệm. Dưới 380px (điện thoại): mỗi khoản hai dòng, Ngày | Số tiền | Xóa rồi tới Mô tả. */
+.entry-table { min-width: 0; }
+.entry-table td { white-space: nowrap; }
+.entry-table .entry-desc { width: 100%; white-space: normal; overflow-wrap: anywhere; }
+@container (max-width: 559px) {
+  .entry-table th, .entry-table td { padding-left: 8px; padding-right: 8px; }
+}
+@container (max-width: 379px) {
+  .entry-table, .entry-table tbody { display: block; }
+  .entry-table thead { display: none; }
+  .entry-table tr { display: grid; grid-template-columns: 1fr auto auto; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--row-line); }
+  .entry-table tr:last-child { border-bottom: 0; }
+  .entry-table td { padding: 4px; border-bottom: 0; }
+  .entry-table .entry-desc { grid-column: 1 / -1; grid-row: 2; }
+}
 .contact { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-base); flex: 1; }
 .contact dd { word-break: break-word; }
 @media (max-width: 760px) {

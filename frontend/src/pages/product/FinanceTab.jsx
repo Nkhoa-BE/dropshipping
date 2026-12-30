@@ -12,7 +12,7 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import StatCard from '../../components/StatCard';
 import ErrorState from '../../components/ErrorState';
 import { SkeletonList, SkeletonPanels } from '../../components/Skeleton';
-import { formatDate, formatPercent, formatVnd, marginOf, todayIso } from '../../utils/format';
+import { formatDate, formatMargin, formatVnd, marginOf, todayIso } from '../../utils/format';
 
 /** Bảng chi phí hoặc doanh thu, có dòng thêm nhanh ở đầu. Không có sửa: nhập sai thì xóa rồi nhập lại (đúng Contract). */
 function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
@@ -76,13 +76,13 @@ function EntryTable({ title, kind, productId, list, add, remove, onChanged }) {
       {list.loading && !list.data ? <SkeletonList rows={3} title={false} /> : list.error ? <ErrorState error={list.error} onRetry={list.reload} /> :
         !list.data.length ? <EmptyState compact art="chart" title={`Chưa có khoản ${title.toLowerCase()} nào`} text="Nhập ngày, số tiền và mô tả ở ô phía trên rồi bấm Thêm." /> : (
           <div className="table-wrap">
-            <table className="table">
+            <table className="table entry-table">
               <thead><tr><th>Ngày</th><th>Mô tả</th><th className="num">Số tiền</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
               <tbody>
                 {list.data.map((x) => (
                   <tr key={x.id}>
                     <td>{formatDate(x.date)}</td>
-                    <td>{x.description}</td>
+                    <td className="entry-desc">{x.description}</td>
                     <td className="num">{formatVnd(x.amount)}</td>
                     <td className="num"><button type="button" className="link-btn text-red" onClick={() => setDeleting(x)}>Xóa</button></td>
                   </tr>
@@ -115,7 +115,7 @@ export default function FinanceTab({ productId, onChanged }) {
           <StatCard label="Tổng doanh thu" icon="wallet" iconTone="blue" value={e ? formatVnd(e.totalRevenue) : '…'} sub="Toàn thời gian" />
           <StatCard label="Tổng chi phí" icon="receipt" iconTone="slate" value={e ? formatVnd(e.totalCost) : '…'} sub="Toàn thời gian" />
           <StatCard label="Lợi nhuận" icon="trendUp" iconTone={tone === 'red' ? 'red' : 'green'} value={e ? formatVnd(e.profit) : '…'} tone={tone} sub="Doanh thu − chi phí" />
-          <StatCard label="Biên lợi nhuận" icon="percent" iconTone="amber" value={e ? formatPercent(margin) : '…'} sub={margin == null ? 'Chưa có doanh thu' : 'Lợi nhuận / doanh thu'} />
+          <StatCard label="Biên lợi nhuận" icon="percent" iconTone="amber" value={e ? formatMargin(margin) : '…'} sub={margin == null ? 'Chưa có doanh thu' : 'Lợi nhuận / doanh thu'} />
         </div>
       )}
       <div className="grid-2">
