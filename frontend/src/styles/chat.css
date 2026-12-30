@@ -8,8 +8,6 @@
   box-shadow: var(--shadow-lg); transition: background var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .chat-fab:hover { background: var(--accent-hover); }
 .chat-fab:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-/* Thanh dính đáy "Bước trước / Tiếp tục" (chi tiết sản phẩm): chừa chỗ bên phải cho nút nổi, nút nằm cạnh thanh, không đè lên */
-.theme-seller .flow-foot { margin-right: 60px; }
 
 .chat-panel { position: fixed; right: 24px; bottom: 88px; z-index: 45; width: min(400px, calc(100vw - 48px));
   height: min(640px, calc(100vh - 120px)); display: flex; flex-direction: column; overflow: hidden;
